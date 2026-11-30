@@ -1,13 +1,14 @@
 {
   "name": "@aerobeat/web-ui",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "files": [
     "src/",
     "docs/decisions/",
     "README.md",
-    "LICENSE.md"
+    "LICENSE"
   ],
   "exports": {
     ".": "./src/index.js",
