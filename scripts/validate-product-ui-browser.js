@@ -149,35 +149,36 @@ try {
   const local = result.intents.find((intent) => intent.type === "local-zip-request");
   assert(Boolean(local) && Object.keys(local.payload).length === 0, "Local ZIP intent leaked file or byte payload.");
   const selectedImport = result.intents.find((intent) => intent.type === "beatsaver-import");
-  assert(selectedImport?.payload.mapId === "4858" && selectedImport.payload.versionHash === "a".repeat(40) && selectedImport.payload.difficultyId === "Expert", "Selected-map import intent omitted exact map/version/difficulty IDs.");
-  assert(result.intents.find((intent) => intent.type === "beatsaver-difficulty-select")?.payload.difficultyId === "Hard", "Difficulty selection intent lost its stable ID.");
+  assert(selectedImport?.payload.mapId === "4858" && selectedImport.payload.versionHash === "a".repeat(40) && !("difficultyId" in selectedImport.payload), `Selected-map import intent must carry exact map/version IDs and no difficulty: ${JSON.stringify(selectedImport?.payload)}`);
+  assert(!result.intents.some((intent) => intent.type === "beatsaver-difficulty-select" || intent.type === "library-difficulty-select"), "Difficulty selection intents must no longer exist.");
+  assert(result.browserDifficultyFree.selects === 1 && !result.browserDifficultyFree.difficultySelect && result.browserDifficultyFree.tags === 0 && !/Difficulty|Hard|Expert/u.test(result.browserDifficultyFree.detailText) && result.libraryDifficultyFree, `Default BeatSaver detail/library must show no Difficulty select, tag or name: ${JSON.stringify({ browser: result.browserDifficultyFree, library: result.libraryDifficultyFree })}`);
   const difficultyEvidence = await page.evaluate(async () => {
     const { difficultyTagMarkup } = await import("/src/elements/aero-product-presenters.js");
     const colors = Object.fromEntries(["Easy", "Normal", "Hard", "Expert", "ExpertPlus", "Other"].map((difficulty) => [difficulty, difficultyTagMarkup(difficulty)]));
+    const names = /Difficulty|Easy|Normal|Hard|Expert/u;
+    const inspect = (host) => ({ tags: host.shadowRoot?.querySelectorAll(".difficulty-tag").length ?? -1, selects: [...(host.shadowRoot?.querySelectorAll("select") ?? [])].map((select) => select.getAttribute("data-intent")), difficultyPart: Boolean(host.shadowRoot?.querySelector("[part='difficulty-select']")), named: names.test(host.shadowRoot?.textContent ?? "") });
     const remote = document.createElement("aero-beatsaver-browser");
     document.body.append(remote);
+    remote.setSnapshot({ selectedMap: { mapId: "map", name: "Remote" }, versions: [{ versionHash: "hash", label: "Version" }], difficulties: ["Easy", "Normal", "Hard", "Expert", "ExpertPlus"], selectedVersionHash: "hash", selectedDifficulty: "" });
+    const defaultRemote = { ...inspect(remote), importEnabled: remote.shadowRoot?.querySelector("[part='import-button']")?.hasAttribute("disabled") === false };
+    remote.setSnapshot({ selectedMap: { mapId: "map", name: "Remote" }, versions: [{ versionHash: "hash", label: "Version" }], difficulties: ["Easy"], selectedVersionHash: "", selectedDifficulty: "Easy" });
+    const defaultRemoteNoVersion = remote.shadowRoot?.querySelector("[part='import-button']")?.hasAttribute("disabled") === true;
     remote.setSnapshot({ selectedMap: { mapId: "map", name: "Remote" }, versions: [{ versionHash: "hash", label: "Version" }], difficulties: ["Easy", "Normal", "Hard", "Expert", "ExpertPlus"], selectedVersionHash: "hash", selectedDifficulty: "ExpertPlus" });
-    const defaultRemote = remote.shadowRoot?.querySelector("[part='detail'] .difficulty-tag");
-    const defaultSelect = remote.shadowRoot?.querySelector("select[data-intent='beatsaver-difficulty-select']");
     remote.compact = true;
-    const compactRemoteTags = remote.shadowRoot?.querySelectorAll("[part='detail'] .difficulty-tag") ?? [];
+    const compactRemote = inspect(remote);
     const library = document.createElement("aero-content-library");
     document.body.append(library);
     library.setSnapshot({ packages: [{ packageId: "package", name: "Downloaded", difficulty: "Hard" }] });
-    const defaultLibrary = library.shadowRoot?.querySelector("[part='item'] .difficulty-tag");
+    const defaultLibrary = inspect(library);
     library.compact = true;
-    library.setSnapshot({ songs: [{ collectionId: "song", songName: "Downloaded", activePackageId: "hard", difficulties: [{ difficultyId: "Hard", label: "Hard", packageId: "hard" }, { difficultyId: "Expert", label: "Expert", packageId: "expert" }] }] });
-    const compactLibrary = library.shadowRoot?.querySelector(".compact-library-choice .difficulty-tag");
-    const librarySelect = library.shadowRoot?.querySelector("select[data-intent='library-difficulty-select']");
-    librarySelect.value = "expert";
-    librarySelect.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
-    const selectedLibraryTag = library.shadowRoot?.querySelector(".compact-library-actions .difficulty-tag");
-    const evidence = { colors, defaultRemote: defaultRemote?.getAttribute("style"), defaultSelect: defaultSelect?.tagName, compactRemote: compactRemoteTags.length, defaultLibrary: defaultLibrary?.getAttribute("style"), compactLibrary: compactLibrary?.getAttribute("style"), librarySelect: librarySelect?.tagName, selectedLibraryTag: selectedLibraryTag?.getAttribute("style") };
+    library.setSnapshot({ songs: [{ collectionId: "song", songName: "Downloaded", activePackageId: "expert", difficulties: [{ difficultyId: "Hard", label: "Hard", packageId: "hard" }, { difficultyId: "Expert", label: "Expert", packageId: "expert" }] }] });
+    const compactLibrary = { ...inspect(library), output: library.shadowRoot?.querySelectorAll("output").length ?? -1, previewPackage: library.shadowRoot?.querySelector("[data-intent='library-preview-toggle']")?.getAttribute("data-value"), exportPackage: library.shadowRoot?.querySelector("[data-intent='library-export']")?.getAttribute("data-value") };
     remote.remove(); library.remove();
-    return evidence;
+    return { colors, defaultRemote, defaultRemoteNoVersion, compactRemote, defaultLibrary, compactLibrary };
   });
   for (const [difficulty, color] of Object.entries({ Easy: "#2ecc40", Normal: "#ff851b", Hard: "#ff4136", Expert: "#a30000", ExpertPlus: "#000000", Other: "#808080" })) assert(difficultyEvidence.colors[difficulty].includes(`style="background:${color}"`), `Difficulty tag color mismatch for ${difficulty}.`);
-  assert(difficultyEvidence.defaultRemote?.includes("#000000") && difficultyEvidence.defaultSelect === "SELECT" && difficultyEvidence.compactRemote === 5 && difficultyEvidence.defaultLibrary?.includes("#ff4136") && difficultyEvidence.compactLibrary?.includes("#ff4136") && difficultyEvidence.librarySelect === "SELECT" && difficultyEvidence.selectedLibraryTag?.includes("#a30000"), `Difficulty tags missing from remote/downloaded lists or broke native selection: ${JSON.stringify(difficultyEvidence)}.`);
+  const difficultyFree = (state) => state.tags === 0 && !state.difficultyPart && !state.named && !state.selects.some((intent) => String(intent).includes("difficulty"));
+  assert(difficultyFree(difficultyEvidence.defaultRemote) && difficultyEvidence.defaultRemote.selects.join("|") === "beatsaver-version-select" && difficultyEvidence.defaultRemote.importEnabled && difficultyEvidence.defaultRemoteNoVersion && difficultyFree(difficultyEvidence.compactRemote) && difficultyFree(difficultyEvidence.defaultLibrary) && difficultyFree(difficultyEvidence.compactLibrary) && difficultyEvidence.compactLibrary.selects.length === 0 && difficultyEvidence.compactLibrary.output === 0 && difficultyEvidence.compactLibrary.previewPackage === "expert" && difficultyEvidence.compactLibrary.exportPackage === "expert", `Difficulty must not appear in BeatSaver detail or the library; Import enables on a version and library actions use the active package: ${JSON.stringify(difficultyEvidence)}.`);
   assert(result.intents.find((intent) => intent.type === "content-import-cancel")?.payload.jobId === "job-1", "Import cancellation lost its job ID.");
   const bulkImportEvidence = await page.evaluate(() => {
     const host = document.createElement("aero-content-import-progress");
@@ -771,7 +772,7 @@ try {
   assert(adversarial.currentMapChecked === "map-beta" && adversarial.fallbackMapChecked === "map-alpha" && adversarial.mapCheckedCounts.join(",") === "1,1,0", "BeatSaver radios did not preserve current selection, first fallback, and empty truth.");
   assert(adversarial.currentPackageChecked === "package-beta" && adversarial.fallbackPackageChecked === "package-alpha" && adversarial.packageCheckedCounts.join(",") === "1,1,0", "Library radios did not preserve current selection, first fallback, and empty truth.");
   assert(adversarial.mapActionButtonTypes.join(",") === "submit,button,button,button" && adversarial.mapActionIntents.join(",") === "search-submit,beatsaver-latest,local-zip-request,beatsaver-import", "BeatSaver actions no longer remain buttons.");
-  assert(adversarial.mapSelectCount === 2 && adversarial.mapSelectTags.every((tag) => tag === "SELECT"), "BeatSaver Version/Difficulty no longer remain native selects.");
+  assert(adversarial.mapSelectCount === 1 && adversarial.mapSelectTags.every((tag) => tag === "SELECT"), "BeatSaver Version must remain the only native select (no Difficulty select).");
   assert(adversarial.libraryActionButtonTypes.every((type) => type === "button") && adversarial.libraryActionIntents.join(",") === "library-export,library-delete-request,library-export,library-delete-request", "Library Export/Delete actions no longer remain buttons.");
   assert(adversarial.mapSelectIntents.length === 1 && adversarial.mapSelectIntents[0].payload.mapId === "map-alpha" && adversarial.librarySelectIntents.length === 1 && adversarial.librarySelectIntents[0].payload.packageId === "package-alpha", "Music radio intents changed scalar IDs or emitted more than once.");
   assert(adversarial.mapFocusPreserved && adversarial.libraryFocusPreserved && adversarial.mapReconnectIntentCount === 1 && adversarial.musicInstancesIndependent, "Music selection focus, reconnect, or multi-instance isolation regressed.");
@@ -1033,10 +1034,12 @@ try {
       const radios = hosts.flatMap((host) => [...(host.shadowRoot?.querySelectorAll("input[type='radio']") ?? [])]);
       const buttons = hosts.flatMap((host) => [...(host.shadowRoot?.querySelectorAll("button") ?? [])]);
       const selects = hosts.flatMap((host) => [...(host.shadowRoot?.querySelectorAll("select") ?? [])]);
-      const localLabels = [...(library.shadowRoot?.querySelectorAll(".compact-library-choice > span:not(.difficulty-tag)") ?? [])].map((label) => label.textContent?.trim() ?? "");
+      const localLabels = [...(library.shadowRoot?.querySelectorAll(".compact-library-choice > span") ?? [])].map((label) => label.textContent?.trim() ?? "");
       const localActions = [...(library.shadowRoot?.querySelectorAll(".compact-library-actions button") ?? [])];
       const initialCheckedValues = hosts.map((host) => host.shadowRoot?.querySelector("input[type='radio']:checked")?.value ?? "");
-      const initialLocalDifficulty = library.shadowRoot?.querySelector("output")?.textContent?.trim() ?? "";
+      const libraryOutputs = library.shadowRoot?.querySelectorAll("output").length ?? -1;
+      const difficultyNames = /Difficulty|Easy|Normal|Hard|Expert/u;
+      const initialDifficultyFree = [mapBrowser, multiMapBrowser, library, oneLibrary].every((host) => !difficultyNames.test(host.shadowRoot?.textContent ?? "") && !host.shadowRoot?.querySelector(".difficulty-tag, [part='difficulty-select']"));
       const captured = [];
       mapBrowser.addEventListener("aero:ui:intent", (event) => { if (event instanceof CustomEvent) captured.push(event.detail); });
       multiMapBrowser.addEventListener("aero:ui:intent", (event) => { if (event instanceof CustomEvent) captured.push(event.detail); });
@@ -1072,12 +1075,7 @@ try {
       reimportUnsupported.intentCountAfter = captured.filter((intent) => intent?.type === "library-reimport").length;
       const previewBleedAfterSongSwitch = Boolean(library.shadowRoot?.querySelector(".compact-library-actions [role='status'].error"));
       const switchedCollection = captured.findLast((intent) => intent?.type === "library-select")?.payload?.collectionId ?? "";
-      const difficultySelect = library.shadowRoot?.querySelector("select[data-intent='library-difficulty-select']");
-      const beforeDifficultyClick = captured.length;
-      difficultySelect?.click();
-      const difficultyClickStable = captured.length === beforeDifficultyClick && difficultySelect === library.shadowRoot?.querySelector("select[data-intent='library-difficulty-select']");
-      if (difficultySelect instanceof HTMLSelectElement) { difficultySelect.value = "package-alpha-expert"; difficultySelect.dispatchEvent(new Event("change", { bubbles: true, composed: true })); }
-      const difficultyIntent = captured.findLast((intent) => intent?.type === "library-difficulty-select")?.payload;
+      const switchedDifficultyFree = !library.shadowRoot?.querySelector("select, output, .difficulty-tag, [part='difficulty-select']") && !difficultyNames.test(library.shadowRoot?.textContent ?? "");
       const switchedActionIds = [...(library.shadowRoot?.querySelectorAll(".compact-library-actions button[data-intent='library-preview-toggle'],.compact-library-actions button[data-intent='library-export']") ?? [])].map((button) => button.dataset.value ?? "");
       library.shadowRoot?.querySelector("button[data-intent='library-delete-request']")?.click();
       const compactDeleteIntents = [...(library.shadowRoot?.querySelectorAll(".compact-library-actions button") ?? [])].map((button) => button.dataset.intent ?? "");
@@ -1091,7 +1089,8 @@ try {
         localLabels,
         checked: hosts.map((host) => host.shadowRoot?.querySelectorAll("input[type='radio']:checked").length ?? 0),
         checkedValues: initialCheckedValues,
-        initialLocalDifficulty,
+        libraryOutputs,
+        initialDifficultyFree,
         actionButtons: buttons.length,
         localActionIntents: localActions.map((button) => button.dataset.intent ?? ""),
         localActionIds: localActions.map((button) => button.dataset.value ?? ""),
@@ -1114,8 +1113,7 @@ try {
         noPlay: ![...buttons].some((button) => button.textContent?.trim() === "Play"),
         switchedCollection,
         previewBleedAfterSongSwitch,
-        difficultyClickStable,
-        difficultyIntent,
+        switchedDifficultyFree,
         switchedActionIds,
         compactDeleteIntents,
         compactDeleteIds,
@@ -1140,7 +1138,7 @@ try {
       hostileLibrary.remove();
       return result;
     });
-    assert(Boolean(musicEvidence) && musicEvidence.mapLabels.join("|") === "Alpha Song|Beta Song" && musicEvidence.localLabels.join("|") === "Alpha Download|Beta Download" && musicEvidence.checked.join(",") === "1,1" && musicEvidence.checkedValues.join(",") === "beta,collection-beta" && musicEvidence.actionButtons === 11 && musicEvidence.localActionIntents.join(",") === "library-preview-toggle,library-export,library-delete-request,library-reimport,library-reimport-all,library-delete-all-request" && musicEvidence.localActionIds.join(",") === "package-beta,package-beta,collection-beta,collection-beta,," && musicEvidence.reimportReady.label === "Reimport" && musicEvidence.reimportReady.disabled === false && musicEvidence.reimportReady.adjacent === "library-reimport-all" && musicEvidence.reimportIntent?.collectionId === "collection-beta" && Object.keys(musicEvidence.reimportIntent).length === 1 && musicEvidence.reimportUnsupported.present && musicEvidence.reimportUnsupported.disabled && musicEvidence.reimportUnsupported.intentCount === musicEvidence.reimportUnsupported.intentCountAfter && musicEvidence.selectedActionAreas === 1 && musicEvidence.singletonOutputs.join("|") === "Version:Current" && musicEvidence.initialLocalDifficulty === "Expert" && musicEvidence.singletonSelects === 0 && musicEvidence.multiSelects === 1 && musicEvidence.zeroErrors === 1 && musicEvidence.zeroDisabledActions && musicEvidence.remotePreviewIntent?.mapId === "beta" && musicEvidence.remotePreviewIntent?.versionHash === "a".repeat(40) && Object.keys(musicEvidence.remotePreviewIntent).length === 2 && musicEvidence.remoteDownloadIntent?.mapId === "beta" && musicEvidence.remoteDownloadIntent?.versionHash === "a".repeat(40) && Object.keys(musicEvidence.remoteDownloadIntent).length === 2 && musicEvidence.remoteSelectClickStable && musicEvidence.localPreviewIntent?.packageId === "package-beta" && Object.keys(musicEvidence.localPreviewIntent).length === 1 && musicEvidence.remoteStop === "Stop" && musicEvidence.localStop === "Stop" && musicEvidence.remoteEnded === "Preview" && musicEvidence.localErrorLabel === "Preview" && musicEvidence.localError === "Preview unavailable." && musicEvidence.noPlay && musicEvidence.switchedCollection === "collection-alpha" && !musicEvidence.previewBleedAfterSongSwitch && musicEvidence.difficultyClickStable && musicEvidence.difficultyIntent?.collectionId === "collection-alpha" && musicEvidence.difficultyIntent?.packageId === "package-alpha-expert" && Object.keys(musicEvidence.difficultyIntent).length === 2 && musicEvidence.switchedActionIds.every((id) => id === "package-alpha-expert") && musicEvidence.compactDeleteIntents.join(",") === "library-preview-toggle,library-export,library-delete,library-delete-cancel,library-reimport,library-reimport-all,library-delete-all-request" && musicEvidence.compactDeleteIds.join(",") === "package-alpha-expert,package-alpha-expert,collection-alpha,collection-alpha,collection-alpha,," && musicEvidence.compactDeletePrompt === "Delete Alpha Download?" && musicEvidence.compactDeleteCancelled === "library-preview-toggle,library-export,library-delete-request,library-reimport,library-reimport-all,library-delete-all-request" && musicEvidence.emptyRadios === 0 && musicEvidence.emptyActions === 0 && musicEvidence.emptyText.includes("No downloaded songs") && musicEvidence.oneChecked === "package-one" && musicEvidence.oneActions.join(",") === "library-preview-toggle,library-export,library-delete-request,library-reimport,library-reimport-all,library-delete-all-request" && musicEvidence.hostileGetterCalls === 0 && musicEvidence.hostileRadios === 0 && !musicEvidence.hostileText.includes("Hidden") && !musicEvidence.hostileText.includes("Extra") && musicEvidence.selects === 0 && !musicEvidence.overflow && musicEvidence.controlsVisible, `${viewport.name} populated Music radio evidence failed: ${JSON.stringify(musicEvidence)}.`);
+    assert(Boolean(musicEvidence) && musicEvidence.mapLabels.join("|") === "Alpha Song|Beta Song" && musicEvidence.localLabels.join("|") === "Alpha Download|Beta Download" && musicEvidence.checked.join(",") === "1,1" && musicEvidence.checkedValues.join(",") === "beta,collection-beta" && musicEvidence.actionButtons === 11 && musicEvidence.localActionIntents.join(",") === "library-preview-toggle,library-export,library-delete-request,library-reimport,library-reimport-all,library-delete-all-request" && musicEvidence.localActionIds.join(",") === "package-beta,package-beta,collection-beta,collection-beta,," && musicEvidence.reimportReady.label === "Reimport" && musicEvidence.reimportReady.disabled === false && musicEvidence.reimportReady.adjacent === "library-reimport-all" && musicEvidence.reimportIntent?.collectionId === "collection-beta" && Object.keys(musicEvidence.reimportIntent).length === 1 && musicEvidence.reimportUnsupported.present && musicEvidence.reimportUnsupported.disabled && musicEvidence.reimportUnsupported.intentCount === musicEvidence.reimportUnsupported.intentCountAfter && musicEvidence.selectedActionAreas === 1 && musicEvidence.singletonOutputs.join("|") === "Version:Current" && musicEvidence.libraryOutputs === 0 && musicEvidence.initialDifficultyFree && musicEvidence.singletonSelects === 0 && musicEvidence.multiSelects === 1 && musicEvidence.zeroErrors === 1 && musicEvidence.zeroDisabledActions && musicEvidence.remotePreviewIntent?.mapId === "beta" && musicEvidence.remotePreviewIntent?.versionHash === "a".repeat(40) && Object.keys(musicEvidence.remotePreviewIntent).length === 2 && musicEvidence.remoteDownloadIntent?.mapId === "beta" && musicEvidence.remoteDownloadIntent?.versionHash === "a".repeat(40) && Object.keys(musicEvidence.remoteDownloadIntent).length === 2 && musicEvidence.remoteSelectClickStable && musicEvidence.localPreviewIntent?.packageId === "package-beta" && Object.keys(musicEvidence.localPreviewIntent).length === 1 && musicEvidence.remoteStop === "Stop" && musicEvidence.localStop === "Stop" && musicEvidence.remoteEnded === "Preview" && musicEvidence.localErrorLabel === "Preview" && musicEvidence.localError === "Preview unavailable." && musicEvidence.noPlay && musicEvidence.switchedCollection === "collection-alpha" && !musicEvidence.previewBleedAfterSongSwitch && musicEvidence.switchedDifficultyFree && musicEvidence.switchedActionIds.length === 2 && musicEvidence.switchedActionIds.every((id) => id === "package-alpha-hard") && musicEvidence.compactDeleteIntents.join(",") === "library-preview-toggle,library-export,library-delete,library-delete-cancel,library-reimport,library-reimport-all,library-delete-all-request" && musicEvidence.compactDeleteIds.join(",") === "package-alpha-hard,package-alpha-hard,collection-alpha,collection-alpha,collection-alpha,," && musicEvidence.compactDeletePrompt === "Delete Alpha Download?" && musicEvidence.compactDeleteCancelled === "library-preview-toggle,library-export,library-delete-request,library-reimport,library-reimport-all,library-delete-all-request" && musicEvidence.emptyRadios === 0 && musicEvidence.emptyActions === 0 && musicEvidence.emptyText.includes("No downloaded songs") && musicEvidence.oneChecked === "package-one" && musicEvidence.oneActions.join(",") === "library-preview-toggle,library-export,library-delete-request,library-reimport,library-reimport-all,library-delete-all-request" && musicEvidence.hostileGetterCalls === 0 && musicEvidence.hostileRadios === 0 && !musicEvidence.hostileText.includes("Hidden") && !musicEvidence.hostileText.includes("Extra") && musicEvidence.selects === 0 && !musicEvidence.overflow && musicEvidence.controlsVisible, `${viewport.name} populated Music radio evidence failed: ${JSON.stringify(musicEvidence)}.`);
     const bulkEvidence = await musicPage.evaluate(() => {
       const library = document.querySelector("aero-content-library");
       if (!library) return null;
@@ -1252,10 +1250,10 @@ try {
       // 0.0.86: the Flow Obstacles group was removed; only the mode radios remain.
       gameplay: ["Flow", "Boxing"],
       visuals: ["Default", "Compact"],
-      populated: ["Search", "Latest", "Choose local ZIP", "Alpha Song", "Beta Song", "Preview", "Version", "Current", "Hard", "Download"],
+      populated: ["Search", "Latest", "Choose local ZIP", "Alpha Song", "Beta Song", "Preview", "Version", "Current", "Download"],
       empty: ["Search", "Latest", "Choose local ZIP"],
       importProgress: ["Converting · 63%", "Cancel import"],
-      library: ["Alpha Package", "Beta Package", "Preview", "Difficulty", "Expert", "Export", "Delete", "Reimport", "Reimport All", "Delete All"],
+      library: ["Alpha Package", "Beta Package", "Preview", "Export", "Delete", "Reimport", "Reimport All", "Delete All"],
       capabilities: ["Camera permission blocks play."],
       error: ["Camera permission is required.", "Try again"],
       fullscreen: ["Enter fullscreen"]

@@ -33,8 +33,6 @@ const sharedStyles = `
   .live { min-block-size: 1.25em; }
   .pill { background: rgba(43,142,183,.12); border-radius: 999px; display: inline-flex; font-size: .74rem; font-weight: 800; padding: 4px 8px; }
   .difficulty-tag { border: 1px solid rgba(16,52,71,.3); border-radius: 50%; display: inline-block; flex: 0 0 14px; block-size: 14px; inline-size: 14px; vertical-align: middle; }
-  .difficulty-choice { align-items: center; display: inline-flex; flex-wrap: wrap; gap: 6px; min-inline-size: 0; }
-  .difficulty-choice select { flex: 1 1 auto; inline-size: auto; }
   .error { color: var(--aero-color-error, #9f1d24); }
   .cards { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
   .card { background: rgba(255,255,255,.72); border: 1px solid rgba(53,141,175,.3); border-radius: 10px; display: grid; gap: 6px; padding: 10px; text-align: start; }
@@ -186,7 +184,7 @@ class AeroPresenterElement extends HTMLElement {
   }
 }
 
-/** BeatSaver discovery, detail, version, difficulty and local-import intent presenter. */
+/** BeatSaver discovery, detail, version and local-import intent presenter. */
 export class AeroBeatSaverBrowser extends AeroPresenterElement {
   static observedAttributes = ["compact"];
 
@@ -204,12 +202,10 @@ export class AeroBeatSaverBrowser extends AeroPresenterElement {
     const selectedResultIndex = results.findIndex((result) => readString(result, "mapId", "") === selectedMapId);
     const checkedResultIndex = results.length ? Math.max(0, selectedResultIndex) : -1;
     const versions = readRecordList(this.presenterSnapshot, "versions");
-    const difficulties = readStringList(this.presenterSnapshot, "difficulties");
     const selectedVersion = readString(this.presenterSnapshot, "selectedVersionHash", "");
-    const selectedDifficulty = readString(this.presenterSnapshot, "selectedDifficulty", "");
     const error = readString(this.presenterSnapshot, "errorMessage", "");
     const busy = state === "loading";
-    const detail = selected ? (this.compact ? compactBeatSaverDetailMarkup(selected, versions, difficulties, selectedVersion, selectedDifficulty, previewSnapshot(this.presenterSnapshot)) : defaultBeatSaverDetailMarkup(selected, versions, difficulties, selectedVersion, selectedDifficulty)) : "";
+    const detail = selected ? (this.compact ? compactBeatSaverDetailMarkup(selected, versions, selectedVersion, previewSnapshot(this.presenterSnapshot)) : defaultBeatSaverDetailMarkup(selected, versions, selectedVersion)) : "";
     this.renderMarkup(`
       <section class="panel" part="panel" aria-labelledby="beatsaver-heading">
         <h2 id="beatsaver-heading">Find BeatSaver maps</h2>
@@ -239,7 +235,6 @@ export class AeroBeatSaverBrowser extends AeroPresenterElement {
     const selectedMap = readRecord(this.presenterSnapshot, "selectedMap");
     const mapId = selectedMap ? readString(selectedMap, "mapId", "") : "";
     const versionHash = readString(this.presenterSnapshot, "selectedVersionHash", "");
-    const difficultyId = readString(this.presenterSnapshot, "selectedDifficulty", "");
     if (type === "beatsaver-select-map") {
       this.emitIntent(type, { mapId: target.dataset.value ?? "" });
       return;
@@ -253,10 +248,6 @@ export class AeroBeatSaverBrowser extends AeroPresenterElement {
       this.emitIntent(type, { mapId, versionHash: target instanceof HTMLSelectElement ? target.value : "" });
       return;
     }
-    if (type === "beatsaver-difficulty-select") {
-      this.emitIntent(type, { mapId, versionHash, difficultyId: target instanceof HTMLSelectElement ? target.value : "" });
-      return;
-    }
     if (type === "beatsaver-preview-toggle") {
       this.emitIntent(type, { mapId, versionHash });
       return;
@@ -264,12 +255,7 @@ export class AeroBeatSaverBrowser extends AeroPresenterElement {
     if (type === "beatsaver-import") {
       const versionSelect = this.shadowRoot?.querySelector("select[data-intent='beatsaver-version-select']");
       const selectedVersionHash = versionSelect instanceof HTMLSelectElement ? versionSelect.value : versionHash;
-      const difficultySelect = this.shadowRoot?.querySelector("select[data-intent='beatsaver-difficulty-select']");
-      this.emitIntent(type, this.compact ? { mapId, versionHash: selectedVersionHash } : {
-        mapId,
-        versionHash: selectedVersionHash,
-        difficultyId: difficultySelect instanceof HTMLSelectElement ? difficultySelect.value : difficultyId
-      });
+      this.emitIntent(type, { mapId, versionHash: selectedVersionHash });
       return;
     }
     this.emitIntent(type);
@@ -308,7 +294,7 @@ export class AeroContentLibrary extends AeroPresenterElement {
     this.pendingSelectedPackageId = "";
   }
 
-  /** A host snapshot settles any optimistic compact song/difficulty selection. @param {AeroPresenterSnapshot} snapshot */
+  /** A host snapshot settles any optimistic compact song selection. @param {AeroPresenterSnapshot} snapshot */
   setSnapshot(snapshot) {
     const narrowed = narrowAeroPresenterSnapshot(snapshot);
     if (equivalentSnapshotData(this.presenterSnapshot, narrowed)) return;
@@ -360,16 +346,6 @@ export class AeroContentLibrary extends AeroPresenterElement {
       this.pendingDeleteCollectionId = "";
       this.render();
       queueMicrotask(() => [...(this.shadowRoot?.querySelectorAll("input[name='library-song-choice']") ?? [])].find((input) => input instanceof HTMLInputElement && input.value === value)?.focus());
-      return;
-    }
-    if (type === "library-difficulty-select") {
-      const packageId = target instanceof HTMLSelectElement ? target.value : "";
-      const collectionId = target.dataset.collectionId ?? "";
-      this.emitIntent(type, { collectionId, packageId });
-      this.pendingSelectedCollectionId = collectionId;
-      this.pendingSelectedPackageId = packageId;
-      this.pendingDeleteCollectionId = "";
-      this.render();
       return;
     }
     if (type === "library-preview-toggle" || type === "library-export") {
@@ -938,16 +914,15 @@ export function difficultyTagMarkup(difficulty) {
 }
 /** @typedef {Readonly<{state:"idle"|"loading"|"playing"|"ended"|"error",mapId:string,versionHash:string,packageId:string,errorMessage:string}>} PreviewSnapshot */
 
-/** Default selected-map markup remains byte-for-byte compatible when compact mode is absent. @param {Readonly<Record<string, unknown>>} selected @param {readonly Readonly<Record<string, unknown>>[]} versions @param {readonly string[]} difficulties @param {string} selectedVersion @param {string} selectedDifficulty @returns {string} */
-function defaultBeatSaverDetailMarkup(selected, versions, difficulties, selectedVersion, selectedDifficulty) {
+/** Default selected-map markup: Version and Import only; the game picks the difficulty chart. @param {Readonly<Record<string, unknown>>} selected @param {readonly Readonly<Record<string, unknown>>[]} versions @param {string} selectedVersion @returns {string} */
+function defaultBeatSaverDetailMarkup(selected, versions, selectedVersion) {
   return `<section class="card" part="detail" aria-label="Selected map"><h3>${escapeHtml(readString(selected, "name", "Selected map"))}</h3><p class="muted">${escapeHtml(readString(selected, "songAuthorName", ""))} · mapped by ${escapeHtml(readString(selected, "levelAuthorName", "Unknown"))}</p>
           <label><span class="compact-field-label">Version</span><select aria-label="Version" part="version-select" data-intent="beatsaver-version-select">${versions.map((version) => optionMarkup(readString(version, "versionHash", ""), readString(version, "label", readString(version, "versionHash", "Version")), selectedVersion)).join("")}</select></label>
-          <label><span class="compact-field-label">Difficulty</span><span class="difficulty-choice"><select aria-label="Difficulty" part="difficulty-select" data-intent="beatsaver-difficulty-select">${difficulties.map((difficulty) => optionMarkup(difficulty, difficulty, selectedDifficulty)).join("")}</select>${difficultyTagMarkup(selectedDifficulty || difficulties[0] || "")}</span></label>
-          <button part="import-button" type="button" data-intent="beatsaver-import" ${selectedVersion && selectedDifficulty ? "" : "disabled"}>Import selected map</button></section>`;
+          <button part="import-button" type="button" data-intent="beatsaver-import" ${selectedVersion ? "" : "disabled"}>Import selected map</button></section>`;
 }
 
-/** Compact selected-map markup exposes version-level Preview and Download only; difficulty is visual, not selectable. @param {Readonly<Record<string, unknown>>} selected @param {readonly Readonly<Record<string, unknown>>[]} versionRecords @param {readonly string[]} difficulties @param {string} selectedVersion @param {string} _selectedDifficulty @param {PreviewSnapshot} preview @returns {string} */
-function compactBeatSaverDetailMarkup(selected, versionRecords, difficulties, selectedVersion, _selectedDifficulty, preview) {
+/** Compact selected-map markup exposes version-level Preview and Download only; the game picks the difficulty chart. @param {Readonly<Record<string, unknown>>} selected @param {readonly Readonly<Record<string, unknown>>[]} versionRecords @param {string} selectedVersion @param {PreviewSnapshot} preview @returns {string} */
+function compactBeatSaverDetailMarkup(selected, versionRecords, selectedVersion, preview) {
   const mapId = readBoundedString(selected, "mapId", "", 256);
   const mapName = readBoundedString(selected, "name", "Selected map", 256);
   const versions = versionRecords.filter((version) => readBoundedString(version, "versionHash", "", 256) !== "").slice(0, 32);
@@ -957,7 +932,7 @@ function compactBeatSaverDetailMarkup(selected, versionRecords, difficulties, se
   const previewError = exactPreview && preview.state === "error" ? preview.errorMessage : "";
   const previewLabel = previewActive ? "Stop" : "Preview";
   const versionField = compactChoiceFieldMarkup("Version", "version-select", "beatsaver-version-select", versions.map((version) => ({ value: readBoundedString(version, "versionHash", "", 256), label: readBoundedString(version, "label", readBoundedString(version, "versionHash", "Version", 256), 256) })), effectiveVersion);
-  return `<section class="card" part="detail" aria-label="Selected map"><h3>${escapeHtml(mapName)}</h3><button class="compact-preview-action" part="preview-button" type="button" data-intent="beatsaver-preview-toggle" aria-label="${previewLabel} ${escapeAttribute(mapName)}" aria-pressed="${previewActive}" aria-busy="${preview.state === "loading" && exactPreview}" ${effectiveVersion ? "" : "disabled"}>${previewLabel}</button>${previewError ? `<p class="error" role="status" aria-live="polite">${escapeHtml(previewError)}</p>` : ""}${versionField}${difficulties.length ? `<span class="difficulty-choice" aria-label="Available difficulties">${difficulties.map((difficulty) => `<span class="difficulty-choice">${escapeHtml(difficulty)}${difficultyTagMarkup(difficulty)}</span>`).join(" ")}</span>` : ""}<button part="import-button" type="button" data-intent="beatsaver-import" ${effectiveVersion ? "" : "disabled"}>Download</button></section>`;
+  return `<section class="card" part="detail" aria-label="Selected map"><h3>${escapeHtml(mapName)}</h3><button class="compact-preview-action" part="preview-button" type="button" data-intent="beatsaver-preview-toggle" aria-label="${previewLabel} ${escapeAttribute(mapName)}" aria-pressed="${previewActive}" aria-busy="${preview.state === "loading" && exactPreview}" ${effectiveVersion ? "" : "disabled"}>${previewLabel}</button>${previewError ? `<p class="error" role="status" aria-live="polite">${escapeHtml(previewError)}</p>` : ""}${versionField}<button part="import-button" type="button" data-intent="beatsaver-import" ${effectiveVersion ? "" : "disabled"}>Download</button></section>`;
 }
 
 /** @typedef {Readonly<{value:string,label:string}>} CompactChoice */
@@ -1042,7 +1017,7 @@ function compactLibraryMarkup(songs, selectedCollectionId, pendingPackageId, pen
     positions.set(song.songName, position);
     const label = (totals.get(song.songName) ?? 0) > 1 ? `${song.songName} · ${position}` : song.songName;
     labels[index] = label;
-    return `<label class="compact-library-choice" part="item"><input type="radio" name="library-song-choice" value="${escapeAttribute(song.collectionId)}" data-intent="library-select" data-value="${escapeAttribute(song.collectionId)}" aria-label="Select ${escapeAttribute(label)}" ${index === checkedIndex ? "checked" : ""}><span>${escapeHtml(label)}</span>${difficultyTagMarkup(song.difficulties.find((difficulty) => difficulty.packageId === song.activePackageId)?.difficultyId ?? song.difficulties[0].difficultyId)}</label>`;
+    return `<label class="compact-library-choice" part="item"><input type="radio" name="library-song-choice" value="${escapeAttribute(song.collectionId)}" data-intent="library-select" data-value="${escapeAttribute(song.collectionId)}" aria-label="Select ${escapeAttribute(label)}" ${index === checkedIndex ? "checked" : ""}><span>${escapeHtml(label)}</span></label>`;
   }).join("");
   const selected = checkedIndex >= 0 ? songs[checkedIndex] : null;
   const actions = selected ? compactLibraryActions(selected, pendingPackageId, pendingDeleteCollectionId, labels[checkedIndex] ?? selected.songName, preview) : "";
@@ -1085,15 +1060,10 @@ function compactLibraryActions(song, pendingPackageId, pendingDeleteCollectionId
   const previewActive = exactPreview && (preview.state === "loading" || preview.state === "playing");
   const previewLabel = previewActive ? "Stop" : "Preview";
   const previewError = exactPreview && preview.state === "error" ? preview.errorMessage : "";
-  const difficulty = song.difficulties.find((entry) => entry.packageId === selectedPackageId) ?? song.difficulties[0];
-  const difficultyLabel = `Difficulty for ${label}`;
-  const difficultyField = song.difficulties.length === 1
-    ? `<div class="compact-singleton-field" part="difficulty-select"><span>Difficulty</span><output aria-label="${escapeAttribute(difficultyLabel)}" class="difficulty-choice">${escapeHtml(difficulty.label)}${difficultyTagMarkup(difficulty.difficultyId)}</output></div>`
-    : `<label><span class="compact-field-label">Difficulty</span><span class="difficulty-choice"><select aria-label="${escapeAttribute(difficultyLabel)}" part="difficulty-select" data-intent="library-difficulty-select" data-collection-id="${escapeAttribute(song.collectionId)}">${song.difficulties.map((entry) => optionMarkup(entry.packageId, entry.label, selectedPackageId)).join("")}</select>${difficultyTagMarkup(difficulty.difficultyId)}</span></label>`;
   const deleteControls = pendingDelete
     ? `<span role="status">Delete ${escapeHtml(label)}?</span><button type="button" aria-label="Confirm delete ${accessibleLabel}" data-intent="library-delete" data-value="${escapeAttribute(song.collectionId)}">Confirm</button><button type="button" aria-label="Cancel deleting ${accessibleLabel}" data-intent="library-delete-cancel" data-value="${escapeAttribute(song.collectionId)}">Cancel</button>`
     : `<button type="button" aria-label="Delete ${accessibleLabel}" data-intent="library-delete-request" data-value="${escapeAttribute(song.collectionId)}">Delete</button>`;
-  return `<div class="row compact-library-actions" part="selected-actions" aria-label="Selected song actions"><button class="compact-preview-action" part="preview-button" type="button" aria-label="${previewLabel} ${accessibleLabel}" aria-pressed="${previewActive}" aria-busy="${exactPreview && preview.state === "loading"}" data-intent="library-preview-toggle" data-value="${escapeAttribute(selectedPackageId)}">${previewLabel}</button>${previewError ? `<p class="error" role="status" aria-live="polite">${escapeHtml(previewError)}</p>` : ""}${difficultyField}<button type="button" aria-label="Export ${accessibleLabel}" data-intent="library-export" data-value="${escapeAttribute(selectedPackageId)}">Export</button>${deleteControls}</div>`;
+  return `<div class="row compact-library-actions" part="selected-actions" aria-label="Selected song actions"><button class="compact-preview-action" part="preview-button" type="button" aria-label="${previewLabel} ${accessibleLabel}" aria-pressed="${previewActive}" aria-busy="${exactPreview && preview.state === "loading"}" data-intent="library-preview-toggle" data-value="${escapeAttribute(selectedPackageId)}">${previewLabel}</button>${previewError ? `<p class="error" role="status" aria-live="polite">${escapeHtml(previewError)}</p>` : ""}<button type="button" aria-label="Export ${accessibleLabel}" data-intent="library-export" data-value="${escapeAttribute(selectedPackageId)}">Export</button>${deleteControls}</div>`;
 }
 
 /** @param {Readonly<Record<string, unknown>>} item @param {string} pendingDeletePackageId @param {boolean} checked @returns {string} */
@@ -1106,7 +1076,7 @@ function libraryItemMarkup(item, pendingDeletePackageId, checked) {
   const deleteControls = pending
     ? `<span role="status">Delete ${escapeHtml(name)}?</span><button type="button" aria-label="Confirm delete ${accessibleName}" data-intent="library-delete" data-value="${escapeAttribute(id)}">Confirm delete</button><button type="button" aria-label="Cancel deleting ${accessibleName}" data-intent="library-delete-cancel" data-value="${escapeAttribute(id)}">Cancel</button>`
     : `<button type="button" aria-label="Delete ${accessibleName}" data-intent="library-delete-request" data-value="${escapeAttribute(id)}">Delete</button>`;
-  return `<article class="card" part="item"><label class="choice-radio"><input type="radio" name="library-package-choice" value="${escapeAttribute(id)}" data-intent="library-select" data-value="${escapeAttribute(id)}" aria-label="Select ${accessibleName}" ${checked ? "checked" : ""}><span class="choice-copy"><strong class="difficulty-choice">${escapeHtml(name)}${difficultyTagMarkup(readString(item, "difficulty", ""))}</strong><span class="muted">${variantCount} playable variant${variantCount === 1 ? "" : "s"}</span></span></label><div class="row"><button type="button" aria-label="Export ${accessibleName}" data-intent="library-export" data-value="${escapeAttribute(id)}">Export</button>${deleteControls}</div></article>`;
+  return `<article class="card" part="item"><label class="choice-radio"><input type="radio" name="library-package-choice" value="${escapeAttribute(id)}" data-intent="library-select" data-value="${escapeAttribute(id)}" aria-label="Select ${accessibleName}" ${checked ? "checked" : ""}><span class="choice-copy"><strong>${escapeHtml(name)}</strong><span class="muted">${variantCount} playable variant${variantCount === 1 ? "" : "s"}</span></span></label><div class="row"><button type="button" aria-label="Export ${accessibleName}" data-intent="library-export" data-value="${escapeAttribute(id)}">Export</button>${deleteControls}</div></article>`;
 }
 /** @param {number} used @param {number} quota @returns {string} */
 function formatStorage(used, quota) { if (quota <= 0) return `${formatBytes(used)} stored · quota unavailable`; if (used > quota) return `${formatBytes(used)} of ${formatBytes(quota)} used · over quota`; return `${formatBytes(used)} of ${formatBytes(quota)} used (${Math.round((used / quota) * 100)}%)`; }

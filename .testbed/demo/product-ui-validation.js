@@ -143,11 +143,14 @@ if (searchInput instanceof HTMLInputElement) searchInput.value = "Forklift";
 browser.shadowRoot?.querySelector("form")?.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
 browser.shadowRoot?.querySelector("button[data-intent='local-zip-request']")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 browser.shadowRoot?.querySelector("button[data-intent='beatsaver-import']")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-const difficultySelect = browser.shadowRoot?.querySelector("select[data-intent='beatsaver-difficulty-select']");
-if (difficultySelect instanceof HTMLSelectElement) {
-  difficultySelect.value = "Hard";
-  difficultySelect.dispatchEvent(new Event("change", { bubbles: true }));
-}
+// Snapshot still carries stale difficulty fields; the game picks the chart, so none may render.
+const browserDetail = browser.shadowRoot?.querySelector("[part='detail']");
+const browserDifficultyFree = Object.freeze({
+  selects: browser.shadowRoot?.querySelectorAll("select").length ?? -1,
+  difficultySelect: Boolean(browser.shadowRoot?.querySelector("[part='difficulty-select'], select[data-intent='beatsaver-difficulty-select']")),
+  tags: browser.shadowRoot?.querySelectorAll(".difficulty-tag").length ?? -1,
+  detailText: browserDetail?.textContent?.replace(/\s+/gu, " ").trim() ?? ""
+});
 progress.shadowRoot?.querySelector("button[data-intent='content-import-cancel']")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 library.shadowRoot?.querySelector("button[data-intent='library-delete-request']")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 library.shadowRoot?.querySelector("button[data-intent='library-delete']")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -171,6 +174,8 @@ fullscreen.shadowRoot?.querySelector("button")?.dispatchEvent(new MouseEvent("cl
 window.__aeroProductUiValidation = Object.freeze({
   boundedResults: browser.shadowRoot?.querySelectorAll("[part='result']").length ?? -1,
   browserStateTexts,
+  browserDifficultyFree,
+  libraryDifficultyFree: !library.shadowRoot?.querySelector(".difficulty-tag, [part='difficulty-select']"),
   searchStatus: browser.shadowRoot?.querySelector("[role='status']")?.textContent ?? "",
   importStatus: progress.shadowRoot?.querySelector("[role='status']")?.textContent ?? "",
   libraryButtons: library.shadowRoot?.querySelectorAll("button").length ?? -1,
