@@ -55,6 +55,70 @@ try {
   assert(result.hudText.includes("COMBO") && result.hudText.includes("-----") && result.hudText.includes("100") && result.hudText.includes("3") && result.hudText.includes("x2") && result.hudText.includes("Athlete left") && result.hudText.includes("Spatial Grid"), "Score/combo HUD (COMBO label, separator, score, multiplier) or Track/Spatial HUD states were incomplete.");
   assert(result.sessionMissingState.disabled === true && result.sessionMissingState.prerequisite === "Download Music first." && result.disabledSessionIntentCount === 0, "Missing downloaded Music did not truthfully gate Start/Test with a minimal prerequisite.");
   assert(result.sessionPendingState.disabled === false && result.sessionPendingState.active === "Test" && result.sessionPendingState.busy === "Test", "Pending/active Test truth must remain exposed without disabling intentional restart actions.");
+  const stableHudEvidence = await page.evaluate(() => {
+    const host = document.createElement("aero-flow-hud");
+    host.setSnapshot({ score: 100, combo: 3 });
+    const deferred = host.shadowRoot === null;
+    document.body.append(host);
+    const root = host.shadowRoot;
+    if (!root) throw new Error("Shared Flow/Boxing HUD did not connect.");
+    const originalNodes = [...root.querySelectorAll("*")];
+    const originalStyles = [...root.querySelectorAll("style")].map((style) => style.textContent);
+    const scoreNode = root.querySelector("[part='score']");
+    const comboNode = root.querySelector("[part='combo']");
+    const multiplierNode = root.querySelector("svg text");
+    const ringNode = root.querySelector("[part='multiplier']");
+    const progressNode = root.querySelector("circle[stroke-dashoffset]");
+    const observer = new MutationObserver(() => {});
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributes: true });
+    const stable = () => {
+      const nodes = [...root.querySelectorAll("*")];
+      return nodes.length === originalNodes.length && originalNodes.every((node, index) => nodes[index] === node) && JSON.stringify([...root.querySelectorAll("style")].map((style) => style.textContent)) === JSON.stringify(originalStyles);
+    };
+    host.setSnapshot({ score: 101, combo: 3 });
+    const scoreOnly = observer.takeRecords();
+    const scoreOnlyWrites = scoreOnly.length === 1 && scoreOnly[0].target === scoreNode;
+    host.setSnapshot({ score: 101, combo: 3 });
+    const equivalentNoWrites = observer.takeRecords().length === 0;
+    host.setSnapshot({ score: 101, combo: 3, mode: "boxing" });
+    const unrelatedNoWrites = observer.takeRecords().length === 0;
+    host.setSnapshot({ score: 101, combo: 2.5 });
+    const progressOnly = observer.takeRecords();
+    const comboProgressWrites = progressOnly.length === 2 && progressOnly.some((entry) => entry.target === comboNode) && progressOnly.some((entry) => entry.target === progressNode && entry.attributeName === "stroke-dashoffset");
+    host.setSnapshot({ score: 101, combo: 4 });
+    const threshold = observer.takeRecords();
+    const thresholdWrites = threshold.length === 4 && threshold.every((entry) => [comboNode, multiplierNode, ringNode, progressNode].includes(entry.target));
+    // Explicit expected values retain the existing threshold resets and fractional/negative semantics.
+    const cases = [[-1, "x1", "150.80"], [0, "x1", "100.53"], [1, "x1", "50.27"], [2, "x2", "100.53"], [2.5, "x2", "75.40"], [3, "x2", "50.27"], [4, "x4", "100.53"], [5, "x4", "75.40"], [6, "x4", "50.27"], [7, "x4", "25.13"], [8, "x8", "0.00"], [9, "x8", "0.00"]];
+    const values = cases.every(([combo, multiplier, offset], index) => {
+      const snapshot = { score: index * 100.5, combo };
+      host.setSnapshot(snapshot);
+      // A new instance uses the unchanged initial markup path; updates must match it exactly.
+      const fresh = document.createElement("aero-flow-hud");
+      fresh.setSnapshot(snapshot);
+      document.body.append(fresh);
+      const matchesInitialMarkup = root.innerHTML === fresh.shadowRoot?.innerHTML;
+      fresh.remove();
+      return stable() && matchesInitialMarkup && scoreNode?.textContent === String(snapshot.score) && comboNode?.textContent === String(combo) && multiplierNode?.textContent === multiplier && ringNode?.getAttribute("aria-label") === `Multiplier ${multiplier}` && progressNode?.getAttribute("stroke-dashoffset") === offset && progressNode?.getAttribute("stroke-dasharray") === "100.53";
+    });
+    observer.takeRecords();
+    const beforeDisconnect = root.innerHTML;
+    host.remove();
+    host.setSnapshot({ score: 999, combo: 8 });
+    const disconnectedNoWrites = root.innerHTML === beforeDisconnect && observer.takeRecords().length === 0;
+    document.body.append(host);
+    const reconnected = stable() && host.shadowRoot === root && scoreNode?.textContent === "999" && comboNode?.textContent === "8" && multiplierNode?.textContent === "x8" && ringNode?.getAttribute("aria-label") === "Multiplier x8" && progressNode?.getAttribute("stroke-dashoffset") === "0.00";
+    observer.takeRecords();
+    host.remove();
+    document.body.append(host);
+    const unchangedReconnectNoWrites = stable() && observer.takeRecords().length === 0;
+    host.setSnapshot({});
+    const reset = stable() && scoreNode?.textContent === "0" && comboNode?.textContent === "0" && multiplierNode?.textContent === "x1" && ringNode?.getAttribute("aria-label") === "Multiplier x1" && progressNode?.getAttribute("stroke-dashoffset") === "100.53";
+    observer.disconnect();
+    host.remove();
+    return { deferred, scoreOnlyWrites, equivalentNoWrites, unrelatedNoWrites, comboProgressWrites, thresholdWrites, values, disconnectedNoWrites, reconnected, unchangedReconnectNoWrites, reset };
+  });
+  assert(Object.values(stableHudEvidence).every((value) => value === true), `Shared Flow/Boxing HUD identity, minimal writes, exact markup/values or lifecycle regressed: ${JSON.stringify(stableHudEvidence)}`);
   const modelDownloadEvidence = await page.evaluate(() => {
     const host = document.createElement("aero-session-actions");
     document.body.prepend(host);

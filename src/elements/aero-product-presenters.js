@@ -439,12 +439,27 @@ export class AeroGridPlayfield extends AeroPresenterElement {
  *  it is the shared in-game HUD for both Flow and Boxing. */
 export class AeroFlowHud extends AeroPresenterElement {
   render() {
+    if (!this.shadowRoot || !this.isConnected) return;
     const score = readNumber(this.presenterSnapshot, "score", 0);
     const combo = readNumber(this.presenterSnapshot, "combo", 0);
     const multiplier = comboMultiplier(combo);
     const progress = multiplierProgress(combo);
     const C = 100.53;
     const off = C * (1 - progress);
+    if (this.shadowRoot.querySelector(".hud")) {
+      // Keep the shared Flow/Boxing HUD tree (including styles and SVG) intact.
+      for (const [selector, value] of [["[part='score']", String(score)], ["[part='combo']", String(combo)], ["svg text", multiplier]]) {
+        const node = this.shadowRoot.querySelector(selector);
+        if (node && node.textContent !== value) node.textContent = value;
+      }
+      const ring = this.shadowRoot.querySelector("[part='multiplier']");
+      const label = `Multiplier ${multiplier}`;
+      if (ring && ring.getAttribute("aria-label") !== label) ring.setAttribute("aria-label", label);
+      const progressRing = this.shadowRoot.querySelector("circle[stroke-dashoffset]");
+      const offset = off.toFixed(2);
+      if (progressRing && progressRing.getAttribute("stroke-dashoffset") !== offset) progressRing.setAttribute("stroke-dashoffset", offset);
+      return;
+    }
     this.renderMarkup(`<section class="panel hud" part="hud" aria-label="Score and combo"><div class="hud-left"><span class="hud-combo-label">COMBO</span><span part="combo" class="hud-combo-count">${combo}</span><span class="hud-separator" aria-hidden="true">-----</span><span part="score" class="hud-score">${score}</span></div><div class="hud-right"><svg part="multiplier" class="hud-multiplier-ring" viewBox="0 0 40 40" width="56" height="56" aria-label="Multiplier ${escapeHtml(multiplier)}"><circle cx="20" cy="20" r="16" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="3"/><circle cx="20" cy="20" r="16" fill="none" stroke="var(--aero-role-accent,#0a84ff)" stroke-width="3" stroke-dasharray="${C}" stroke-dashoffset="${off.toFixed(2)}" stroke-linecap="round" transform="rotate(-90 20 20)"/><text x="20" y="21" text-anchor="middle" dominant-baseline="central" fill="#0a1e2e" font-size="11" font-weight="800" font-family="system-ui">${escapeHtml(multiplier)}</text></svg></div></section><style>.hud{align-items:center;display:flex;flex-wrap:wrap;gap:16px}.hud-left{align-items:center;display:grid;flex:1 1 auto;gap:4px;min-inline-size:0}.hud-combo-label{color:var(--aero-role-muted,var(--aero-color-muted,#486c7d));font-size:.72rem;font-weight:800;letter-spacing:.12em}.hud-combo-count{font-size:1.7rem;font-weight:800;line-height:1}.hud-separator{color:var(--aero-role-muted,var(--aero-color-muted,#486c7d));font-size:.8rem;letter-spacing:1px}.hud-score{font-size:1.2rem;font-weight:750;line-height:1}.hud-right{align-items:center;display:flex;flex:0 0 auto;justify-content:center}.hud-multiplier-ring{display:block}</style>`);
   }
 }
