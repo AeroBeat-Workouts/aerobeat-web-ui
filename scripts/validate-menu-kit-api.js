@@ -5,8 +5,10 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
+import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
+import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 
-const expected = ['bindMenuTheme', 'createKit', 'T', 'rr', 'toggle', 'glyph', 'wrapLines',
+const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'T', 'rr', 'toggle', 'glyph', 'wrapLines',
   'makeCanvas', 'mat', 'sunPill', 'coverDisc', 'coverRect', 'crown', 'crownBadge',
   'setPalette', 'fillPanel', 'hoverTip', 'scrollFadeMask', 'part', 'button', 'rowBackground',
   'chevron', 'header', 'bottom', 'buildHomeV2Bars', 'avatar', 'check', 'clipped', 'movingPart', 'scrollMotion',
@@ -224,6 +226,208 @@ try {
   if (savedHeight === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = savedHeight;
 }
 
+// Theme catalogue and palette contracts: appearance metadata is not host authorization.
+const baseIds = ['frutiger-aqua', 'winter-holidays', 'new-years', 'frutiger-aero'];
+const variantIds = {
+  'winter-holidays': ['christmas-lights', 'peppermint'],
+  'new-years': ['gold-sparkle', 'confetti'],
+  'frutiger-aero': ['aero-bevel', 'aero-aurora', 'aero-droplets', 'white-lacquer', 'chrome-cobalt'],
+};
+const rows = api.themeList();
+assert.deepEqual(rows.filter(row => !row.adminOnly).map(row => row.id), baseIds);
+assert.equal(rows.length, 13); assert.equal(new Set(rows.map(row => row.id)).size, 13);
+assert.equal(new Set(rows.map(row => row.label)).size, 13);
+for (const [baseId, borders] of Object.entries(variantIds)) for (const border of borders) {
+  assert.deepEqual(rows.find(row => row.id === `${baseId}--${border}`), {
+    id: `${baseId}--${border}`, baseId, border, adminOnly: true,
+    label: rows.find(row => row.id === `${baseId}--${border}`).label, previewImage: null,
+  });
+}
+assert.ok(rows.every(row => row.previewImage === null));
+const hostRows = api.themeList([{ id: 'winter-holidays', previewImage: '/assets/host-winter.webp' },
+  { id: 'winter-holidays--peppermint', previewImage: '/assets/host-candy.webp' }]);
+assert.equal(hostRows.find(row => row.id === 'winter-holidays--christmas-lights').previewImage, '/assets/host-winter.webp');
+assert.equal(hostRows.find(row => row.id === 'winter-holidays--peppermint').previewImage, '/assets/host-candy.webp');
+assert.equal(hostRows.find(row => row.id === 'new-years').previewImage, null);
+assert.ok(!JSON.stringify(rows).includes('/review/'));
+rows[0].label = 'caller mutation'; assert.notEqual(api.themeList()[0].label, 'caller mutation');
+let notifications = 0;
+const unsubscribe = onThemeChange(() => notifications++);
+for (const row of api.themeList()) {
+  assert.equal(api.setTheme(row.id), true);
+  assert.equal(theme.id, row.id); assert.equal(theme.border, row.border);
+}
+assert.equal(notifications, 13);
+const selected = { ...theme }, paletteBeforeInvalid = { ...api.palette };
+for (const [id, options] of [['unknown', {}], ['frutiger-aqua', { border: 'confetti' }],
+  ['winter-holidays', { border: 'aero-bevel' }]]) {
+  assert.equal(api.setTheme(id, options), false);
+  assert.deepEqual(theme, selected); assert.deepEqual(api.palette, paletteBeforeInvalid);
+}
+assert.equal(notifications, 13, 'Invalid selections must not redraw subscribers');
+unsubscribe();
+const tokenCases = [
+  ['winter-holidays', 'dark', ['#123E8C', '#FFFFFF', '#BFE3FF', '#F2B642', '#EEF4FF', '#0A1E4A']],
+  ['new-years', 'dark', ['#F7EED9', '#0E1B3D', '#344565', '#E9B949', '#E9B949', '#F7EED9']],
+  ['frutiger-aero', 'dark', ['#0B4566', '#F6F9FC', '#B4C5CF', '#FFD978', '#F6F9FC', '#0B4566']],
+  ['frutiger-aero', 'light', ['#F6F9FC', '#0B4566', '#41657B', '#00687F', '#F6F9FC', '#F6F9FC']],
+];
+const cover = { ...api.COVER_SCRIM };
+assert.deepEqual(cover, { fill: '#0B4566', alpha: 0.75, strip: '#0B4566', text: '#F6F9FC',
+  mutedText: '#B4C5CF', check: '#FFD978', checkOff: '#A6BAC6' });
+for (const [id, mode, values] of tokenCases) {
+  api.setTheme(id); api.setPalette(mode);
+  const [surface, text, muted, accent, border, backing] = values;
+  assert.deepEqual(themeTokens(mode), { surface, text, muted, accent, border, backing });
+  assert.deepEqual([api.palette.panelFill, api.palette.text, api.palette.mutedText, api.palette.highlight,
+    api.palette.tooltipOutline, api.palette.tooltipFill], [surface, text, muted, accent, border, backing]);
+  const controlSet = api.TOKEN_SETS[id === 'new-years' || (id === 'frutiger-aero' && mode === 'light') ? 'light' : 'dark'];
+  assert.deepEqual([api.palette.cta, api.palette.ctaText], [controlSet.cta, controlSet.ctaText], 'Preserve the native paired CTA colours; Aero light accent is not a CTA background');
+  assert.equal(api.SOFT, muted); assert.deepEqual(api.palette.cover, cover);
+}
+for (const id of ['winter-holidays', 'new-years']) {
+  api.setTheme(id); api.setPalette('dark');
+  const darkTokens = { ...themeTokens('dark') };
+  api.setPalette('light'); assert.deepEqual(themeTokens('light'), darkTokens);
+  assert.equal(api.palette.panelFill, darkTokens.surface); assert.equal(api.palette.text, darkTokens.text);
+}
+assert.equal(api.setTheme('winter-holidays', { border: 'peppermint' }), true);
+assert.equal(theme.id, 'winter-holidays--peppermint', 'Internal convenience resolves the same stable variant');
+assert.equal(api.setTheme('winter-holidays--peppermint', { border: null }), true);
+assert.equal(theme.id, 'winter-holidays');
+api.setTheme('frutiger-aqua');
+for (const mode of ['light', 'dark']) {
+  api.setPalette(mode); assert.equal(themeTokens(mode), null);
+  for (const [key, value] of Object.entries(api.TOKEN_SETS[mode])) assert.equal(api.palette[key], value);
+  assert.equal(api.palette.cover, api.COVER_SCRIM);
+}
+
+assert.equal(notifications, 13, 'Unsubscribed theme listeners are not called again');
+
+// GLSL source contracts only: these assertions do not compile shaders or prove pixels.
+for (const shader of [FRAME, FACE]) {
+  assert.doesNotMatch(shader, /\b(?:760|650)\b/);
+  assert.match(shader, /uFrameSize/);
+  assert.match(shader, /\(uFloor-vWorld\.y\)\/uSink/);
+  assert.match(shader, /gl_FragColor=vec4\(c\*a,a\)/);
+}
+assert.match(FACE, /vec2\(vUv\.x,1\.-vUv\.y\)/);
+assert.match(FACE, /sd\(p,uFrameSize\*\.5-10\.,8\.\)>0\.\)discard/);
+assert.match(FRAME, /sd\(vLocal\.xy,halfSize-10\.,8\.\)<0\.\)discard/);
+assert.match(FRAME, /1\.-p\.y\/uFrameSize\.y/);
+assert.match(FRAME, /bool sourceRim=sd\(vLocal\.xy,halfSize,18\.\)<=0\./);
+assert.match(FRAME, /if\(sourceRim\)\{/);
+assert.equal((FRAME.match(/discard/g) ?? []).length, 2, 'Only inner opening and alpha discard; never crop the padded outer slab');
+assert.deepEqual(['christmas-lights', 'gold-sparkle', 'aero-bevel', 'aero-aurora', 'aero-droplets',
+  'peppermint', 'confetti', 'white-lacquer', 'chrome-cobalt'].map(frameMode), [1, 2, 3, 4, 5, 0, 0, 0, 0]);
+
+// Small recorders run the actual kit lifecycle. No rasterization, GPU, engine or golden proof.
+const savedDocument = globalThis.document;
+const materials = [], textures = [], meshes = [], renders = [], listeners = new Map();
+let contentDraws = 0, paused = false, reduced = false, environment = { id: 'sky-one' };
+const mesh = () => {
+  const value = { refCount: 0, destroyed: 0, incRefCount() { this.refCount++; },
+    decRefCount() { this.refCount--; }, destroy() { this.destroyed++; } };
+  meshes.push(value); return value;
+};
+class UnitVec3 {
+  constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+  copy(v) { Object.assign(this, v); return this; }
+}
+class UnitEntity {
+  constructor(name) { this.name = name; this.children = []; this.destroyed = 0; }
+  addChild(child) { this.children.push(child); }
+  setPosition(x, y, z) { this.position = typeof x === 'object' ? [x.x, x.y, x.z] : [x, y, z]; }
+  setRotation() {}
+  setLocalPosition(...xyz) { this.localPosition = xyz; }
+  setLocalScale(...xyz) { this.scale = xyz; }
+  destroy() { this.destroyed++; }
+}
+class UnitMaterial {
+  constructor(options) { this.options = options; this.params = new Map(); this.destroyed = 0; materials.push(this); }
+  setParameter(key, value) { this.params.set(key, value); }
+  update() {}
+  destroy() { this.destroyed++; }
+}
+const pc = { Entity: UnitEntity, Vec3: UnitVec3, ShaderMaterial: UnitMaterial,
+  Color: class { fromString(hex) {
+    [this.r, this.g, this.b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return this;
+  } }, BLEND_PREMULTIPLIED: 'premultiplied' };
+const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, clip() {}, rect() {},
+  stroke() {}, fillRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {}, arc() {}, moveTo() {}, lineTo() {},
+  createLinearGradient() { return { addColorStop() {} }; } };
+let liveKit;
+try {
+  globalThis.document = { createElement(name) { assert.equal(name, 'canvas'); return { getContext() { return g; } }; } };
+  api.bindMenuTheme({ C, FONT: 'Unit Test Font', VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass',
+    sphereMesh: mesh, torusMesh: mesh, roundedBox(_builder, ...dimensions) { return { mesh: Object.assign(mesh(), { dimensions }) }; } });
+  const root = new UnitEntity('root');
+  root.findByName = () => ({ render: { meshInstances: [{ material: { getParameter() { return { data: environment }; } } }] } });
+  const runtime = { hands: { targets: [] }, context: { quad: mesh(), mesh: {}, pxAt: () => .001,
+    worldAt: (x, y, z) => new UnitVec3(x, y, z),
+    addRender(entity, geometry, material, order) {
+      entity.render = { meshInstances: [{ mesh: geometry, material }] }; renders.push({ entity, geometry, order });
+    }, texture() { const tex = { destroyed: 0, destroy() { this.destroyed++; } }; textures.push(tex); return tex; } },
+    app: { root, on(type, fn) { listeners.set(type, fn); }, off(type, fn) { assert.equal(listeners.get(type), fn); listeners.delete(type); } },
+    addTarget(name, entity, options) { const target = { name, entity, ...options, arm: 0 }; this.hands.targets.push(target); return target; } };
+  liveKit = api.createKit(runtime, pc, { isMotionPaused: () => paused, isReducedMotion: () => reduced,
+    getEnvironmentTexture: () => environment });
+  const dimensions = [[760, 650], [360, 650], [760, 102], [760, 124], [600, 650]];
+  const current = dimensions.map(([w, h], i) => liveKit.add({ kind: 'panel', name: `unit-${i}`, x: 800, y: 500,
+    w, h, keep: i === 2 || i === 3, noMat: true, onSelect() {}, draw() { contentDraws++; } }));
+  const snapshot = current.map(it => ({ root: it.root, plate: it.plate, frame: it.frameEntity, target: it.target,
+    base: [it.base.x, it.base.y, it.base.z], scale: [...it.plate.scale] }));
+  const nativeGeometry = renders.map(row => row.geometry);
+  current.forEach((it, i) => assert.deepEqual(it.frameEntity.render.meshInstances[0].mesh.dimensions,
+    [dimensions[i][0] / 2 + 12, dimensions[i][1] / 2 + 12, 12, 12]));
+  for (const row of api.themeList()) {
+    const beforeDraws = contentDraws, beforeUploads = textures.length;
+    api.setTheme(row.id);
+    assert.equal(contentDraws - beforeDraws, current.length, 'Current and keep parts redraw once');
+    assert.equal(textures.length - beforeUploads, current.length, 'One content texture per part, no separate frame upload');
+    assert.deepEqual(renders.map(entry => entry.geometry), nativeGeometry, 'Reskin adds no mesh or render instance');
+    current.forEach((it, i) => {
+      assert.equal(it.root, snapshot[i].root); assert.equal(it.plate, snapshot[i].plate);
+      assert.equal(it.frameEntity, snapshot[i].frame); assert.equal(it.target, snapshot[i].target);
+      assert.deepEqual([it.base.x, it.base.y, it.base.z], snapshot[i].base); assert.deepEqual(it.plate.scale, snapshot[i].scale);
+      assert.equal(it.framed, !!row.border);
+      assert.equal(it.plateMat.options.fragmentGLSL, row.border ? FACE : 'texture');
+      assert.equal(it.frameEntity.render.meshInstances[0].material, row.border ? it.frameMat : it.nativeFrameMat);
+      if (row.border) {
+        assert.deepEqual(it.frameMat.params.get('uFrameSize'), dimensions[i]);
+        assert.deepEqual(it.framedPlateMat.params.get('uFrameSize'), dimensions[i]);
+        assert.equal(it.frameMat.params.get('uFace'), it.tex); assert.equal(it.plateMat.params.get('uTex'), it.tex);
+        assert.equal(it.frameMat.blendType, 'premultiplied');
+      }
+    });
+  }
+  api.setTheme('winter-holidays--christmas-lights');
+  const late = liveKit.add({ kind: 'panel', x: 100, y: 100, w: 600, h: 124, noMat: true, draw() { contentDraws++; } });
+  assert.equal(late.framed, true); assert.deepEqual(late.frameMat.params.get('uFrameSize'), [600, 124]);
+  const tick = listeners.get('update'), uploads = textures.length, draws = contentDraws;
+  tick(.05); assert.equal(late.frameMat.params.get('uTime'), .05);
+  paused = true; tick(.05); assert.equal(late.frameMat.params.get('uTime'), .05, 'Real host Pause callback freezes time');
+  paused = false; reduced = true; tick(.05); assert.equal(late.frameMat.params.get('uTime'), .05, 'Reduced motion callback freezes time');
+  environment = { id: 'sky-two' }; tick(.05); assert.equal(late.frameMat.params.get('uEnv'), environment);
+  reduced = false; tick(.05); assert.equal(late.frameMat.params.get('uTime'), .1);
+  assert.equal(textures.length, uploads); assert.equal(contentDraws, draws, 'Ticks never redraw or upload content');
+  api.setTheme('frutiger-aqua');
+  assert.ok([...liveKit.items].every(it => it.plateMat === it.nativePlateMat && !it.framed));
+  liveKit.dispose(); liveKit.dispose();
+  assert.equal(listeners.size, 0); assert.equal(runtime.hands.targets.length, 0); assert.equal(liveKit.items.size, 0);
+  assert.ok(textures.every(tex => tex.destroyed === 1), 'Old and live content textures destroyed exactly once');
+  assert.ok(materials.every(material => material.destroyed === 1));
+  assert.ok(current.every(it => it.root.destroyed === 1));
+  assert.equal(runtime.context.quad.refCount, 0); assert.equal(runtime.context.quad.destroyed, 0, 'Borrowed quad survives');
+  assert.ok(meshes.filter(value => value !== runtime.context.quad).every(value => value.refCount === 0 && value.destroyed === 1));
+  const disposedDraws = contentDraws;
+  api.setTheme('new-years--gold-sparkle'); assert.equal(contentDraws, disposedDraws, 'Disposed kit unsubscribes theme changes');
+  assert.throws(() => liveKit.add({ kind: 'panel', x: 0, y: 0, w: 10 }), /disposed/);
+} finally {
+  liveKit?.dispose(); api.setTheme('frutiger-aqua');
+  if (savedDocument === undefined) delete globalThis.document; else globalThis.document = savedDocument;
+}
+
 // Resolve the owning package's NORMAL public subpath, without adding a theme dependency.
 const themeRequire = createRequire(new URL('../../aerobeat-theme-frutiger-aqua/package.json', import.meta.url));
 const normalTheme = await import(pathToFileURL(themeRequire.resolve('@aerobeat/theme-frutiger-aqua/primitives')).href);
@@ -232,4 +436,4 @@ api.bindMenuTheme(normalTheme);
 assert.equal(api.C, normalTheme.C); assert.equal(api.FONT, normalTheme.FONT);
 api.setPalette('light'); assert.equal(api.palette.panelFill, normalTheme.C.cloud);
 api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
-console.log('Menu kit API, narrow switchers/framing, scrolling baseFade/guards and normal public Aqua bindings 8/8 passed (source-only).');
+console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, tokens, GLSL source contracts, synthetic live-reskin/motion/disposal and normal Aqua bindings passed (source-only; no engine/pixel/golden proof).');

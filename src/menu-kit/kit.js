@@ -2,7 +2,9 @@
 // Canvas/PlayCanvas menu primitives. Coordinates are design px on the 1600x1000
 // frame; depth is metres from the eye. Theme shaders and meshes remain host-owned.
 import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, assertMenuThemeBound } from './theme-bindings.js';
-import { SOFT } from './palette.js';
+import { SOFT, palette } from './palette.js';
+import { theme, themeTokens, onThemeChange } from './themes.js';
+import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
 
 export { C, FONT, SOFT };
 /** The part whose canvas is being drawn (for the text-overflow check). */
@@ -157,8 +159,10 @@ export function crownBadge(g, cx, cy, r) {
   crown(g, cx, cy + r * 0.05, r * 0.58);
 }
 
-/** Create menu primitives against the supplied menu runtime and PlayCanvas namespace. */
-export function createKit(menu, pc) {
+/** Create native menu parts. Optional callbacks read the host's actual motion and
+ * environment state; the kit never owns Pause, a theme loader or a render loop.
+ */
+export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMotion, getEnvironmentTexture } = {}) {
   assertMenuThemeBound();
   const ctx = menu.context;
   const skyMat = menu.app.root.findByName('sky').render.meshInstances[0].material;
@@ -187,6 +191,41 @@ export function createKit(menu, pc) {
   let disposed = false;
   let nextId = 0;
   let tip = null;
+  let frameTime = 0;
+  const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const environmentTexture = getEnvironmentTexture ?? (() => skyMat.getParameter('uSky')?.data);
+  const setPartMaterial = (entity, mat) => {
+    for (const instance of entity.render.meshInstances) instance.material = mat;
+  };
+  function reskinPart(it) {
+    const framed = !!(theme.active && theme.border && it.frameEntity);
+    if (framed && !it.frameMat) {
+      it.frameMat = material('theme-frame', FRAME, { depthWrite: true, params: { uSink: 1 } });
+      it.framedPlateMat = material('theme-face', FACE, { depthWrite: true, params: { uSink: 1 } });
+      it.mats.push(it.frameMat, it.framedPlateMat);
+    }
+    it.framed = framed;
+    it.plateMat = framed ? it.framedPlateMat : it.nativePlateMat;
+    setPartMaterial(it.plate, it.plateMat);
+    if (it.frameEntity) setPartMaterial(it.frameEntity, framed ? it.frameMat : it.nativeFrameMat);
+    if (framed) {
+      const size = [...it.plateSize];
+      const color = new pc.Color().fromString(themeTokens(palette.name)?.border ?? '#F6F9FC');
+      it.frameMat.setParameter('uFrameSize', size);
+      it.framedPlateMat.setParameter('uFrameSize', size);
+      it.frameMat.setParameter('uColor', [color.r, color.g, color.b]);
+      it.frameMat.setParameter('uMode', frameMode(theme.border));
+      it.frameMat.setParameter('uTime', frameTime);
+      it.frameMat.setParameter('uEnv', environmentTexture());
+    }
+  }
+  disposeCallbacks.add(onThemeChange(() => {
+    frameTime = 0;
+    for (const it of items) if (it.alive && !it.removing) {
+      reskinPart(it);
+      it.redraw(); // Includes keep:true bars; content/targets stay in place.
+    }
+  }));
 
   /**
    * Add one part on the design frame. Custom draw callbacks receive its canvas dimensions.
@@ -228,7 +267,7 @@ export function createKit(menu, pc) {
     const plateH = o.kind === 'bubble' ? w * 0.86 : o.kind === 'ring' ? w * 0.7 : h;
     it.plateSize = [plateW, plateH];
     const plate = new pc.Entity('plate'); inner.addChild(plate);
-    it.plateMat = texMat(null); it.mats.push(it.plateMat);
+    it.plateMat = texMat(null); it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
     // Protect corner icon/type from shell glare without moving its projection plane.
     if (o.corner) { it.plateMat.depthTest = false; it.plateMat.depthWrite = false; it.plateMat.update(); }
     ctx.addRender(plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
@@ -237,6 +276,7 @@ export function createKit(menu, pc) {
       const pad = o.kind === 'panel' ? 12 : 6, r = o.kind === 'panel' ? 12 : Math.min((h + 2 * pad) / 2, (w + 2 * pad) / 2), hz = o.kind === 'panel' ? 12 : r;
       const gm = glass(o.kind === 'panel' ? 0.05 : 0.06, 1); it.glassMats.push(gm); it.mats.push(gm);
       const slab = new pc.Entity('slab'); inner.addChild(slab);
+      if (o.kind === 'panel') { it.frameEntity = slab; it.nativeFrameMat = gm; }
       ctx.addRender(slab, box(w / 2 + pad, h / 2 + pad, hz, r), gm, order + 1);
       plate.setLocalPosition(0, 0, 0);
     } else if (o.kind === 'bubble') {
@@ -265,14 +305,18 @@ export function createKit(menu, pc) {
             g.save(); g.globalCompositeOperation = 'source-atop';
             g.fillStyle = 'rgba(0,20,35,0.28)'; g.fillRect(0, 0, pw, ph); g.restore();
           }
+          if (it.framed) paintFrame(g, pw, ph, theme.border);
         }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3));
       } finally { TEXT_BOX.current = null; }
       const old = it.tex;
       it.canvas = c; it.tex = ctx.texture(c, { mips: true });
-      it.plateMat.setParameter('uTex', it.tex);
+      it.nativePlateMat.setParameter('uTex', it.tex);
+      it.framedPlateMat?.setParameter('uTex', it.tex);
+      it.frameMat?.setParameter('uFace', it.tex);
       if (old) old.destroy();
     };
     it.set = (patch) => { Object.assign(it, patch); it.redraw(); };
+    reskinPart(it);
     it.redraw();
     if (o.onSelect) {
       it.target = menu.addTarget(it.id, root, {
@@ -384,6 +428,8 @@ export function createKit(menu, pc) {
   const tmp = new pc.Vec3();
   /** Per frame: group reveal, hover lift, hold band and flash. */
   function update(dt) {
+    if (frameMode(theme.border) > 0 && !isMotionPaused() && !(isReducedMotion?.() ?? motionQuery?.matches ?? false)) frameTime += dt;
+    const env = theme.border ? environmentTexture() : null;
     for (const it of items) if (it.revealPanel === it) {
       let step = dt;
       if (it.want > it.show && it.revealDelay > 0) {
@@ -412,6 +458,10 @@ export function createKit(menu, pc) {
       tmp.copy(it.base); it.root.setPosition(tmp.x, tmp.y + lift * it.px, tmp.z);
       const alpha = clamp01(it.show * 1.4) * (it.disabled ? 0.45 : 1) * (it.fade ?? 1);
       for (const m of it.mats) m.setParameter('uAlpha', alpha);
+      if (it.framed) {
+        it.frameMat.setParameter('uTime', frameTime);
+        it.frameMat.setParameter('uEnv', env);
+      }
       for (const m of it.glassMats) {
         m.setParameter('uTint', it.locked ? [0.48, 0.55, 0.6] : [1, 1, 1]);
         m.setParameter('uHover', it.hoverAmt); if (!it.manualProg) m.setParameter('uProg', it.accent ? Math.max(it.armSm, 1) : it.armSm);

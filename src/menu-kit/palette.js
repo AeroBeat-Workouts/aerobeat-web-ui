@@ -1,6 +1,7 @@
 // @ts-check
 // Fixed panel geometry and motion; only the active token set changes on redraw.
 import { C, onMenuThemeBound } from './theme-bindings.js';
+import { theme, themeTokens, onThemeChange } from './themes.js';
 
 export const TOKEN_SETS = {};
 // Cover artwork always uses a dark scrim with light text, in both palettes.
@@ -67,10 +68,19 @@ onMenuThemeBound(() => {
 export function setPalette(name) {
   const set = TOKEN_SETS[name];
   if (!set || (name !== 'dark' && name !== 'light')) return false;
-  Object.assign(palette, set, { name, cover: COVER_SCRIM });
+  const tokens = themeTokens(name);
+  const base = tokens ? TOKEN_SETS[theme.baseId === 'new-years' || (theme.baseId === 'frutiger-aero' && name === 'light') ? 'light' : 'dark'] : set;
+  Object.assign(palette, base, { name, cover: COVER_SCRIM });
+  if (tokens) Object.assign(palette, {
+    panelFill: tokens.surface, text: tokens.text, mutedText: tokens.muted,
+    highlight: tokens.accent, disabled: tokens.muted,
+    tooltipFill: tokens.backing, tooltipOutline: tokens.border, tooltipText: tokens.text,
+    kitSubText: tokens.muted,
+  });
   SOFT = palette.kitSubText;
   return true;
 }
+onThemeChange(() => setPalette(palette.name));
 
 /** Shared panel background. Geometry is fixed by the caller. */
 export function fillPanel(g, W, H, r = 18) {

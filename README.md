@@ -42,6 +42,30 @@ Exports:
 
 All coordinates preserve the existing 1600×1000 design frame. Package API/source checks do not establish in-engine visual fidelity or physical-headset acceptance. The integration owner runs those checks on both real consumers.
 
+### Live panel themes
+
+`setTheme(id)` reskins existing screen parts and persistent `keep:true` bars without rebuilding their layout or targets. Newly added parts inherit that choice. `themeList()` returns `{ id, baseId, label, border, adminOnly, previewImage }` rows. The four normal IDs are `frutiger-aqua`, `frutiger-aero`, `winter-holidays` and `new-years`. Each border study has a separate ID, such as `frutiger-aero--aero-aurora`, and `adminOnly:true`.
+
+The host must enforce its **real account entitlement policy** when listing, saving and resolving variant IDs; hiding rows alone is not authorization. The kit has no account service and its metadata does not authorize access. Show separate eligible theme rows, not a public border selector. The optional `setTheme(id,{border})` argument is an internal convenience; invalid or incompatible choices return `false` without changing the current theme.
+
+Pass real host preview records to `themeList([{id,previewImage}, ...])`. Variant rows may use their base theme's preview. Missing previews are `null`; the kit supplies no review-page URLs, synthetic image or preview renderer. The host also loads the selected row's `baseId` world through its normal theme loader; `setTheme` changes menu appearance only.
+
+Bind motion and environment truth when creating the kit:
+
+```js
+const kit = createKit(menu, pc, {
+  isMotionPaused: () => hostSnapshot.menuMotionPaused,
+  isReducedMotion: () => hostSnapshot.reducedMotion,
+  getEnvironmentTexture: () => getLoadedThemeSkyTexture(),
+});
+```
+
+These callbacks are host-provided reads, not new SDK services. Without overrides, reduced motion follows the operating-system preference, motion is unpaused, and the environment comes from the existing bound sky material's `uSky`. Supply the environment callback if the host replaces that material. Dispose the kit through its existing `dispose()` API.
+
+Winter bulbs and New Year gold shapes are painted into each part's existing content texture once per redraw. The frame shares that texture. The three animated Aero borders use the same native slab. Animation advances only a shader time uniform; paused/reduced-motion time stays fixed. The native padded slab, part dimensions, content plane, cover scrim, footer and hit regions do not move. A 10px decorated rim with 18/8px canvas masks fits inside the existing face. No scene, camera, mesh, frame loop or per-frame canvas upload is added.
+
+API/unit checks and an in-memory Vite build are source proof only. The owning application's real flat and VR checks are required before claiming the themes render correctly.
+
 ## Product Presenter API
 
 `src/elements/aero-product-presenters.js` exports the Task 9 presenter set and the single `aero:ui:intent` event contract:
