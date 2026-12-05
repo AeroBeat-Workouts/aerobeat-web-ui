@@ -8,6 +8,26 @@ This repository owns product presenters built from named `aero-*` Web Components
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
 
+## Query entry contract
+
+The public menu-kit service reuses the approved desktop input and world keyboard. Construct it once per kit, then pass its request function to the host's Search renderer:
+
+```js
+import { createTextEntry } from '@aerobeat/web-ui/menu-kit';
+const entry = createTextEntry(kit, menu);
+const cleanup = entry.requestQuery({
+  value: currentQuery,
+  onChange: value => host.setQuery(value),
+  onSubmit: value => host.finishQuery(value),
+  onCancel: () => host.cancelQuery(),
+});
+// On route/XR-mode changes:
+cleanup();
+// Kit disposal also disposes the service; explicit entry.dispose() is safe.
+```
+
+Values default to the existing32-character limit; optional `label` and `maxLength` let other existing fields retain their own accessible label and length bound. Desktop uses a focused native search input; Enter or blur submits, Escape cancels, and composing Enter does not submit. VR uses the existing world keys and Done control through the same kit's targets. Callback values are current text, not search results. Cleanup is silent and idempotent; replacing a request closes the previous entry without callbacks. The host owns query/search state, hides or replaces its result rows while the VR keyboard is active, and calls cleanup on route/XR changes. This service starts no scene, input loop or network request. Actual Root input and visual verification remain with the integrating application.
+
 ## Canvas menu kit (additive)
 
 `@aerobeat/web-ui/menu-kit` exports the shared Home-v2 PlayCanvas/canvas-texture parts. The default export surface and native Web Component intent/privacy contracts are unchanged. This subpath does not register elements or start an application, scene, camera, input, calibration or account service.
@@ -30,6 +50,8 @@ const stopFraming = attachMenuFraming(menu, nav, {
 
 Exports:
 
+- `keyboard(kit, {x,y,onKey})`: the approved world-space letter/digit/backspace keys, reusing normal kit parts and input targets.
+- `createTextEntry(kit, menu)`: returns `{requestQuery, dispose}` for desktop native typing and the same world's VR keyboard. See the query-entry contract below.
 - `createKit`: `add` (`panel`, `plate`, `pill`, `ring`, `bubble`), `remove`, `clear`, grouped `reveal`, hover/hold/press feedback and locked-item prompt; host supplies `onUpgrade`. Part callbacks receive `onSelect(part, input)`, retaining the part argument and forwarding the native `dwell`, `click` (mouse/touch) or `ray` (pressed controller) origin. Unlocked dwell still selects; locked Premium prompts open only on explicit `click`/`ray`, never passive dwell or an unknown origin.
 - Canvas helpers: `makeCanvas`, `rr`, `T`, `wrapLines`, `mat`, `sunPill`, `hairline`, `coverDisc`, `coverRect`, `toggle`, `glyph`, `crown`, `crownBadge`; live `C`, `FONT`, `SOFT` and text bounds.
 - `TOKEN_SETS` (`light`/`dark`), live `palette`, `setPalette`, `fillPanel`, always-dark `COVER_SCRIM`. Set the palette and redraw host parts; layout never changes with colours.

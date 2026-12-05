@@ -1,0 +1,118 @@
+// @ts-check
+
+// The approved world-space keyboard: big keys for wrists and rays.
+// onKey(ch) gets a character or 'back'; the digits toggle is handled here.
+const KEY_ROWS = ['qwertyuiop', 'asdfghjkl_', 'zxcvbnm'];
+const DIGITS = '1234567890';
+export function keyboard(kit, { x = 800, y = 440, onKey }) {
+  let digits = false;
+  const keys = [];
+  KEY_ROWS.forEach((r, ri) => [...r].forEach((ch, ci) => {
+    const shown = () => (digits && ri === 0 ? DIGITS[ci] : ch);
+    const k = kit.add({ kind: 'pill', x: x - (r.length - 1) * 33 + ci * 66, y: y + ri * 70, w: 58, h: 58, label: ch, size: 24, name: 'key-' + ch, depth: 1.7,
+      onSelect: () => onKey(shown()) });
+    k.shown = shown; keys.push(k);
+  }));
+  keys.push(kit.add({ kind: 'pill', x: x + 320, y: y + 140, w: 120, h: 58, label: '⌫', size: 24, name: 'key-back', depth: 1.7, onSelect: () => onKey('back') }));
+  const dig = kit.add({ kind: 'pill', x: x - 320, y: y + 140, w: 120, h: 58, label: '123', size: 20, name: 'key-digits', depth: 1.7, onSelect: () => {
+    digits = !digits;
+    for (const k of keys) if (k.shown) k.set({ label: k.shown() });
+    dig.set({ label: digits ? 'abc' : '123' });
+  } });
+  keys.push(dig);
+  return keys;
+}
+
+/**
+ * Query entry in the existing menu kit. The caller owns query state and route/XR
+ * transitions; replacing a request or disposing is silent.
+ */
+export function createTextEntry(kit, menu) {
+  let disposed = false;
+  let active = null;
+  let unregister = () => {};
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    active?.();
+    unregister();
+  }
+
+  /** Start one request and return its idempotent, silent cleanup callback. */
+  function requestQuery({ value = '', onChange, onSubmit, onCancel, label = 'Search', maxLength = 32 }) {
+    if (disposed) throw new Error('Text entry is disposed');
+    active?.();
+    let current = value.slice(0, maxLength);
+    let ended = false;
+    let input = null;
+    let keys = [];
+    const keyboardEvents = ['keydown', 'keyup', 'keypress'];
+
+    function cleanup() {
+      if (ended) return;
+      ended = true;
+      if (active === cleanup) active = null;
+      if (input) {
+        input.removeEventListener('input', change);
+        input.removeEventListener('blur', submit);
+        for (const type of keyboardEvents) input.removeEventListener(type, keyEvent);
+        input.remove();
+        input = null;
+      }
+      for (const key of keys) kit.remove(key);
+      keys = [];
+    }
+    function set(value) {
+      current = value.slice(0, maxLength);
+      onChange?.(current);
+    }
+    function change() {
+      if (ended) return;
+      const value = input.value.slice(0, maxLength);
+      input.value = value;
+      set(value);
+    }
+    function submit() {
+      if (ended) return;
+      cleanup();
+      onSubmit?.(current);
+    }
+    function keyEvent(event) {
+      event.stopPropagation();
+      if (event.type !== 'keydown' || ended || event.isComposing) return;
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        submit();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        cleanup();
+        onCancel?.(current);
+      }
+    }
+
+    active = cleanup;
+    if (menu.xr.active) {
+      keys = keyboard(kit, { x: 800, y: 420, onKey: key => {
+        if (ended) return;
+        set(key === 'back' ? current.slice(0, -1) : current + (key === '_' ? ' ' : key));
+      } });
+      keys.push(kit.add({ kind: 'pill', name: 'search-keyboard-done', x: 800, y: 680, w: 220, h: 58, label: 'Done', size: 21, depth: 1.7, onSelect: submit }));
+      kit.reveal(keys, { delay: 0 });
+    } else {
+      input = document.createElement('input');
+      Object.assign(input, { type: 'search', id: 'search-v2-input', autocomplete: 'off', spellcheck: false, maxLength, value: current });
+      input.setAttribute('aria-label', label);
+      input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
+      input.addEventListener('input', change);
+      input.addEventListener('blur', submit);
+      for (const type of keyboardEvents) input.addEventListener(type, keyEvent);
+      document.body.appendChild(input);
+      input.focus({ preventScroll: true });
+    }
+    return cleanup;
+  }
+
+  unregister = kit.onDispose(dispose);
+  return { requestQuery, dispose };
+}

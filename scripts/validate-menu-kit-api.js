@@ -8,7 +8,7 @@ import * as api from '@aerobeat/web-ui/menu-kit';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 
-const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'T', 'rr', 'toggle', 'glyph', 'wrapLines',
+const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'keyboard', 'createTextEntry', 'T', 'rr', 'toggle', 'glyph', 'wrapLines',
   'makeCanvas', 'mat', 'sunPill', 'coverDisc', 'coverRect', 'crown', 'crownBadge',
   'setPalette', 'fillPanel', 'hoverTip', 'scrollFadeMask', 'part', 'button', 'rowBackground',
   'chevron', 'header', 'bottom', 'buildHomeV2Bars', 'avatar', 'check', 'clipped', 'movingPart', 'scrollMotion',
@@ -442,7 +442,64 @@ try {
   }
   assert.equal(upgrades.length, 3);
   assert.equal(selections.length, 3, 'Locked selections never invoke their protected action');
+  // Public entry uses the actual kit and native DOM events; this recorder is not browser proof.
+  const canvasDocument = globalThis.document, inputs = new Set();
+  class UnitInput extends EventTarget {
+    constructor() { super(); this.style = {}; this.value = ''; this.attributes = {}; }
+    setAttribute(name, value) { this.attributes[name] = value; }
+    focus() { globalThis.document.activeElement = this; }
+    remove() { inputs.delete(this); if (globalThis.document.activeElement === this) globalThis.document.activeElement = null; }
+  }
+  globalThis.document = { activeElement: null,
+    createElement(name) { return name === 'input' ? new UnitInput() : canvasDocument.createElement(name); },
+    body: { appendChild(input) { inputs.add(input); } } };
+  runtime.xr = { active: false };
+  const entry = api.createTextEntry(liveKit, runtime), changed = [], submitted = [], canceled = [];
+  const request = value => entry.requestQuery({ value, onChange: value => changed.push(value),
+    onSubmit: value => submitted.push(value), onCancel: value => canceled.push(value) });
+  const keyEvent = (input, key, isComposing = false) => input.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key, isComposing }));
+  const stopFirst = request('seed'), input = [...inputs][0];
+  assert.equal(input.type, 'search'); assert.equal(input.attributes['aria-label'], 'Search');
+  assert.equal(globalThis.document.activeElement, input);
+  input.value = 'x'.repeat(40); input.dispatchEvent(new Event('input'));
+  assert.equal(input.value, 'x'.repeat(32)); assert.equal(changed.at(-1), input.value);
+  keyEvent(input, 'Enter', true); assert.equal(inputs.size, 1, 'Composing Enter does not submit');
+  keyEvent(input, 'Enter'); stopFirst(); stopFirst();
+  assert.deepEqual(submitted, ['x'.repeat(32)]); assert.equal(inputs.size, 0);
+  request('cancel'); keyEvent([...inputs][0], 'Escape');
+  assert.deepEqual(canceled, ['cancel']); assert.equal(inputs.size, 0);
+  request('blur'); [...inputs][0].dispatchEvent(new Event('blur'));
+  assert.equal(submitted.at(-1), 'blur'); assert.equal(inputs.size, 0);
+  const oldCleanup = request('old'), newCleanup = request('new'); oldCleanup();
+  assert.equal(inputs.size, 1, 'An old cleanup cannot close a newer request');
+  newCleanup(); newCleanup(); assert.equal(inputs.size, 0);
+  assert.equal(submitted.length, 2); assert.equal(canceled.length, 1, 'Route cleanup is silent');
+
+  const customCleanup = entry.requestQuery({ value: '12345', label: 'Country', maxLength: 3 });
+  const customInput = [...inputs][0];
+  assert.equal(customInput.attributes['aria-label'], 'Country'); assert.equal(customInput.value, '123');
+  customCleanup();
+  runtime.xr.active = true;
+  const beforeKeyboard = liveKit.items.size, stopKeyboard = request('');
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  const keyboardParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'search-keyboard-done');
+  assert.equal(keyboardParts.length, 30); assert.equal(inputs.size, 0, 'XR uses world parts, not a DOM input');
+  const worldKey = name => keyboardParts.find(it => it.name === name);
+  const q = worldKey('key-q'), done = worldKey('search-keyboard-done');
+  assert.deepEqual([q.x, q.y, q.w, q.h, q.size, q.depth], [503, 420, 58, 58, 24, 1.7], 'Approved key geometry');
+  assert.deepEqual([done.x, done.y, done.w, done.h, done.size, done.depth], [800, 680, 220, 58, 21, 1.7], 'Approved Done geometry');
+  q.target.onSelect('ray'); worldKey('key-_').target.onSelect('dwell'); worldKey('key-back').target.onSelect('ray');
+  worldKey('key-digits').target.onSelect('ray'); assert.equal(q.label, '1');
+  q.target.onSelect('ray'); assert.equal(changed.at(-1), 'q1');
+  done.target.onSelect('ray'); stopKeyboard();
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  assert.equal(submitted.at(-1), 'q1'); assert.equal(liveKit.items.size, beforeKeyboard);
+  runtime.xr.active = false; request('dispose');
   liveKit.dispose(); liveKit.dispose();
+  assert.equal(inputs.size, 0, 'Kit disposal removes active native input');
+  assert.equal(submitted.length, 3); assert.equal(canceled.length, 1, 'Disposal is silent');
+  assert.throws(() => request('late'), /disposed/);
+  globalThis.document = canvasDocument;
   assert.equal(listeners.size, 0); assert.equal(runtime.hands.targets.length, 0); assert.equal(liveKit.items.size, 0);
   assert.ok(textures.every(tex => tex.destroyed === 1), 'Old and live content textures destroyed exactly once');
   assert.ok(materials.every(material => material.destroyed === 1));
