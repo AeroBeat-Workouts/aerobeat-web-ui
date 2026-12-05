@@ -30,7 +30,7 @@ const stopFraming = attachMenuFraming(menu, nav, {
 
 Exports:
 
-- `createKit`: `add` (`panel`, `plate`, `pill`, `ring`, `bubble`), `remove`, `clear`, grouped `reveal`, hover/hold/press feedback and locked-item prompt; host supplies `onUpgrade`.
+- `createKit`: `add` (`panel`, `plate`, `pill`, `ring`, `bubble`), `remove`, `clear`, grouped `reveal`, hover/hold/press feedback and locked-item prompt; host supplies `onUpgrade`. Part callbacks receive `onSelect(part, input)`, retaining the part argument and forwarding the native `dwell`, `click` (mouse/touch) or `ray` (pressed controller) origin. Unlocked dwell still selects; locked Premium prompts open only on explicit `click`/`ray`, never passive dwell or an unknown origin.
 - Canvas helpers: `makeCanvas`, `rr`, `T`, `wrapLines`, `mat`, `sunPill`, `hairline`, `coverDisc`, `coverRect`, `toggle`, `glyph`, `crown`, `crownBadge`; live `C`, `FONT`, `SOFT` and text bounds.
 - `TOKEN_SETS` (`light`/`dark`), live `palette`, `setPalette`, `fillPanel`, always-dark `COVER_SCRIM`. Set the palette and redraw host parts; layout never changes with colours.
 - `part`, `button`, `rowBackground`, `text`, `chevron` (also `homeV2Chevron`), `disableTarget`, `calibrateIcon`, `header`, `bottom`, `buildHomeV2Bars`. Bars receive display account `{ label, subLabel, initial, onSelect }`, utility actions `[{ id, icon, onSelect, tip }]`, navigation `items: [{ key, label, icon }]`, `selected`, and `onSelect(key)`. No account/tier fixtures, screen routes or fullscreen execution are embedded. Caller owns persistent keep/reveal/redraw and scroll/clipping lifecycle.

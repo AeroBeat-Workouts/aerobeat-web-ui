@@ -355,6 +355,7 @@ const pc = { Entity: UnitEntity, Vec3: UnitVec3, ShaderMaterial: UnitMaterial,
   } }, BLEND_PREMULTIPLIED: 'premultiplied' };
 const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, clip() {}, rect() {},
   stroke() {}, fillRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {}, arc() {}, moveTo() {}, lineTo() {},
+  closePath() {}, fillText() {}, measureText(text) { return { width: String(text).length * 8 }; },
   createLinearGradient() { return { addColorStop() {} }; } };
 let liveKit;
 try {
@@ -372,9 +373,10 @@ try {
     addTarget(name, entity, options) { const target = { name, entity, ...options, arm: 0 }; this.hands.targets.push(target); return target; } };
   liveKit = api.createKit(runtime, pc, { isMotionPaused: () => paused, isReducedMotion: () => reduced,
     getEnvironmentTexture: () => environment });
+  const selections = [];
   const dimensions = [[760, 650], [360, 650], [760, 102], [760, 124], [600, 650]];
   const current = dimensions.map(([w, h], i) => liveKit.add({ kind: 'panel', name: `unit-${i}`, x: 800, y: 500,
-    w, h, keep: i === 2 || i === 3, noMat: true, onSelect() {}, draw() { contentDraws++; } }));
+    w, h, keep: i === 2 || i === 3, noMat: true, onSelect(part, input) { selections.push([part, input]); }, draw() { contentDraws++; } }));
   const snapshot = current.map(it => ({ root: it.root, plate: it.plate, frame: it.frameEntity, target: it.target,
     base: [it.base.x, it.base.y, it.base.z], scale: [...it.plate.scale] }));
   const nativeGeometry = renders.map(row => row.geometry);
@@ -413,6 +415,33 @@ try {
   assert.equal(textures.length, uploads); assert.equal(contentDraws, draws, 'Ticks never redraw or upload content');
   api.setTheme('frutiger-aqua');
   assert.ok([...liveKit.items].every(it => it.plateMat === it.nativePlateMat && !it.framed));
+
+  // Actual shared wrapper, using Root's native origins: dwell, click (mouse/touch), ray (pressed controller).
+  const control = current[0]; control.show = 1; control.want = 1;
+  for (const input of ['dwell', 'click', 'ray']) control.target.onSelect(input);
+  assert.ok(selections.every(([part]) => part === control), 'Preserve the existing first part argument');
+  assert.deepEqual(selections.map(([, input]) => input), ['dwell', 'click', 'ray'], 'Forward native origin; unlocked dwell still works');
+  control.locked = true;
+  const beforePrompt = liveKit.items.size;
+  for (const input of ['dwell', undefined]) {
+    control.target.onSelect(input);
+    assert.equal(liveKit.items.size, beforePrompt, 'Passive or unknown origin must not open Premium');
+  }
+  const upgrades = []; liveKit.onUpgrade = part => upgrades.push(part);
+  for (const [device, input] of [['mouse', 'click'], ['touch', 'click'], ['controller', 'ray']]) {
+    control.target.onSelect(input);
+    const modal = [...liveKit.items].filter(it => it.name?.startsWith('premium-'));
+    assert.equal(modal.length, 4, `${device} opens the existing Premium prompt`);
+    assert.equal(current[1].target.disabled, true, 'Only an explicit prompt mutes other targets');
+    const upgrade = modal.find(it => it.name === 'premium-upgrade');
+    upgrade.show = 1; upgrade.target.onSelect(input);
+    assert.equal(upgrades.at(-1), control, 'Existing Upgrade callback receives the original locked part');
+    assert.equal(current[1].target.disabled, false, 'Closing Premium restores other targets');
+    tick(1); // Retire the existing modal through the kit's normal removal lifecycle.
+    assert.equal(liveKit.items.size, beforePrompt);
+  }
+  assert.equal(upgrades.length, 3);
+  assert.equal(selections.length, 3, 'Locked selections never invoke their protected action');
   liveKit.dispose(); liveKit.dispose();
   assert.equal(listeners.size, 0); assert.equal(runtime.hands.targets.length, 0); assert.equal(liveKit.items.size, 0);
   assert.ok(textures.every(tex => tex.destroyed === 1), 'Old and live content textures destroyed exactly once');

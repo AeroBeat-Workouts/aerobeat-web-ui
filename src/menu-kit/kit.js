@@ -320,10 +320,10 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
     it.redraw();
     if (o.onSelect) {
       it.target = menu.addTarget(it.id, root, {
-        onSelect: () => {
+        onSelect: (input) => {
           if (!it.alive || it.show < 0.9 || it.want < 1 || it.disabled) return;
-          if (it.locked) { showTip(it); return; }
-          it.flash = 1; o.onSelect(it);
+          if (it.locked) { if (input === 'click' || input === 'ray') showTip(it); return; }
+          it.flash = 1; o.onSelect(it, input);
         },
       });
     }
