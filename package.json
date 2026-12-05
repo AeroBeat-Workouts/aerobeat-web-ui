@@ -12,6 +12,7 @@
   ],
   "exports": {
     ".": "./src/index.js",
+    "./menu-kit": "./src/menu-kit/index.js",
     "./elements/aero-button": "./src/elements/aero-button/aero-button.js",
     "./elements/aero-media-pose-preview": "./src/elements/aero-media-pose-preview/aero-media-pose-preview.js",
     "./elements/aero-pose-flow-panel": "./src/elements/aero-pose-flow-panel/aero-pose-flow-panel.js",
@@ -22,7 +23,8 @@
     "./screens/aero-calibration-screen": "./src/screens/aero-calibration-screen/aero-calibration-screen.js"
   },
   "scripts": {
-    "check": "npm run check:jsdoc && npm run check:imports && npm run check:components && npm run check:console && npm run check:product-contract && npm run check:transport-contract && npm run check:preview && npm run check:product-ui && npm run check:transport-ui",
+    "check": "npm run check:jsdoc && npm run check:imports && npm run check:components && npm run check:console && npm run check:product-contract && npm run check:transport-contract && npm run check:menu-kit && npm run check:preview && npm run check:product-ui && npm run check:transport-ui",
+    "check:menu-kit": "node scripts/validate-menu-kit-api.js",
     "check:jsdoc": "node scripts/validate-jsdoc-no-any.js",
     "check:imports": "node scripts/validate-public-imports.js",
     "check:components": "node scripts/validate-component-rules.js",

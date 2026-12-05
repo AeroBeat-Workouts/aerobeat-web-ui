@@ -1,0 +1,120 @@
+// @ts-check
+// Shared Home-v2 artwork. The host supplies account copy, navigation and actions.
+import { FONT, T, rr, glyph } from './kit.js';
+import { palette, fillPanel } from './palette.js';
+import { hoverTip, isNarrow, NARROW } from './v2-common.js';
+
+export const INNER = NARROW.inner;
+export const MOBILE_SECTIONS = Object.freeze({ headerY: NARROW.headerY, tabsY: NARROW.sectionY, footerY: NARROW.footerY });
+export const text = (g, value, x, y, options = {}) => T(g, value, x, y, { color: palette.text, ...options });
+
+export function clipped(g, value, max, size) {
+  g.save(); g.font = `700 ${size}px ${FONT}`;
+  let s = String(value);
+  if (g.measureText(s).width > max) {
+    while (s.length > 1 && g.measureText(s + '…').width > max) s = s.slice(0, -1);
+    s += '…';
+  }
+  g.restore(); return s;
+}
+export function avatar(g, name, x, y, radius = 19) {
+  g.beginPath(); g.arc(x, y, radius, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
+  text(g, name.slice(0, 1).toUpperCase(), x, y + radius * 0.35, { size: radius, align: 'center' });
+}
+export function check(g, x, y, yes, radius = 10) {
+  g.beginPath(); g.arc(x, y, radius, 0, Math.PI * 2); g.strokeStyle = yes ? palette.highlight : palette.disabled; g.lineWidth = 2; g.stroke();
+  if (yes) { g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x - 1, y + 4); g.lineTo(x + 6, y - 5); g.stroke(); }
+}
+
+export function rowBackground(g, W, H) {
+  rr(g, 0, 0, W, H, 14); g.fillStyle = palette.rowFill; g.fill();
+}
+export function part(kit, name, x, y, w, h, draw, onSelect, extra = {}) {
+  return kit.add({ kind: 'panel', name, x, y, w, h, depth: 1.8,
+    draw: (g, W, H, it) => { if (!extra.noMat) fillPanel(g, W, H); draw?.(g, W, H, it); }, onSelect, ...extra });
+}
+export function button(kit, name, x, y, w, h, label, onSelect, selected = false, tab = false) {
+  return part(kit, name, x, y, w, h, (g, W, H) => {
+    if (!tab) rowBackground(g, W, H);
+    if (selected && !tab) { rr(g, 1, 1, W - 2, H - 2, 13); g.strokeStyle = palette.highlight; g.lineWidth = 2; g.stroke(); }
+    text(g, label, W / 2, H / 2 + 6, { size: 18, align: 'center', color: selected ? palette.highlight : palette.text, max: W - 18 });
+  }, onSelect, { kind: 'plate', noMat: true, depth: 1.69 });
+}
+export function disableTarget(menu, it, disabled) {
+  const changed = it.disabled !== disabled;
+  it.disabled = disabled;
+  const target = menu.hands.targets.find(t => t.name === it.id);
+  if (target) target.disabled = disabled;
+  if (disabled && it.target) { it.target.hover = false; it.target.arm = 0; }
+  return changed;
+}
+/** No-fill circular arrow. Caller retains its scroll/clipping lifecycle. */
+export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect) {
+  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: 44, h: 44, depth: 1.69, disabled,
+    draw: (g, W, H, item) => {
+      const cx = W / 2, cy = H / 2;
+      g.strokeStyle = item.disabled ? palette.disabled : palette.text; g.lineWidth = 2.5;
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); g.arc(cx, cy, 18, 0, Math.PI * 2); g.stroke();
+      const angle = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[direction];
+      g.save(); g.translate(cx, cy); g.rotate(angle);
+      g.beginPath(); g.moveTo(-4, -7); g.lineTo(4, 0); g.lineTo(-4, 7); g.stroke(); g.restore();
+    }, onSelect });
+  disableTarget(menu, it, disabled);
+  return it;
+}
+export { chevron as homeV2Chevron };
+
+export function calibrateIcon(g, x, y, ink) {
+  g.save(); g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 2.2; g.lineCap = 'round';
+  g.setLineDash([3, 3]); g.strokeRect(x - 14, y - 14, 28, 28); g.setLineDash([]);
+  g.beginPath(); g.arc(x, y - 7, 3, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.moveTo(x - 9, y - 2); g.lineTo(x + 9, y - 2); g.moveTo(x, y - 3); g.lineTo(x, y + 4);
+  g.moveTo(x, y + 4); g.lineTo(x - 4, y + 10); g.moveTo(x, y + 4); g.lineTo(x + 4, y + 10); g.stroke();
+  g.restore();
+}
+
+/** Account is display-only copy plus a callback; no service object is retained. */
+export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
+  const W = narrow ? 600 : 760, y = narrow ? MOBILE_SECTIONS.headerY : 114;
+  const profileWidth = W - 256;
+  const out = [part(kit, 'v2-header-bg', 800, y, W, 102),
+    part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, 102, (g, width) => {
+      g.beginPath(); g.arc(47, 51, 23, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
+      text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), 47, 59, { size: 23, align: 'center' });
+      text(g, account.label ?? '', 84, 43, { size: 23, max: width - 92 });
+      text(g, account.subLabel ?? '', 84, 70, { size: narrow ? 14 : 16, color: palette.highlight, max: width - 92 });
+    }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.79 })];
+  const right = 800 + W / 2;
+  utilities.forEach(({ id, icon, onSelect, tip }, i) => {
+    const item = part(kit, `v2-utility-${id}`, right - 208 + i * 72, y, 64, 52, (g, w, h) => {
+      if (icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text);
+      else glyph(g, icon, w / 2, h / 2, 12, palette.text);
+    }, onSelect, { kind: 'plate', noMat: true, depth: 1.68 });
+    out.push(item);
+    if (tip) hoverTip(kit, item, tip, { width: 180, height: 52 });
+  });
+  return out;
+}
+
+/** The host supplies tabs and selection; all tabs share one continuous panel. */
+export function bottom({ kit }, narrow, { items = [], selected, onSelect } = {}) {
+  const y = narrow ? MOBILE_SECTIONS.footerY : 915;
+  return [part(kit, 'v2-nav-bg', 800, y, narrow ? 600 : 760, 124),
+    ...items.map(({ key, label, icon }, i) => part(kit, `v2-nav-${key}`, 800 + (i - (items.length - 1) / 2) * (narrow ? 108 : 142), y,
+      narrow ? 100 : 128, 76, (g, W) => {
+        const ink = selected === key ? palette.highlight : palette.text;
+        if (icon === 'home') {
+          g.beginPath(); g.moveTo(W / 2 - 12, 24); g.lineTo(W / 2, 13); g.lineTo(W / 2 + 12, 24);
+          g.moveTo(W / 2 - 9, 22); g.lineTo(W / 2 - 9, 35); g.lineTo(W / 2 + 9, 35); g.lineTo(W / 2 + 9, 22);
+          g.strokeStyle = ink; g.lineWidth = 2.5; g.lineJoin = 'round'; g.stroke();
+        } else glyph(g, icon, W / 2, 24, 12, ink);
+        text(g, label, W / 2, 60, { size: 18, align: 'center', color: ink });
+      }, () => onSelect?.(key), { kind: 'plate', noMat: true, depth: 1.7 }))];
+}
+
+/** Existing bars only. Host owns keep/reveal, redraw and navigation lifecycle. */
+export function buildHomeV2Bars(ctx, { account, utilities, items, selected, onSelect } = {}) {
+  const narrow = isNarrow(ctx.menu);
+  return [...header(ctx, narrow, { account, utilities }), ...bottom(ctx, narrow, { items, selected, onSelect })];
+}

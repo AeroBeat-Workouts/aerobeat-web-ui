@@ -1,0 +1,295 @@
+// @ts-check
+// Onboarding uses the same Home v2 frames and live palette as the shared menu kit.
+import { C, T, rr, glyph, sunPill, wrapLines } from './kit.js';
+import { palette, fillPanel } from './palette.js';
+import { isNarrow, NARROW } from './v2-common.js';
+
+/**
+ * Structural presentation-only contract; the host owns the kit and input targets.
+ * @typedef {{ disabled?: boolean, hover?: boolean, arm?: number }} HitTarget
+ * @typedef {{ xr: { active: boolean }, hands: { targets: Array<HitTarget & { name: string }> } }} Menu
+ * @typedef {(g: CanvasRenderingContext2D, width: number, height: number, item: Part) => void} Draw
+ * @typedef {object} PartOptions
+ * @property {string} kind
+ * @property {string} name
+ * @property {number} x
+ * @property {number} y
+ * @property {number} w
+ * @property {number} [h]
+ * @property {number} [depth]
+ * @property {boolean} [noMat]
+ * @property {boolean} [hidden]
+ * @property {boolean} [selected]
+ * @property {boolean} [v2Centre]
+ * @property {string} [stepState]
+ * @property {string} [obLabel]
+ * @property {number} [burst]
+ * @property {Draw} [draw]
+ * @property {() => void} [onSelect]
+ * @typedef {PartOptions & {
+ *   id: string, alive: boolean, removing?: boolean, disabled?: boolean,
+ *   target?: HitTarget, enabledAt?: number, redraw: () => void,
+ *   glassMats: Array<{ setParameter: (name: string, value: number) => void }>,
+ *   accent?: boolean, manualProg?: boolean, armSm?: number, done?: boolean,
+ *   flash?: number, calibrationPanel?: boolean, celebratedAt?: number
+ * }} Part
+ * @typedef {{ menu: Menu, add: (options: PartOptions) => Part }} Kit
+ * @typedef {{ kit: Kit, menu: Menu }} ShellContext
+ * @typedef {{ kit: Kit, state: { input: string } }} CalibrationContext
+ * @typedef {{ narrow: boolean, w: number, trackerY: number, panelY: number, panelH: number, navY: number }} Geometry
+ */
+
+export const ONBOARDING_STEPS = Object.freeze([
+  { id: 'camera', label: 'Camera' },
+  { id: 'calibrate', label: 'Calibrate' },
+  { id: 'birthday', label: 'Birthday' },
+  { id: 'country', label: 'Country' },
+  { id: 'multiplayer', label: 'Multiplayer' },
+]);
+/** First-run only; re-entry retains its own chrome.
+ * @param {{ from?: unknown, then?: unknown }} [params]
+ */
+export const firstRunOnly = (params = {}) => !params.from && !params.then;
+const INNER = 24;
+
+/** @param {Menu} menu @returns {Geometry} */
+export function onboardingGeometry(menu) {
+  const narrow = isNarrow(menu);
+  return { narrow, w: narrow ? NARROW.width : 760, trackerY: narrow ? NARROW.headerY : 114,
+    panelY: NARROW.panelY, panelH: NARROW.panelH, navY: narrow ? NARROW.footerY : 915 };
+}
+
+/** @param {Kit} kit @param {string} name @param {number} x @param {number} y
+ * @param {number} w @param {number} h @param {Draw|null} [draw]
+ * @param {Partial<PartOptions>} [extra]
+ */
+function surface(kit, name, x, y, w, h, draw = null, extra = {}) {
+  return kit.add({ kind: 'panel', name, x, y, w, h, depth: 1.8,
+    draw: (g, W, H, it) => { fillPanel(g, W, H); draw?.(g, W, H, it); }, ...extra });
+}
+/** Enable/disable both the part and its native hit target.
+ * @param {Kit} kit @param {Part} it @param {boolean} enabled
+ */
+export function setOnboardingEnabled(kit, it, enabled) {
+  it.disabled = !enabled;
+  const target = kit.menu.hands.targets.find(t => t.name === it.id);
+  if (target) target.disabled = !enabled;
+  if (!enabled && it.target) { it.target.hover = false; it.target.arm = 0; }
+  if (enabled && !it.enabledAt) it.enabledAt = performance.now();
+  it.redraw();
+}
+/** @param {Kit} kit @param {string} name @param {number} x @param {number} y
+ * @param {number} w @param {number} h @param {string} label
+ * @param {((item: Part) => void)|null} onSelect
+ * @param {{ primary?: boolean, icon?: string|null, iconSide?: string, enabled?: boolean, depth?: number }} [options]
+ */
+export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { primary = false, icon = null, iconSide = 'left', enabled = true, depth = 1.69 } = {}) {
+  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth, obLabel: label,
+    draw: (g, W, H, item) => {
+      const filled = primary && !item.disabled;
+      rr(g, 0, 0, W, H, 16); g.fillStyle = filled ? palette.cta : palette.rowFill; g.fill();
+      const ink = filled ? palette.ctaText : item.disabled ? palette.disabled : palette.text;
+      const shift = icon ? (iconSide === 'left' ? 10 : -10) : 0;
+      if (icon) glyph(g, icon, iconSide === 'left' ? 30 : W - 30, H / 2, 9, ink);
+      T(g, item.obLabel ?? label, W / 2 + shift, H / 2 + 8, { size: 22, align: 'center', color: ink, max: W - 76 });
+    }, onSelect: () => { if (!it.disabled) onSelect?.(it); } });
+  setOnboardingEnabled(kit, it, enabled);
+  return it;
+}
+
+/** Draws the caller's ordered step records; earlier entries are completed.
+ * @param {Kit} kit @param {Geometry} geo @param {string} step
+ * @param {ReadonlyArray<{ id: string, label: string }>} [steps=ONBOARDING_STEPS]
+ */
+export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
+  const { w, trackerY: y } = geo, n = steps.length;
+  const index = steps.findIndex(s => s.id === step);
+  const cell = (w - INNER * 2) / n, left = 800 - w / 2 + INNER, cy = 38;
+  const bar = surface(kit, 'ob-tracker', 800, y, w, 102, (g) => {
+    g.lineWidth = 2; g.lineCap = 'round';
+    for (let i = 0; i < n - 1; i++) {
+      g.beginPath(); g.moveTo(INNER + cell * (i + 0.5) + 20, cy); g.lineTo(INNER + cell * (i + 1.5) - 20, cy);
+      g.strokeStyle = i < index ? palette.highlight : palette.divider; g.stroke();
+    }
+  });
+  const stepParts = steps.map((s, i) => {
+    const stepState = i < index ? 'done' : i === index ? 'current' : 'todo';
+    return kit.add({ kind: 'plate', noMat: true, name: `ob-step-${s.id}`, x: left + cell * (i + 0.5), y, w: cell, h: 102, depth: 1.78, stepState,
+      draw: (g, W) => {
+        const cx = W / 2;
+        g.beginPath(); g.arc(cx, cy, 12, 0, Math.PI * 2);
+        if (stepState === 'done') {
+          g.fillStyle = palette.highlight; g.fill();
+          g.strokeStyle = palette.panelFill; g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round';
+          g.beginPath(); g.moveTo(cx - 5, cy); g.lineTo(cx - 1, cy + 4); g.lineTo(cx + 6, cy - 5); g.stroke();
+        } else {
+          g.lineWidth = 2.5; g.strokeStyle = stepState === 'current' ? palette.highlight : palette.disabled; g.stroke();
+          T(g, String(i + 1), cx, cy + 5, { size: 13, align: 'center', color: stepState === 'current' ? palette.highlight : palette.mutedText });
+        }
+        T(g, s.label, cx, 72, { size: geo.narrow ? 14 : 16, align: 'center', max: W - 8,
+          color: stepState === 'current' ? palette.highlight : stepState === 'done' ? palette.text : palette.mutedText });
+      } });
+  });
+  return [bar, ...stepParts];
+}
+
+/** Builds the top tracker and Back/Next bar. A null step omits the tracker.
+ * Caller-provided steps supply ordered IDs and labels; omitted steps retain the default flow.
+ * @param {ShellContext} ctx
+ * @param {{ step?: string|null, steps?: ReadonlyArray<{ id: string, label: string }>, canNext?: boolean, onBack?: (() => void)|null,
+ * onNext?: (() => void)|null, nextLabel?: string|null, backLabel?: string }} [options]
+ */
+export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext = false, onBack = null, onNext = null, nextLabel = 'Next', backLabel = 'Back' } = {}) {
+  const { kit } = ctx, geo = onboardingGeometry(ctx.menu);
+  const top = step ? stepTracker(kit, geo, step, steps) : [];
+  const bw = geo.narrow ? 200 : 220, bh = 64, dx = geo.w / 2 - INNER - bw / 2;
+  const bar = surface(kit, 'ob-nav', 800, geo.navY, geo.w, 124);
+  const back = onboardingButton(kit, 'ob-back', 800 - dx, geo.navY, bw, bh, backLabel, () => onBack?.(), { icon: 'back', iconSide: 'left', enabled: Boolean(onBack) });
+  const next = nextLabel === null ? null
+    : onboardingButton(kit, 'ob-next', 800 + dx, geo.navY, bw, bh, nextLabel, () => onNext?.(), { icon: 'next', iconSide: 'right', primary: true, enabled: Boolean(canNext) });
+  return {
+    parts: [...top, bar, back, ...(next ? [next] : [])], tracker: top[0] ?? null, back, next, geometry: geo,
+    /** @param {boolean} enabled */
+    setCanNext(enabled) { if (next?.alive && !next.removing && next.disabled === Boolean(enabled)) setOnboardingEnabled(kit, next, Boolean(enabled)); },
+  };
+}
+
+/** A selectable tile inside the centre panel.
+ * @param {Kit} kit @param {string} name @param {number} x @param {number} y
+ * @param {number} w @param {number} h
+ * @param {{ icon?: string, label: string, sub?: string, selected?: boolean, onSelect?: () => void }} options
+ */
+export function onboardingChoice(kit, name, x, y, w, h, { icon, label, sub, selected = false, onSelect }) {
+  return kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7, selected,
+    draw: (g, W, H, it) => {
+      rr(g, 0, 0, W, H, 20); g.fillStyle = it.selected ? palette.selectedFill : palette.rowFill; g.fill();
+      if (it.selected) { rr(g, 1.5, 1.5, W - 3, H - 3, 19); g.strokeStyle = palette.highlight; g.lineWidth = 3; g.stroke(); }
+      if (icon) glyph(g, icon, W / 2, H * 0.38, 34, it.selected ? palette.highlight : palette.text);
+      T(g, label, W / 2, H * 0.38 + 92, { size: 30, align: 'center', color: palette.text, max: W - 48 });
+      if (sub) T(g, sub, W / 2, H * 0.38 + 126, { size: 18, weight: 400, align: 'center', color: palette.mutedText, max: W - 48 });
+    }, onSelect });
+}
+
+/** The Home centre frame; v2Centre prevents proportional refitting by the host.
+ * @param {Kit} kit @param {string} name @param {Draw|null} draw
+ * @param {{ title?: string, subtitle?: string }} [options]
+ */
+export function onboardingPanel(kit, name, draw, { title, subtitle } = {}) {
+  const { w, panelY, panelH } = onboardingGeometry(kit.menu);
+  return kit.add({ kind: 'panel', name, x: 800, y: panelY, w, h: panelH, depth: 1.8, v2Centre: true,
+    draw: (g, W, H, it) => {
+      fillPanel(g, W, H);
+      if (title) T(g, title, 40, 62, { size: 32, color: palette.text, max: W - 80 });
+      if (subtitle) wrapLines(g, subtitle, W - 80, { size: 20, weight: 400 }).slice(0, 2)
+        .forEach((line, i) => T(g, line, 40, 100 + i * 26, { size: 20, weight: 400, color: palette.mutedText, max: W - 80 }));
+      draw?.(g, W, H, it);
+    } });
+}
+
+/** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} s @param {string} color */
+function sparkle(g, x, y, s, color) {
+  g.beginPath(); g.moveTo(x, y - s); g.quadraticCurveTo(x, y, x + s, y); g.quadraticCurveTo(x, y, x, y + s);
+  g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s); g.fillStyle = color; g.fill();
+}
+/** Short visual-only celebration; hidden until play().
+ * @param {Kit} kit @param {string} name @param {number} x @param {number} y @param {string} label
+ */
+export function celebrationBurst(kit, name, x, y, label) {
+  const burst = kit.add({ kind: 'plate', noMat: true, name, x, y, w: 400, h: 400, depth: 1.66, hidden: true, burst: 0,
+    draw: (g, W, H, it) => {
+      const p = it.burst ?? 0, cx = W / 2, cy = H / 2, ease = 1 - (1 - p) ** 3;
+      g.save(); g.globalAlpha = 1 - p;
+      g.strokeStyle = palette.highlight; g.lineWidth = 2 + 6 * (1 - p);
+      g.beginPath(); g.arc(cx, cy, 140 + 50 * ease, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 10; i++) {
+        const a = i / 10 * Math.PI * 2 + 0.3, r = 112 + 72 * ease;
+        sparkle(g, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 9 * (1 - p * 0.6), i % 2 ? palette.highlight : palette.cta);
+      }
+      g.restore();
+      g.save(); g.globalAlpha = Math.min(1, p * 4) * (p > 0.8 ? (1 - p) / 0.2 : 1);
+      sunPill(g, label, cx, 12, 22, { align: 'center', fill: palette.cta }); g.restore();
+    } });
+  /** @type {ReturnType<typeof setInterval>|undefined} */
+  let animation;
+  /** @param {(() => void)} [onDone] */
+  const play = (onDone) => {
+    if (animation !== undefined) clearInterval(animation);
+    burst.burst = 0;
+    burst.hidden = false; burst.celebratedAt = performance.now();
+    const start = performance.now();
+    animation = setInterval(() => {
+      if (!burst.alive || burst.removing) { clearInterval(animation); return; }
+      const p = Math.min(1, (performance.now() - start) / 800);
+      burst.burst = p; burst.redraw();
+      if (p >= 1) { clearInterval(animation); burst.hidden = true; onDone?.(); }
+    }, 33);
+  };
+  return Object.assign(burst, { play });
+}
+
+/** Host-driven calibration presentation. Progress is a fraction (0..1), not a timer.
+ * Only a false-to-true setLocked transition flashes/celebrates and invokes onLock.
+ * onLock runs immediately on that real transition, independently of the visual animation.
+ * @param {CalibrationContext} ctx
+ * @param {{ name?: string, title?: string, subtitle?: string, onLock?: () => void }} [options]
+ */
+export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, onLock } = {}) {
+  const { kit, state: st } = ctx;
+  subtitle ??= st.input === 'vr' ? 'Arms out to the sides. This happens once per session.' : 'Upper body only. Head, both shoulders and playing arms in view.';
+  const panel = onboardingPanel(kit, name, null, { title, subtitle });
+  panel.calibrationPanel = true;
+  const ringY = 548;
+  const ring = kit.add({ kind: 'ring', x: 800, y: ringY, w: 340, name: 'tpose-ring', draw: (g, W, H, it) => {
+    const r = W / 2;
+    // The contrast disc stays white in every palette, so its ink is fixed.
+    g.save(); g.translate(r, r - 28); g.scale(0.82, 0.82); g.strokeStyle = C.ink; g.lineWidth = 9; g.lineCap = 'round';
+    g.beginPath(); g.arc(0, -82, 20, 0, 7); g.fillStyle = C.ink; g.fill();
+    g.beginPath(); g.moveTo(-105, -45); g.lineTo(105, -45); g.moveTo(0, -58); g.lineTo(0, 25); g.stroke(); g.restore();
+    T(g, it.done ? 'Calibrated' : 'Hold a T-pose', r, W - 56, { size: 22, align: 'center', max: W * 0.68 });
+  } });
+  ring.accent = false;
+  ring.manualProg = true;
+  const burst = celebrationBurst(kit, 'ob-celebrate', 800, ringY, 'Locked!');
+  let locked = false;
+  /** @param {number} progress */
+  function setProgress(progress) {
+    if (!ring.alive || ring.removing) return;
+    const bounded = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
+    for (const material of ring.glassMats) material.setParameter('uProg', bounded);
+    ring.armSm = 0;
+  }
+  /** @param {boolean} value */
+  function setLocked(value) {
+    if (!ring.alive || ring.removing || locked === value) return;
+    locked = value;
+    ring.done = locked;
+    ring.redraw();
+    if (locked) {
+      ring.flash = 1;
+      burst.play();
+      onLock?.();
+    } else {
+      ring.flash = 0;
+    }
+  }
+  setProgress(0);
+  return { parts: [panel, ring, burst], panel, ring, burst, setProgress, setLocked };
+}
+
+/** Finish panel, celebration and Continue action.
+ * @param {{ kit: Kit }} ctx
+ * @param {{ name?: string, title?: string, subtitle?: string, continueLabel?: string, onContinue?: () => void }} [options]
+ */
+export function readyPanel(ctx, { name = 'ob-panel', title = "You're ready", subtitle = 'Your setup is complete. Time to move.', continueLabel = 'Continue', onContinue } = {}) {
+  const { kit } = ctx;
+  const panel = onboardingPanel(kit, name, null, { title, subtitle });
+  const badge = kit.add({ kind: 'plate', noMat: true, name: 'ob-ready-badge', x: 800, y: 520, w: 200, h: 200, depth: 1.72, draw: (g, W, H) => {
+    g.beginPath(); g.arc(W / 2, H / 2, 88, 0, Math.PI * 2); g.fillStyle = palette.highlight; g.fill();
+    g.strokeStyle = palette.panelFill; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(W / 2 - 38, H / 2 + 2); g.lineTo(W / 2 - 10, H / 2 + 30); g.lineTo(W / 2 + 42, H / 2 - 28); g.stroke();
+  } });
+  const burst = celebrationBurst(kit, 'ob-ready-celebrate', 800, 520, 'All set!');
+  setTimeout(() => { if (burst.alive && !burst.removing) { badge.flash = 1; burst.play(); } }, 450);
+  const go = onboardingButton(kit, 'ob-ready-continue', 800, 770, 300, 64, continueLabel, () => onContinue?.(), { primary: true, icon: 'next', iconSide: 'right' });
+  return { parts: [panel, badge, burst, go], panel, badge, burst, continue: go };
+}

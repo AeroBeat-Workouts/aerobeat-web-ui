@@ -1,12 +1,46 @@
 # aerobeat-web-ui
 
-AeroBeat native Web Components for calibration, content discovery/authoring status, gameplay HUDs, pause/countdown, profiles, fullscreen and testbed screens.
+AeroBeat native Web Components for calibration, content discovery/authoring status, gameplay HUDs, pause/countdown, profiles, fullscreen and testbed screens, plus an additive shared canvas menu kit.
 
 ## Responsibility
 
 This repository owns product presenters built from named `aero-*` Web Components. Components accept immutable public snapshots, render accessible state, and emit documented composed/bubbling intent events. They do not own style-token definitions, BeatSaver transport, ZIP parsing, Worker conversion, IndexedDB, camera/CV, calibration math, gameplay scoring, renderer traversal, or assembly service lookup.
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
+
+## Canvas menu kit (additive)
+
+`@aerobeat/web-ui/menu-kit` exports the shared Home-v2 PlayCanvas/canvas-texture parts. The default export surface and native Web Component intent/privacy contracts are unchanged. This subpath does not register elements or start an application, scene, camera, input, calibration or account service.
+
+Bind the **loaded owning theme's** services once with `bindMenuTheme({ C, FONT, VS, FS_GLASS_TINT, FS_TEX, sphereMesh, torusMesh, roundedBox })`, then call `createKit(menu, pc)`. These are the actual theme palette, loaded font family, shader strings and geometry builders, not copied demo assets. The host supplies its existing menu runtime (`context`, `app`, `hands`, `addTarget`, `xr`) and PlayCanvas namespace. Theme loading and font readiness remain with their owner. The owning theme exposes these exact services as `@aerobeat/theme-frutiger-aqua/primitives`; the host imports that public subpath, with no dependency from this package back to a theme. Design-path aliases are not a production binding. Call the kit's `dispose()` when its host is destroyed.
+
+```js
+import * as aqua from '@aerobeat/theme-frutiger-aqua/primitives';
+import { bindMenuTheme, createKit, attachMenuFraming } from '@aerobeat/web-ui/menu-kit';
+
+// After the host's normal theme loader has loaded the Aqua fonts/material services:
+bindMenuTheme(aqua);
+const kit = createKit(menu, pc); // existing runtime and PlayCanvas namespace
+const stopFraming = attachMenuFraming(menu, nav, {
+  isMenuVisible: () => hostSnapshot.menusVisible, // real host state, false during gameplay
+  framedScreens: new Set(['home']), // host's actual menu route ids
+});
+// On teardown: stopFraming(); kit.dispose();
+```
+
+Exports:
+
+- `createKit`: `add` (`panel`, `plate`, `pill`, `ring`, `bubble`), `remove`, `clear`, grouped `reveal`, hover/hold/press feedback and locked-item prompt; host supplies `onUpgrade`.
+- Canvas helpers: `makeCanvas`, `rr`, `T`, `wrapLines`, `mat`, `sunPill`, `hairline`, `coverDisc`, `coverRect`, `toggle`, `glyph`, `crown`, `crownBadge`; live `C`, `FONT`, `SOFT` and text bounds.
+- `TOKEN_SETS` (`light`/`dark`), live `palette`, `setPalette`, `fillPanel`, always-dark `COVER_SCRIM`. Set the palette and redraw host parts; layout never changes with colours.
+- `part`, `button`, `rowBackground`, `text`, `chevron` (also `homeV2Chevron`), `disableTarget`, `calibrateIcon`, `header`, `bottom`, `buildHomeV2Bars`. Bars receive display account `{ label, subLabel, initial, onSelect }`, utility actions `[{ id, icon, onSelect, tip }]`, navigation `items: [{ key, label, icon }]`, `selected`, and `onSelect(key)`. No account/tier fixtures, screen routes or fullscreen execution are embedded. Caller owns persistent keep/reveal/redraw and scroll/clipping lifecycle.
+- `avatar`, `check`, `clipped` for shared initials, selection marks and measured ellipsis. `movingPart(ctx, part, viewports, optionalPartsSet)` accepts one live viewport or an array and returns `move(x,y,busy=false,absent=false)`. Partial/busy rows keep native targets disabled without losing intentional `part.baseFade` (grey Preview rows stay grey). `scrollMotion(menu, initial, limit, commit, apply, optionalMotionsSet, optionalOwner)` supplies one 300ms tween for Home, Search and Preview; `limit` may be a live function and `reset(value)` clamps immediately. The host owns the registry Sets and calls `tick(now)`, or uses `attachScrollTicker(menu, motions, parts)` and its returned cleanup. There is no separate Preview renderer/tween.
+- `hoverTip`, `updateV2Common`, `scrollFadeMask` for shared hover text and clipped-content fades.
+- Frozen `NARROW`, `isNarrow(menu)`, `narrowFramedScreens`, `panelSwitcher(ctx,{id,tabs:[{key,label}],selected,onSelect})`. Below aspect 1.05 in flat mode, multi-panel menus show one themed switcher section at `(800,98)`, `600×104`, with text-only tabs. Single-panel, wide and XR calls return no switcher. The host builds **only** its selected panel at `(800,523)`, `600×650` with 24px inner padding; selection and refresh remain callbacks. Shared IDs are `v2`, `search`, `preview`; no screen content is embedded.
+- `attachMenuFraming(menu,nav,{isMenuVisible,framedScreens})` uses the existing camera and original 640px narrow-tab FOV formula. Visibility truth is required. It writes no camera pose, never writes FOV in hidden gameplay/XR, restores wide-menu framing once on a visible flat transition, and returns listener cleanup. Host menu runtime still owns world, camera and gameplay transitions.
+- `ONBOARDING_STEPS`, `firstRunOnly`, `onboardingGeometry`, `stepTracker`, `buildOnboarding`, `setOnboardingEnabled`, `onboardingButton`, `onboardingChoice`, `onboardingPanel`, `calibrationPanel`, `celebrationBurst`, `readyPanel`. Calibration returns `setProgress(0..1)` and `setLocked(boolean)` for the host's real service; reaching full progress never infers a lock. A new lock plays the visual burst and invokes `onLock` once. The real game passes its own `steps: [{ id, label }]` to `buildOnboarding` (or as the fourth `stepTracker` argument); `ONBOARDING_STEPS` is only the backward-compatible default flow.
+
+All coordinates preserve the existing 1600×1000 design frame. Package API/source checks do not establish in-engine visual fidelity or physical-headset acceptance. The integration owner runs those checks on both real consumers.
 
 ## Product Presenter API
 
