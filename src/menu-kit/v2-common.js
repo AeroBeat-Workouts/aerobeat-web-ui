@@ -5,7 +5,7 @@ import { palette, fillPanel } from './palette.js';
 import { TEXT_MIN, TARGET_MIN, TARGET_GAP } from './metrics.js';
 
 export const NARROW = Object.freeze({
-  breakpoint: 1.05, width: 600, inner: 24, x: 800,
+  breakpoint: 0.6, width: 600, inner: 24, x: 800,
   headerY: -53, headerH: 102,
   sectionY: 98, sectionH: 104,
   panelY: 523, panelH: 650, top: 198, bottom: 848,

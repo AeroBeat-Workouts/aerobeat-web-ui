@@ -44,7 +44,7 @@ assert.equal(api.palette.mutedText, '#B4C5CF');
 assert.equal(api.setPalette('missing'), false);
 assert.equal(api.palette.name, 'dark');
 assert.equal(api.COVER_SCRIM.alpha, 0.75);
-assert.deepEqual(api.NARROW, { breakpoint: 1.05, width: 600, inner: 24, x: 800,
+assert.deepEqual(api.NARROW, { breakpoint: 0.6, width: 600, inner: 24, x: 800,
   headerY: -53, headerH: 102, sectionY: 98, sectionH: 104, panelY: 523, panelH: 650,
   top: 198, bottom: 848, footerY: 958, footerH: 124 });
 assert.equal(Object.isFrozen(api.NARROW), true);
@@ -93,7 +93,18 @@ try {
     controls[3].onSelect(); assert.equal(chosen, keys[2]);
     assert.equal(api.panelSwitcher({ kit, menu }, { id, tabs: tabs.slice(0, 1), selected: keys[0] }).length, 0);
   }
-  globalThis.innerWidth = 1050; globalThis.innerHeight = 1000;
+  for (const [width, height, narrow] of [[390, 844, true], [560, 1000, true], [599, 1000, true],
+    [600, 1000, false], [768, 1024, false], [900, 900, false], [1049, 1000, false], [1050, 1000, false], [1600, 900, false]]) {
+    globalThis.innerWidth = width; globalThis.innerHeight = height;
+    assert.equal(api.isNarrow(menu), narrow, `Composition for ${width}x${height}`);
+    assert.equal(api.panelSwitcher({ kit, menu }, { id: 'breakpoint', tabs: [{ key: 'one', label: 'One' }, { key: 'two', label: 'Two' }] }).length,
+      narrow ? 3 : 0, 'Switcher follows the shared breakpoint');
+    const geometry = api.onboardingGeometry(menu);
+    assert.deepEqual([geometry.narrow, geometry.w], [narrow, narrow ? 600 : 760], 'Onboarding follows the shared breakpoint');
+    const sharedBars = api.buildHomeV2Bars({ kit, menu });
+    assert.equal(sharedBars.find(part => part.name === 'v2-nav-bg').w, narrow ? 600 : 760, 'Bars follow the shared breakpoint');
+  }
+  globalThis.innerWidth = 600; globalThis.innerHeight = 1000;
   assert.equal(api.isNarrow(menu), false, 'Breakpoint is strict');
   assert.equal(api.panelSwitcher({ kit, menu }, { id: 'wide', tabs: tabSets[0][1].map(key => ({ key, label: key })) }).length, 0);
   globalThis.innerWidth = 390; globalThis.innerHeight = 844;
