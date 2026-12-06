@@ -229,13 +229,13 @@ export function celebrationBurst(kit, name, x, y, label) {
 
 /** Host-driven calibration presentation. Progress is a fraction (0..1), not a timer.
  * Only a false-to-true setLocked transition flashes/celebrates and invokes onLock.
- * onLock runs immediately on that real transition, independently of the visual animation.
+ * onLock runs immediately; onCelebrated runs after that burst finishes, if still locked.
  * @param {CalibrationContext} ctx
- * @param {{ name?: string, title?: string, subtitle?: string, onLock?: () => void }} [options]
+ * @param {{ name?: string, title?: string, subtitle?: string, onLock?: () => void, onCelebrated?: () => void }} [options]
  */
-export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, onLock } = {}) {
+export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, onLock, onCelebrated } = {}) {
   const { kit, state: st } = ctx;
-  subtitle ??= st.input === 'vr' ? 'Arms out to the sides. This happens once per session.' : 'Upper body only. Head, both shoulders and playing arms in view.';
+  subtitle ??= st.input === 'vr' ? 'Arms out to the sides. You only need to do this once.' : 'Upper body only. Head, both shoulders and playing arms in view.';
   const panel = onboardingPanel(kit, name, null, { title, subtitle });
   panel.calibrationPanel = true;
   const ringY = 548;
@@ -266,7 +266,7 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
     ring.redraw();
     if (locked) {
       ring.flash = 1;
-      burst.play();
+      burst.play(() => { if (locked && ring.alive && !ring.removing) onCelebrated?.(); });
       onLock?.();
     } else {
       ring.flash = 0;

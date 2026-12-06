@@ -86,11 +86,13 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
       text(g, account.subLabel ?? '', 84, 70, { size: narrow ? 14 : 16, color: palette.highlight, max: width - 92 });
     }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.79 })];
   const right = 800 + W / 2;
-  utilities.forEach(({ id, icon, onSelect, tip }, i) => {
+  utilities.forEach((utility, i) => {
+    const { id, tip } = utility;
     const item = part(kit, `v2-utility-${id}`, right - 208 + i * 72, y, 64, 52, (g, w, h) => {
-      if (icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text);
-      else glyph(g, icon, w / 2, h / 2, 12, palette.text);
-    }, onSelect, { kind: 'plate', noMat: true, depth: 1.68 });
+      if (utility.icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text);
+      else glyph(g, utility.icon, w / 2, h / 2, 12, palette.text);
+    }, utility.onSelect ? (part, input) => utility.onSelect?.(part, input) : undefined,
+    { kind: 'plate', noMat: true, depth: 1.68 });
     out.push(item);
     if (tip) hoverTip(kit, item, tip, { width: 180, height: 52 });
   });
@@ -98,12 +100,13 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
 }
 
 /** The host supplies tabs and selection; all tabs share one continuous panel. */
-export function bottom({ kit }, narrow, { items = [], selected, onSelect } = {}) {
+export function bottom({ kit }, narrow, options = {}) {
+  const { items = [], onSelect } = options;
   const y = narrow ? MOBILE_SECTIONS.footerY : 915;
   return [part(kit, 'v2-nav-bg', 800, y, narrow ? 600 : 760, 124),
     ...items.map(({ key, label, icon }, i) => part(kit, `v2-nav-${key}`, 800 + (i - (items.length - 1) / 2) * (narrow ? 108 : 142), y,
       narrow ? 100 : 128, 76, (g, W) => {
-        const ink = selected === key ? palette.highlight : palette.text;
+        const ink = options.selected === key ? palette.highlight : palette.text;
         if (icon === 'home') {
           g.beginPath(); g.moveTo(W / 2 - 12, 24); g.lineTo(W / 2, 13); g.lineTo(W / 2 + 12, 24);
           g.moveTo(W / 2 - 9, 22); g.lineTo(W / 2 - 9, 35); g.lineTo(W / 2 + 9, 35); g.lineTo(W / 2 + 9, 22);
@@ -113,8 +116,24 @@ export function bottom({ kit }, narrow, { items = [], selected, onSelect } = {})
       }, () => onSelect?.(key), { kind: 'plate', noMat: true, depth: 1.7 }))];
 }
 
-/** Existing bars only. Host owns keep/reveal, redraw and navigation lifecycle. */
-export function buildHomeV2Bars(ctx, { account, utilities, items, selected, onSelect } = {}) {
+/** Existing bars only. Host owns keep/reveal and navigation lifecycle. */
+export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect } = {}) {
   const narrow = isNarrow(ctx.menu);
-  return [...header(ctx, narrow, { account, utilities }), ...bottom(ctx, narrow, { items, selected, onSelect })];
+  const liveUtilities = utilities.map(({ id, icon, onSelect, tip }) => ({ id, icon, onSelect, tip }));
+  const navigation = { items, selected, onSelect };
+  const bars = [...header(ctx, narrow, { account, utilities: liveUtilities }), ...bottom(ctx, narrow, navigation)];
+  return Object.assign(bars, {
+    // Only existing IDs change ink/actions; original targets, tips and geometry stay fixed.
+    update(patch = {}) {
+      if (Object.hasOwn(patch, 'selected')) navigation.selected = patch.selected;
+      for (const utility of patch.utilities ?? []) {
+        const live = liveUtilities.find(item => item.id === utility.id);
+        if (live) {
+          if (Object.hasOwn(utility, 'icon')) live.icon = utility.icon;
+          if (Object.hasOwn(utility, 'onSelect')) live.onSelect = utility.onSelect;
+        }
+      }
+      for (const item of bars) if (item.alive && !item.removing) item.redraw();
+    },
+  });
 }

@@ -115,12 +115,14 @@ try {
   assert.equal(shell.next.disabled, true);
   shell.setCanNext(true);
   assert.equal(shell.next.disabled, false);
-  const originalInterval = globalThis.setInterval, originalClearInterval = globalThis.clearInterval;
-  let intervals = 0, locks = 0;
-  globalThis.setInterval = () => { intervals++; return intervals; };
-  globalThis.clearInterval = () => {};
+  const originalInterval = globalThis.setInterval, originalClearInterval = globalThis.clearInterval, originalPerformance = globalThis.performance;
+  let intervals = 0, locks = 0, celebrated = 0, now = 0;
+  const animations = new Map(), advance = ms => { now += ms; for (const animate of [...animations.values()]) animate(); };
+  globalThis.performance = { now: () => now };
+  globalThis.setInterval = animate => { animations.set(++intervals, animate); return intervals; };
+  globalThis.clearInterval = id => animations.delete(id);
   try {
-    const calibration = api.calibrationPanel({ kit, state: { input: 'webcam' } }, { onLock() { locks++; } });
+    const calibration = api.calibrationPanel({ kit, state: { input: 'webcam' } }, { onLock() { locks++; }, onCelebrated() { celebrated++; } });
     const progress = [];
     calibration.ring.glassMats.push({ setParameter(name, value) { progress.push([name, value]); } });
     calibration.setProgress(1.5);
@@ -129,11 +131,17 @@ try {
     assert.equal(locks, 0, 'Full progress alone must not claim a real lock');
     calibration.setLocked(true); calibration.setLocked(true);
     assert.equal(locks, 1); assert.equal(intervals, 1, 'Only the visual celebration schedules animation');
-    calibration.setLocked(false); calibration.setLocked(true);
-    assert.equal(locks, 2);
-    calibration.ring.removing = true; calibration.setLocked(false); calibration.setLocked(true);
-    assert.equal(locks, 2);
-  } finally { globalThis.setInterval = originalInterval; globalThis.clearInterval = originalClearInterval; }
+    assert.equal(celebrated, 0, 'Lock callback does not pretend the animation has finished');
+    advance(799); assert.equal(celebrated, 0);
+    advance(1); assert.equal(celebrated, 1); assert.equal(calibration.burst.hidden, true);
+    advance(1000); assert.equal(celebrated, 1, 'Original burst completes exactly once without replay');
+    calibration.setLocked(false); calibration.setLocked(true); assert.equal(locks, 2);
+    calibration.setLocked(false); advance(800); assert.equal(celebrated, 1, 'Unlock suppresses stale completion');
+    calibration.setLocked(true); assert.equal(locks, 3);
+    calibration.ring.removing = true; advance(800); assert.equal(celebrated, 1, 'Removed ring cannot finish host flow');
+    calibration.setLocked(false); calibration.setLocked(true); assert.equal(locks, 3);
+    assert.equal(animations.size, 0);
+  } finally { globalThis.setInterval = originalInterval; globalThis.clearInterval = originalClearInterval; globalThis.performance = originalPerformance; }
   const arrow = api.chevron({ kit, menu }, 'test-arrow', 100, 100, 'right', true, () => {});
   assert.equal(arrow.w, 44); assert.equal(arrow.h, 44); assert.equal(arrow.disabled, true);
 } finally {
@@ -339,6 +347,7 @@ class UnitEntity {
   addChild(child) { this.children.push(child); }
   setPosition(x, y, z) { this.position = typeof x === 'object' ? [x.x, x.y, x.z] : [x, y, z]; }
   setRotation() {}
+  setLocalEulerAngles() {}
   setLocalPosition(...xyz) { this.localPosition = xyz; }
   setLocalScale(...xyz) { this.scale = xyz; }
   destroy() { this.destroyed++; }
@@ -353,9 +362,12 @@ const pc = { Entity: UnitEntity, Vec3: UnitVec3, ShaderMaterial: UnitMaterial,
   Color: class { fromString(hex) {
     [this.r, this.g, this.b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return this;
   } }, BLEND_PREMULTIPLIED: 'premultiplied' };
+const textDraws = [], shapeDraws = [];
 const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, clip() {}, rect() {},
-  stroke() {}, fillRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {}, arc() {}, moveTo() {}, lineTo() {},
-  closePath() {}, fillText() {}, measureText(text) { return { width: String(text).length * 8 }; },
+  stroke() {}, fillRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {},
+  arc(...args) { shapeDraws.push(['arc', ...args]); }, moveTo(...args) { shapeDraws.push(['moveTo', ...args]); }, lineTo(...args) { shapeDraws.push(['lineTo', ...args]); },
+  strokeRect(...args) { shapeDraws.push(['strokeRect', ...args]); }, setLineDash() {}, quadraticCurveTo() {},
+  closePath() {}, fillText(text) { textDraws.push([text, this.fillStyle]); }, measureText(text) { return { width: String(text).length * 8 }; },
   createLinearGradient() { return { addColorStop() {} }; } };
 let liveKit;
 try {
@@ -442,6 +454,39 @@ try {
   }
   assert.equal(upgrades.length, 3);
   assert.equal(selections.length, 3, 'Locked selections never invoke their protected action');
+  // Persistent bars retain actual shared-kit parts/targets while drawing current host copy.
+  runtime.xr = { active: true };
+  let accountLabel = 'Before', modeAction = null;
+  const utility = Object.freeze({ id: 'mode', icon: 'fullscreen', onSelect: (part, input) => { modeAction = [part, input]; } });
+  const liveBars = api.buildHomeV2Bars({ kit: liveKit, menu: runtime }, {
+    account: { get label() { return accountLabel; } }, utilities: [utility, { id: 'display', icon: 'volume' }],
+    items: [{ key: 'one', label: 'One', icon: 'home' }, { key: 'two', label: 'Two', icon: 'search' }], selected: 'one' });
+  assert.ok(Array.isArray(liveBars));
+  const one = liveBars.find(part => part.key === 'v2-nav-one'), two = liveBars.find(part => part.key === 'v2-nav-two');
+  const mode = liveBars.find(part => part.key === 'v2-utility-mode'), display = liveBars.find(part => part.key === 'v2-utility-display');
+  const identity = liveBars.map(part => [part, part.root, part.target, part.x, part.y, part.w, part.h]);
+  const targetCount = runtime.hands.targets.length, partCount = liveKit.items.size;
+  textDraws.length = 0; one.redraw(); assert.deepEqual(textDraws.at(-1), ['One', api.palette.highlight]);
+  shapeDraws.length = 0; mode.redraw(); const originalIcon = [...shapeDraws];
+  accountLabel = 'After'; textDraws.length = 0;
+  liveBars.update({ selected: 'two', utilities: [{ id: 'mode', icon: 'headset' }, { id: 'display', onSelect() { throw new Error('Display-only gained a target'); } }] });
+  assert.ok(textDraws.some(([text]) => text === 'After'), 'Account getters stay live');
+  textDraws.length = 0; one.redraw(); assert.deepEqual(textDraws.at(-1), ['One', api.palette.text]);
+  two.redraw(); assert.deepEqual(textDraws.at(-1), ['Two', api.palette.highlight]);
+  shapeDraws.length = 0; mode.redraw(); assert.notDeepEqual(shapeDraws, originalIcon, 'Updated icon reaches real draw path');
+  for (const part of liveBars) part.show = part.want = 1;
+  mode.target.onSelect('ray'); assert.deepEqual(modeAction, [mode, 'ray'], 'Icon-only patch preserves action and input origin');
+  liveBars.update({ utilities: [{ id: 'mode', onSelect: (part, input) => { modeAction = ['updated', part, input]; } }] });
+  mode.target.onSelect('click'); assert.deepEqual(modeAction, ['updated', mode, 'click']);
+  assert.equal(display.target, undefined); assert.equal(utility.icon, 'fullscreen');
+  assert.equal(runtime.hands.targets.length, targetCount); assert.equal(liveKit.items.size, partCount);
+  assert.deepEqual(liveBars.map(part => [part, part.root, part.target, part.x, part.y, part.w, part.h]), identity);
+  const beforeSubtitle = textDraws.length;
+  api.calibrationPanel({ kit: liveKit, state: { input: 'vr' } });
+  const subtitle = textDraws.slice(beforeSubtitle).map(([text]) => text).join(' ');
+  assert.ok(subtitle.includes('Arms out to the sides. You only need to do this once.'));
+  assert.ok(!subtitle.includes('once per session'));
+
   // Public entry uses the actual kit and native DOM events; this recorder is not browser proof.
   const canvasDocument = globalThis.document, inputs = new Set();
   class UnitInput extends EventTarget {
@@ -496,6 +541,9 @@ try {
   assert.equal(submitted.at(-1), 'q1'); assert.equal(liveKit.items.size, beforeKeyboard);
   runtime.xr.active = false; request('dispose');
   liveKit.dispose(); liveKit.dispose();
+  const disposedTextures = textures.length;
+  liveBars.update({ selected: 'one' });
+  assert.equal(textures.length, disposedTextures, 'Dead bars do not redraw disposed parts');
   assert.equal(inputs.size, 0, 'Kit disposal removes active native input');
   assert.equal(submitted.length, 3); assert.equal(canceled.length, 1, 'Disposal is silent');
   assert.throws(() => request('late'), /disposed/);
