@@ -20,6 +20,7 @@ import { isNarrow, NARROW } from './v2-common.js';
  * @property {boolean} [noMat]
  * @property {boolean} [hidden]
  * @property {boolean} [selected]
+ * @property {boolean} [disabled]
  * @property {boolean} [v2Centre]
  * @property {string} [stepState]
  * @property {string} [obLabel]
@@ -70,12 +71,18 @@ function surface(kit, name, x, y, w, h, draw = null, extra = {}) {
 /** Enable/disable both the part and its native hit target.
  * @param {Kit} kit @param {Part} it @param {boolean} enabled
  */
-export function setOnboardingEnabled(kit, it, enabled) {
+function syncOnboardingEnabled(kit, it, enabled) {
   it.disabled = !enabled;
   const target = kit.menu.hands.targets.find(t => t.name === it.id);
   if (target) target.disabled = !enabled;
   if (!enabled && it.target) { it.target.hover = false; it.target.arm = 0; }
   if (enabled && !it.enabledAt) it.enabledAt = performance.now();
+}
+/** Enable/disable a live button, preserving its normal repaint.
+ * @param {Kit} kit @param {Part} it @param {boolean} enabled
+ */
+export function setOnboardingEnabled(kit, it, enabled) {
+  syncOnboardingEnabled(kit, it, enabled);
   it.redraw();
 }
 /** @param {Kit} kit @param {string} name @param {number} x @param {number} y
@@ -84,7 +91,7 @@ export function setOnboardingEnabled(kit, it, enabled) {
  * @param {{ primary?: boolean, icon?: string|null, iconSide?: string, enabled?: boolean, depth?: number }} [options]
  */
 export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { primary = false, icon = null, iconSide = 'left', enabled = true, depth = 1.69 } = {}) {
-  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth, obLabel: label,
+  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth, obLabel: label, disabled: !enabled,
     draw: (g, W, H, item) => {
       const filled = primary && !item.disabled;
       rr(g, 0, 0, W, H, 16); g.fillStyle = filled ? palette.cta : palette.rowFill; g.fill();
@@ -93,7 +100,8 @@ export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { prima
       if (icon) glyph(g, icon, iconSide === 'left' ? 30 : W - 30, H / 2, 9, ink);
       T(g, item.obLabel ?? label, W / 2 + shift, H / 2 + 8, { size: 22, align: 'center', color: ink, max: W - 76 });
     }, onSelect: () => { if (!it.disabled) onSelect?.(it); } });
-  setOnboardingEnabled(kit, it, enabled);
+  // The eager first draw already used the final state; only sync the new target.
+  syncOnboardingEnabled(kit, it, enabled);
   return it;
 }
 

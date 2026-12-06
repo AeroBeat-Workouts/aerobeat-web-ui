@@ -407,7 +407,7 @@ try {
     worldAt: (x, y, z) => new UnitVec3(x, y, z),
     addRender(entity, geometry, material, order) {
       entity.render = { meshInstances: [{ mesh: geometry, material }] }; renders.push({ entity, geometry, order });
-    }, texture() { const tex = { destroyed: 0, destroy() { this.destroyed++; } }; textures.push(tex); return tex; } },
+    }, texture(canvas) { const tex = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; textures.push(tex); return tex; } },
     app: { root, on(type, fn) { listeners.set(type, fn); }, off(type, fn) { assert.equal(listeners.get(type), fn); listeners.delete(type); } },
     addTarget(name, entity, options) { const target = { name, entity, ...options, arm: 0 }; this.hands.targets.push(target); return target; } };
   liveKit = api.createKit(runtime, pc, { isMotionPaused: () => paused, isReducedMotion: () => reduced,
@@ -513,6 +513,28 @@ try {
   const subtitle = textDraws.slice(beforeSubtitle).map(([text]) => text).join(' ');
   assert.ok(subtitle.includes('Arms out to the sides. You only need to do this once.'));
   assert.ok(!subtitle.includes('once per session'));
+
+  // Construction must paint each button once with its final initial enabled ink.
+  // Allocation counts exercise the actual kit, not a simulated paint scheduler.
+  for (const enabled of [true, false]) {
+    const before = textures.length, beforeText = textDraws.length;
+    let chosen = 0;
+    const initial = api.onboardingButton(liveKit, `initial-${enabled}`, 800, 500, 220, 64,
+      'Initial', () => chosen++, { primary: true, enabled });
+    assert.equal(textures.length - before, 1, 'An onboarding button must paint only once during construction');
+    assert.equal(initial.disabled, !enabled); assert.equal(initial.target.disabled, !enabled);
+    assert.deepEqual(textDraws.slice(beforeText), [['Initial', enabled ? api.palette.ctaText : api.palette.disabled]]);
+    initial.show = initial.want = 1;
+    initial.target.onSelect('ray'); assert.equal(chosen, enabled ? 1 : 0);
+    const target = initial.target, firstTexture = initial.tex;
+    assert.deepEqual([firstTexture.width, firstTexture.height], [440, 128], 'Keep the existing 2x canvas quality');
+    target.hover = true; target.arm = 0.7;
+    api.setOnboardingEnabled(liveKit, initial, !enabled);
+    assert.equal(initial.target, target); assert.equal(target.disabled, enabled);
+    if (enabled) { assert.equal(target.hover, false); assert.equal(target.arm, 0); }
+    assert.equal(firstTexture.destroyed, 1, 'Later enable changes retain normal repaint/disposal');
+    initial.target.onSelect('ray'); assert.equal(chosen, 1);
+  }
 
   // Public entry uses the actual kit and native DOM events; this recorder is not browser proof.
   const canvasDocument = globalThis.document, inputs = new Set();
