@@ -68,6 +68,22 @@ Exports:
 
 All coordinates preserve the existing 1600×1000 design frame. Package API/source checks do not establish in-engine visual fidelity or physical-headset acceptance. The integration owner runs those checks on both real consumers.
 
+### Shared V6 transition signs
+
+The shared kit owns the approved FLOW, BOXING, TURN LEFT, TURN RIGHT and SWITCH STANCE vector artwork, visual poses and Aqua circular/Winter hexagonal/New Year diamond frame recipe. The supplied Derrick SVGs stay unchanged in the approved assembly design source; their native path data is retained exactly here. Consumers must not maintain another artwork or animation copy.
+
+```js
+import { drawTransitionSign } from '@aerobeat/web-ui/menu-kit';
+// Inside a kit canvas draw callback; W/H are its logical drawing dimensions:
+drawTransitionSign(g, 'boxing', elapsedSeconds, 'aqua', { width: W, height: H });
+```
+
+`drawTransitionSign(g, kind, tSeconds, theme = 'aqua', options = {})` paints a complete sign without clearing the canvas. `kind` is `flow`, `boxing`, `left`, `right` or `stance`; `theme` is `aqua`, `winter` or `newyear`. Default dimensions are the canvas's raw pixel dimensions. Pass logical `width`/`height` when the context is already scaled. Time is supplied by the host: repeating it pauses, reducing it seeks and zero restarts. The V6 preview loops by default; `loop: false` plays once and holds. Optional `durations: {flow, boxing, arrow, stance}` uses positive integer milliseconds, with defaults 2400/2400/600/1000; stance is one-way, so its looping round trip takes twice that duration. `targetStance: 'left_front'` reverses the stance direction. No timer, animation loop, input or gameplay service is created. The caller redraws its existing plate through its own update loop.
+
+Renderer and HUD consumers can import the engine-free `@aerobeat/web-ui/transition-signs` leaf. It exposes the same canvas helper plus `paintTransitionSign(g, kind, phase, theme, boxingDurationMs)` for the original y-up native ink, the existing pure cue timeline/pose helpers and canonical themed frame geometry. The phase painter requires the caller's original centered/y-up transform and separate 3D frame; it preserves the approved white dark-outlined label and no text box. `transitionFrameLayers(theme)` supplies four back-to-front `{radius, z, depth, sides, rotation, color}` descriptors with display/sRGB colors. `transitionSignFrameGeometry(theme)` supplies native positions and linear RGBA colors for the engine's mesh adapter. Import this leaf rather than the web-ui root to avoid a renderer/UI runtime cycle. The host still owns cue windows, world placement, visibility, camera and resource disposal.
+
+The flat canvas helper paints the canonical front-frame recipe; it does not simulate the renderer's depth or perspective. Its local built-browser proof is not actual HUD/mock adoption or physical-headset acceptance.
+
 ### VR type and target scale
 
 Import the shared scale from `@aerobeat/web-ui/menu-kit` rather than copying values into a screen or lint:

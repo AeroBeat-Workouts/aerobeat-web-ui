@@ -13,6 +13,7 @@
   "exports": {
     ".": "./src/index.js",
     "./menu-kit": "./src/menu-kit/index.js",
+    "./transition-signs": "./src/menu-kit/transition-signs.js",
     "./elements/aero-button": "./src/elements/aero-button/aero-button.js",
     "./elements/aero-media-pose-preview": "./src/elements/aero-media-pose-preview/aero-media-pose-preview.js",
     "./elements/aero-pose-flow-panel": "./src/elements/aero-pose-flow-panel/aero-pose-flow-panel.js",

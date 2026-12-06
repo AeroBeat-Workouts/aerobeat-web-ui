@@ -12,3 +12,4 @@ export * from './scroll.js';
 export * from './framing.js';
 export * from './onboarding-shell.js';
 export * from './controls.js';
+export * from './transition-signs.js';
