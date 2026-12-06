@@ -2,7 +2,7 @@
 
 ## Current decision and next step
 
-Implementation and agreed producer checks passed at Dec6 00:57. Publish the ten owned paths from current `main`, then send the exact product pin to Layouts813 and Integration467. Integration reviews at intake, not before push. Actual consumer and physical Quest acceptance remain open.
+Delivered product `5948e397e0b9ce49a0a7c02016063d9c7631e3e6`, tree `60383193e0131f2c064358ee11623d9d7c3f7949`. The ten owned paths were published from `main`, verified clean against upstream at Dec6 00:59. Exact pin messages to Layouts813, Integration467/pico and C4 were accepted at01:01. Integration reviews at intake, not before push. Actual consumer and physical Quest acceptance remain open.
 
 Owner: Lead92 under Coordinator434. Parent Bead: `aerobeat-web-ui-10g`. Component child: `95p`. Primitive child: `q51`.
 
@@ -83,4 +83,4 @@ Meta source search found14px minimal and18px comfortable legibility,32/24/20 hea
 
 ## Resume point
 
-Both children are settled. There are no background shell jobs. Wait147 was canceled for this approved slice. Publish only coherent owned changes, verify clean upstream state, close the three Beads implementation-only and deliver the exact pin. Keep the same goal/session active for consumer evidence and the original manual/camera/physical/human style gates.
+Both children are settled. There are no background shell jobs. Wait147 was canceled for this approved slice. All three Beads are closed implementation-only and Dolt-pushed at01:01. Their descriptive assignee labels differed from the shared CLI actor; Lead92 used the documented explicit override only for its own finished lanes. Product pin remains5948e397; a later plan-only delivery record must not silently replace that consumer pin. Await the consumer intake verdict and actual evidence without repeating passed checks. Keep the same goal/session active for the original manual/camera/physical/human style gates.
