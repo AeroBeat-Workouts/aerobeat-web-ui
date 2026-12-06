@@ -551,11 +551,13 @@ try {
 
   // Construction must paint each button once with its final initial enabled ink.
   // Allocation counts exercise the actual kit, not a simulated paint scheduler.
-  for (const enabled of [true, false]) {
+  for (const labelSize of [undefined, api.BODY]) for (const enabled of [true, false]) {
     const before = textures.length, beforeText = textDraws.length;
+    const expectedSize = labelSize ?? api.TEXT_MIN;
     let chosen = 0;
-    const initial = api.onboardingButton(liveKit, `initial-${enabled}`, 800, 500, 220, 64,
-      'Initial', () => chosen++, { primary: true, enabled });
+    const initial = api.onboardingButton(liveKit, `initial-${enabled}-${expectedSize}`, 800, 500, 220, 64,
+      'Initial', () => chosen++, { primary: true, enabled, labelSize });
+    assert.equal(Number(fontWrites.at(-1).match(/([\d.]+)px/)?.[1]), expectedSize, 'Public button label size reaches its first paint');
     assert.equal(textures.length - before, 1, 'An onboarding button must paint only once during construction');
     assert.equal(initial.disabled, !enabled); assert.equal(initial.target.disabled, !enabled);
     assert.deepEqual(textDraws.slice(beforeText), [['Initial', enabled ? api.palette.ctaText : api.palette.disabled]]);
@@ -568,7 +570,14 @@ try {
     assert.equal(initial.target, target); assert.equal(target.disabled, enabled);
     if (enabled) { assert.equal(target.hover, false); assert.equal(target.arm, 0); }
     assert.equal(firstTexture.destroyed, 1, 'Later enable changes retain normal repaint/disposal');
+    assert.equal(Number(fontWrites.at(-1).match(/([\d.]+)px/)?.[1]), expectedSize, 'Enable repaint retains the requested font size');
     initial.target.onSelect('ray'); assert.equal(chosen, 1);
+    const beforeCopy = textures.length;
+    initial.obLabel = 'Updated'; initial.redraw();
+    assert.equal(textures.length - beforeCopy, 1, 'Copy update retains normal single repaint');
+    assert.equal(initial.target, target);
+    assert.equal(textDraws.at(-1)[0], 'Updated');
+    assert.equal(Number(fontWrites.at(-1).match(/([\d.]+)px/)?.[1]), expectedSize, 'Copy redraw retains the requested font size');
   }
 
   // Public entry uses the actual kit and native DOM events; this recorder is not browser proof.

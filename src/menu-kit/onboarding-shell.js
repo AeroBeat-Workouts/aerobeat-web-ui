@@ -89,9 +89,9 @@ export function setOnboardingEnabled(kit, it, enabled) {
 /** @param {Kit} kit @param {string} name @param {number} x @param {number} y
  * @param {number} w @param {number} h @param {string} label
  * @param {((item: Part) => void)|null} onSelect
- * @param {{ primary?: boolean, icon?: string|null, iconSide?: string, enabled?: boolean, depth?: number }} [options]
+ * @param {{ primary?: boolean, icon?: string|null, iconSide?: string, enabled?: boolean, depth?: number, labelSize?: number }} [options]
  */
-export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { primary = false, icon = null, iconSide = 'left', enabled = true, depth = 1.69 } = {}) {
+export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { primary = false, icon = null, iconSide = 'left', enabled = true, depth = 1.69, labelSize = TEXT_MIN } = {}) {
   const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: Math.max(TARGET_MIN, w), h: Math.max(TARGET_MIN, h), depth, obLabel: label, disabled: !enabled,
     draw: (g, W, H, item) => {
       const filled = primary && !item.disabled;
@@ -99,7 +99,7 @@ export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { prima
       const ink = filled ? palette.ctaText : item.disabled ? palette.disabled : palette.text;
       const shift = icon ? (iconSide === 'left' ? 10 : -10) : 0;
       if (icon) glyph(g, icon, iconSide === 'left' ? 30 : W - 30, H / 2, 9, ink);
-      T(g, item.obLabel ?? label, W / 2 + shift, H / 2 + 8, { size: TEXT_MIN, align: 'center', color: ink, max: W - (icon ? 76 : 24) });
+      T(g, item.obLabel ?? label, W / 2 + shift, H / 2 + 8, { size: labelSize, align: 'center', color: ink, max: W - (icon ? 76 : 24) });
     }, onSelect: () => { if (!it.disabled) onSelect?.(it); } });
   // The eager first draw already used the final state; only sync the new target.
   syncOnboardingEnabled(kit, it, enabled);
