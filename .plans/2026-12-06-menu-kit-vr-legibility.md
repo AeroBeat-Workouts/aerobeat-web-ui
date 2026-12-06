@@ -2,13 +2,13 @@
 
 ## Current decision and next step
 
-Delivered product `5948e397e0b9ce49a0a7c02016063d9c7631e3e6`, tree `60383193e0131f2c064358ee11623d9d7c3f7949`. The ten owned paths were published from `main`, verified clean against upstream at Dec6 00:59. Exact pin messages to Layouts813, Integration467/pico and C4 were accepted at01:01. Integration reviews at intake, not before push. Actual consumer and physical Quest acceptance remain open.
+Current product `9069bf35a5d635e95d1eaf0fd86a7bda5aa6de4f`, tree `0a7e4aba4bd48f16550a2a2cb944de68e314f42d`, published clean against upstream at02:01. It succeeds5948 with the minimal bottom-navigation gap correction below. Exact successor messages to467/813/C4 were accepted at02:02; that is not consumer acceptance. Integration reviews at intake, not before push. Actual consumer and physical Quest acceptance remain open.
 
 Owner: Lead92 under Coordinator434. Parent Bead: `aerobeat-web-ui-10g`. Component child: `95p`. Primitive child: `q51`.
 
 ## Current correction: bottom navigation gap
 
-Bead `aerobeat-web-ui-fqn`, linked from `10g`, is in progress. Integration467 normally intook5948 and reports producer API plus16 supplier checks passed. Its actual consumer relayout found a14px edge gap in public bottom navigation, below approved TARGET_GAP25. Root7cd owns route-target relayout and cannot repair this producer geometry without copying the kit. Correct only the producer stride, run the existing API/build checks and publish a successor. No old UI, font shrinking, frozen-candidate change or new browser run solely for receipt.
+Bead `aerobeat-web-ui-fqn`, linked from `10g`, is closed implementation-only and Dolt-pushed. Successor9069bf35 is delivered to467/813/C4; actual intake remains pending. Integration467 normally intook5948 and reports producer API plus16 supplier checks passed. Its actual consumer relayout found a14px edge gap in public bottom navigation, below approved TARGET_GAP25. Root7cd owns route-target relayout and cannot repair this producer geometry without copying the kit. Correct only the producer stride, run the existing API/build checks and publish a successor. No old UI, font shrinking, frozen-candidate change or new browser run solely for receipt.
 
 ### Diagnosis before editing
 
@@ -24,7 +24,7 @@ Bead `aerobeat-web-ui-fqn`, linked from `10g`, is in progress. Integration467 no
 
 Debugging record: Problem—footer target spacing; observed symptom—14px wide/8px narrow instead of25; root cause—old fixed pitch; evidence—public `bottom` geometry and actual Integration report; failed approaches—none attempted for this gap, prior tests omitted it; corrective action—width plus shared gap; verification—both-width public regression and affected build; components—bars.js/API regression; remaining uncertainty—actual consumer intake after publication.
 
-Result at02:00: focused API regression was RED with `14 !== 25`, then GREEN after the three-line producer change. It checks five targets in both widths, exact25px edge gaps, unchanged dimensions/background bounds and callbacks. Existing native live-bar identity/action/paint regressions also pass. API, JSDoc, imports, diff and genuine affected public-entry Vite build all PASS. README records the shared-gap behavior. No new browser or actual-consumer pass is claimed. Next: publish only bars/test/README/this plan, send the successor pin to467/813/C4, then close `fqn` implementation-only.
+Result at02:00: focused API regression was RED with `14 !== 25`, then GREEN after the three-line producer change. It checks five targets in both widths, exact25px edge gaps, unchanged dimensions/background bounds and callbacks. Existing native live-bar identity/action/paint regressions also pass. API, JSDoc, imports, diff and genuine affected public-entry Vite build all PASS. README records the shared-gap behavior. No new browser or actual-consumer pass is claimed. Published only bars/test/README/this plan as9069bf35, clean upstream02:01. Successor pin messages were accepted and `fqn` closed/pushed02:02. Wait149 was canceled for this concrete correction. No jobs or live workers remain; await changed consumer evidence without repeating passed checks.
 
 ## Approved scope
 
@@ -103,4 +103,4 @@ Meta source search found14px minimal and18px comfortable legibility,32/24/20 hea
 
 ## Resume point
 
-Both children are settled. There are no background shell jobs. Wait147 was canceled for this approved slice. All three Beads are closed implementation-only and Dolt-pushed at01:01. Their descriptive assignee labels differed from the shared CLI actor; Lead92 used the documented explicit override only for its own finished lanes. Product pin remains5948e397; a later plan-only delivery record must not silently replace that consumer pin. Await the consumer intake verdict and actual evidence without repeating passed checks. Keep the same goal/session active for the original manual/camera/physical/human style gates.
+Both children are settled. There are no background shell jobs. Wait147 was canceled for this approved slice. All three Beads are closed implementation-only and Dolt-pushed at01:01. Their descriptive assignee labels differed from the shared CLI actor; Lead92 used the documented explicit override only for its own finished lanes. Current product pin is9069bf35 after the approved footer correction; a later plan-only record must not silently replace that consumer pin. Await the consumer intake verdict and actual evidence without repeating passed checks. Keep the same goal/session active for the original manual/camera/physical/human style gates.
