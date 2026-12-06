@@ -2,6 +2,8 @@
 
 ## Approved scope and next check
 
+**Source pin published18:38:** `30b01bc31b293f8831bfdcec87544ef970e6207d`, tree `570ac1ba6261998a1125d79487bec3fd091d9042`. Public art/model are byte-identical to the approved renderer source. Existing menu-kit/JSDoc/import/diff/exact public leaf import and genuine engine-free Vite build passed. C19 has the pin for renderer consumer/removal and package-cycle checks;813 has it for mock adoption. Producer QA completed18:46, including the consumer type-export fix described below:37 native checks,30 genuine built-browser comparisons at0% native-ink difference,194 token checks and47 behavior checks, with no browser errors. Lead reran the commands and actual renderer TypeScript check, and opened full-sign/reference/actual/diff images. QA scripts and dedicated package commands are included in the successor. Source publication and local component QA are not whole-feature or actual HUD/headset acceptance.
+
 Coordinator434 confirmed at18:22 that Lead92 owns this slice. Move the approved V6 transition artwork and visual animation into web-ui as the single shared owner. Renderer, HUD and mock consumers must use the public kit source rather than keep duplicate artwork. Bead: `aerobeat-web-ui-zrd`, claimed by Lead92. Existing menu-kit delivery and unrelated acceptance remain under the VR-legibility plan.
 
 Preserve FLOW, BOXING, TURN LEFT, TURN RIGHT and SWITCH STANCE; Derrick's SVG files byte for byte; the V6 pose/timing rules and white, dark-outlined labels without text boxes; Aqua circular, Winter hexagonal and New Year diamond frames. No gameplay scheduling, note placement, calibration, input, release or deployment changes. Do not rebuild/relabel frozen Integration17.
@@ -36,6 +38,26 @@ ui_fidelity:
 
 Artwork path strings, supplied SVG bytes and declared palette colors are exact contracts. The existing 3D renderer retains native mesh/depth/gamma behavior through canonical shared frame geometry. A canvas plate can use the same front-frame recipe; any projection/depth differences must be recorded as residual deltas, not called pixel-identical. Retain a token parity table, bounded comparison metric/diff artifact and explicit residuals for the built canvas visual check. This is not the previously deferred Home-v2 artifact set and does not create a physical-headset acceptance claim.
 
+## Coverage inventory
+
+- **visual-anchor:** actual built15-sign sheet at1600×1000 and30 fixed native-ink comparisons against original V6 `window.drawSign`:0% difference at every region,194 exact-token checks. Files `.tmp/transition-signs-zrd/full-sign-sheet.png`, `native-reference.png`, `native-actual.png`, `native-diff.png`, `native-composite.png` and `browser-results.json` (per-token parity table, per-region metrics, residuals). Lead opened the full sheet and separate reference/actual/diff. Composite exceeds the image tool's8192px-side limit; separate sheets are viewable. No approved golden is inferred.
+- **rule-covered:**37 repeatable native checks cover exact paths/model/labels/palettes, canonical mesh positions/linear colors via actual original `pc.Color.linear`,120 native ink/pose cases and the public wrapper. Supplied SVG files remain untouched in design truth. Original worker also ran1515 approved model comparisons. Dedicated commands require the pinned source/mock and are not new gates on unrelated UI checks.
+- **interaction-covered:**47 real built-browser behavior checks include caller-owned pause/seek/restart, motion, looping and one-shot hold, custom timing, stance direction, caller graphics-state restoration and all15 framed signs with exact field colors. No new input targets or hidden clock. Browser and original-reference page have no errors.
+- **explicit gap:** actual renderer/HUD/mock uptake, world depth/camera composition, human acceptance and physical-headset readability. C19/813/467 own normal consumer intake. Flat front-frame projection is intentionally not a pixel-identical 3D view.
+
+## Consumer type-export regression,18:42
+
+- **Exact observed failure:** C19's actual renderer `check:types` reports `transition-signs.js(9,1) TS2308: transition-cue-model.js already exported TransitionCueTheme`. Lead reproduced exit2 by running the same TypeScript options directly against the public leaf with the existing renderer compiler.
+- **Expected behavior:** renderer imports the public leaf without type ambiguity; no check is weakened.
+- **Execution path:** renderer imports shared leaf → leaf star-exports pure cue model and frame module → both modules expose a JSDoc typedef called `TransitionCueTheme` → TypeScript rejects the ambiguous export.
+- **Most likely root cause:** the frame module's local type alias becomes an exported JS/JSDoc name under star export. The original model already owns that type; the public frame surface needs only its two functions.
+- **Alternative hypotheses:** metadata cycle is contradicted by C19's successful ordinary offline install/runtime import and the isolated leaf reproduction. Runtime canvas behavior cannot cause this compile-time error. No prior attempted fix exists.
+- **Verification result:** explicit frame function exports fixed the collision. Lead's focused leaf compiler and actual `.mixed-engine-renderer` `npm run check:types` both passed18:44 with C19's real adapter/install. A first parent command used the wrong relative source path (TS6053); corrected the command, not product code. Runtime exports/art remain unchanged. C19 retains ownership of the rest of the consumer build.
+- **Minimal reproduction:** run renderer's installed `tsc --noEmit --allowJs --checkJs --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM src/menu-kit/transition-signs.js` from web-ui.
+- **Proposed verification:** this focused compile must pass after removing only the ambiguous frame star-export; then actual renderer `check:types` and the public build must pass.
+- **Recommended fix:** explicitly re-export `transitionFrameLayers` and `transitionSignFrameGeometry`, retaining the model-owned type and all runtime functions.
+- **Debugging record:** Problem=public type ambiguity; symptom=TS2308/exit2; cause=duplicate typedef via star exports; evidence=consumer and isolated leaf compile; failed approaches=none; corrective action=explicit frame function exports; verification=focused tsc + C19 consumer; remaining uncertainty=actual renderer rerun.
+
 ## Live acceptance
 
-Owner session92c70166-d9d1-4bfd-bc39-71e66ccde096 owns the native acceptance tracker. Add one meaningful pending shared-transition-sign feature row when the source pin is published; preserve all prior required rows. No duplicate matrix lives in this plan.
+Owner session92c70166-d9d1-4bfd-bc39-71e66ccde096 owns native row `menu-shared-v6-transition-signs` (revision369863), pending after source publication. All32 prior required rows and evidence are retained. No duplicate matrix lives in this plan.

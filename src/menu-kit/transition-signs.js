@@ -6,7 +6,7 @@ import { transitionFrameLayers } from './transition-sign-frame.js';
 
 export * from './transition-sign-art.js';
 export * from './transition-cue-model.js';
-export * from './transition-sign-frame.js';
+export { transitionFrameLayers, transitionSignFrameGeometry } from './transition-sign-frame.js';
 
 /** @typedef {import('./transition-cue-model.js').TransitionCueKind} TransitionSignKind */
 /** @typedef {import('./transition-cue-model.js').TransitionCueTheme} TransitionSignTheme */
