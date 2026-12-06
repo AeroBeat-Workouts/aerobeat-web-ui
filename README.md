@@ -8,7 +8,7 @@ This repository owns product presenters built from named `aero-*` Web Components
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
 
-## Query entry contract
+## Text entry contract
 
 The public menu-kit service reuses the approved desktop input and world keyboard. Construct it once per kit, then pass its request function to the host's Search renderer:
 
@@ -26,7 +26,7 @@ cleanup();
 // Kit disposal also disposes the service; explicit entry.dispose() is safe.
 ```
 
-Values default to the existing32-character limit; optional `label` and `maxLength` let other existing fields retain their own accessible label and length bound. Desktop uses a focused native search input; Enter or blur submits, Escape cancels, and composing Enter does not submit. VR uses the existing world keys and Done control through the same kit's targets. Callback values are current text, not search results. Cleanup is silent and idempotent; replacing a request closes the previous entry without callbacks. The host owns query/search state, hides or replaces its result rows while the VR keyboard is active, and calls cleanup on route/XR changes. This service starts no scene, input loop or network request. Actual Root input and visual verification remain with the integrating application.
+Values default to the existing 32-character limit; optional `label` and `maxLength` retain a field's accessible label and length bound. `requestName({ value, label: 'Handle', maxLength: 16, onChange, onSubmit, onCancel })` uses the same request/cleanup path but preserves literal `_` in VR and uses a native text input with a Done hint on desktop. Its default label is `Name`. The equivalent explicit option is `requestQuery({ mode: 'name', ...options })`. Search remains the default: its VR `_` key enters a space, as before. Desktop uses a focused native search input; Enter or blur submits, Escape cancels, and composing Enter does not submit. VR uses the existing world keys and Done control through the same kit's targets. Callback values are current text, not search results. Cleanup is silent and idempotent; replacing a request closes the previous entry without callbacks. The host owns query/search state, hides or replaces its result rows while the VR keyboard is active, and calls cleanup on route/XR changes. This service starts no scene, input loop or network request. Actual Root input and visual verification remain with the integrating application.
 
 ## Canvas menu kit (additive)
 
@@ -51,7 +51,7 @@ const stopFraming = attachMenuFraming(menu, nav, {
 Exports:
 
 - `keyboard(kit, {x,y,onKey})`: the approved world-space letter/digit/backspace keys, reusing normal kit parts and input targets.
-- `createTextEntry(kit, menu)`: returns `{requestQuery, dispose}` for desktop native typing and the same world's VR keyboard. See the query-entry contract below.
+- `createTextEntry(kit, menu)`: returns `{requestQuery, requestName, dispose}` for desktop native typing and the same world's VR keyboard. `requestName(options)` is the explicit name/handle mode; it preserves literal underscores. See the text-entry contract below.
 - `createKit`: `add` (`panel`, `plate`, `pill`, `ring`, `bubble`), `remove`, `clear`, grouped `reveal`, hover/hold/press feedback and locked-item prompt; host supplies `onUpgrade`. Part callbacks receive `onSelect(part, input)`, retaining the part argument and forwarding the native `dwell`, `click` (mouse/touch) or `ray` (pressed controller) origin. Unlocked dwell still selects; locked Premium prompts open only on explicit `click`/`ray`, never passive dwell or an unknown origin.
 - Canvas helpers: `makeCanvas`, `rr`, `T`, `wrapLines`, `mat`, `sunPill`, `hairline`, `coverDisc`, `coverRect`, `toggle`, `glyph`, `crown`, `crownBadge`; live `C`, `FONT`, `SOFT` and text bounds.
 - `TOKEN_SETS` (`light`/`dark`), live `palette`, `setPalette`, `fillPanel`, always-dark `COVER_SCRIM`. Set the palette and redraw host parts; layout never changes with colours.
@@ -124,6 +124,23 @@ These callbacks are host-provided reads, not new SDK services. Without overrides
 Winter bulbs and New Year gold shapes are painted into each part's existing content texture once per redraw. The frame shares that texture. The three animated Aero borders use the same native slab. Animation advances only a shader time uniform; paused/reduced-motion time stays fixed. The native padded slab, part dimensions, content plane, cover scrim, footer and hit regions do not move. A 10px decorated rim with 18/8px canvas masks fits inside the existing face. No scene, camera, mesh, frame loop or per-frame canvas upload is added.
 
 API/unit checks and an in-memory Vite build are source proof only. The owning application's real flat and VR checks are required before claiming the themes render correctly.
+
+## Shared navigation and reusable controls
+
+All helpers below create ordinary parts in the same menu kit. They add no renderer, scene, controller loop or service state. Import them from `@aerobeat/web-ui/menu-kit`.
+
+For the approved expanded footer, pass `buildHomeV2Bars(ctx, { account, utilities, navOption: 'a', selected, onSelect })`. `NAV_OPTIONS.a` and `.b` expose the approved five-item arrangements and More rows. Wide labels default to `H3` (40px); phones measure both arrangements and step down only as far as 25px, widening the bar if necessary. `navLayout(narrow, options)` exposes the measured result. Optional `width` is a minimum, not a clipping cap: use 960 for an explicitly wide bar, but leave the default for adaptive phones. Existing calls without `navOption`, `labelSize` or `width` keep legacy geometry. The returned bars also expose `closeMore()`, `isMoreOpen()` and `dispose()`. Selection updates close More before repainting. Call `dispose()` before manually removing the bars; normal kit disposal also cleans up.
+
+| Helper | Contract |
+| --- | --- |
+| `fitText(g, label, x, y, options)` | Starts at `size` (default 38), fits down to `minSize` (never below 25), then calls normal `T` once. Returns `{size, width, fullWidth, overflow}`. If it still overflows at the floor, enlarge/wrap the host layout or explicitly accept the reported ellipsis. |
+| `modalPopup(ctx, options)` | `name`, centre `x/y`, padded `w`, `rows: [{key,label,icon}]`, `selected`, `labelSize` (default 40), native `keepTargets` IDs, `onSelect(key)`, `onClose`. Returns `{parts, close, isOpen}`. Rows are 75px high, 25px apart, with 24px panel padding. It mutes other enabled native targets and closes before selecting. Call `close()` on route/teardown; kit disposal also closes it. |
+| `buttonRow(ctx, options)` | Label-measured `rows: [{key,label,primary,disabled}]` in `x/y/w`, with `onSelect(key)`. Returns `{parts,labelSize,update(rows)}`. Starts at 38px with a 25px floor; geometry and targets remain stable during updates. Recreate if replacement copy needs a different layout. |
+| `checkbox(ctx, options)` | `name,x,y,w,label,checked,disabled,onChange(checked)`. Returns `{parts,part,update({checked,disabled,label})}`. A native 75px selectable row; host owns persistence. |
+| `progressBar(ctx, options)` | `name,x,y,w,value,label,hint,error`. Host-driven fraction is clamped to 0–1; no timer or target. Returns `{parts,part,update(patch)}`. |
+| `arrowScrollList(ctx, options)` | `name,x,y,w,rows,visibleRows,offset,selected,disabled,onSelect(key),onMove(offset)`. Returns `{parts,rows,arrows,update(patch),move(delta),getOffset()}`. Stable native slots use 75px targets and 25px gaps; absent rows and boundary arrows are disabled. This is discrete paging, not a replacement for the existing continuous scroll tween. |
+
+`glyph` also accepts `plus`, `create` (circled plus), `record`, `more` and `warning`. Existing size/ink arguments remain in design pixels; the warning disc uses live CTA fill and the supplied ink for `!`. Hosts still own actual field/list/upload/workout state, route actions, fitting and rendered-theme verification.
 
 ## Product Presenter API
 

@@ -712,6 +712,37 @@ try {
   done.target.onSelect('ray'); stopKeyboard();
   for (let frame = 0; frame < 4; frame++) tick(.1);
   assert.equal(submitted.at(-1), 'q1'); assert.equal(liveKit.items.size, beforeKeyboard);
+
+  // Names/handles retain literal underscores; Search keeps its existing space mapping.
+  const namesChanged = [], namesSubmitted = [], namesCanceled = [];
+  const stopName = entry.requestQuery({ mode: 'name', value: 'ab', maxLength: 3,
+    onChange: value => namesChanged.push(value), onSubmit: value => namesSubmitted.push(value) });
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  const nameParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'name-keyboard-done');
+  const nameKey = name => nameParts.find(it => it.name === name);
+  nameKey('key-_').target.onSelect('ray');
+  assert.equal(namesChanged.at(-1), 'ab_', 'Name mode must not substitute a space for the literal handle underscore');
+  nameKey('key-q').target.onSelect('ray'); assert.equal(namesChanged.at(-1), 'ab_', 'Name mode retains the supplied length limit');
+  nameKey('key-back').target.onSelect('ray'); assert.equal(namesChanged.at(-1), 'ab');
+  nameKey('key-digits').target.onSelect('ray'); nameKey('key-q').target.onSelect('ray');
+  assert.equal(namesChanged.at(-1), 'ab1', 'Name mode shares the normal digit-toggle keyboard');
+  assert.equal(nameParts.length, 30); nameKey('name-keyboard-done').target.onSelect('ray'); stopName(); stopName();
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  assert.deepEqual(namesSubmitted, ['ab1']); assert.equal(liveKit.items.size, beforeKeyboard);
+  runtime.xr.active = false;
+  entry.requestName({ value: 'user_name', label: 'Handle', maxLength: 12, onChange: value => namesChanged.push(value), onSubmit: value => namesSubmitted.push(value) });
+  const nameInput = [...inputs][0];
+  assert.equal(nameInput.type, 'text'); assert.equal(nameInput.id, 'name-entry-input'); assert.equal(nameInput.enterKeyHint, 'done');
+  assert.equal(nameInput.attributes['aria-label'], 'Handle'); assert.equal(nameInput.value, 'user_name'); assert.equal(nameInput.maxLength, 12);
+  nameInput.value = 'a_b'; nameInput.dispatchEvent(new Event('input')); assert.equal(namesChanged.at(-1), 'a_b');
+  keyEvent(nameInput, 'Enter'); assert.deepEqual(namesSubmitted, ['ab1', 'a_b']); assert.equal(inputs.size, 0);
+  entry.requestName({ value: 'exit_name', onCancel: value => namesCanceled.push(value) });
+  assert.equal([...inputs][0].attributes['aria-label'], 'Name'); keyEvent([...inputs][0], 'Escape');
+  assert.deepEqual(namesCanceled, ['exit_name']); assert.equal(inputs.size, 0);
+  const oldNameCleanup = entry.requestName({ value: 'old_name' });
+  const nextQueryCleanup = request('still search'); oldNameCleanup();
+  assert.equal(inputs.size, 1); assert.equal([...inputs][0].type, 'search', 'Replacement request retains Search semantics');
+  assert.equal([...inputs][0].id, 'search-v2-input'); nextQueryCleanup();
   assert.ok(fontWrites.length > 20, 'Exercise default text through actual shared draw functions');
   for (const font of fontWrites) assert.ok(Number(font.match(/([\d.]+)px/)?.[1]) >= api.TEXT_MIN,
     `Default canvas font must meet TEXT_MIN: ${font}`);
@@ -750,9 +781,12 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
 {
   const oldDocument = globalThis.document, oldTheme = theme.id, oldPalette = api.palette.name;
   const rects = [], arcs = [], ink = [], stack = [], uploads = [], updates = new Map();
+  const paths = [], fills = [], strokes = [];
   const paint = { font: '',
     save() { stack.push(this.font); }, restore() { this.font = stack.pop(); },
-    scale() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, fill() {}, stroke() {}, fillRect() {},
+    scale() {}, beginPath() {}, closePath() {}, fillRect() {},
+    moveTo(...xy) { paths.push(['moveTo', ...xy]); }, lineTo(...xy) { paths.push(['lineTo', ...xy]); },
+    fill() { fills.push(this.fillStyle); }, stroke() { strokes.push([this.strokeStyle, this.lineWidth]); },
     roundRect(...args) { rects.push(args); }, arc(...args) { arcs.push(args); },
     measureText(text) { return { width: String(text).length * Number(this.font.match(/([\d.]+)px/)?.[1] ?? 25) * .65 }; },
     fillText(text, x, y) { ink.push({ text, x, y, font: this.font, width: this.measureText(text).width }); } };
@@ -762,6 +796,51 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
   const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
   let primitiveKit;
   try {
+    // Phase2/arh: one public text renderer, explicit floor and honest overflow.
+    for (const [options, expectedSize, overflow, full] of [
+      [{ size: 40, max: 130 }, 40, false, true],
+      [{ size: 40, max: 104 }, 32, false, true],
+      [{ size: 40, minSize: 25, max: 81.25 }, 25, false, true],
+      [{ size: 40, minSize: 30, max: 90 }, 30, true, false],
+      [{ size: 40, minSize: 10, max: 70 }, 25, true, false],
+      [{ size: 12, max: 130 }, 25, false, true],
+    ]) {
+      ink.length = 0; const previousFont = paint.font;
+      const result = api.fitText(paint, 'Label', 20, 50, { ...options, weight: 500, font: 'Fit Test Font', color: '#123456' });
+      assert.equal(result.size, expectedSize); assert.equal(result.overflow, overflow);
+      assert.equal(result.fullWidth, 5 * expectedSize * .65);
+      assert.equal(ink.length, 1, 'Fitting measures first and draws once');
+      assert.equal(ink[0].font, `500 ${expectedSize}px Fit Test Font`);
+      assert.equal(result.width, ink[0].width); assert.equal(ink[0].text === 'Label', full);
+      assert.equal(ink[0].text.endsWith('…'), overflow); assert.ok(result.width <= options.max);
+      assert.equal(paint.font, previousFont);
+    }
+    ink.length = 0; api.fitText(paint, 'A', 10, 50);
+    assert.equal(ink[0].font, `700 ${api.BODY}px ${api.FONT}`);
+    assert.throws(() => api.fitText(paint, 'Label', 0, 50, { size: Infinity }), /finite/);
+    assert.throws(() => api.fitText(paint, 'Label', 0, 50, { minSize: NaN }), /finite/);
+    for (const u of [12, 18, 24]) for (const kind of ['plus', 'create', 'record', 'more', 'warning']) {
+      const cx = 80, cy = 90, color = '#345678';
+      arcs.length = paths.length = fills.length = strokes.length = ink.length = 0;
+      api.glyph(paint, kind, cx, cy, u, color);
+      if (kind === 'plus' || kind === 'create') {
+        assert.deepEqual(paths, [['moveTo', cx - u / 2, cy], ['lineTo', cx + u / 2, cy],
+          ['moveTo', cx, cy - u / 2], ['lineTo', cx, cy + u / 2]]);
+        assert.deepEqual(arcs, kind === 'create' ? [[cx, cy, u, 0, Math.PI * 2]] : []);
+        assert.ok(strokes.every(([value, width]) => value === color && width === u * 2.6 / 12));
+      } else if (kind === 'record') {
+        assert.deepEqual(arcs, [[cx, cy, u, 0, Math.PI * 2], [cx, cy, u / 2, 0, Math.PI * 2]]);
+        assert.deepEqual(strokes, [[color, u * 2.6 / 12]]); assert.deepEqual(fills, [color]);
+      } else if (kind === 'more') {
+        assert.deepEqual(arcs, [-10, 0, 10].map(dx => [cx + dx * u / 12, cy, 3.2 * u / 12, 0, Math.PI * 2]));
+        assert.deepEqual(fills, [color, color, color]); assert.equal(strokes.length, 0);
+      } else {
+        assert.deepEqual(arcs, [[cx, cy, u, 0, 7]]); assert.deepEqual(fills, [api.palette.cta]);
+        assert.equal(ink[0].text, '!'); assert.equal(ink[0].y, cy + 10 * u / 18);
+        assert.equal(ink[0].font, `700 ${Math.max(api.TEXT_MIN, 28 * u / 18)}px ${api.FONT}`);
+        assert.equal(paint.fillStyle, color, 'Warning retains requested symbol ink against prototype CTA disc');
+      }
+    }
     for (const scale of [undefined, 1.4, 2]) for (const on of [false, true]) for (const locked of [false, true]) {
       rects.length = arcs.length = 0; api.toggle(paint, 13, 17, on, { scale, locked });
       const s = scale ?? 1;
@@ -888,4 +967,252 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
   assert.equal(listeners.size, 1); for (const cleanup of cleanups) cleanup(); assert.equal(listeners.size, 0);
 }
 console.log('Bar sizing draw options, default targets, account inset and utility tips passed (source-only).');
+// Footer/More (gfv): native source recorder, not browser proof.
+{
+  const oldDocument = globalThis.document, oldTheme = theme.id, oldPalette = api.palette.name;
+  const ink = [], uploads = [], events = new Set(), paint = Object.create(g);
+  paint.measureText = function (value) { return { width: Math.round(String(value).length * Number(this.font.match(/([\d.]+)px/)?.[1] ?? 25) * .56 * 1e6) / 1e6 }; };
+  paint.fillText = function (text, x, y) { ink.push({ text, x, y, color: this.fillStyle, size: Number(this.font.match(/([\d.]+)px/)?.[1]) }); };
+  let native;
+  try {
+    globalThis.document = { createElement() { return { getContext: () => paint }; } };
+    api.bindMenuTheme({ ...normalTheme, VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass', sphereMesh: mesh, torusMesh: mesh, roundedBox() { return { mesh: mesh() }; } });
+    const root = new UnitEntity('footer-root');
+    root.findByName = () => ({ render: { meshInstances: [{ material: { getParameter() { return { data: null }; } } }] } });
+    const runtime = { xr: { active: true }, hands: { targets: [] },
+      context: { quad: mesh(), mesh: {}, pxAt: () => .001, worldAt: (x, y, z) => new UnitVec3(x, y, z),
+        addRender(entity, geometry, material) { entity.render = { meshInstances: [{ mesh: geometry, material }] }; },
+        texture(canvas) { const value = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; uploads.push(value); return value; } },
+      app: { root, on(type, fn) { events.add(fn); }, off(type, fn) { events.delete(fn); } },
+      addTarget(name, entity, options) { const target = { name, entity, ...options, arm: 0 }; this.hands.targets.push(target); return target; } };
+    native = api.createKit(runtime, pc);
+    const tick = () => { for (let i = 0; i < 5; i++) for (const fn of [...events]) fn(.1); };
+    // Synthetic dispatcher honors native disabled flags instead of bypassing the input registry.
+    const select = part => { if (!part.target.disabled) part.target.onSelect('ray'); };
+    const expected = {
+      a: { items: [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'], ['settings', 'Settings', 'settings'], ['more', 'More', 'more']], more: [['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['lobby', 'Lobby', 'friends']] },
+      b: { items: [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['recordings', 'Recordings', 'record'], ['settings', 'Settings', 'settings'], ['more', 'More', 'more']], more: [['library', 'Library', 'library'], ['create', 'Create', 'create'], ['lobby', 'Lobby', 'friends']] },
+    };
+    for (const navOption of ['a', 'b']) {
+      for (const field of ['items', 'more']) assert.deepEqual(api.NAV_OPTIONS[navOption][field].map(({ key, label, icon }) => [key, label, icon]), expected[navOption][field]);
+      for (const narrow of [false, true]) {
+        const layout = api.navLayout(narrow, { navOption });
+        assert.deepEqual([layout.W, layout.size], narrow ? [634, api.TEXT_MIN] : [960, api.H3]);
+        ink.length = 0;
+        const footer = api.bottom({ kit: native, menu: runtime }, narrow, { navOption });
+        assert.deepEqual([footer[0].x, footer[0].y, footer[0].w, footer[0].h], [800, narrow ? 958 : 915, layout.W, 124]);
+        assert.deepEqual(footer.slice(1).map(part => part.key), expected[navOption].items.map(([key]) => `v2-nav-${key}`));
+        for (const [i, part] of footer.slice(1).entries()) {
+          assert.ok(part.w >= api.TARGET_MIN); assert.equal(part.h, 92);
+          assert.ok(part.x - part.w / 2 >= 800 - layout.W / 2 + 24 - 1e-9);
+          assert.ok(part.x + part.w / 2 <= 800 + layout.W / 2 - 24 + 1e-9);
+          if (i) { const previous = footer[i]; assert.ok(Math.abs(part.x - part.w / 2 - previous.x - previous.w / 2 - api.TARGET_GAP) < 1e-9); }
+        }
+        const labels = ink.filter(row => expected[navOption].items.some(([, label]) => label === row.text));
+        assert.equal(labels.length, 5); assert.ok(labels.every(row => row.size === layout.size && row.y === 73));
+        footer.dispose(); for (const part of footer) native.remove(part); tick();
+      }
+    }
+    const choices = [], bars = api.buildHomeV2Bars({ kit: native, menu: runtime }, {
+      navOption: 'a', labelSize: api.H3, width: 960, selected: 'create', onSelect(key) { choices.push([key, bars.isMoreOpen()]); },
+    });
+    native.reveal(bars); tick();
+    const more = bars.find(part => part.key === 'v2-nav-more'), home = bars.find(part => part.key === 'v2-nav-home');
+    const identity = bars.map(part => [part, part.target, part.root, part.x, part.y, part.w, part.h]);
+    const ownerState = part => [part.alive, Boolean(part.disabled), Boolean(part.hidden), Boolean(part.removing), native.items.has(part), runtime.hands.targets.includes(part.target)];
+    assert.deepEqual(ownerState(home), [true, false, false, false, true, true], 'Home is an eligible live native owner before modal mute');
+    ink.length = 0; more.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight, 'Overflow selection highlights closed More');
+    bars.update({ selected: 'home' }); ink.length = 0; more.redraw(); assert.equal(ink.at(-1).color, api.palette.text);
+    const before = runtime.hands.targets.length;
+    home.target.hover = true; home.target.arm = .8;
+    select(more); tick(); assert.equal(bars.isMoreOpen(), true);
+    assert.equal(home.target.disabled, true); assert.equal(home.target.hover, false); assert.equal(home.target.arm, 0);
+    assert.notEqual(more.target.disabled, true);
+    select(home); assert.deepEqual(choices, [], 'Muted navigation cannot click through');
+    ink.length = 0; more.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight, 'Open More is highlighted');
+    const popup = [...native.items].find(part => part.key === 'v2-more');
+    assert.deepEqual([popup.x, popup.y, popup.w, popup.h], [1090, 671.5, 380, 323], 'Reference More anchor');
+    const popupRows = [...native.items].filter(part => part.key.startsWith('v2-more-'));
+    assert.deepEqual(popupRows.map(part => part.key), ['v2-more-create', 'v2-more-recordings', 'v2-more-lobby']);
+    assert.ok(popupRows.every(part => part.w === 332 && part.h === api.TARGET_MIN));
+    assert.equal(popupRows[1].y - popupRows[0].y, api.TARGET_MIN + api.TARGET_GAP);
+    assert.equal(runtime.hands.targets.length, before + 3);
+    select(more); assert.equal(bars.isMoreOpen(), false); assert.ok(popupRows.every(part => part.target.disabled)); tick();
+    assert.equal(runtime.hands.targets.length, before);
+    assert.deepEqual(ownerState(home), [true, false, false, false, true, true], 'Home stays eligible across mute/close/fade');
+    assert.equal(home.target.disabled, false, 'Current helper restores an eligible live Home target');
+    bars.update({ selected: 'create' }); select(more); tick();
+    const create = [...native.items].find(part => part.key === 'v2-more-create');
+    ink.length = 0; create.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight); assert.equal(ink.at(-1).size, api.H3);
+    select(create); assert.deepEqual(choices[0], ['create', false], 'Popup closes before navigation');
+    assert.equal(home.target.disabled, false); tick();
+    select(more); tick(); bars.update({ selected: 'search' }); assert.equal(bars.isMoreOpen(), false); tick();
+    assert.deepEqual(bars.map(part => [part, part.target, part.root, part.x, part.y, part.w, part.h]), identity);
+    select(more); tick(); const oldTarget = more.target;
+    api.setTheme('winter-holidays'); assert.equal(more.target, oldTarget); assert.equal(bars.isMoreOpen(), true);
+    bars.closeMore(); bars.closeMore(); tick(); assert.equal(runtime.hands.targets.length, before);
+    api.disableTarget(runtime, home, true);
+    select(more); tick(); bars.closeMore(); tick();
+    assert.equal(home.target.disabled, true, 'An intentionally disabled Home owner is never re-enabled by modal close');
+    api.disableTarget(runtime, home, false);
+    for (const field of ['disabled', 'hidden']) {
+      select(more); tick(); home[field] = true; bars.closeMore();
+      assert.equal(home.target.disabled, true, `Home made ${field} while open remains muted`);
+      assert.equal(home.alive, true); assert.equal(native.items.has(home), true);
+      home[field] = false; api.disableTarget(runtime, home, false); tick();
+    }
+    const removedOwner = native.add({ kind: 'plate', name: 'gfv-removed-owner', x: 400, y: 500, w: 75, h: 75, onSelect() {} });
+    select(more); tick(); native.remove(removedOwner); bars.closeMore();
+    assert.equal(removedOwner.removing, true); assert.equal(removedOwner.alive, true);
+    assert.equal(native.items.has(removedOwner), true); assert.equal(removedOwner.target.disabled, true, 'A removing owner is not restored');
+    tick(); assert.equal(removedOwner.alive, false); assert.equal(native.items.has(removedOwner), false);
+    assert.equal(runtime.hands.targets.includes(removedOwner.target), false, 'Native fade removes the stale target instead of restoring it');
+    assert.deepEqual(ownerState(home), [true, false, false, false, true, true]);
+    select(more); tick(); bars.dispose(); bars.dispose(); assert.equal(bars.isMoreOpen(), false); tick();
+    assert.equal(home.target.disabled, false, 'Footer teardown restores eligible targets');
+    for (const part of bars) native.remove(part); tick();
+    const b = api.bottom({ kit: native, menu: runtime }, false, { navOption: 'b', selected: 'library', onSelect: key => choices.push([key, b.isMoreOpen()]) });
+    native.reveal(b); tick(); const bMore = b.find(part => part.key === 'v2-nav-more');
+    ink.length = 0; bMore.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight);
+    select(bMore); tick();
+    assert.deepEqual([...native.items].filter(part => part.key.startsWith('v2-more-')).map(part => part.key), ['v2-more-library', 'v2-more-create', 'v2-more-lobby']);
+    const library = [...native.items].find(part => part.key === 'v2-more-library');
+    ink.length = 0; library.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight);
+    select(library); assert.deepEqual(choices.at(-1), ['library', false]); tick();
+    select(bMore); tick(); assert.equal(b.isMoreOpen(), true);
+    native.dispose(); native.dispose(); assert.equal(runtime.hands.targets.length, 0); assert.equal(events.size, 0);
+    assert.ok(uploads.every(texture => texture.destroyed === 1), 'Normal native texture disposal');
+  } finally {
+    native?.dispose(); api.bindMenuTheme(normalTheme); api.setTheme(oldTheme); api.setPalette(oldPalette);
+    if (oldDocument === undefined) delete globalThis.document; else globalThis.document = oldDocument;
+  }
+}
+console.log('Measured Nav A/B fonts/geometry and native More mute/restore/selection/update/reskin/disposal passed (source-only).');
 // END bar-sizing regression (4vn).
+
+// BEGIN reusable-controls regression (1sc). Actual createKit; synthetic services, not pixels.
+{
+  const controls = await import('../src/menu-kit/controls.js');
+  const originalDocument = globalThis.document, updates = new Set(), ink = [], uploads = [], fills = [];
+  const draw = Object.create(g);
+  draw.measureText = function (value) { return { width: String(value).length * Number(this.font?.match(/([\d.]+)px/)?.[1] ?? 25) * .5 }; };
+  draw.fillText = function (value, x, y) { ink.push({ value, x, y, font: this.font, color: this.fillStyle }); };
+  draw.roundRect = function (...args) { this.lastRect = args; };
+  draw.fill = function () { fills.push({ rect: this.lastRect, color: this.fillStyle }); };
+  const root = new UnitEntity('controls-root');
+  root.findByName = () => ({ render: { meshInstances: [{ material: { getParameter() { return { data: null }; } } }] } });
+  const menu = { xr: { active: false }, hands: { targets: [] },
+    context: { quad: mesh(), mesh: {}, pxAt: () => .001, worldAt: (x, y, z) => new UnitVec3(x, y, z),
+      addRender(entity, geometry, material) { entity.render = { meshInstances: [{ mesh: geometry, material }] }; },
+      texture(canvas) { const tex = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; uploads.push(tex); return tex; } },
+    app: { root, on(event, fn) { updates.add(fn); }, off(event, fn) { updates.delete(fn); } },
+    addTarget(name, entity, options) { const target = { name, entity, ...options, arm: .7, hover: true }; this.hands.targets.push(target); return target; } };
+  let kit;
+  try {
+    globalThis.document = { createElement(name) { assert.equal(name, 'canvas'); return { getContext() { return draw; } }; } };
+    api.bindMenuTheme({ C, FONT: 'Unit Test Font', VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass',
+      sphereMesh: mesh, torusMesh: mesh, roundedBox(_builder, ...dimensions) { return { mesh: Object.assign(mesh(), { dimensions }) }; } });
+    api.setTheme('frutiger-aqua'); api.setPalette('dark'); kit = api.createKit(menu, pc);
+    const ctx = { kit, menu }, select = part => { part.show = part.want = 1; part.target.onSelect('ray'); };
+    const underneath = name => kit.add({ kind: 'plate', name, x: 200, y: 200, w: 75, h: 75, noMat: true, onSelect() {} });
+    const active = underneath('under-active'), disabled = underneath('under-disabled'), hidden = underneath('under-hidden');
+    const removed = underneath('under-removed'), gone = underneath('under-gone'), kept = underneath('more-anchor');
+    const initiallyOff = underneath('under-off'); initiallyOff.disabled = initiallyOff.target.disabled = true;
+    let hostSelections = 0;
+    const hostTarget = menu.addTarget('same-world-verb', root, { onSelect() { hostSelections++; } });
+    let closed = 0, selected, popup;
+    popup = controls.modalPopup(ctx, { name: 'test-modal', x: 800, y: 500, w: 380,
+      rows: [{ key: 'create', label: 'Create', icon: 'music' }, { key: 'recordings', label: 'Recordings' }], selected: 'recordings',
+      keepTargets: [kept.id], onClose() { closed++; }, onSelect(key) {
+        assert.equal(popup.isOpen(), false); assert.equal(active.target.disabled, false, 'Restore before selection callback');
+        assert.equal(hostTarget.disabled, false, 'Restore host target before selection callback'); selected = key;
+      } });
+    assert.equal(popup.isOpen(), true);
+    assert.deepEqual(popup.parts.map(part => [part.w, part.h]), [[380, 223], [332, 75], [332, 75]]);
+    assert.deepEqual(popup.parts.map(part => [part.depth, part.order]), [[1.3, 480], [1.25, 490], [1.25, 490]], 'Approved More overlay depth/order');
+    assert.equal(hostTarget.disabled, true, 'Same-world ownerless native target is muted');
+    assert.equal(hostTarget.hover, false); assert.equal(hostTarget.arm, 0);
+    assert.equal(popup.parts[2].y - popup.parts[1].y - 75, 25);
+    assert.equal(popup.parts[1].y - 37.5 - (500 - 223 / 2), 24);
+    assert.ok(ink.filter(row => ['Create', 'Recordings'].includes(row.value)).every(row => row.font.includes('40px')));
+    for (const part of [active, disabled, hidden, removed, gone]) {
+      assert.equal(part.target.disabled, true); assert.equal(part.target.hover, false); assert.equal(part.target.arm, 0);
+      assert.equal(part.disabled, undefined, 'Mute target only, preserve host state');
+    }
+    assert.equal(Boolean(kept.target.disabled), false);
+    assert.ok(popup.parts.flatMap(part => part.mats).every(material => !material.depthTest && !material.depthWrite));
+    disabled.disabled = true; hidden.hidden = true; kit.remove(removed);
+    const missingTarget = gone.target; menu.hands.targets.splice(menu.hands.targets.indexOf(missingTarget), 1); kit.items.delete(gone);
+    const ownTarget = popup.parts[2].target; select(popup.parts[2]);
+    assert.equal(selected, 'recordings'); assert.equal(closed, 1); assert.equal(ownTarget.disabled, true);
+    assert.equal(hostTarget.disabled, false, 'Originally enabled ownerless target restored');
+    hostTarget.onSelect('ray'); assert.equal(hostSelections, 1);
+    for (const part of [disabled, hidden, removed, initiallyOff]) assert.equal(part.target.disabled, true);
+    assert.equal(missingTarget.disabled, true); popup.close(); assert.equal(closed, 1);
+    ownTarget.onSelect('ray'); assert.equal(closed, 1, 'Closed target cannot select again');
+
+    const actions = controls.buttonRow(ctx, { name: 'between-actions', w: 800,
+      rows: [{ key: 'retry', label: 'Retry', primary: true }, { key: 'skip', label: 'Skip song' }, { key: 'exit', label: 'Exit workout', disabled: true }],
+      onSelect(key) { selected = key; } });
+    assert.equal(actions.labelSize, 38); assert.ok(actions.parts[2].w > actions.parts[0].w);
+    actions.parts.forEach((part, i) => {
+      assert.ok(part.w >= 75 && part.h >= 75);
+      if (i) assert.equal(part.x - part.w / 2 - (actions.parts[i - 1].x + actions.parts[i - 1].w / 2), 25);
+    });
+    const tightActions = controls.buttonRow(ctx, { name: 'tight-actions', w: 600,
+      rows: [{ key: 'retry', label: 'Retry' }, { key: 'skip', label: 'Skip song' }, { key: 'exit', label: 'Exit workout' }] });
+    assert.ok(tightActions.labelSize >= 25 && tightActions.labelSize < 38);
+    assert.ok(tightActions.parts.reduce((sum, part) => sum + part.w, 50) <= 600, 'Common label size fits the supplied row width');
+    const identity = actions.parts.map(part => [part.root, part.target, part.x, part.w]);
+    select(actions.parts[2]); assert.equal(selected, 'recordings');
+    actions.update([{ key: 'exit', disabled: false, label: 'Exit' }]); select(actions.parts[2]); assert.equal(selected, 'exit');
+    assert.deepEqual(actions.parts.map(part => [part.root, part.target, part.x, part.w]), identity);
+    assert.ok(ink.at(-1).font.includes('38px'));
+    let checked;
+    const rights = controls.checkbox(ctx, { label: 'I have the rights to upload this music', onChange(value) { checked = value; } });
+    assert.deepEqual([rights.part.w, rights.part.h], [712, 75]); select(rights.part); assert.equal(checked, true);
+    const rightsTarget = rights.part.target; rights.update({ disabled: true }); rightsTarget.onSelect('ray'); assert.equal(checked, true);
+    assert.equal(rightsTarget.disabled, true); assert.equal(rightsTarget.hover, false); assert.equal(rightsTarget.arm, 0);
+    rights.update({ checked: false, disabled: false, label: 'Rights confirmed' });
+    assert.equal(rights.part.target, rightsTarget); select(rights.part); assert.equal(checked, true); assert.ok(ink.at(-1).font.includes('38px'));
+    controls.checkbox(ctx, { name: 'floor-checkbox', label: 'Floor', labelSize: 10 }); assert.ok(ink.at(-1).font.includes('25px'));
+
+    const targetCount = menu.hands.targets.length;
+    const progress = controls.progressBar(ctx, { label: 'Loading next song…', value: .62, hint: 'Starts when ready.' });
+    assert.equal(menu.hands.targets.length, targetCount); assert.ok(ink.some(row => row.value === '62%'));
+    const firstTexture = progress.part.tex; progress.update({ value: 4, error: true, label: 'Could not load' });
+    assert.equal(firstTexture.destroyed, 1); assert.ok(ink.some(row => row.value === '100%'));
+    assert.equal(ink.findLast(row => row.value === 'Could not load').color, api.palette.error);
+    assert.deepEqual([progress.part.tex.width, progress.part.tex.height], [1700, 260]);
+    progress.update({ value: NaN }); assert.ok(ink.some(row => row.value === '0%'));
+    fills.length = 0; progress.part.redraw();
+    assert.ok(!fills.some(fill => fill.rect?.[1] === 64 && fill.color === api.palette.disabled), 'No fill at zero');
+
+    const rows = Array.from({ length: 5 }, (_, i) => ({ key: `song-${i}`, label: `Song ${i}`, disabled: i === 4 }));
+    let offset;
+    const list = controls.arrowScrollList(ctx, { rows, visibleRows: 3, onMove(value) { offset = value; }, onSelect(key) { selected = key; } });
+    assert.equal(list.arrows[0].target.disabled, true); assert.equal(list.arrows[1].target.disabled, false);
+    assert.equal(list.arrows[1].x - list.arrows[0].x - 75, 25); assert.equal(list.rows[1].y - list.rows[0].y - 75, 25);
+    const listTargets = list.parts.map(part => part.target);
+    select(list.arrows[1]); assert.equal(offset, 1); assert.equal(list.getOffset(), 1);
+    select(list.rows[0]); assert.equal(selected, 'song-1');
+    list.move(20); assert.equal(list.getOffset(), 2); assert.equal(list.arrows[1].target.disabled, true); assert.equal(list.rows[2].target.disabled, true);
+    list.update({ rows: rows.slice(0, 1) }); assert.equal(list.getOffset(), 0); assert.equal(list.rows[1].hidden, true); assert.equal(list.rows[1].target.disabled, true);
+    list.update({ disabled: true }); assert.ok(list.parts.every(part => part.target.disabled)); assert.deepEqual(list.parts.map(part => part.target), listTargets);
+
+    const lastModal = controls.modalPopup(ctx, { name: 'dispose-modal', rows: [{ key: 'one', label: 'One' }], labelSize: 25, onClose() { closed++; } });
+    const all = [...kit.items], beforeReskin = uploads.length, targets = menu.hands.targets.slice();
+    api.setTheme('winter-holidays--christmas-lights');
+    assert.equal(uploads.length - beforeReskin, all.filter(part => !part.removing).length); assert.deepEqual(menu.hands.targets, targets);
+    assert.ok(lastModal.parts.flatMap(part => part.mats).every(material => !material.depthTest && !material.depthWrite), 'New theme-frame materials retain overlay settings');
+    assert.ok(ink.some(row => row.value === 'One' && row.font.includes('25px')));
+    const tex = rights.part.tex; kit.dispose();
+    assert.equal(lastModal.isOpen(), false); assert.equal(closed, 2); assert.equal(tex.destroyed, 1);
+    assert.deepEqual(menu.hands.targets, [hostTarget], 'Kit disposal preserves host-owned native target'); assert.equal(updates.size, 0);
+    assert.equal(hostTarget.disabled, false, 'Disposal closes modal and restores host-owned input');
+    hostTarget.onSelect('ray'); assert.equal(hostSelections, 2);
+    kit.dispose(); lastModal.close(); assert.equal(closed, 2);
+  } finally { kit?.dispose(); globalThis.document = originalDocument; api.bindMenuTheme(normalTheme); api.setTheme('frutiger-aqua'); }
+}
+console.log('Reusable controls native geometry/state/modal/input/theme/disposal regressions passed (source-only).');
+// END reusable-controls regression (1sc).

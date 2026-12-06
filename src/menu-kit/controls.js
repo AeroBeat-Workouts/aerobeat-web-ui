@@ -1,0 +1,198 @@
+// @ts-check
+// Reusable Home-v2 controls, built entirely from the owning kit's native parts.
+import { FONT, T, rr, glyph } from './kit.js';
+import { palette, fillPanel } from './palette.js';
+import { TEXT_MIN, BODY, H3, TARGET_MIN, TARGET_GAP } from './metrics.js';
+
+const PAD = 24;
+const fontSize = size => Math.max(TEXT_MIN, size);
+const fraction = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+
+/** Sync a control's own disabled state without allocating another input target. */
+function sync(it, disabled) {
+  it.disabled = Boolean(disabled);
+  if (it.target) {
+    it.target.disabled = it.disabled || Boolean(it.hidden);
+    if (it.target.disabled) { it.target.hover = false; it.target.arm = 0; }
+  }
+}
+function overlay(part) {
+  // A live theme can introduce new frame materials before calling draw again.
+  for (const material of part.mats ?? []) if (material.depthTest || material.depthWrite) {
+    material.depthTest = false; material.depthWrite = false; material.update();
+  }
+}
+function plate(kit, options) {
+  const it = kit.add({ kind: 'plate', noMat: true, depth: 1.69, ...options });
+  sync(it, options.disabled);
+  return it;
+}
+function rowPaint(g, W, H, { label, icon, selected, primary, labelSize = BODY }) {
+  rr(g, 0, 0, W, H, 16); g.fillStyle = primary ? palette.cta : palette.rowFill; g.fill();
+  if (selected) { rr(g, 1.5, 1.5, W - 3, H - 3, 13); g.strokeStyle = palette.highlight; g.lineWidth = 3; g.stroke(); }
+  const ink = primary ? palette.ctaText : selected ? palette.highlight : palette.text;
+  const size = fontSize(labelSize), left = icon ? 76 : PAD;
+  if (icon) glyph(g, icon, 38, H / 2, 11, ink);
+  T(g, label, left, H / 2 + size * .36, { size, max: W - left - PAD, color: ink });
+}
+
+/** Native modal rows. x/y are the panel centre; w includes 24px padding.
+ * keepTargets contains native target IDs (for example, the footer's More anchor).
+ * Selection closes/restores input before calling onSelect(key). No backdrop or input loop.
+ */
+export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
+  rows = [], selected, labelSize = H3, keepTargets = [], onSelect, onClose } = {}) {
+  const { kit, menu = kit.menu } = ctx;
+  const muted = menu.hands.targets.filter(target => !target.disabled && !keepTargets.includes(target.name))
+    .map(target => ({ target, owner: [...kit.items].find(part => part.target === target || part.id === target.name) }));
+  for (const { target } of muted) { target.disabled = true; target.hover = false; target.arm = 0; }
+  const width = Math.max(TARGET_MIN + PAD * 2, w);
+  const h = PAD * 2 + rows.length * TARGET_MIN + Math.max(0, rows.length - 1) * TARGET_GAP;
+  let open = true;
+  const panel = kit.add({ kind: 'panel', name, x, y, w: width, h, depth: 1.3, order: 480,
+    draw: (g, W, H, part) => { overlay(part); fillPanel(g, W, H); } });
+  const parts = [panel, ...rows.map((row, i) => plate(kit, {
+    name: `${name}-${row.key}`, x, y: y - h / 2 + PAD + TARGET_MIN / 2 + i * (TARGET_MIN + TARGET_GAP),
+    w: width - PAD * 2, h: TARGET_MIN, depth: 1.25, order: 490,
+    draw: (g, W, H, part) => { overlay(part); rowPaint(g, W, H, { ...row, selected: row.key === selected, labelSize }); },
+    onSelect: () => { if (!open) return; close(); onSelect?.(row.key); },
+  }))];
+  let unregister = () => {};
+  function close() {
+    if (!open) return;
+    open = false;
+    unregister();
+    for (const part of parts) { sync(part, true); kit.remove(part); }
+    for (const { target, owner } of muted) {
+      if (!menu.hands.targets.includes(target)) continue;
+      if (!owner || (kit.items.has(owner) && owner.alive && !owner.disabled && !owner.hidden && !owner.removing)) target.disabled = false;
+    }
+    onClose?.();
+  }
+  unregister = kit.onDispose(close);
+  kit.reveal(parts, { delay: 0, stagger: 0 });
+  return { parts, close, isOpen: () => open };
+}
+
+/** Label-measured action row, like Between's Retry / Skip song / Exit workout.
+ * w is an optional available width. All labels share the largest fitting font >=25px.
+ * Geometry is fixed on construction; update patches existing keys without reallocating targets.
+ */
+export function buttonRow({ kit }, { name = 'buttons', x = 800, y = 500, w = Infinity,
+  rows = [], labelSize = BODY, onSelect } = {}) {
+  const state = rows.map(row => ({ ...row }));
+  const g = document.createElement('canvas').getContext('2d');
+  const widthFor = (row, size) => {
+    g.font = `700 ${size}px ${FONT}`;
+    return Math.max(TARGET_MIN, Math.ceil(g.measureText(row.label).width) + (row.icon ? 76 : PAD) + PAD);
+  };
+  let size = fontSize(labelSize);
+  while (size > TEXT_MIN && state.reduce((sum, row) => sum + widthFor(row, size), 0) + Math.max(0, state.length - 1) * TARGET_GAP > w) size--;
+  const widths = state.map(row => widthFor(row, size));
+  const total = widths.reduce((a, b) => a + b, 0) + Math.max(0, state.length - 1) * TARGET_GAP;
+  let left = x - total / 2;
+  const parts = state.map((row, i) => {
+    const cx = left + widths[i] / 2; left += widths[i] + TARGET_GAP;
+    return plate(kit, { name: `${name}-${row.key}`, x: cx, y, w: widths[i], h: TARGET_MIN, disabled: row.disabled,
+      draw: (g, W, H) => rowPaint(g, W, H, { ...row, labelSize: size }),
+      onSelect: () => { if (!row.disabled) onSelect?.(row.key); } });
+  });
+  return { parts, labelSize: size, update(patches) {
+    state.forEach((row, i) => {
+      const patch = patches.find(value => value.key === row.key);
+      if (!patch || !parts[i].alive || parts[i].removing) return;
+      Object.assign(row, patch); sync(parts[i], row.disabled); parts[i].redraw();
+    });
+  } };
+}
+
+/** Full-row checkbox used for the upload rights acknowledgement. Host owns persistence. */
+export function checkbox({ kit }, { name = 'checkbox', x = 800, y = 500, w = 712,
+  label = '', checked = false, disabled = false, labelSize = BODY, onChange } = {}) {
+  const state = { label, checked, disabled };
+  const part = plate(kit, { name, x, y, w: Math.max(TARGET_MIN, w), h: TARGET_MIN, disabled,
+    draw: (g, W, H) => {
+      rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
+      rr(g, 20, H / 2 - 18, 36, 36, 8); g.strokeStyle = state.checked ? palette.highlight : palette.text; g.lineWidth = 3; g.stroke();
+      if (state.checked) glyph(g, 'check', 38, H / 2, 11, palette.highlight);
+      const size = fontSize(labelSize);
+      T(g, state.label, 76, H / 2 + size * .36, { size, max: W - 96, color: palette.text });
+    },
+    onSelect: () => { if (state.disabled) return; state.checked = !state.checked; part.redraw(); onChange?.(state.checked); },
+  });
+  return { parts: [part], part, update(patch) {
+    if (!part.alive || part.removing) return;
+    Object.assign(state, patch); sync(part, state.disabled); part.redraw();
+  } };
+}
+
+/** Host-driven upload/Between status with percentage, track and hint. No simulated timer. */
+export function progressBar({ kit }, { name = 'progress', x = 800, y = 500, w = 850,
+  value = 0, label = '', hint = '', error = false, labelSize = BODY } = {}) {
+  const state = { value: fraction(value), label, hint, error };
+  const part = plate(kit, { name, x, y, w: Math.max(TARGET_MIN, w), h: 130,
+    draw: (g, W) => {
+      const size = fontSize(labelSize);
+      T(g, state.label, 20, 43, { size, max: W - 190, color: state.error ? palette.error : palette.text });
+      T(g, `${Math.round(state.value * 100)}%`, W - 20, 43, { size, align: 'right', max: 120, color: state.error ? palette.mutedText : palette.highlight });
+      rr(g, 20, 64, W - 40, 16, 8); g.fillStyle = palette.progressTrack; g.fill();
+      if (state.value > 0) { rr(g, 20, 64, Math.max(16, (W - 40) * state.value), 16, 8); g.fillStyle = state.error ? palette.disabled : palette.highlight; g.fill(); }
+      T(g, state.hint, 20, 118, { size: TEXT_MIN, weight: 400, max: W - 40, color: palette.mutedText });
+    },
+  });
+  return { parts: [part], part, update(patch) {
+    if (!part.alive || part.removing) return;
+    Object.assign(state, patch); state.value = fraction(state.value); part.redraw();
+  } };
+}
+
+/** Fixed native row slots with Up/Down paging, as in Create's side lists.
+ * y is the first row centre. Paging changes copy/state in place; no duplicate scrolling tween.
+ */
+export function arrowScrollList({ kit }, { name = 'list', x = 800, y = 350, w = 312,
+  rows = [], visibleRows = 3, offset = 0, selected, disabled = false, labelSize = BODY, onSelect, onMove } = {}) {
+  const count = Math.max(1, Math.floor(visibleRows));
+  const state = { rows, offset, selected, disabled };
+  const limit = () => Math.max(0, state.rows.length - count);
+  const bound = () => { state.offset = Math.max(0, Math.min(limit(), Math.floor(state.offset))); };
+  bound();
+  const rowParts = Array.from({ length: count }, (_, i) => plate(kit, {
+    name: `${name}-row-${i}`, x, y: y + i * (TARGET_MIN + TARGET_GAP), w: Math.max(TARGET_MIN, w), h: TARGET_MIN,
+    disabled: disabled || !state.rows[state.offset + i],
+    draw: (g, W, H) => {
+      const row = state.rows[state.offset + i];
+      if (row) rowPaint(g, W, H, { ...row, labelSize, selected: row.key === state.selected });
+    },
+    onSelect: () => { const row = state.rows[state.offset + i]; if (!state.disabled && row && !row.disabled) onSelect?.(row.key); },
+  }));
+  const move = delta => {
+    if (state.disabled) return;
+    const previous = state.offset; state.offset += delta; bound();
+    if (state.offset !== previous) { update({}); onMove?.(state.offset); }
+  };
+  const arrows = [-1, 1].map((direction, i) => plate(kit, {
+    name: `${name}-${i ? 'down' : 'up'}`, x: x + (i ? 1 : -1) * (TARGET_MIN + TARGET_GAP) / 2,
+    y: y + count * (TARGET_MIN + TARGET_GAP), w: TARGET_MIN, h: TARGET_MIN,
+    disabled: disabled || (i ? state.offset >= limit() : state.offset <= 0),
+    draw: (g, W, H) => {
+      rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
+      g.save(); g.translate(W / 2, H / 2); g.rotate(direction < 0 ? -Math.PI / 2 : Math.PI / 2);
+      glyph(g, 'next', 0, 0, 11, palette.text); g.restore();
+    },
+    onSelect: () => move(direction),
+  }));
+  function update(patch) {
+    Object.assign(state, patch); bound();
+    rowParts.forEach((part, i) => {
+      if (!part.alive || part.removing) return;
+      const row = state.rows[state.offset + i]; part.hidden = !row;
+      sync(part, state.disabled || !row || row.disabled); part.redraw();
+    });
+    arrows.forEach((part, i) => {
+      if (!part.alive || part.removing) return;
+      sync(part, state.disabled || (i ? state.offset >= limit() : state.offset <= 0)); part.redraw();
+    });
+  }
+  update({});
+  return { parts: [...rowParts, ...arrows], rows: rowParts, arrows, update, move, getOffset: () => state.offset };
+}

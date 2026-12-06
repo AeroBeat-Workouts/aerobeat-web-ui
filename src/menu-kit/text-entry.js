@@ -28,7 +28,8 @@ export function keyboard(kit, { x = 800, y = 440, onKey }) {
 }
 
 /**
- * Query entry in the existing menu kit. The caller owns query state and route/XR
+ * Text entry in the existing menu kit. Query mode maps the VR underscore key to
+ * a space; name mode preserves it for handles. The caller owns state and route/XR
  * transitions; replacing a request or disposing is silent.
  */
 export function createTextEntry(kit, menu) {
@@ -44,8 +45,9 @@ export function createTextEntry(kit, menu) {
   }
 
   /** Start one request and return its idempotent, silent cleanup callback. */
-  function requestQuery({ value = '', onChange, onSubmit, onCancel, label = 'Search', maxLength = 32 }) {
+  function requestQuery({ value = '', onChange, onSubmit, onCancel, mode = 'query', label = mode === 'name' ? 'Name' : 'Search', maxLength = 32 }) {
     if (disposed) throw new Error('Text entry is disposed');
+    const isName = mode === 'name';
     active?.();
     let current = value.slice(0, maxLength);
     let ended = false;
@@ -99,13 +101,14 @@ export function createTextEntry(kit, menu) {
     if (menu.xr.active) {
       keys = keyboard(kit, { x: 800, y: 420, onKey: key => {
         if (ended) return;
-        set(key === 'back' ? current.slice(0, -1) : current + (key === '_' ? ' ' : key));
+        set(key === 'back' ? current.slice(0, -1) : current + (key === '_' && !isName ? ' ' : key));
       } });
-      keys.push(kit.add({ kind: 'pill', name: 'search-keyboard-done', x: 800, y: 420 + 3 * (TARGET_MIN + TARGET_GAP), w: 220, h: TARGET_MIN, label: 'Done', size: BODY, depth: 1.7, onSelect: submit }));
+      keys.push(kit.add({ kind: 'pill', name: isName ? 'name-keyboard-done' : 'search-keyboard-done', x: 800, y: 420 + 3 * (TARGET_MIN + TARGET_GAP), w: 220, h: TARGET_MIN, label: 'Done', size: BODY, depth: 1.7, onSelect: submit }));
       kit.reveal(keys, { delay: 0 });
     } else {
       input = document.createElement('input');
-      Object.assign(input, { type: 'search', id: 'search-v2-input', autocomplete: 'off', spellcheck: false, maxLength, value: current });
+      Object.assign(input, { type: isName ? 'text' : 'search', id: isName ? 'name-entry-input' : 'search-v2-input', autocomplete: 'off', spellcheck: false, maxLength, value: current });
+      if (isName) input.enterKeyHint = 'done';
       input.setAttribute('aria-label', label);
       input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
       input.addEventListener('input', change);
@@ -118,5 +121,5 @@ export function createTextEntry(kit, menu) {
   }
 
   unregister = kit.onDispose(dispose);
-  return { requestQuery, dispose };
+  return { requestQuery, requestName: (options = {}) => requestQuery({ ...options, mode: 'name' }), dispose };
 }

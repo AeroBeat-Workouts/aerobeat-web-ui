@@ -3,7 +3,8 @@
 import { FONT, T, rr, glyph } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { hoverTip, isNarrow, NARROW } from './v2-common.js';
-import { TEXT_MIN, TARGET_MIN, TARGET_GAP } from './metrics.js';
+import { TEXT_MIN, H3, TARGET_MIN, TARGET_GAP } from './metrics.js';
+import { modalPopup } from './controls.js';
 
 export const INNER = NARROW.inner;
 export const MOBILE_SECTIONS = Object.freeze({ headerY: NARROW.headerY, tabsY: NARROW.sectionY, footerY: NARROW.footerY });
@@ -107,34 +108,107 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   return out;
 }
 
-/** The host supplies tabs and selection; all tabs share one continuous panel. */
-export function bottom({ kit }, narrow, options = {}) {
-  const { items = [], onSelect } = options;
-  const y = narrow ? MOBILE_SECTIONS.footerY : 915;
-  const width = narrow ? 100 : 128, stride = width + TARGET_GAP;
-  return [part(kit, 'v2-nav-bg', 800, y, narrow ? 600 : 760, 124),
-    ...items.map(({ key, label, icon }, i) => part(kit, `v2-nav-${key}`, 800 + (i - (items.length - 1) / 2) * stride, y,
-      width, 76, (g, W) => {
-        const ink = options.selected === key ? palette.highlight : palette.text;
-        if (icon === 'home') {
-          g.beginPath(); g.moveTo(W / 2 - 12, 24); g.lineTo(W / 2, 13); g.lineTo(W / 2 + 12, 24);
-          g.moveTo(W / 2 - 9, 22); g.lineTo(W / 2 - 9, 35); g.lineTo(W / 2 + 9, 35); g.lineTo(W / 2 + 9, 22);
-          g.strokeStyle = ink; g.lineWidth = 2.5; g.lineJoin = 'round'; g.stroke();
-        } else glyph(g, icon, W / 2, 24, 12, ink);
-        text(g, label, W / 2, 60, { size: TEXT_MIN, align: 'center', color: ink, max: W - 8 });
-      }, () => onSelect?.(key), { kind: 'plate', noMat: true, depth: 1.7 }))];
+const navItem = ([key, label, icon]) => ({ key, label, icon });
+/** Approved comparison data; route keys are emitted to the host, never executed here. */
+export const NAV_OPTIONS = {
+  a: { label: 'Nav A', items: [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'], ['settings', 'Settings', 'settings'], ['more', 'More', 'more']].map(navItem),
+    more: [['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['lobby', 'Lobby', 'friends']].map(navItem) },
+  b: { label: 'Nav B', items: [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['recordings', 'Recordings', 'record'], ['settings', 'Settings', 'settings'], ['more', 'More', 'more']].map(navItem),
+    more: [['library', 'Library', 'library'], ['create', 'Create', 'create'], ['lobby', 'Lobby', 'friends']].map(navItem) },
+};
+
+/** Measured reference layout. width is a minimum; phones never shrink below TEXT_MIN. */
+export function navLayout(narrow, { navOption, items = [], labelSize = H3, width = narrow ? 600 : 760 } = {}) {
+  const variant = navOption ? NAV_OPTIONS[navOption] ?? NAV_OPTIONS.a : null;
+  const groups = variant ? Object.values(NAV_OPTIONS).map(option => option.items) : [items];
+  const g = document.createElement('canvas').getContext('2d');
+  if (!g) throw new Error('Menu navigation requires a Canvas 2D context');
+  const widthsAt = (rows, size) => {
+    g.font = `700 ${size}px ${FONT}`;
+    return rows.map(row => Math.max(TARGET_MIN, Math.ceil(g.measureText(row.label).width) + (narrow ? 0 : 16)));
+  };
+  const needAll = size => Math.max(...groups.map(rows => widthsAt(rows, size).reduce((sum, w) => sum + w, 0) + TARGET_GAP * Math.max(0, rows.length - 1)));
+  let size = Math.max(TEXT_MIN, labelSize);
+  if (narrow) while (size > TEXT_MIN && needAll(size) > width - INNER * 2) size--;
+  const needed = needAll(size) + INNER * 2;
+  const W = Math.max(width, narrow ? Math.ceil(needed) : Math.ceil(needed / 20) * 20);
+  const rows = variant?.items ?? items, widths = widthsAt(rows, size);
+  const spare = W - INNER * 2 - widths.reduce((sum, w) => sum + w, 0) - TARGET_GAP * Math.max(0, rows.length - 1);
+  let x = 800 - W / 2 + INNER;
+  return { W, size, gap: TARGET_GAP, items: rows.map((row, i) => {
+    const w = widths[i] + spare / rows.length, item = { ...row, x: x + w / 2, w };
+    x += w + TARGET_GAP; return item;
+  }) };
+}
+
+function navIcon(g, icon, cx, cy, ink) {
+  g.save(); g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (icon === 'home') {
+    g.beginPath(); g.moveTo(cx - 12, cy); g.lineTo(cx, cy - 11); g.lineTo(cx + 12, cy);
+    g.moveTo(cx - 9, cy - 2); g.lineTo(cx - 9, cy + 11); g.lineTo(cx + 9, cy + 11); g.lineTo(cx + 9, cy - 2); g.stroke();
+  } else glyph(g, icon, cx, cy, 12, ink);
+  g.restore();
+}
+
+/** Legacy geometry stays unchanged unless navOption, labelSize or width is supplied. */
+export function bottom(ctx, narrow, options = {}) {
+  const { kit } = ctx, y = narrow ? MOBILE_SECTIONS.footerY : 915;
+  const variant = options.navOption ? NAV_OPTIONS[options.navOption] ?? NAV_OPTIONS.a : null;
+  const rows = options.more ?? variant?.more ?? [];
+  const measured = options.navOption !== undefined || options.labelSize !== undefined || options.width !== undefined;
+  const items = variant?.items ?? options.items ?? [], targetWidth = narrow ? 100 : 128;
+  const layout = measured ? navLayout(narrow, options) : { W: narrow ? 600 : 760, size: TEXT_MIN,
+    items: items.map((row, i) => ({ ...row, x: 800 + (i - (items.length - 1) / 2) * (targetWidth + TARGET_GAP), w: targetWidth })) };
+  let popup = null, anchor = null, disposed = false;
+  const isMoreOpen = () => Boolean(popup?.isOpen());
+  const redrawAnchor = () => { if (!disposed && anchor?.alive && !anchor.removing) anchor.redraw(); };
+  const closeMore = () => popup?.close();
+  const footer = [part(kit, 'v2-nav-bg', 800, y, layout.W, 124)];
+  for (const item of layout.items) {
+    const it = part(kit, `v2-nav-${item.key}`, item.x, y, item.w, measured ? 92 : 76, (g, W) => {
+      const selected = options.selected === item.key || (item.key === 'more' && (rows.some(row => row.key === options.selected) || isMoreOpen()));
+      const ink = selected ? palette.highlight : palette.text;
+      if (measured) navIcon(g, item.icon, W / 2, 24, ink);
+      else if (item.icon === 'home') {
+        g.beginPath(); g.moveTo(W / 2 - 12, 24); g.lineTo(W / 2, 13); g.lineTo(W / 2 + 12, 24);
+        g.moveTo(W / 2 - 9, 22); g.lineTo(W / 2 - 9, 35); g.lineTo(W / 2 + 9, 35); g.lineTo(W / 2 + 9, 22);
+        g.strokeStyle = ink; g.lineWidth = 2.5; g.lineJoin = 'round'; g.stroke();
+      } else glyph(g, item.icon, W / 2, 24, 12, ink);
+      text(g, item.label, W / 2, measured ? 73 : 60, { size: layout.size, align: 'center', color: ink, max: measured ? W : W - 8 });
+    }, () => {
+      if (disposed) return;
+      if (item.key !== 'more' || !rows.length) { closeMore(); options.onSelect?.(item.key); return; }
+      if (isMoreOpen()) closeMore();
+      else {
+        const w = 380, h = INNER * 2 + rows.length * TARGET_MIN + (rows.length - 1) * TARGET_GAP;
+        popup = modalPopup({ ...ctx, menu: ctx.menu ?? kit.menu }, { name: 'v2-more',
+          x: Math.min(it.x, 800 + layout.W / 2 - w / 2), y: y - 62 - 20 - h / 2, w, rows,
+          selected: options.selected, labelSize: H3, keepTargets: [it.id],
+          onSelect: key => options.onSelect?.(key),
+          onClose: () => { popup = null; redrawAnchor(); } });
+      }
+      redrawAnchor();
+    }, { kind: 'plate', noMat: true, depth: 1.7 });
+    footer.push(it); if (item.key === 'more') anchor = it;
+  }
+  let unsubscribe;
+  const dispose = () => { if (disposed) return; disposed = true; closeMore(); unsubscribe?.(); };
+  if (rows.length) unsubscribe = kit.onDispose(dispose);
+  return Object.assign(footer, { closeMore, isMoreOpen, dispose });
 }
 
 /** Existing bars only. Host owns keep/reveal and navigation lifecycle. */
-export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect } = {}) {
+export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect, ...footerOptions } = {}) {
   const narrow = isNarrow(ctx.menu);
   const liveUtilities = utilities.map(({ id, icon, onSelect, tip }) => ({ id, icon, onSelect, tip }));
-  const navigation = { items, selected, onSelect };
-  const bars = [...header(ctx, narrow, { account, utilities: liveUtilities }), ...bottom(ctx, narrow, navigation)];
+  const navigation = { ...footerOptions, items, selected, onSelect };
+  const top = header(ctx, narrow, { account, utilities: liveUtilities }), footer = bottom(ctx, narrow, navigation);
+  const bars = [...top, ...footer];
   return Object.assign(bars, {
+    closeMore: footer.closeMore, isMoreOpen: footer.isMoreOpen, dispose: footer.dispose,
     // Only existing IDs change ink/actions; original targets, tips and geometry stay fixed.
     update(patch = {}) {
-      if (Object.hasOwn(patch, 'selected')) navigation.selected = patch.selected;
+      if (Object.hasOwn(patch, 'selected')) { navigation.selected = patch.selected; footer.closeMore(); }
       for (const utility of patch.utilities ?? []) {
         const live = liveUtilities.find(item => item.id === utility.id);
         if (live) {
