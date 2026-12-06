@@ -2,9 +2,56 @@
 
 ## Current decision and next step
 
-Current product `18d996bd910ec32d24896a3e4c70de4a42a48477`, tree `cad7ae819368660ac5f35265f601a932328750ce`, published clean against upstream at05:56. It includes the phone-only0.6 breakpoint, ebed's explicit label-size binding and9069's footer gap correction. Exact successor messages to813/467/C4 were accepted at05:57; that is not viewport-sweep or consumer acceptance. Integration reviews at intake, not before push. Actual consumer and physical Quest acceptance remain open.
+Current product `874b7e8d65677efcae40ba8095be7cf83a0bab7e`, tree `1d3a559504cbf6a9350313cd776e19988e81fef0`, pushed against upstream at11:50. The concrete approved batch adds onboarding/nav/caption, sizing, header, tooltip and Premium-copy fixes; combined source checks and affected public Vite build pass. Prior18d phone-only0.6 breakpoint and footer gap25 are retained. Exact successor messages to813/467/C4 were accepted at11:51; that is not viewport-sweep or consumer acceptance. Integration reviews at intake, not before push. Next: approved footer/More/reusable-controls/name mode. Actual consumer and physical Quest acceptance remain open.
 
 Owner: Lead92 under Coordinator434. Parent Bead: `aerobeat-web-ui-10g`. Component child: `95p`. Primitive child: `q51`.
+
+## Active batch: approved consumer gaps
+
+Coordinator434 approved all13 gaps from Layouts813 on Dec6 at11:35. Parent Bead `aerobeat-web-ui-iir` owns this batch. Work from the existing menu-layouts05146491 workarounds, not a second kit. Concrete fixes first: tracker/calibration clipping; Back outline, disabled Next contrast and hide-Back; button/tabs/chevron/toggle sizing; header inset; tooltip fitting and error colour. Then deliver name-entry mode, five-item40px footer/960 option, modal More overflow and the requested reusable controls/glyphs.813 clarified11:44 that the observed name-entry defect is underscore-to-space substitution: handles must retain literal `_`; Search keeps its existing `_`→space behavior. This corrects the initially ambiguous wording, not a new scope change. C4 explicitly changes the onboardingButton default to BODY38; this supersedes the earlier default25-preserved contract. Integration absorbs the reflow at intake.
+
+Execution: two independent concrete source lanes (onboarding; bars) run first; Lead92 owns tips/tabs, coordination, shared docs and affected build. Verified running11:38: onboarding coder84f2e84c-3f95-4fa8-995d-479d4723819d on `aeq`; bars coder2c30c444-c82b-467e-9145-6419a1a2c91d on `4vn`. Both read actual813 workarounds, diagnose before editing, run focused existing tests and return changes without staging/committing. Onboarding owns only its existing API test blocks; bars appends a separate block, avoiding overlap. Primitive/control and name-entry lanes follow concrete delivery. The footer/More lane starts after the bars lane settles, avoiding shared-file overlap. Children do not commit or push this shared tree; Lead92 reviews and publishes coherent slices. Keep existing API/native recorder tests, one-paint/target/callback/disposal/2x and live-theme invariants. Actual mockup and normal consumer rendered/interaction acceptance remain813/467; producer tests do not pass them. Document public options and defaults before delivery. No release/deploy/hardware changes are approved by this batch.
+
+Concrete parent diagnosis11:41: tab labels ignore any requested size because `panelSwitcher` hard-codes TEXT_MIN in the T call. T already accepts sizes, so expose one `labelSize` option with unchanged default25; do not replace the renderer or change all tab dimensions. The reported180px hover-tip default is actually header's explicit override: hoverTip itself defaults360 and two lines. The bars lane removes that constraining override. Source does not yet establish actual text bounds; exercise the real callbacks in the existing API recorder, then813's actual font/rendered checks. Earlier floor/token corrections did not expose these options. Alternative font-loading or projection causes do not explain the ignored size argument. Primitive lane lu9 coder6f92bd00-e8e8-43b4-af35-a0e276396b31 was verified running11:41 and owns only kit/palette plus a separate test block.
+
+### Second-phase source lanes and shared API
+
+After publishing874b, reuse the settled coders: onboarding worker owns new `controls.js` (`1sc`); bars worker owns footer/buildHomeV2Bars (`gfv`); primitive worker owns fit-text/glyphs in kit.js (`arh`). Lead92 owns name-entry in text-entry.js (`7v1`), shared index exports, README and final build. Tests remain disjoint: controls append a new block after EOF, bars extend their existing delimited block, primitive worker extends lu9's block, parent owns existing text-entry test regions. No child stages or commits.
+
+Shared dependency contract: controls exports `modalPopup(ctx, { name, x, y, w, rows, selected, labelSize, keepTargets, onSelect, onClose })`. `rows` are `{key,label,icon}` records; labelSize defaults H3=40; keepTargets is an array of native target IDs (More anchor). It opens immediately and returns `{parts, close(), isOpen()}`. Rows use native min75 targets and gap25,24px padding, panel height derived from rows. Selection closes before calling onSelect(key); close is idempotent, calls onClose once and disables own native targets immediately. Capture/mute only previously enabled underlying targets, clear hover/arm, then restore still-live eligible ones on close/dispose. Respect any underlying part's changed disabled/hidden/removing state (`kit.items`), not blind re-enabling. Use existing kit.add/remove/reveal/onDispose and overlay material settings. No new renderer/controller loop, mandatory backdrop, modal stack or arbitrary new decoration. Footer owns anchor positioning/More toggle/highlight and calls close on navigation/teardown. Generic popup has caller-driven dismissal via returned close/selection; no new global keyboard interception is required.
+
+Footer uses the exact813 source Nav A/B data/layout and More380px panel; the modal contract provides the common input/row lifecycle. Existing footer defaults stay backward-compatible; approved expanded nav options are explicit. Fit-text/glyph names remain ordinary additive exports from kit.js. Controls may import kit/metrics/palette/scroll, not bars (avoids a bars↔controls cycle). Parent exports controls from index.js when the real module exists. Footer may implement its source while the helper is being written; run the genuine bundle only after the shared module is present, rather than invent a stub renderer.
+
+### Concrete first delivery
+
+All three concrete coders settled11:46 with only their assigned source/test regions changed. Lead92 reviewed the diffs and ran the combined existing API recorder, JSDoc/import checks, whitespace check and genuine affected public Vite library build (`write:false`): all PASS11:46. The new tab font regression exercises actual draw closures for default25 and requested BODY38. Onboarding tests cover all13 theme rows in both palettes for disabled-label contrast>=3:1; error-colour tests cover the same semantic surfaces>=4.5:1. Native synthetic callbacks, one-paint/state updates, targets,2x and disposal remain checked. These are source recorder results and real bundle compilation, not actual813/467 rendering or fidelity acceptance. Publish the coherent concrete slice before starting the dependent footer/More/new-control work.
+
+The native tracker is owned by session92c70166-d9d1-4bfd-bc39-71e66ccde096. New required row keys are `menu-onboarding-relayout`, `menu-shared-control-relayout`, `menu-footer-more-modal` and `menu-name-entry-mode`; all remain pending actual consumer evidence. No earlier row is removed or counted complete by this source work.
+
+### UI fidelity and consumer evidence
+
+Design source: `aerobeat-web-assembly-menu-layouts`, commit `05146491a8c5e234954f93523822ce4eac206c31`, files `design/menu-layouts/src/onboarding-nav.js`, `mock-calibration.js`, `screens-home-v2.js` and their imported shared controls. This is the approved13-gap source supplied by813 and confirmed by C4 at11:35, including the new BODY38 default. Preserve the consumer plan's provisional structural tier and existing40-state/70-image selection. Its Home-v2 design candidate has no approved pixel golden: do not invent one, repin old anchors or weaken their existing tiers.
+
+```yaml
+ui_fidelity:
+  design_truth:
+    repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
+    files: [design/menu-layouts/src/onboarding-nav.js, design/menu-layouts/src/mock-calibration.js, design/menu-layouts/src/screens-home-v2.js]
+    approved: 2026-12-06
+    revision: 05146491a8c5e234954f93523822ce4eac206c31-plus-C4-BODY38-default
+  viewports:
+    desktop: { width: 1600, height: 1000 }
+    mobile: { width: 390, height: 844 }
+  states:
+    - { state: phone-onboarding-tracker-and-nav, tier: structural, mockup: { file: design/menu-layouts/src/onboarding-nav.js, anchor: buildOnboardingNav }, drive: 'normal onboarding with Calibrate/Multiplayer selected, disabled Next and no Back action', selectors: {} }
+    - { state: calibration-caption, tier: structural, mockup: { file: design/menu-layouts/src/mock-calibration.js, anchor: calibration }, drive: 'normal calibration before lock', selectors: {} }
+    - { state: shared-header-footer-and-more, tier: structural, mockup: { file: design/menu-layouts/src/screens-home-v2.js, anchor: home }, drive: 'normal Home navigation then More overflow open', selectors: {} }
+  real_app:
+    build: 'normal package intake by Integration467; actual mockup checks owned by Layouts813'
+  human_gate: 'existing Derrick gameplay/style acceptance; no new producer-only gate'
+```
+
+Coverage: current API recorder checks are rule/interaction source evidence only. Real anchors, actual normal-app interactions, token parity, applicable paired images/diff metric and residual lists remain pending with813/467. No fidelity verdict is issued without that artifact set. New controls/name-entry states use approved Create/Recordings/nav flows; register exact additional anchors as813 supplies them. This producer changes the shared implementation, not the design or reference tier.
 
 ## Current correction: phone-only narrow composition
 
