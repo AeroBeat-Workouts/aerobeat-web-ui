@@ -18,7 +18,7 @@ export const narrowFramedScreens = new Set(['home-v2']);
 /** Shared section and text-only tabs. Host builds only the selected centre panel
  * and owns selection state/refresh; one panel needs no switcher.
  */
-export function panelSwitcher({ kit, menu = kit.menu }, { id, tabs, selected, onSelect }) {
+export function panelSwitcher({ kit, menu = kit.menu }, { id, tabs, selected, onSelect, labelSize = TEXT_MIN }) {
   if (!isNarrow(menu) || tabs.length < 2) return [];
   const n = tabs.length;
   const step = Math.max(TARGET_MIN + TARGET_GAP, Math.min(184, (NARROW.width - NARROW.inner * 2 + TARGET_GAP) / n));
@@ -27,7 +27,7 @@ export function panelSwitcher({ kit, menu = kit.menu }, { id, tabs, selected, on
     depth: 1.8, draw: (g, W, H) => fillPanel(g, W, H) });
   return [section, ...tabs.map(({ key, label }, i) => kit.add({ kind: 'plate', noMat: true, name: `${id}-tab-${key}`,
     x: NARROW.x + (i - (n - 1) / 2) * step, y: NARROW.sectionY, w, h: TARGET_MIN, depth: 1.69, switcherTab: key,
-    draw: (g, W, H) => T(g, label, W / 2, H / 2 + TEXT_MIN * 0.36, { size: TEXT_MIN, align: 'center', color: key === selected ? palette.highlight : palette.text, max: W - 18 }),
+    draw: (g, W, H) => T(g, label, W / 2, H / 2 + labelSize * 0.36, { size: labelSize, align: 'center', color: key === selected ? palette.highlight : palette.text, max: W - 18 }),
     onSelect: () => onSelect?.(key) }))];
 }
 

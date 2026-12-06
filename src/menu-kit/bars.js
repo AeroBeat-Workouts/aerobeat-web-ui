@@ -3,7 +3,7 @@
 import { FONT, T, rr, glyph } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { hoverTip, isNarrow, NARROW } from './v2-common.js';
-import { TEXT_MIN, BODY, TARGET_MIN, TARGET_GAP } from './metrics.js';
+import { TEXT_MIN, TARGET_MIN, TARGET_GAP } from './metrics.js';
 
 export const INNER = NARROW.inner;
 export const MOBILE_SECTIONS = Object.freeze({ headerY: NARROW.headerY, tabsY: NARROW.sectionY, footerY: NARROW.footerY });
@@ -34,11 +34,12 @@ export function part(kit, name, x, y, w, h, draw, onSelect, extra = {}) {
   return kit.add({ kind: 'panel', name, x, y, w, h, depth: 1.8,
     draw: (g, W, H, it) => { if (!extra.noMat) fillPanel(g, W, H); draw?.(g, W, H, it); }, onSelect, ...extra });
 }
-export function button(kit, name, x, y, w, h, label, onSelect, selected = false, tab = false) {
+/** Optional labelSize changes ink only; callers own fitting and layout. */
+export function button(kit, name, x, y, w, h, label, onSelect, selected = false, tab = false, { labelSize = TEXT_MIN } = {}) {
   return part(kit, name, x, y, Math.max(TARGET_MIN, w), Math.max(TARGET_MIN, h), (g, W, H) => {
     if (!tab) rowBackground(g, W, H);
     if (selected && !tab) { rr(g, 1, 1, W - 2, H - 2, 13); g.strokeStyle = palette.highlight; g.lineWidth = 2; g.stroke(); }
-    text(g, label, W / 2, H / 2 + 8, { size: TEXT_MIN, align: 'center', color: selected ? palette.highlight : palette.text, max: W - 18 });
+    text(g, label, W / 2, H / 2 + 8, { size: labelSize, align: 'center', color: selected ? palette.highlight : palette.text, max: W - 18 });
   }, onSelect, { kind: 'plate', noMat: true, depth: 1.69 });
 }
 export function disableTarget(menu, it, disabled) {
@@ -49,17 +50,20 @@ export function disableTarget(menu, it, disabled) {
   if (disabled && it.target) { it.target.hover = false; it.target.arm = 0; }
   return changed;
 }
-/** No-fill circular arrow. Caller retains its scroll/clipping lifecycle. */
-export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect) {
-  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: TARGET_MIN, h: TARGET_MIN, depth: 1.69, disabled,
+/** No-fill circular arrow. size is the ring radius in design pixels (default 18).
+ * Larger ink enlarges the native plate only as needed; callers own spacing/clipping.
+ */
+export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect, { size = 18 } = {}) {
+  const targetSize = Math.max(TARGET_MIN, size * 2 + 5), scale = size / 18;
+  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: targetSize, h: targetSize, depth: 1.69, disabled,
     draw: (g, W, H, item) => {
       const cx = W / 2, cy = H / 2;
       g.strokeStyle = item.disabled ? palette.disabled : palette.text; g.lineWidth = 2.5;
       g.lineCap = 'round'; g.lineJoin = 'round';
-      g.beginPath(); g.arc(cx, cy, 18, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(cx, cy, size, 0, Math.PI * 2); g.stroke();
       const angle = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[direction];
       g.save(); g.translate(cx, cy); g.rotate(angle);
-      g.beginPath(); g.moveTo(-4, -7); g.lineTo(4, 0); g.lineTo(-4, 7); g.stroke(); g.restore();
+      g.beginPath(); g.moveTo(-4 * scale, -7 * scale); g.lineTo(4 * scale, 0); g.lineTo(-4 * scale, 7 * scale); g.stroke(); g.restore();
     }, onSelect });
   disableTarget(menu, it, disabled);
   return it;
@@ -84,9 +88,9 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   const out = [part(kit, 'v2-header-bg', 800, y, W, 102),
     part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, 102, (g, width) => {
       g.beginPath(); g.arc(47, 51, 23, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
-      text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), 47, 61, { size: BODY, align: 'center' });
-      text(g, account.label ?? '', 84, 43, { size: BODY, max: width - 92 });
-      text(g, account.subLabel ?? '', 84, 80, { size: TEXT_MIN, color: palette.highlight, max: width - 92 });
+      text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), 47, 63, { size: 33, align: 'center' });
+      text(g, account.label ?? '', 84, 46, { size: 30, max: width - 92 });
+      text(g, account.subLabel ?? '', 84, 73, { size: TEXT_MIN, color: palette.highlight, max: width - 92 });
     }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.79 })];
   const right = 800 + W / 2;
   utilities.forEach((utility, i) => {
@@ -98,7 +102,7 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
     }, utility.onSelect ? (part, input) => utility.onSelect?.(part, input) : undefined,
     { kind: 'plate', noMat: true, depth: 1.68 });
     out.push(item);
-    if (tip) hoverTip(kit, item, tip, { width: 180 });
+    if (tip) hoverTip(kit, item, tip);
   });
   return out;
 }

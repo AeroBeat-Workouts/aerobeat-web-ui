@@ -82,10 +82,10 @@ export function coverRect(g, img, x, y, w, h, r = 14) {
   else { g.fillStyle = C.lagoon; g.fillRect(x, y, w, h); }
   g.restore();
 }
-/** A two-tone toggle switch, drawn. */
-export function toggle(g, x, y, on, { locked = false } = {}) {
-  rr(g, x, y, 54, 30, 15); g.fillStyle = locked ? 'rgba(11,69,102,0.12)' : on ? C.lagoon : 'rgba(11,69,102,0.18)'; g.fill();
-  g.beginPath(); g.arc(on ? x + 39 : x + 15, y + 15, 12, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.2; g.strokeStyle = 'rgba(11,69,102,0.4)'; g.stroke();
+/** A two-tone toggle switch, drawn at 54×30 by default; scale sizes all ink proportionally. */
+export function toggle(g, x, y, on, { locked = false, scale = 1 } = {}) {
+  rr(g, x, y, 54 * scale, 30 * scale, 15 * scale); g.fillStyle = locked ? 'rgba(11,69,102,0.12)' : on ? C.lagoon : 'rgba(11,69,102,0.18)'; g.fill();
+  g.beginPath(); g.arc(x + (on ? 39 : 15) * scale, y + 15 * scale, 12 * scale, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.2 * scale; g.strokeStyle = 'rgba(11,69,102,0.4)'; g.stroke();
 }
 
 /** Icons: ink strokes centred on (cx, cy), half-size u. */
@@ -397,15 +397,19 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
     if (tip && tip.of === it) return;
     hideTip();
     const right = it.x < 1100;
-    const w = 400, h = 184, x = Math.max(w / 2 + 60, Math.min(1600 - w / 2 - 60, right ? it.x + (it.w / 2) + w / 2 + 10 : it.x - it.w / 2 - w / 2 - 10));
+    const w = 400, h = 224, x = Math.max(w / 2 + 60, Math.min(1600 - w / 2 - 60, right ? it.x + (it.w / 2) + w / 2 + 10 : it.x - it.w / 2 - w / 2 - 10));
     const y = Math.max(h / 2 + 60, Math.min(1000 - h / 2 - 60, it.y));
     const dim = add({ kind: 'plate', x: 800, y: 500, w: 9600, h: 6000, canvasScale: 0.0625, depth: 1, order: 400, noMat: true, name: 'premium-dim',
       draw: (g, W, H) => { g.fillStyle = 'rgba(0,15,30,0.48)'; g.fillRect(0, 0, W, H); } });
     const panel = add({ kind: 'panel', x, y, w, h, depth: (it.depth ?? 1.75) - 0.05, order: 410, name: 'premium-tip',
-      draw: (g) => { crown(g, 38, 52, 16); T(g, 'Part of AeroBeat Premium', 70, 59, { size: TEXT_MIN, max: w - 96 }); } });
+      draw: (g) => {
+        crown(g, 38, 52, 16);
+        wrapLines(g, 'Part of AeroBeat Premium', w - 96, { size: TEXT_MIN, weight: 700 })
+          .forEach((line, i) => T(g, line, 70, 59 + i * 32, { size: TEXT_MIN, max: w - 96 }));
+      } });
     const close = add({ kind: 'bubble', x: x + w / 2 + 6, y: y - h / 2 - 6, w: 56, depth: (it.depth ?? 1.75) - 0.09, order: 430, icon: 'close', name: 'premium-close',
       onSelect: () => hideTip() });
-    const btn = add({ kind: 'pill', x, y: y + 40, w: 200, h: 52, depth: (it.depth ?? 1.75) - 0.08, order: 420, accent: true, label: 'Upgrade', name: 'premium-upgrade',
+    const btn = add({ kind: 'pill', x, y: y + 55, w: 200, h: 52, depth: (it.depth ?? 1.75) - 0.08, order: 420, accent: true, label: 'Upgrade', name: 'premium-upgrade',
       onSelect: () => { hideTip(); onUpgrade(it); } });
     for (const p of [dim, panel, btn, close]) for (const m of p.mats) { m.depthTest = false; m.depthWrite = false; m.update(); }
     for (const p of [dim, panel, btn, close]) p.revealPanel = panel;
