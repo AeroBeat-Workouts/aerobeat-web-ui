@@ -6,7 +6,8 @@ import { BODY, TARGET_MIN, TARGET_GAP } from './metrics.js';
 // onKey(ch) gets a character or 'back'; the digits toggle is handled here.
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl_', 'zxcvbnm'];
 const DIGITS = '1234567890';
-export function keyboard(kit, { x = 800, y = 440, onKey }) {
+const DONE_WIDTH = 220;
+export function keyboard(kit, { x = 800, y = 440, mode = 'query', onKey }) {
   let digits = false;
   const keys = [];
   const pitch = TARGET_MIN + TARGET_GAP;
@@ -24,12 +25,21 @@ export function keyboard(kit, { x = 800, y = 440, onKey }) {
     dig.set({ label: digits ? 'abc' : '123' });
   } });
   keys.push(dig);
+  if (mode === 'email') {
+    // Flank the existing Done control; keep the letter rows and utility keys intact.
+    const offset = DONE_WIDTH / 2 + TARGET_GAP + TARGET_MIN / 2;
+    ['@', '.'].forEach((ch, i) => keys.push(kit.add({ kind: 'pill',
+      x: x + (i === 0 ? -offset : offset), y: y + 3 * pitch,
+      w: TARGET_MIN, h: TARGET_MIN, label: ch, size: BODY, name: 'key-' + ch,
+      depth: 1.7, onSelect: () => onKey(ch) })));
+  }
   return keys;
 }
 
 /**
  * Text entry in the existing menu kit. Query mode maps the VR underscore key to
- * a space; name mode preserves it for handles. The caller owns state and route/XR
+ * a space; name/email modes preserve it. Email adds @ and . world keys.
+ * The caller owns state and route/XR
  * transitions; replacing a request or disposing is silent.
  */
 export function createTextEntry(kit, menu) {
@@ -45,9 +55,9 @@ export function createTextEntry(kit, menu) {
   }
 
   /** Start one request and return its idempotent, silent cleanup callback. */
-  function requestQuery({ value = '', onChange, onSubmit, onCancel, mode = 'query', label = mode === 'name' ? 'Name' : 'Search', maxLength = 32 }) {
+  function requestQuery({ value = '', onChange, onSubmit, onCancel, mode = 'query', label = mode === 'name' ? 'Name' : mode === 'email' ? 'Email' : 'Search', maxLength = 32 }) {
     if (disposed) throw new Error('Text entry is disposed');
-    const isName = mode === 'name';
+    const isName = mode === 'name', isEmail = mode === 'email';
     active?.();
     let current = value.slice(0, maxLength);
     let ended = false;
@@ -99,16 +109,17 @@ export function createTextEntry(kit, menu) {
 
     active = cleanup;
     if (menu.xr.active) {
-      keys = keyboard(kit, { x: 800, y: 420, onKey: key => {
+      keys = keyboard(kit, { x: 800, y: 420, mode, onKey: key => {
         if (ended) return;
-        set(key === 'back' ? current.slice(0, -1) : current + (key === '_' && !isName ? ' ' : key));
+        set(key === 'back' ? current.slice(0, -1) : current + (key === '_' && !isName && !isEmail ? ' ' : key));
       } });
-      keys.push(kit.add({ kind: 'pill', name: isName ? 'name-keyboard-done' : 'search-keyboard-done', x: 800, y: 420 + 3 * (TARGET_MIN + TARGET_GAP), w: 220, h: TARGET_MIN, label: 'Done', size: BODY, depth: 1.7, onSelect: submit }));
+      keys.push(kit.add({ kind: 'pill', name: isName ? 'name-keyboard-done' : isEmail ? 'email-keyboard-done' : 'search-keyboard-done', x: 800, y: 420 + 3 * (TARGET_MIN + TARGET_GAP), w: DONE_WIDTH, h: TARGET_MIN, label: 'Done', size: BODY, depth: 1.7, onSelect: submit }));
       kit.reveal(keys, { delay: 0 });
     } else {
       input = document.createElement('input');
-      Object.assign(input, { type: isName ? 'text' : 'search', id: isName ? 'name-entry-input' : 'search-v2-input', autocomplete: 'off', spellcheck: false, maxLength, value: current });
-      if (isName) input.enterKeyHint = 'done';
+      Object.assign(input, { type: isName ? 'text' : isEmail ? 'email' : 'search', id: isName ? 'name-entry-input' : isEmail ? 'email-entry-input' : 'search-v2-input', autocomplete: 'off', spellcheck: false, maxLength, value: current });
+      if (isName || isEmail) input.enterKeyHint = 'done';
+      if (isEmail) input.inputMode = 'email';
       input.setAttribute('aria-label', label);
       input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
       input.addEventListener('input', change);

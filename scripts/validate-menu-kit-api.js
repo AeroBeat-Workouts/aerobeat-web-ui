@@ -775,8 +775,44 @@ try {
   assert.equal(nameParts.length, 30); nameKey('name-keyboard-done').target.onSelect('ray'); stopName(); stopName();
   for (let frame = 0; frame < 4; frame++) tick(.1);
   assert.deepEqual(namesSubmitted, ['ab1']); assert.equal(liveKit.items.size, beforeKeyboard);
+  // Email adds punctuation beside Done without changing Search or Handle keys.
+  const emailsChanged = [], emailsSubmitted = [], emailsCanceled = [];
+  const stopEmail = entry.requestQuery({ mode: 'email', value: 'a', maxLength: 8,
+    onChange: value => emailsChanged.push(value), onSubmit: value => emailsSubmitted.push(value) });
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  const emailParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'email-keyboard-done');
+  const emailKey = name => emailParts.find(it => it.name === name);
+  assert.equal(emailParts.length, 32); assert.equal(inputs.size, 0);
+  for (const [i, part] of emailParts.entries()) {
+    assert.ok(part.w >= api.TARGET_MIN && part.h >= api.TARGET_MIN);
+    for (const other of emailParts.slice(i + 1)) assert.ok(
+      Math.abs(part.x - other.x) >= (part.w + other.w) / 2 + api.TARGET_GAP
+      || Math.abs(part.y - other.y) >= (part.h + other.h) / 2 + api.TARGET_GAP,
+      `Email ${part.name} and ${other.name} retain the approved gap`);
+  }
+  for (const name of ['key-_', 'key-b', 'key-@', 'key-q', 'key-digits', 'key-q', 'key-.', 'key-c']) emailKey(name).target.onSelect('ray');
+  assert.equal(emailsChanged.at(-1), 'a_b@q1.c', 'Email retains literal underscore, punctuation and digits');
+  emailKey('key-x').target.onSelect('ray'); assert.equal(emailsChanged.at(-1), 'a_b@q1.c', 'Email retains the supplied length bound');
+  emailKey('key-back').target.onSelect('ray'); assert.equal(emailsChanged.at(-1), 'a_b@q1.');
+  emailKey('key-c').target.onSelect('dwell'); emailKey('email-keyboard-done').target.onSelect('ray'); stopEmail(); stopEmail();
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  assert.deepEqual(emailsSubmitted, ['a_b@q1.c']); assert.equal(liveKit.items.size, beforeKeyboard);
   runtime.xr.active = false;
+  entry.requestQuery({ mode: 'email', value: 'parent@example.org', label: 'Parent email', maxLength: 128,
+    onChange: value => emailsChanged.push(value), onSubmit: value => emailsSubmitted.push(value) });
+  const emailInput = [...inputs][0];
+  assert.deepEqual([emailInput.type, emailInput.id, emailInput.inputMode, emailInput.enterKeyHint, emailInput.maxLength],
+    ['email', 'email-entry-input', 'email', 'done', 128]);
+  assert.equal(emailInput.attributes['aria-label'], 'Parent email');
+  emailInput.value = 'a_b@q1.c'; emailInput.dispatchEvent(new Event('input'));
+  assert.equal(emailsChanged.at(-1), 'a_b@q1.c');
+  keyEvent(emailInput, 'Enter'); assert.deepEqual(emailsSubmitted, ['a_b@q1.c', 'a_b@q1.c']); assert.equal(inputs.size, 0);
+  entry.requestQuery({ mode: 'email', value: 'cancel@example.org', onCancel: value => emailsCanceled.push(value) });
+  assert.equal([...inputs][0].attributes['aria-label'], 'Email'); keyEvent([...inputs][0], 'Escape');
+  assert.deepEqual(emailsCanceled, ['cancel@example.org']); assert.equal(inputs.size, 0);
+  const oldEmailCleanup = entry.requestQuery({ mode: 'email', value: 'old@example.org' });
   entry.requestName({ value: 'user_name', label: 'Handle', maxLength: 12, onChange: value => namesChanged.push(value), onSubmit: value => namesSubmitted.push(value) });
+  oldEmailCleanup(); assert.equal(inputs.size, 1, 'Old email cleanup cannot close a replacement Handle request');
   const nameInput = [...inputs][0];
   assert.equal(nameInput.type, 'text'); assert.equal(nameInput.id, 'name-entry-input'); assert.equal(nameInput.enterKeyHint, 'done');
   assert.equal(nameInput.attributes['aria-label'], 'Handle'); assert.equal(nameInput.value, 'user_name'); assert.equal(nameInput.maxLength, 12);

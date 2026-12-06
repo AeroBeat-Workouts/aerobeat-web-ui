@@ -28,6 +28,8 @@ cleanup();
 
 Values default to the existing 32-character limit; optional `label` and `maxLength` retain a field's accessible label and length bound. `requestName({ value, label: 'Handle', maxLength: 16, onChange, onSubmit, onCancel })` uses the same request/cleanup path but preserves literal `_` in VR and uses a native text input with a Done hint on desktop. Its default label is `Name`. The equivalent explicit option is `requestQuery({ mode: 'name', ...options })`. Search remains the default: its VR `_` key enters a space, as before. Desktop uses a focused native search input; Enter or blur submits, Escape cancels, and composing Enter does not submit. VR uses the existing world keys and Done control through the same kit's targets. Callback values are current text, not search results. Cleanup is silent and idempotent; replacing a request closes the previous entry without callbacks. The host owns query/search state, hides or replaces its result rows while the VR keyboard is active, and calls cleanup on route/XR changes. This service starts no scene, input loop or network request. Actual Root input and visual verification remain with the integrating application.
 
+For email fields, call `requestQuery({ mode: 'email', label: 'Parent email', maxLength: 128, value, onChange, onSubmit, onCancel })`. Email mode adds native `@` and `.` world keys beside Done, each at least 75px with 25px gaps, and preserves literal `_`. Letter/digit/backspace behavior and the existing request lifecycle stay the same. Desktop uses an email input with an email input-mode hint and Done action; the default accessible label is `Email`. The host still owns format validation, consent and submission. Search and Handle do not gain punctuation keys or change their text semantics.
+
 ## Canvas menu kit (additive)
 
 `@aerobeat/web-ui/menu-kit` exports the shared Home-v2 PlayCanvas/canvas-texture parts. The default export surface and native Web Component intent/privacy contracts are unchanged. This subpath does not register elements or start an application, scene, camera, input, calibration or account service.
@@ -50,7 +52,7 @@ const stopFraming = attachMenuFraming(menu, nav, {
 
 Exports:
 
-- `keyboard(kit, {x,y,onKey})`: the approved world-space letter/digit/backspace keys, reusing normal kit parts and input targets.
+- `keyboard(kit, {x,y,onKey,mode})`: the approved world-space letter/digit/backspace keys, reusing normal kit parts and input targets. Optional `mode: 'email'` adds `@` and `.` beside the reserved 220px Done slot.
 - `createTextEntry(kit, menu)`: returns `{requestQuery, requestName, dispose}` for desktop native typing and the same world's VR keyboard. `requestName(options)` is the explicit name/handle mode; it preserves literal underscores. See the text-entry contract below.
 - `createKit`: `add` (`panel`, `plate`, `pill`, `ring`, `bubble`), `remove`, `clear`, grouped `reveal`, hover/hold/press feedback and locked-item prompt; host supplies `onUpgrade`. Part callbacks receive `onSelect(part, input)`, retaining the part argument and forwarding the native `dwell`, `click` (mouse/touch) or `ray` (pressed controller) origin. Unlocked dwell still selects; locked Premium prompts open only on explicit `click`/`ray`, never passive dwell or an unknown origin.
 - Canvas helpers: `makeCanvas`, `rr`, `T`, `wrapLines`, `mat`, `sunPill`, `hairline`, `coverDisc`, `coverRect`, `toggle`, `glyph`, `crown`, `crownBadge`; live `C`, `FONT`, `SOFT` and text bounds.
