@@ -2,7 +2,11 @@
 
 ## Approved scope and next check
 
-**Source pin published18:38:** `30b01bc31b293f8831bfdcec87544ef970e6207d`, tree `570ac1ba6261998a1125d79487bec3fd091d9042`. Public art/model are byte-identical to the approved renderer source. Existing menu-kit/JSDoc/import/diff/exact public leaf import and genuine engine-free Vite build passed. C19 has the pin for renderer consumer/removal and package-cycle checks;813 has it for mock adoption. Producer QA completed18:46, including the consumer type-export fix described below:37 native checks,30 genuine built-browser comparisons at0% native-ink difference,194 token checks and47 behavior checks, with no browser errors. Lead reran the commands and actual renderer TypeScript check, and opened full-sign/reference/actual/diff images. QA scripts and dedicated package commands are included in the successor. Source publication and local component QA are not whole-feature or actual HUD/headset acceptance.
+**Producer complete:** final source/QA `e4f9bcb2c2887aa76c14c3a10b8b9158eee5640e`, tree `81d5cd5cca22ffbce6b29d639142eb4a36fc95a4`, pushed18:48; Bead `aerobeat-web-ui-zrd` closed. It supersedes initial source30b01bc and fixes the demonstrated consumer type-export failure. Public art/model remain byte-identical to approved renderer source. Existing kit/JSDoc/import/diff/public build checks pass, as do37 native checks,30 actual built-browser comparisons at0% native-ink difference,194 token checks and47 behavior checks. Lead reran the commands and actual renderer type check and opened the full-sign/reference/actual/diff images.
+
+**Renderer consumer ready:** C19 published `edadb1df274d3c2b4590fb0a9501ec1118ed6ea9`, tree `3b2e8dd8024cc35acf5c5fd9e49f2c13080a30ec`, on `origin/review/014-shared-transition-signs-c19`. Lead verified commit/tree and the remote branch at18:54. C19 reports all18 renderer checks,1515 pose cases,3792 frame vertices, normal offline install and a genuine renderer Vite bundle passed. Its four shared transition modules have no root runtime cycle. Old modules are compatibility exports and shared-geometry upload adapters, not duplicate art/model/frame implementations. Existing3D placement/depth remains unchanged. C19 delivered the packet to467/C4.
+
+**Next acceptance check:**467 exercises the renderer packet in actual Root/HUD;813 adopts the shared draw API in the approved mock. Review their real screenshots/results and normal human disposition. Keep the native acceptance row pending until its actual-consumer requirements are met. Local component/renderer build results are not installed/headset acceptance. No new producer code is currently required.
 
 Coordinator434 confirmed at18:22 that Lead92 owns this slice. Move the approved V6 transition artwork and visual animation into web-ui as the single shared owner. Renderer, HUD and mock consumers must use the public kit source rather than keep duplicate artwork. Bead: `aerobeat-web-ui-zrd`, claimed by Lead92. Existing menu-kit delivery and unrelated acceptance remain under the VR-legibility plan.
 
@@ -60,4 +64,4 @@ Artwork path strings, supplied SVG bytes and declared palette colors are exact c
 
 ## Live acceptance
 
-Owner session92c70166-d9d1-4bfd-bc39-71e66ccde096 owns native row `menu-shared-v6-transition-signs` (revision369863), pending after source publication. All32 prior required rows and evidence are retained. No duplicate matrix lives in this plan.
+Owner session92c70166-d9d1-4bfd-bc39-71e66ccde096 owns native row `menu-shared-v6-transition-signs`, pending actual consumer/human acceptance after source and local-build QA. Query the native tracker for its current revision/evidence. All32 prior required rows and evidence are retained. No duplicate matrix lives in this plan.
