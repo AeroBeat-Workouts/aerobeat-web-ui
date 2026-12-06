@@ -622,6 +622,52 @@ try {
     assert.ok(copy.at(-1)[3].includes('25px'));
   }
 
+  // Integration's constrained slots: actual public draw closures, not a second renderer.
+  const originalMeasure = g.measureText, originalFill = g.fillText, fittedInk = [];
+  try {
+    g.measureText = function (text) {
+      const size = Number(this.font.match(/([\d.]+)px/)?.[1]);
+      return { width: String(text).length * size * 0.64 };
+    };
+    g.fillText = function (text, x, y) {
+      originalFill.call(this, text);
+      fittedInk.push({ text, x, y, font: this.font });
+    };
+    // fitText is already publicly re-exported by menu-kit/index.js.
+    const music = api.fitText(g, 'Music', 0, 50, { max: 106.5 });
+    assert.deepEqual([music.size, music.overflow], [33, false]);
+    assert.ok(music.fullWidth <= 106.5);
+    for (const [label, width, icon, expectedSize, keepsIcon] of [
+      ['Music', 130.5, null, 33, false],
+      ['Back Home', 286.67, 'back', 33, true],
+      ['Music', 104, 'back', 25, false],
+    ]) {
+      const before = textures.length;
+      let selected = 0;
+      const part = api.onboardingButton(liveKit, `fitted-${width}`, 800, 500, width, 75,
+        label, () => selected++, { fit: true, icon, outline: true });
+      const ink = fittedInk.at(-1), target = part.target;
+      assert.equal(textures.length - before, 1, 'Fitting keeps one eager paint');
+      assert.equal(ink.text, label, 'Fit retains full copy at the named constrained slot');
+      assert.ok(ink.font.includes(`${expectedSize}px`), 'Preferred38 shrinks only as needed, never below25');
+      assert.equal(ink.x, width / 2 + (keepsIcon ? 14 : 0), 'Fit reserves icon space before dropping an unfit optional icon');
+      assert.equal(ink.y, 75 / 2 + expectedSize * 0.36, 'Baseline follows fitted font');
+      assert.deepEqual([part.w, part.h], [width, 75], 'Fitting does not grow the native target');
+      part.show = part.want = 1;
+      target.onSelect('ray'); assert.equal(selected, 1);
+      api.setOnboardingEnabled(liveKit, part, false);
+      assert.equal(part.target, target); assert.equal(target.disabled, true);
+      assert.ok(fittedInk.at(-1).font.includes(`${expectedSize}px`));
+      target.onSelect('ray'); assert.equal(selected, 1);
+      part.obLabel = 'Go'; part.redraw();
+      assert.equal(part.target, target);
+      assert.equal(fittedInk.at(-1).text, 'Go');
+      assert.ok(fittedInk.at(-1).font.includes('38px'), 'Copy redraw restores preferred size when it fits');
+    }
+    assert.throws(() => api.onboardingButton(liveKit, 'invalid-fit', 800, 500, 200, 75,
+      'Go', null, { fit: true, labelSize: Infinity }), /finite/);
+  } finally { g.measureText = originalMeasure; g.fillText = originalFill; }
+
   // Construction must paint each button once with its final initial enabled ink.
   // Allocation counts exercise the actual kit, not a simulated paint scheduler.
   for (const labelSize of [undefined, api.TEXT_MIN]) for (const enabled of [true, false]) {

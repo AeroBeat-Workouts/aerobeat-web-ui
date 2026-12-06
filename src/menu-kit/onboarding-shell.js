@@ -108,9 +108,10 @@ function contrast(ink, fill) {
 /** @param {Kit} kit @param {string} name @param {number} x @param {number} y
  * @param {number} w @param {number} h @param {string} label
  * @param {((item: Part) => void)|null} onSelect
- * @param {{ primary?: boolean, outline?: boolean, icon?: string|null, iconSide?: string, enabled?: boolean, depth?: number, labelSize?: number }} [options]
+ * @param {{ primary?: boolean, outline?: boolean, icon?: string|null, iconSide?: string, enabled?: boolean, depth?: number, labelSize?: number, fit?: boolean }} [options]
  */
-export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { primary = false, outline = false, icon = null, iconSide = 'left', enabled = true, depth = 1.69, labelSize = BODY } = {}) {
+export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { primary = false, outline = false, icon = null, iconSide = 'left', enabled = true, depth = 1.69, labelSize = BODY, fit = false } = {}) {
+  if (fit && !Number.isFinite(labelSize)) throw new RangeError('onboardingButton fit labelSize must be finite');
   const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: Math.max(TARGET_MIN, w), h: Math.max(TARGET_MIN, h), depth, obLabel: label, disabled: !enabled,
     draw: (g, W, H, item) => {
       // These styles own their disabled paint; cancel the kit's whole-part 45% fade.
@@ -129,11 +130,28 @@ export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { prima
         rr(g, 0, 0, W, H, radius); g.fillStyle = palette.rowFill; g.fill();
       }
       const text = item.obLabel ?? label;
-      g.font = `700 ${labelSize}px ${FONT}`;
-      const showIcon = icon && g.measureText(text).width <= W - 96;
+      let size = fit ? Math.max(TEXT_MIN, labelSize) : labelSize;
+      g.font = `700 ${size}px ${FONT}`;
+      let showIcon = icon && (fit || g.measureText(text).width <= W - 96);
+      if (fit) {
+        // Keep the baseline tied to the fitted size, and reserve the icon first.
+        const fitTo = (max) => {
+          size = Math.max(TEXT_MIN, labelSize);
+          while (true) {
+            g.font = `700 ${size}px ${FONT}`;
+            if (g.measureText(text).width <= max || size === TEXT_MIN) break;
+            size = Math.max(TEXT_MIN, size - 1);
+          }
+        };
+        fitTo(W - (showIcon ? 96 : 24));
+        if (showIcon && g.measureText(text).width > W - 96) {
+          showIcon = null;
+          fitTo(W - 24);
+        }
+      }
       const shift = showIcon ? (iconSide === 'left' ? 14 : -14) : 0;
       if (showIcon) glyph(g, icon, iconSide === 'left' ? 34 : W - 34, H / 2, 10, ink);
-      T(g, text, W / 2 + shift, H / 2 + labelSize * 0.36, { size: labelSize, align: 'center', color: ink, max: W - (showIcon ? 96 : 24) });
+      T(g, text, W / 2 + shift, H / 2 + size * 0.36, { size, align: 'center', color: ink, max: W - (showIcon ? 96 : 24) });
     }, onSelect: () => { if (!it.disabled) onSelect?.(it); } });
   // The eager first draw already used the final state; only sync the new target.
   syncOnboardingEnabled(kit, it, enabled);
