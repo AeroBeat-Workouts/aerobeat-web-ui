@@ -1,6 +1,20 @@
 # Shared-kit consumer gaps
 
-Status: source implementation reviewed; actual consumer acceptance pending. Owner: Lead92 under Coordinator434. Bead: `aerobeat-web-ui-twd` (claimed). Branch: existing main, starting clean at0d11e2b.
+Status: scroll correction source-tested and independently reviewed; actual consumer acceptance pending. Prior three fixes delivered as a7d200a. Owner: Lead92 under Coordinator434. Current Bead: `aerobeat-web-ui-36z`; prior `aerobeat-web-ui-twd` closed implementation-only. Branch: existing main, clean a7d200a before this slice.
+
+## Current scroll correction, Dec5 21:59
+
+Layouts813 reports first-scroll frame gaps near300ms and an interim wrapper that caps progress at50ms/frame. C4's20:38 pre-approval covers this concrete producer gap. Lead owns the small direct scroll.js change, existing tests/docs and normal push; one focused467 review remains. No child is warranted for this few-line dependent patch. Exact consumer interim pin/trace requested, but GPU attribution is not required to reproduce the wall-clock jump and is not claimed here.
+
+**Diagnosis before editing:** Observed consumer symptom is a jump instead of a visible slide; source tick computes `(now-start)/300`. Expected: normal16ms frames keep the existing smoothstep; a stalled frame advances at most50ms, preserving visible intermediate progress. Path: move sets start → commit/paint replaces row textures → host tick arrives late → elapsed/300 reaches1 → busy clears. Root cause of the presenter jump is unbounded wall-clock advance. The reported ANGLE texture-destruction stall is an unverified underlying trigger, not a producer diagnosis. Palette, cropping or target logic do not explain elapsed reaching1. No previous producer fix; consumer wrapper is interim. Unknowns are exact GPU trace and actual consumer result after intake; owner supplies them. Minimal reproduction: move, then first tick at start+350. Proposed verification: existing regression asserts that delayed tick stays busy/intermediate, subsequent100ms gap advances only50ms, normal16ms samples stay identical and completion/reset/limits still work. Smallest correction: remember previous tick; shift start by excess over50ms, initialized before move's first paint. This mitigates the visible jump, not the GPU stall. No change to commit timing, ease, clipping, targets, registry or owner lifecycle.
+
+Debug record: Problem=first-scroll visible tween skipped; evidence=consumer report and scroll.js64–76; root cause=wall-clock gaps consume300ms tween; failed approaches=no producer attempt, interim consumer wrapper only; action=cap per-frame advance50ms; verification=existing API delayed/normal-frame cases plus affected bundle and actual owner intake; remaining uncertainty=GPU cause and real rendered continuity.
+
+Source result22:05: existing API regression first failed specifically `A350ms stalled frame must not consume the visible tween` (busy false). After the small shared correction, API/JSDoc/import/Vite/diff PASS. Normal16ms samples remain exactly the original smoothstep; delayed350/100ms frames each advance50ms, busy input does not recommit, and final/reset/new-move behavior is covered. README explains extended wall duration and removing the consumer wrapper. Final regression includes a5000ms idle gap before a fresh move. Direct Lead implementation touched scroll.js only; tests/docs/plan are the other three intended paths. No child/jobs.
+
+Layouts813 supplied interim pin c656884e; Lead read the actual motion() wrapper. It shifts start using the prior host frame. Canonical implementation initializes lastTick at move before first paint, avoiding inclusion of pre-move idle time. Remove the interim wrapper in the same consumer pin change: stacking both caps would subtract excess twice. The trace and probe/logs were deleted, so reported220ms+70–100ms GPU gaps, about900ms capped slide and4650/0 native e2e remain peer reports for that interim consumer, not retained artifact proof or canonical acceptance.
+
+Final existing API/idle regression and diff checks PASS22:08. Integration467 read full scroll.js and the actual diff22:08: no demonstrated blocker; normal ease, pre-paint initialization, consecutive caps and reset/new-move clocks verified by source review only. No GPU trace/browser claim. Next is normal commit/push/pin, with exact revision and implementation-only close recorded in36z. Root's current UIa7/000c candidate stays frozen;467 chooses a later normal intake, never WIP copies or a silent repin. Actual continuity still requires consumer frame/interaction evidence. Required key `menu-scroll-stall-continuity` is registered pending in Lead92's native tracker; all prior23 rows/evidence unchanged.
 
 ## Current decision and next check
 
@@ -35,7 +49,7 @@ Debug record: Problem=missing consumer hooks and stale copy; evidence=bars.js78�
 ui_fidelity:
   design_truth:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
-    files: [design/menu-layouts/src/screens-home-v2.js, design/menu-layouts/src/screens.js]
+    files: [design/menu-layouts/src/screens-home-v2.js, design/menu-layouts/src/screens.js, design/menu-layouts/src/screens-search-v2.js]
     approved: 2026-12-05
     revision: 2 # one-time copy approved16:53; no layout change
   viewports:
@@ -44,6 +58,7 @@ ui_fidelity:
   states:
     - {state: persistent-bars-refresh, tier: structural}
     - {state: calibration-celebration-complete, tier: structural}
+    - {state: scroll-stall-continuity, tier: structural} # existing Search structure; motion evidence remains a gap
   real_app: {build: normal owning consumer intake/build by Integration467 and Layouts813}
   human_gate: none
 ```

@@ -172,13 +172,40 @@ move(200, 50); assert.equal(moving.hidden, true); assert.equal(moving.root.enabl
 move(50, 50, true); assert.equal(moving.disabled, true, 'Moving targets stay disabled during a tween');
 move(50, 50); assert.equal(moving.disabled, false);
 let committed = null;
-const trackedMotions = new Set();
-const motion = api.scrollMotion(menu, 0, 1, next => { committed = next; }, () => {}, trackedMotions);
-assert.equal(trackedMotions.has(motion), true);
-motion.move(1); assert.equal(committed, 1); assert.equal(motion.busy, true);
-motion.tick(motion.start + 150); assert.equal(motion.value, 0.5);
-motion.tick(motion.start + 300); assert.equal(motion.value, 1); assert.equal(motion.busy, false);
-motion.move(1); assert.equal(motion.busy, false, 'The limit must not start another tween');
+const originalMotionClock = globalThis.performance;
+let motionNow = 1000;
+globalThis.performance = { now: () => motionNow };
+try {
+  const trackedMotions = new Set();
+  const motion = api.scrollMotion(menu, 0, 1, next => { committed = next; }, () => {}, trackedMotions);
+  assert.equal(trackedMotions.has(motion), true);
+  motion.move(1); assert.equal(committed, 1); assert.equal(motion.busy, true);
+  const start = motionNow;
+  for (motionNow = start + 16; motionNow < start + 300; motionNow += 16) {
+    motion.tick(motionNow);
+    const p = (motionNow - start) / 300;
+    assert.equal(motion.value, p * p * (3 - 2 * p), 'Normal16ms frames retain the original ease');
+  }
+  motionNow = start + 300; motion.tick(motionNow);
+  assert.equal(motion.value, 1); assert.equal(motion.busy, false);
+  motion.move(1); assert.equal(motion.busy, false, 'The limit must not start another tween');
+  let stallCommits = 0;
+  const stalled = api.scrollMotion(menu, 0, 1, () => { stallCommits++; }, () => {});
+  stalled.move(1);
+  const tickAfter = ms => { motionNow += ms; stalled.tick(motionNow); };
+  const eased = elapsed => { const p = elapsed / 300; return p * p * (3 - 2 * p); };
+  tickAfter(350);
+  assert.equal(stalled.busy, true, 'A350ms stalled frame must not consume the visible tween');
+  assert.equal(stalled.value, eased(50), 'First stalled frame advances only50ms');
+  stalled.move(-1); assert.equal(stallCommits, 1, 'Busy input does not recommit');
+  tickAfter(100); assert.equal(stalled.value, eased(100), 'A second stall also advances at most50ms');
+  tickAfter(16); assert.equal(stalled.value, eased(116), 'Normal progress resumes after the stall');
+  for (let i = 0; i < 4; i++) tickAfter(50);
+  assert.equal(stalled.value, 1); assert.equal(stalled.busy, false); assert.equal(stallCommits, 1);
+  motionNow += 5000; // Idle/paused time belongs to neither the old nor the next tween.
+  stalled.reset(0.5); stalled.move(0.5); tickAfter(16);
+  assert.equal(stalled.value, 0.5 + 0.5 * eased(16), 'A fresh move starts a fresh frame clock');
+} finally { globalThis.performance = originalMotionClock; }
 // Preview's intentionally grey rows stay grey through disabled partial crops.
 moving.baseFade = 0.35;
 move(90, 50); assert.ok(Math.abs(moving.fade * 0.45 - 0.35) < 1e-12);

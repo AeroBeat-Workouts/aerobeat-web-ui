@@ -43,11 +43,11 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
   };
 }
 
-/** One 300ms tween per viewport. Host calls tick(now), owns its optional Set,
- * and commits actual logical offsets through commit(next).
+/** One 300ms tween per viewport, with at most 50ms progress per stalled frame.
+ * Host calls tick(now), owns its optional Set and commits offsets through commit(next).
  */
 export function scrollMotion(menu, initial, limit, commit, apply, scrollMotions, owner) {
-  const m = { owner, value: initial, target: initial, busy: false, arrows: [], start: 0, from: initial,
+  const m = { owner, value: initial, target: initial, busy: false, arrows: [], start: 0, lastTick: 0, from: initial,
     limit: typeof limit === 'function' ? limit : () => limit,
     paint() {
       apply(m.value, m.busy);
@@ -65,11 +65,14 @@ export function scrollMotion(menu, initial, limit, commit, apply, scrollMotions,
       if (m.busy) return;
       const next = Math.max(0, Math.min(m.limit(), m.target + delta));
       if (next === m.target) return;
-      m.from = m.value; m.target = next; m.start = performance.now(); m.busy = true;
+      m.from = m.value; m.target = next; m.lastTick = m.start = performance.now(); m.busy = true;
       commit(next); m.paint();
     },
     tick(now) {
       if (!m.busy) return;
+      // Preserve visible travel after a render stall; ordinary frame timing is unchanged.
+      m.start += Math.max(0, now - m.lastTick - 50);
+      m.lastTick = now;
       const p = Math.min(1, Math.max(0, (now - m.start) / 300)), ease = p * p * (3 - 2 * p);
       m.value = m.from + (m.target - m.from) * ease;
       if (p === 1) m.busy = false;
