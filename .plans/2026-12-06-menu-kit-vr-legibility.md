@@ -2,6 +2,12 @@
 
 ## Current decision and next step
 
+**Active at17:42: calibration ring restyle (`aerobeat-web-ui-qj8`, Lead92).** C4 approved this small kit gap at17:38;813 confirms the flat common-kit ring should replace the glass exception in T-pose, Settings Recalibrate and pause-calibration. The `kind:'ring'` primitive always builds a glass torus and a white238px centre inside its340px footprint. Replace only this calibration part with a transparent, flat340px plate that paints the palette track/highlight arc and solid centre. Preserve the existing centre artwork/caption footprint, x800/y548/depth/order, stable `tpose-ring` key, host-driven progress, lock callbacks, celebration and cleanup. No global ring primitive or calibration/input changes.
+
+Implemented and checked17:45. The calibration part is now a flat plate with no glass material, palette track/highlight progress and palette centre/ink. Native recorder confirms its340px footprint/key/order/3x texture, original238px centre artwork/caption coordinates, no new targets, one initial paint per part, normal texture replacement and allocation-free repeated progress. Bounded/nonfinite progress, light/dark palette, lock-once/burst completion/unlock/removal and shared disposal regressions pass. Menu-kit/JSDoc/import/diff/exact public import and genuine public Vite build PASS. These are source/native recorder and compiled results; actual T-pose/Recalibrate/pause rendering remains consumer intake. Publish pin to813/467/C4. Document the presentation contract and send the pin to813/467/C4 for actual affected consumer checks. Do not rebuild/relabel frozen17. This is an approved design delta to the earlier glass-ring exception, not a new golden. The existing live-review/deferred-fidelity decision remains in force. Native acceptance will use one pending semantic calibration-ring row for this explicitly approved feature; all earlier rows are retained.
+
+### Earlier delivered batch
+
 Current product `5d0e60f2b117525906ccc0e2487c48dda6f59792`, tree `714a4a418a2d2ee57ae7306f24db8f79c33ae242`, pushed against upstream at12:16. It includes the second slice: measured Nav A/B, shared More modal, reusable controls, fit-text/glyphs and literal-underscore name entry. Concrete predecessor `874b7e8d65677efcae40ba8095be7cf83a0bab7e`, tree `1d3a559504cbf6a9350313cd776e19988e81fef0`, was published at11:50. The concrete approved batch adds onboarding/nav/caption, sizing, header, tooltip and Premium-copy fixes; combined source checks and affected public Vite build pass. Prior18d phone-only0.6 breakpoint and footer gap25 are retained. Exact successor messages to813/467/C4 were accepted at12:17; that is not viewport-sweep or consumer acceptance. Integration reviews at intake, not before push. Next: Layouts813 and Integration467 actual intake, rendered/input checks and fidelity artifacts. Actual consumer and physical Quest acceptance remain open.
 
 Owner: Lead92 under Coordinator434. Parent Bead: `aerobeat-web-ui-10g`. Component child: `95p`. Primitive child: `q51`.
@@ -84,7 +90,7 @@ ui_fidelity:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
     files: [design/menu-layouts/src/onboarding-nav.js, design/menu-layouts/src/mock-calibration.js, design/menu-layouts/src/screens-home-v2.js]
     approved: 2026-12-06
-    revision: 05146491a8c5e234954f93523822ce4eac206c31-plus-C4-BODY38-default
+    revision: 05146491a8c5e234954f93523822ce4eac206c31-plus-C4-BODY38-default-plus-C4-flat-calibration-qj8
   viewports:
     desktop: { width: 1600, height: 1000 }
     mobile: { width: 390, height: 844 }

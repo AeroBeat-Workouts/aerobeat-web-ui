@@ -18,6 +18,9 @@ import { TEXT_MIN, BODY, H3, TARGET_MIN } from './metrics.js';
  * @property {number} w
  * @property {number} [h]
  * @property {number} [depth]
+ * @property {number} [order]
+ * @property {number} [canvasScale]
+ * @property {number} [progress]
  * @property {boolean} [noMat]
  * @property {boolean} [hidden]
  * @property {boolean} [selected]
@@ -302,13 +305,25 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
   const panel = onboardingPanel(kit, name, null, { title, subtitle });
   panel.calibrationPanel = true;
   const ringY = 548;
-  const ring = kit.add({ kind: 'ring', x: 800, y: ringY, w: 340, name: 'tpose-ring', draw: (g, W, H, it) => {
-    const r = W / 2;
-    // The contrast disc stays white in every palette, so its ink is fixed.
-    g.save(); g.translate(r, r - 28); g.scale(0.82, 0.82); g.strokeStyle = C.ink; g.lineWidth = 9; g.lineCap = 'round';
-    g.beginPath(); g.arc(0, -82, 20, 0, 7); g.fillStyle = C.ink; g.fill();
+  const ring = kit.add({ kind: 'plate', noMat: true, x: 800, y: ringY, w: 340, h: 340,
+    order: 160, canvasScale: 3, name: 'tpose-ring', progress: 0, draw: (g, W, H, it) => {
+    const r = W / 2, tube = W * 0.068, start = -Math.PI / 2;
+    g.lineWidth = tube * 2; g.lineCap = 'butt';
+    g.beginPath(); g.arc(r, r, r - tube, 0, Math.PI * 2);
+    g.strokeStyle = palette.progressTrack; g.stroke();
+    if (it.progress > 0) {
+      g.beginPath(); g.arc(r, r, r - tube, start, start + Math.PI * 2 * it.progress);
+      g.strokeStyle = palette.highlight; g.stroke();
+    }
+    // Preserve the old 70%-width centre artwork/caption inside the same footprint.
+    const disc = W * 0.7, cr = disc / 2;
+    g.beginPath(); g.arc(r, r, cr - 1.5, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
+    g.save(); g.translate((W - disc) / 2, (H - disc) / 2);
+    g.save(); g.translate(cr, cr - 28); g.scale(0.82, 0.82); g.strokeStyle = palette.text; g.lineWidth = 9; g.lineCap = 'round';
+    g.beginPath(); g.arc(0, -82, 20, 0, 7); g.fillStyle = palette.text; g.fill();
     g.beginPath(); g.moveTo(-105, -45); g.lineTo(105, -45); g.moveTo(0, -58); g.lineTo(0, 25); g.stroke(); g.restore();
-    T(g, it.done ? 'Calibrated' : 'Hold a T-pose', r, W - 60, { size: TEXT_MIN, align: 'center', max: W * 0.8 });
+    T(g, it.done ? 'Calibrated' : 'Hold a T-pose', cr, disc - 60, { size: TEXT_MIN, align: 'center', color: palette.text, max: disc * 0.8 });
+    g.restore();
   } });
   ring.accent = false;
   ring.manualProg = true;
@@ -318,7 +333,10 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
   function setProgress(progress) {
     if (!ring.alive || ring.removing) return;
     const bounded = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
-    for (const material of ring.glassMats) material.setParameter('uProg', bounded);
+    if (ring.progress !== bounded) {
+      ring.progress = bounded;
+      ring.redraw();
+    }
     ring.armSm = 0;
   }
   /** @param {boolean} value */

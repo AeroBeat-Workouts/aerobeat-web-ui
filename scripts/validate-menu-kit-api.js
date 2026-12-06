@@ -162,10 +162,17 @@ try {
   globalThis.clearInterval = id => animations.delete(id);
   try {
     const calibration = api.calibrationPanel({ kit, state: { input: 'webcam' } }, { onLock() { locks++; }, onCelebrated() { celebrated++; } });
-    const progress = [];
-    calibration.ring.glassMats.push({ setParameter(name, value) { progress.push([name, value]); } });
-    calibration.setProgress(1.5);
-    assert.deepEqual(progress.at(-1), ['uProg', 1]);
+    assert.deepEqual([calibration.ring.kind, calibration.ring.noMat, calibration.ring.name,
+      calibration.ring.x, calibration.ring.y, calibration.ring.w, calibration.ring.h, calibration.ring.order, calibration.ring.canvasScale],
+      ['plate', true, 'tpose-ring', 800, 548, 340, 340, 160, 3], 'Flat calibration retains its public key and outer geometry');
+    let progressRedraws = 0;
+    calibration.ring.redraw = () => progressRedraws++;
+    calibration.setProgress(1.5); assert.equal(calibration.ring.progress, 1);
+    calibration.setProgress(1); assert.equal(progressRedraws, 1, 'Unchanged progress does not repaint textures');
+    calibration.setProgress(-.5); assert.equal(calibration.ring.progress, 0);
+    calibration.setProgress(.4); assert.equal(calibration.ring.progress, .4);
+    calibration.setProgress(NaN); assert.equal(calibration.ring.progress, 0);
+    calibration.setProgress(Infinity); assert.equal(progressRedraws, 4);
     assert.equal(intervals, 0, 'Progress must not schedule simulated calibration');
     assert.equal(locks, 0, 'Full progress alone must not claim a real lock');
     calibration.setLocked(true); calibration.setLocked(true);
@@ -615,12 +622,42 @@ try {
   assert.equal(copy.at(-1)[0], 'Continue', 'Omit optional icon before clipping full BODY copy');
   assert.ok(copy.at(-1)[3].includes('38px'));
   assert.equal(shapeDraws.length, 0, 'Long label leaves no icon geometry');
+  const beforeCalibration = textures.length, beforeCalibrationTargets = runtime.hands.targets.length;
   const caption = api.calibrationPanel({ kit: liveKit, state: { input: 'vr' } });
-  for (const done of [false, true]) {
-    caption.ring.done = done; copy.length = 0; caption.ring.draw(layoutPaint, 340, 340, caption.ring);
-    assert.deepEqual(copy.at(-1).slice(0, 3), [done ? 'Calibrated' : 'Hold a T-pose', 170, 280]);
-    assert.ok(copy.at(-1)[3].includes('25px'));
+  assert.equal(textures.length - beforeCalibration, 3, 'Panel, flat ring and burst each paint once at construction');
+  assert.equal(runtime.hands.targets.length, beforeCalibrationTargets, 'Presentation adds no input targets');
+  assert.equal(caption.ring.glassMats.length, 0, 'Calibration must not instantiate a glass torus');
+  assert.deepEqual(caption.ring.plateSize, [340, 340]);
+  assert.equal(caption.ring.canvas.width, 1020, 'Flat ring preserves the established 3x texture scale');
+  const initialRingTexture = caption.ring.tex;
+  caption.setProgress(.375);
+  assert.equal(initialRingTexture.destroyed, 1, 'Progress uses normal texture replacement');
+  const ringTexture = caption.ring.tex;
+  caption.setProgress(.375); assert.equal(caption.ring.tex, ringTexture, 'Repeated host progress is allocation-free');
+  const ringStrokes = [], ringFills = [], ringTranslations = [], ringCopy = [];
+  const ringPaint = Object.create(g); let ringArc;
+  ringPaint.arc = (...args) => { ringArc = args; };
+  ringPaint.stroke = function () { ringStrokes.push([this.strokeStyle, this.lineWidth, ringArc]); };
+  ringPaint.fill = function () { ringFills.push(this.fillStyle); };
+  ringPaint.translate = (...args) => ringTranslations.push(args);
+  ringPaint.measureText = text => ({ width: String(text).length * 12.5 });
+  ringPaint.fillText = function (text, x, y) { ringCopy.push([text, x, y, this.font, this.fillStyle]); };
+  for (const mode of ['dark', 'light']) for (const done of [false, true]) {
+    api.setPalette(mode); caption.ring.done = done;
+    ringStrokes.length = ringFills.length = ringTranslations.length = ringCopy.length = 0;
+    caption.ring.draw(ringPaint, 340, 340, caption.ring);
+    assert.deepEqual(ringStrokes.slice(0, 2).map(([color, width]) => [color, Math.round(width * 100) / 100]),
+      [[api.palette.progressTrack, 46.24], [api.palette.highlight, 46.24]], 'Flat track and progress use live kit palette tokens');
+    assert.deepEqual(ringStrokes[1][2], [170, 170, 146.88, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * .375]);
+    assert.equal(ringFills[0], api.palette.panelFill); assert.equal(ringFills[1], api.palette.text);
+    assert.deepEqual(ringTranslations[0].map(Math.round), [51, 51]);
+    assert.deepEqual([ringCopy.at(-1)[0], ...ringCopy.at(-1).slice(1, 3).map(Math.round)],
+      [done ? 'Calibrated' : 'Hold a T-pose', 119, 178], 'Centre caption retains its original238px-local geometry');
+    assert.ok(ringCopy.at(-1)[3].includes('25px')); assert.equal(ringCopy.at(-1)[4], api.palette.text);
   }
+  api.setPalette('dark'); caption.setProgress(0);
+  ringStrokes.length = 0; caption.ring.draw(ringPaint, 340, 340, caption.ring);
+  assert.equal(ringStrokes.length, 2, 'Zero progress paints only the track and pose artwork, not a highlight arc');
 
   // Integration's constrained slots: actual public draw closures, not a second renderer.
   const originalMeasure = g.measureText, originalFill = g.fillText, fittedInk = [];
