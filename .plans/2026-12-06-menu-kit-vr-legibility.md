@@ -6,6 +6,26 @@ Delivered product `5948e397e0b9ce49a0a7c02016063d9c7631e3e6`, tree `60383193e013
 
 Owner: Lead92 under Coordinator434. Parent Bead: `aerobeat-web-ui-10g`. Component child: `95p`. Primitive child: `q51`.
 
+## Current correction: bottom navigation gap
+
+Bead `aerobeat-web-ui-fqn`, linked from `10g`, is in progress. Integration467 normally intook5948 and reports producer API plus16 supplier checks passed. Its actual consumer relayout found a14px edge gap in public bottom navigation, below approved TARGET_GAP25. Root7cd owns route-target relayout and cannot repair this producer geometry without copying the kit. Correct only the producer stride, run the existing API/build checks and publish a successor. No old UI, font shrinking, frozen-candidate change or new browser run solely for receipt.
+
+### Diagnosis before editing
+
+- **Exact observed failure:** Integration reports `buildHomeV2Bars` nav targets only14px apart. Source `bottom` uses142px wide-layout pitch and128px targets:142−128=14. Narrow uses108−100=8.
+- **Expected behavior:** Adjacent default nav targets retain the approved exported25px gap, with their current widths, heights, labels and callbacks.
+- **Execution path:** `buildHomeV2Bars` calls `bottom`; the mapped target center uses the fixed pitch; `part` passes that width and position to the existing native kit. Center distance minus the two half-widths is the edge gap.
+- **Most likely root cause:** The previous scale pass changed other target geometry but retained the footer's old hard-coded pitches. Both arithmetic cases directly demonstrate the defect before any Root projection.
+- **Alternatives:** Root projection or caller transforms could change apparent spacing, but cannot explain the same deficient design-pixel gap returned directly by the public function. Font and canvas scale do not set these target bounds. No evidence points to callback or lifecycle state.
+- **Why previous checks missed it:** No previous correction targeted footer pitch. Existing bar regressions cover refresh/identity/actions, not adjacent edge gaps.
+- **Unknowns:** Actual consumer rendering after the successor remains with813/467. A source regression and affected public build do not settle that boundary.
+- **Minimal reproduction and proposed verification:** Call public `bottom` with five items in each width. Assert adjacent edge gaps equal TARGET_GAP, minimum target dimensions and unchanged outer panel bounds. Existing live-bar tests continue checking actions, target identity and paints. The old source must fail this focused assertion before the correction.
+- **Recommended fix:** Derive stride from the unchanged target width plus TARGET_GAP:153px wide,125px narrow. Five targets still fit within760px/600px backgrounds. No new API or layout abstraction.
+
+Debugging record: Problem—footer target spacing; observed symptom—14px wide/8px narrow instead of25; root cause—old fixed pitch; evidence—public `bottom` geometry and actual Integration report; failed approaches—none attempted for this gap, prior tests omitted it; corrective action—width plus shared gap; verification—both-width public regression and affected build; components—bars.js/API regression; remaining uncertainty—actual consumer intake after publication.
+
+Result at02:00: focused API regression was RED with `14 !== 25`, then GREEN after the three-line producer change. It checks five targets in both widths, exact25px edge gaps, unchanged dimensions/background bounds and callbacks. Existing native live-bar identity/action/paint regressions also pass. API, JSDoc, imports, diff and genuine affected public-entry Vite build all PASS. README records the shared-gap behavior. No new browser or actual-consumer pass is claimed. Next: publish only bars/test/README/this plan, send the successor pin to467/813/C4, then close `fqn` implementation-only.
+
 ## Approved scope
 
 Derrick approved larger VR type and targets at00:30. His00:40 revision supersedes the earlier Meta-minimum text set. C4 confirmed the revised values at00:44:

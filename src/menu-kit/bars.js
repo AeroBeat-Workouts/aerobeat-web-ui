@@ -107,9 +107,10 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
 export function bottom({ kit }, narrow, options = {}) {
   const { items = [], onSelect } = options;
   const y = narrow ? MOBILE_SECTIONS.footerY : 915;
+  const width = narrow ? 100 : 128, stride = width + TARGET_GAP;
   return [part(kit, 'v2-nav-bg', 800, y, narrow ? 600 : 760, 124),
-    ...items.map(({ key, label, icon }, i) => part(kit, `v2-nav-${key}`, 800 + (i - (items.length - 1) / 2) * (narrow ? 108 : 142), y,
-      narrow ? 100 : 128, 76, (g, W) => {
+    ...items.map(({ key, label, icon }, i) => part(kit, `v2-nav-${key}`, 800 + (i - (items.length - 1) / 2) * stride, y,
+      width, 76, (g, W) => {
         const ink = options.selected === key ? palette.highlight : palette.text;
         if (icon === 'home') {
           g.beginPath(); g.moveTo(W / 2 - 12, 24); g.lineTo(W / 2, 13); g.lineTo(W / 2 + 12, 24);

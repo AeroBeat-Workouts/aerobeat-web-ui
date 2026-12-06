@@ -109,6 +109,21 @@ try {
   assert.equal(bars.find(p => p.name === 'v2-nav-bg').y, 958);
   bars.find(p => p.name === 'v2-nav-two').onSelect();
   assert.equal(navigation, 'two');
+  for (const narrow of [false, true]) {
+    const items = Array.from({ length: 5 }, (_, i) => ({ key: `gap-${i}`, label: `Tab ${i}` }));
+    let selected;
+    const footer = api.bottom({ kit }, narrow, { items, onSelect(key) { selected = key; } });
+    const [background, ...targets] = footer;
+    assert.deepEqual([background.x, background.w, background.h, background.y], [800, narrow ? 600 : 760, 124, narrow ? 958 : 915]);
+    for (const [i, target] of targets.entries()) {
+      assert.deepEqual([target.w, target.h], [narrow ? 100 : 128, 76], 'Keep existing nav target size');
+      assert.ok(target.x - target.w / 2 >= background.x - background.w / 2);
+      assert.ok(target.x + target.w / 2 <= background.x + background.w / 2);
+      if (i) assert.equal(target.x - target.w / 2 - (targets[i - 1].x + targets[i - 1].w / 2), api.TARGET_GAP,
+        `${narrow ? 'Narrow' : 'Wide'} footer uses the exported target gap`);
+    }
+    targets[3].onSelect(); assert.equal(selected, items[3].key, 'Spacing retains the host action');
+  }
   menu.xr.active = true;
   assert.equal(api.onboardingGeometry(menu).narrow, false);
   const backOnly = api.buildOnboarding({ kit, menu }, { step: 'camera', nextLabel: null });
