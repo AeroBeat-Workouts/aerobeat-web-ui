@@ -20,6 +20,10 @@ assert.equal(api.homeV2Chevron, api.chevron);
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 assert.equal(pkg.exports['.'], './src/index.js');
 assert.equal(pkg.exports['./menu-kit'], './src/menu-kit/index.js');
+assert.deepEqual(Object.fromEntries(['TEXT_MIN', 'BODY', 'H3', 'H2', 'H1', 'TARGET_MIN', 'TARGET_HAND', 'TARGET_GAP']
+  .map(name => [name, api[name]])), {
+  TEXT_MIN: 25, BODY: 38, H3: 40, H2: 45, H1: 55, TARGET_MIN: 75, TARGET_HAND: 94, TARGET_GAP: 25,
+}, 'Public design-space scale is shared by producer defaults and consumer lint');
 
 assert.throws(() => api.createKit({}, {}), /not bound/);
 assert.throws(() => api.bindMenuTheme({}), /requires/);
@@ -56,6 +60,9 @@ const canvas = { save() {}, restore() {},
 assert.equal(api.T(canvas, 'abcdef', 0, 20, { max: 40 }), 40);
 assert.equal(painted.at(-1)[0], 'abc…');
 assert.deepEqual(api.wrapLines(canvas, 'one two three', 70), ['one two', 'three']);
+assert.equal(canvas.font, `400 ${api.BODY}px Unit Test Font`, 'Default wrapping uses the exported body scale');
+api.T(canvas, 'Default body', 0, 50);
+assert.equal(canvas.font, `700 ${api.BODY}px Unit Test Font`, 'Default drawing uses the same body scale');
 assert.equal(canvas.font.includes('Unit Test Font'), true);
 assert.equal(api.clipped(canvas, 'abcdef', 40, 18), 'abc…');
 
@@ -80,7 +87,8 @@ try {
     assert.equal(controls.length, 4);
     assert.deepEqual([controls[0].name, controls[0].x, controls[0].y, controls[0].w, controls[0].h], [`${id}-tabs-bg`, 800, 98, 600, 104]);
     assert.deepEqual(controls.slice(1).map(p => p.x), [616, 800, 984]);
-    assert.equal(controls[1].noMat, true); assert.equal(controls[1].w, 174);
+    assert.equal(controls[1].noMat, true); assert.equal(controls[1].w, 184 - api.TARGET_GAP);
+    assert.ok(controls.slice(1).every(part => part.w >= api.TARGET_MIN && part.h >= api.TARGET_MIN), 'Default native tabs meet the approved target minimum');
     assert.equal(controls[2].switcherTab, keys[1]);
     controls[3].onSelect(); assert.equal(chosen, keys[2]);
     assert.equal(api.panelSwitcher({ kit, menu }, { id, tabs: tabs.slice(0, 1), selected: keys[0] }).length, 0);
@@ -143,7 +151,7 @@ try {
     assert.equal(animations.size, 0);
   } finally { globalThis.setInterval = originalInterval; globalThis.clearInterval = originalClearInterval; globalThis.performance = originalPerformance; }
   const arrow = api.chevron({ kit, menu }, 'test-arrow', 100, 100, 'right', true, () => {});
-  assert.equal(arrow.w, 44); assert.equal(arrow.h, 44); assert.equal(arrow.disabled, true);
+  assert.equal(arrow.w, api.TARGET_MIN); assert.equal(arrow.h, api.TARGET_MIN); assert.equal(arrow.disabled, true);
 } finally {
   if (oldWidth === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = oldWidth;
   if (oldHeight === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = oldHeight;
@@ -389,13 +397,15 @@ const pc = { Entity: UnitEntity, Vec3: UnitVec3, ShaderMaterial: UnitMaterial,
   Color: class { fromString(hex) {
     [this.r, this.g, this.b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return this;
   } }, BLEND_PREMULTIPLIED: 'premultiplied' };
-const textDraws = [], shapeDraws = [];
+const textDraws = [], shapeDraws = [], fontWrites = [];
 const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, clip() {}, rect() {},
   stroke() {}, fillRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {},
   arc(...args) { shapeDraws.push(['arc', ...args]); }, moveTo(...args) { shapeDraws.push(['moveTo', ...args]); }, lineTo(...args) { shapeDraws.push(['lineTo', ...args]); },
   strokeRect(...args) { shapeDraws.push(['strokeRect', ...args]); }, setLineDash() {}, quadraticCurveTo() {},
   closePath() {}, fillText(text) { textDraws.push([text, this.fillStyle]); }, measureText(text) { return { width: String(text).length * 8 }; },
   createLinearGradient() { return { addColorStop() {} }; } };
+let recordedFont;
+Object.defineProperty(g, 'font', { get() { return recordedFont; }, set(value) { recordedFont = value; fontWrites.push(value); } });
 let liveKit;
 try {
   globalThis.document = { createElement(name) { assert.equal(name, 'canvas'); return { getContext() { return g; } }; } };
@@ -514,6 +524,16 @@ try {
   assert.ok(subtitle.includes('Arms out to the sides. You only need to do this once.'));
   assert.ok(!subtitle.includes('once per session'));
 
+  // Minimum-sized controls must keep short copy readable, not reserve absent icon space.
+  const smallNative = liveKit.add({ kind: 'pill', name: 'minimum-native', x: 800, y: 500, w: 32, h: 32, label: 'Go', sub: 'Now', onSelect() {} });
+  const smallBar = api.button(liveKit, 'minimum-bar', 800, 500, 32, 32, 'Go', () => {});
+  const smallOnboarding = api.onboardingButton(liveKit, 'minimum-onboarding', 800, 500, 32, 32, 'Go', () => {});
+  for (const part of [smallNative, smallBar, smallOnboarding]) {
+    assert.deepEqual([part.w, part.h], [api.TARGET_MIN, api.TARGET_MIN]);
+    assert.ok(part.target, 'The original native target is retained at compliant geometry');
+  }
+  assert.equal(textDraws.at(-1)[0], 'Go', 'A no-icon minimum button must not ellipsize its short label');
+
   // Construction must paint each button once with its final initial enabled ink.
   // Allocation counts exercise the actual kit, not a simulated paint scheduler.
   for (const enabled of [true, false]) {
@@ -527,7 +547,7 @@ try {
     initial.show = initial.want = 1;
     initial.target.onSelect('ray'); assert.equal(chosen, enabled ? 1 : 0);
     const target = initial.target, firstTexture = initial.tex;
-    assert.deepEqual([firstTexture.width, firstTexture.height], [440, 128], 'Keep the existing 2x canvas quality');
+    assert.deepEqual([firstTexture.width, firstTexture.height], [440, api.TARGET_MIN * 2], 'Keep 2x canvas quality at the approved larger target height');
     target.hover = true; target.arm = 0.7;
     api.setOnboardingEnabled(liveKit, initial, !enabled);
     assert.equal(initial.target, target); assert.equal(target.disabled, enabled);
@@ -580,14 +600,24 @@ try {
   assert.equal(keyboardParts.length, 30); assert.equal(inputs.size, 0, 'XR uses world parts, not a DOM input');
   const worldKey = name => keyboardParts.find(it => it.name === name);
   const q = worldKey('key-q'), done = worldKey('search-keyboard-done');
-  assert.deepEqual([q.x, q.y, q.w, q.h, q.size, q.depth], [503, 420, 58, 58, 24, 1.7], 'Approved key geometry');
-  assert.deepEqual([done.x, done.y, done.w, done.h, done.size, done.depth], [800, 680, 220, 58, 21, 1.7], 'Approved Done geometry');
+  assert.deepEqual([q.x, q.y, q.w, q.h, q.size, q.depth], [350, 420, api.TARGET_MIN, api.TARGET_MIN, api.BODY, 1.7], 'Revised key geometry uses the public target/type scale');
+  assert.deepEqual([done.x, done.y, done.w, done.h, done.size, done.depth], [800, 720, 220, api.TARGET_MIN, api.BODY, 1.7], 'Done clears the enlarged keyboard');
+  for (const [i, part] of keyboardParts.entries()) {
+    assert.ok(part.w >= api.TARGET_MIN && part.h >= api.TARGET_MIN);
+    for (const other of keyboardParts.slice(i + 1)) assert.ok(
+      Math.abs(part.x - other.x) >= (part.w + other.w) / 2 + api.TARGET_GAP
+      || Math.abs(part.y - other.y) >= (part.h + other.h) / 2 + api.TARGET_GAP,
+      `${part.name} and ${other.name} retain the approved target gap`);
+  }
   q.target.onSelect('ray'); worldKey('key-_').target.onSelect('dwell'); worldKey('key-back').target.onSelect('ray');
   worldKey('key-digits').target.onSelect('ray'); assert.equal(q.label, '1');
   q.target.onSelect('ray'); assert.equal(changed.at(-1), 'q1');
   done.target.onSelect('ray'); stopKeyboard();
   for (let frame = 0; frame < 4; frame++) tick(.1);
   assert.equal(submitted.at(-1), 'q1'); assert.equal(liveKit.items.size, beforeKeyboard);
+  assert.ok(fontWrites.length > 20, 'Exercise default text through actual shared draw functions');
+  for (const font of fontWrites) assert.ok(Number(font.match(/([\d.]+)px/)?.[1]) >= api.TEXT_MIN,
+    `Default canvas font must meet TEXT_MIN: ${font}`);
   runtime.xr.active = false; request('dispose');
   liveKit.dispose(); liveKit.dispose();
   const disposedTextures = textures.length;

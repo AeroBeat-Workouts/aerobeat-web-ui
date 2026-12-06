@@ -3,6 +3,7 @@
 import { FONT, T, rr, glyph } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { hoverTip, isNarrow, NARROW } from './v2-common.js';
+import { TEXT_MIN, BODY, TARGET_MIN, TARGET_GAP } from './metrics.js';
 
 export const INNER = NARROW.inner;
 export const MOBILE_SECTIONS = Object.freeze({ headerY: NARROW.headerY, tabsY: NARROW.sectionY, footerY: NARROW.footerY });
@@ -19,7 +20,7 @@ export function clipped(g, value, max, size) {
 }
 export function avatar(g, name, x, y, radius = 19) {
   g.beginPath(); g.arc(x, y, radius, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
-  text(g, name.slice(0, 1).toUpperCase(), x, y + radius * 0.35, { size: radius, align: 'center' });
+  text(g, name.slice(0, 1).toUpperCase(), x, y + radius * 0.35, { size: Math.max(TEXT_MIN, radius), align: 'center' });
 }
 export function check(g, x, y, yes, radius = 10) {
   g.beginPath(); g.arc(x, y, radius, 0, Math.PI * 2); g.strokeStyle = yes ? palette.highlight : palette.disabled; g.lineWidth = 2; g.stroke();
@@ -34,10 +35,10 @@ export function part(kit, name, x, y, w, h, draw, onSelect, extra = {}) {
     draw: (g, W, H, it) => { if (!extra.noMat) fillPanel(g, W, H); draw?.(g, W, H, it); }, onSelect, ...extra });
 }
 export function button(kit, name, x, y, w, h, label, onSelect, selected = false, tab = false) {
-  return part(kit, name, x, y, w, h, (g, W, H) => {
+  return part(kit, name, x, y, Math.max(TARGET_MIN, w), Math.max(TARGET_MIN, h), (g, W, H) => {
     if (!tab) rowBackground(g, W, H);
     if (selected && !tab) { rr(g, 1, 1, W - 2, H - 2, 13); g.strokeStyle = palette.highlight; g.lineWidth = 2; g.stroke(); }
-    text(g, label, W / 2, H / 2 + 6, { size: 18, align: 'center', color: selected ? palette.highlight : palette.text, max: W - 18 });
+    text(g, label, W / 2, H / 2 + 8, { size: TEXT_MIN, align: 'center', color: selected ? palette.highlight : palette.text, max: W - 18 });
   }, onSelect, { kind: 'plate', noMat: true, depth: 1.69 });
 }
 export function disableTarget(menu, it, disabled) {
@@ -50,7 +51,7 @@ export function disableTarget(menu, it, disabled) {
 }
 /** No-fill circular arrow. Caller retains its scroll/clipping lifecycle. */
 export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect) {
-  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: 44, h: 44, depth: 1.69, disabled,
+  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: TARGET_MIN, h: TARGET_MIN, depth: 1.69, disabled,
     draw: (g, W, H, item) => {
       const cx = W / 2, cy = H / 2;
       g.strokeStyle = item.disabled ? palette.disabled : palette.text; g.lineWidth = 2.5;
@@ -77,24 +78,27 @@ export function calibrateIcon(g, x, y, ink) {
 /** Account is display-only copy plus a callback; no service object is retained. */
 export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   const W = narrow ? 600 : 760, y = narrow ? MOBILE_SECTIONS.headerY : 114;
-  const profileWidth = W - 256;
+  const utilityStride = TARGET_MIN + TARGET_GAP;
+  const utilityWidth = utilities.length ? utilities.length * utilityStride + 24 : 0;
+  const profileWidth = W - utilityWidth;
   const out = [part(kit, 'v2-header-bg', 800, y, W, 102),
     part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, 102, (g, width) => {
       g.beginPath(); g.arc(47, 51, 23, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
-      text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), 47, 59, { size: 23, align: 'center' });
-      text(g, account.label ?? '', 84, 43, { size: 23, max: width - 92 });
-      text(g, account.subLabel ?? '', 84, 70, { size: narrow ? 14 : 16, color: palette.highlight, max: width - 92 });
+      text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), 47, 61, { size: BODY, align: 'center' });
+      text(g, account.label ?? '', 84, 43, { size: BODY, max: width - 92 });
+      text(g, account.subLabel ?? '', 84, 80, { size: TEXT_MIN, color: palette.highlight, max: width - 92 });
     }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.79 })];
   const right = 800 + W / 2;
   utilities.forEach((utility, i) => {
     const { id, tip } = utility;
-    const item = part(kit, `v2-utility-${id}`, right - 208 + i * 72, y, 64, 52, (g, w, h) => {
+    const x = right - 24 - TARGET_MIN / 2 - (utilities.length - 1 - i) * utilityStride;
+    const item = part(kit, `v2-utility-${id}`, x, y, TARGET_MIN, TARGET_MIN, (g, w, h) => {
       if (utility.icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text);
       else glyph(g, utility.icon, w / 2, h / 2, 12, palette.text);
     }, utility.onSelect ? (part, input) => utility.onSelect?.(part, input) : undefined,
     { kind: 'plate', noMat: true, depth: 1.68 });
     out.push(item);
-    if (tip) hoverTip(kit, item, tip, { width: 180, height: 52 });
+    if (tip) hoverTip(kit, item, tip, { width: 180 });
   });
   return out;
 }
@@ -112,7 +116,7 @@ export function bottom({ kit }, narrow, options = {}) {
           g.moveTo(W / 2 - 9, 22); g.lineTo(W / 2 - 9, 35); g.lineTo(W / 2 + 9, 35); g.lineTo(W / 2 + 9, 22);
           g.strokeStyle = ink; g.lineWidth = 2.5; g.lineJoin = 'round'; g.stroke();
         } else glyph(g, icon, W / 2, 24, 12, ink);
-        text(g, label, W / 2, 60, { size: 18, align: 'center', color: ink });
+        text(g, label, W / 2, 60, { size: TEXT_MIN, align: 'center', color: ink, max: W - 8 });
       }, () => onSelect?.(key), { kind: 'plate', noMat: true, depth: 1.7 }))];
 }
 

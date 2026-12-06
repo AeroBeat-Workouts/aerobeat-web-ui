@@ -1,5 +1,7 @@
 // @ts-check
 
+import { BODY, TARGET_MIN, TARGET_GAP } from './metrics.js';
+
 // The approved world-space keyboard: big keys for wrists and rays.
 // onKey(ch) gets a character or 'back'; the digits toggle is handled here.
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl_', 'zxcvbnm'];
@@ -7,14 +9,16 @@ const DIGITS = '1234567890';
 export function keyboard(kit, { x = 800, y = 440, onKey }) {
   let digits = false;
   const keys = [];
+  const pitch = TARGET_MIN + TARGET_GAP;
+  const side = 3 * pitch + TARGET_MIN / 2 + TARGET_GAP + 60;
   KEY_ROWS.forEach((r, ri) => [...r].forEach((ch, ci) => {
     const shown = () => (digits && ri === 0 ? DIGITS[ci] : ch);
-    const k = kit.add({ kind: 'pill', x: x - (r.length - 1) * 33 + ci * 66, y: y + ri * 70, w: 58, h: 58, label: ch, size: 24, name: 'key-' + ch, depth: 1.7,
+    const k = kit.add({ kind: 'pill', x: x - (r.length - 1) * pitch / 2 + ci * pitch, y: y + ri * pitch, w: TARGET_MIN, h: TARGET_MIN, label: ch, size: BODY, name: 'key-' + ch, depth: 1.7,
       onSelect: () => onKey(shown()) });
     k.shown = shown; keys.push(k);
   }));
-  keys.push(kit.add({ kind: 'pill', x: x + 320, y: y + 140, w: 120, h: 58, label: '⌫', size: 24, name: 'key-back', depth: 1.7, onSelect: () => onKey('back') }));
-  const dig = kit.add({ kind: 'pill', x: x - 320, y: y + 140, w: 120, h: 58, label: '123', size: 20, name: 'key-digits', depth: 1.7, onSelect: () => {
+  keys.push(kit.add({ kind: 'pill', x: x + side, y: y + 2 * pitch, w: 120, h: TARGET_MIN, label: '⌫', size: BODY, name: 'key-back', depth: 1.7, onSelect: () => onKey('back') }));
+  const dig = kit.add({ kind: 'pill', x: x - side, y: y + 2 * pitch, w: 120, h: TARGET_MIN, label: '123', size: BODY, name: 'key-digits', depth: 1.7, onSelect: () => {
     digits = !digits;
     for (const k of keys) if (k.shown) k.set({ label: k.shown() });
     dig.set({ label: digits ? 'abc' : '123' });
@@ -97,7 +101,7 @@ export function createTextEntry(kit, menu) {
         if (ended) return;
         set(key === 'back' ? current.slice(0, -1) : current + (key === '_' ? ' ' : key));
       } });
-      keys.push(kit.add({ kind: 'pill', name: 'search-keyboard-done', x: 800, y: 680, w: 220, h: 58, label: 'Done', size: 21, depth: 1.7, onSelect: submit }));
+      keys.push(kit.add({ kind: 'pill', name: 'search-keyboard-done', x: 800, y: 420 + 3 * (TARGET_MIN + TARGET_GAP), w: 220, h: TARGET_MIN, label: 'Done', size: BODY, depth: 1.7, onSelect: submit }));
       kit.reveal(keys, { delay: 0 });
     } else {
       input = document.createElement('input');

@@ -1,0 +1,86 @@
+# Shared menu-kit VR legibility
+
+## Current decision and next step
+
+Implementation and agreed producer checks passed at Dec6 00:57. Publish the ten owned paths from current `main`, then send the exact product pin to Layouts813 and Integration467. Integration reviews at intake, not before push. Actual consumer and physical Quest acceptance remain open.
+
+Owner: Lead92 under Coordinator434. Parent Bead: `aerobeat-web-ui-10g`. Component child: `95p`. Primitive child: `q51`.
+
+## Approved scope
+
+Derrick approved larger VR type and targets at00:30. His00:40 revision supersedes the earlier Meta-minimum text set. C4 confirmed the revised values at00:44:
+
+| Token | Design px |
+| --- | ---: |
+| TEXT_MIN | 25 |
+| BODY | 38 |
+| H3 | 40 |
+| H2 | 45 |
+| H1 | 55 |
+| TARGET_MIN | 75 |
+| TARGET_HAND | 94 |
+| TARGET_GAP | 25 |
+
+These are project design-pixel values for the1600×1000 frame at approximately40° vertical field of view. They are not universal CSS-pixel or dp conversions. Derrick checks physical reading on Quest in0.1.4.
+
+The producer owns public exports and default type/target geometry. Layouts813 owns full-screen relayout and lint using the same exports. Integration467 owns application intake and actual rendering/input checks. No consumer working tree, server, hardware, deployment or new input API is part of this slice.
+
+## Product changes
+
+- Added dependency-free `metrics.js` and public re-exports.
+- Generic text and wrapping default to BODY. Default and derived kit text uses a25px floor. Explicit custom font sizes remain host-controlled.
+- Native selectable parts have at least75px width and height. Shared button/tab/chevron helpers also pass compliant geometry to structural hosts. Chevron ink stays smaller within its target plate.
+- Header utilities reserve75px plates with25px gaps. Account and subtitle spacing reflects the new text scale.
+- Onboarding text, step markers, buttons and choice captions use the shared tokens. Existing callbacks, state and single initial button paint remain intact.
+- Tooltips have a taller two-line plate. Removed the header's old52px override, which could clip two25px lines.
+- World keys use75px squares and100px pitch. Side controls and Done retain the25px gap. Letters, space, digits, back and submit callbacks are unchanged.
+- Fixed a demonstrated minimum-button copy failure: a no-icon75px button still reserved76px for an absent icon. Its short label became `G…` instead of `Go`. Reserve24px without an icon and keep the original76px reservation with one.
+- Kept canvas-resolution multipliers, palette, input targets, lifecycle, reskin behavior, calibration completion and scroll cap. No pool, renderer fork or hitbox API.
+
+## Delegation and verification
+
+Both background children were verified as direct running children after launch. Component child `6cd06ed4-71b6-4a68-bfb1-1b9506b0282a` changed only bars/onboarding. Primitive child `a3c12f60-bd7f-4de1-bf53-180d77ceae8c` changed only kit/v2-common/text-entry. Both finished, including the revised-token follow-up. Neither committed or pushed. Lead reviewed both actual diffs and integrated tests, docs, exports and the two small clipping fixes above.
+
+The early public-entry Vite build passed at00:41. It did not yet include all component work. The completed entry passed again at00:53, then after the short-label fix at00:57.
+
+The existing API suite initially rejected old exact geometry fixtures: tab width174→159 and chevron44→75. Those expectations were updated for the approved design revision, not waived. Keyboard fixtures now assert the revised geometry and all30 pairwise target gaps. The recorder captures default canvas font writes and checks the exported floor. The existing initial-state/allocation test still requires one construction paint and normal later disposal; its enlarged75px target keeps2x resolution.
+
+Focused short-label regression: RED at00:55, actual `G…` versus expected `Go`. GREEN after the absent-icon padding fix.
+
+Final agreed checks at00:57:
+
+- `npm run check:menu-kit`: PASS.
+- `npm run check:jsdoc`: PASS.
+- `npm run check:imports`: PASS.
+- `git diff --check`: PASS.
+- Existing public-entry Vite build with `write:false`: PASS.
+
+The API recorder exercises real kit code with synthetic engine/canvas services. It is not rasterized, browser, installed or headset proof. No extra framework, counterfactual gate or audit chain was added. Stop repeating these checks once publication-only records change.
+
+## Documentation and fidelity
+
+README documents the exports, design-space units, geometry normalization, explicit custom-font responsibility and consumer sequencing.
+
+This is an approved design delta to shared defaults, not a new producer screen. Existing approved consumer mockups remain design truth except for Derrick's explicit type/target revision. Layouts813 owns the revised relayout/mockups and inherited token/diff/residual artifacts. Integration retains frozen-candidate and actual input/rendering authority. No producer golden or whole-screen fidelity pass is claimed.
+
+Narrow account, step and footer labels can use the existing ellipsis behavior rather than shrink below25px. A75px hit minimum is not a promise that an arbitrary icon/label/subtitle tile fits in75px. Hosts must provide enough content space. Larger tooltip placement must be checked in the real frame. These are consumer relayout responsibilities, not a reason to fork the kit.
+
+## Live acceptance
+
+The owning session is `session-92c70166-d9d1-4bfd-bc39-71e66ccde096`. Native tracker row `menu-vr-legibility` requires real built consumer lint, interaction and screenshot evidence from813/467. It stays pending after source/build checks. All prior25 rows remain unchanged; this plan does not maintain a duplicate live matrix.
+
+Prior scroll evidence remains partial: retained run43 logs show4874/0 and normal intermediate motion with the canonical8f cap and no local wrapper. The owner explicitly confirms no recorded long frame gap and only an at-rest screenshot. The stalled-frame row remains pending. No new run was requested.
+
+## Reference context
+
+Meta source search found14px minimal and18px comfortable legibility,32/24/20 headline values,48dp targets and60dp primary hand targets. Derrick intentionally chose the larger community-informed project text set above; the old mapping is no longer the implementation contract.
+
+- https://developers.meta.com/vr/design/styles_typography/
+- https://developers.meta.com/vr/design/fonts-icons/
+- https://developers.meta.com/vr/design/accessibility/
+- https://developers.meta.com/vr/design/pwa/
+- https://latest.developers.meta.com/horizon/design/styles_inputs_hit_targets/
+
+## Resume point
+
+Both children are settled. There are no background shell jobs. Wait147 was canceled for this approved slice. Publish only coherent owned changes, verify clean upstream state, close the three Beads implementation-only and deliver the exact pin. Keep the same goal/session active for consumer evidence and the original manual/camera/physical/human style gates.

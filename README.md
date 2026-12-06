@@ -66,6 +66,33 @@ Exports:
 
 All coordinates preserve the existing 1600×1000 design frame. Package API/source checks do not establish in-engine visual fidelity or physical-headset acceptance. The integration owner runs those checks on both real consumers.
 
+### VR type and target scale
+
+Import the shared scale from `@aerobeat/web-ui/menu-kit` rather than copying values into a screen or lint:
+
+```js
+import { TEXT_MIN, BODY, H3, H2, H1, TARGET_MIN, TARGET_HAND, TARGET_GAP } from '@aerobeat/web-ui/menu-kit';
+```
+
+| Token | Design px |
+| --- | ---: |
+| `TEXT_MIN` | 25 |
+| `BODY` | 38 |
+| `H3` | 40 |
+| `H2` | 45 |
+| `H1` | 55 |
+| `TARGET_MIN` | 75 |
+| `TARGET_HAND` | 94 |
+| `TARGET_GAP` | 25 |
+
+These are the approved project values for the 1600×1000 menu frame at approximately 40° vertical field of view. One design pixel represents approximately 0.04°. They are not universal CSS-pixel or dp conversions. Derrick's December 6 larger-text revision supersedes the earlier Meta-minimum mapping.
+
+Default canvas text is at least `TEXT_MIN`; generic `T` and `wrapLines` default to `BODY`. Bars, rows, onboarding, tips and derived pill subtitles share the same floor. Explicit custom font sizes are still honored, so hosts must apply their layout lint to custom drawing too.
+
+Selectable native parts are enlarged to at least `TARGET_MIN` in both dimensions. Shared button, tab and chevron helpers also supply compliant geometry to structural hosts. Chevron ink remains smaller inside its 75px plate; there is no separate input loop or hitbox API. World keys use 75px squares on a 100px pitch, with separate digit/back and Done controls. The existing canvas-resolution multipliers and input/state lifecycle are unchanged.
+
+Consumers must relayout for the larger controls and text before accepting a new candidate. Narrow labels still use their existing ellipsis behavior rather than shrinking below the floor. Tooltip content gets a taller two-line plate; hosts must check its placement in their actual frame. Built consumer lint, rendered interaction checks and physical Quest legibility remain separate from producer API/build checks.
+
 ### Live panel themes
 
 `setTheme(id)` reskins existing screen parts and persistent `keep:true` bars without rebuilding their layout or targets. Newly added parts inherit that choice. `themeList()` returns `{ id, baseId, label, border, adminOnly, previewImage }` rows. The four normal IDs are `frutiger-aqua`, `frutiger-aero`, `winter-holidays` and `new-years`. Each border study has a separate ID, such as `frutiger-aero--aero-aurora`, and `adminOnly:true`.

@@ -1,5 +1,6 @@
 // @ts-check
 // Additive canvas-texture menu API. No element registration or application boot.
+export * from './metrics.js';
 export { bindMenuTheme } from './theme-bindings.js';
 export { setTheme, themeList } from './themes.js';
 export * from './kit.js';

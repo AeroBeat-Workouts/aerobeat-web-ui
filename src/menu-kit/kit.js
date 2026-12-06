@@ -5,6 +5,7 @@ import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, 
 import { SOFT, palette } from './palette.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
 import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
+import { TEXT_MIN, BODY, TARGET_MIN } from './metrics.js';
 
 export { C, FONT, SOFT };
 /** The part whose canvas is being drawn (for the text-overflow check). */
@@ -23,7 +24,7 @@ export function makeCanvas(w, h, draw, S = 2) {
 }
 export const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); };
 /** Text in the bound font; returns its width. Ellipsises past max. */
-export function T(g, s, x, y, { size = 20, weight = 700, color = C.ink, align = 'left', max = 9999, font = FONT, inkCenter = false, onBounds } = {}) {
+export function T(g, s, x, y, { size = BODY, weight = 700, color = C.ink, align = 'left', max = 9999, font = FONT, inkCenter = false, onBounds } = {}) {
   g.save();
   g.font = `${weight} ${size}px ${font}`;
   let t = String(s);
@@ -47,7 +48,7 @@ export function T(g, s, x, y, { size = 20, weight = 700, color = C.ink, align = 
   return w;
 }
 /** Word wrap into lines of at most maxW. */
-export function wrapLines(g, text, maxW, { size = 20, weight = 400 } = {}) {
+export function wrapLines(g, text, maxW, { size = BODY, weight = 400 } = {}) {
   g.save(); g.font = `${weight} ${size}px ${FONT}`;
   const out = []; let cur = '';
   for (const w of String(text).split(/\s+/)) { const t = cur ? cur + ' ' + w : w; if (!cur || g.measureText(t).width <= maxW) cur = t; else { out.push(cur); cur = w; } }
@@ -60,7 +61,7 @@ export function mat(g, x, y, w, h, r) {
   g.lineWidth = 1.6; g.strokeStyle = 'rgba(11,69,102,0.55)'; rr(g, x + 0.5, y + 0.5, w - 1, h - 1, r); g.stroke();
 }
 /** The theme's cue pill: sunlight with ink type. */
-export function sunPill(g, s, x, y, size = 16, { align = 'left', fill = C.sun } = {}) {
+export function sunPill(g, s, x, y, size = TEXT_MIN, { align = 'left', fill = C.sun } = {}) {
   g.save(); g.font = `700 ${size}px ${FONT}`;
   const w = g.measureText(s).width + size * 1.3, h = Math.round(size * 1.8), left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   rr(g, left, y, w, h, h / 2); g.fillStyle = fill; g.fill(); g.restore();
@@ -127,7 +128,7 @@ export function glyph(g, kind, cx, cy, u, ink = C.ink) {
   else if (kind === 'search') { g.lineWidth = u * 0.24; g.beginPath(); g.arc(cx - u * 0.2, cy - u * 0.2, u * 0.62, 0, 7); g.stroke(); line(0.25, 0.25, 0.95, 0.95); }
   else if (kind === 'check') { g.lineWidth = u * 0.3; line(-0.8, 0, -0.25, 0.6, 0.85, -0.6); }
   else if (kind === 'close') { g.lineWidth = u * 0.28; line(-0.7, -0.7, 0.7, 0.7); line(0.7, -0.7, -0.7, 0.7); }
-  else if (kind === 'rewind') { g.lineWidth = u * 0.22; g.beginPath(); g.arc(cx, cy, u * 0.85, -0.5 * Math.PI, 1.2 * Math.PI); g.stroke(); line(-0.35, -1.15, 0.05, -0.85, -0.35, -0.5); T(g, '10', cx, cy + u * 0.35, { size: u * 0.9, align: 'center' }); }
+  else if (kind === 'rewind') { g.lineWidth = u * 0.22; g.beginPath(); g.arc(cx, cy, u * 0.85, -0.5 * Math.PI, 1.2 * Math.PI); g.stroke(); line(-0.35, -1.15, 0.05, -0.85, -0.35, -0.5); T(g, '10', cx, cy + u * 0.35, { size: Math.max(TEXT_MIN, u * 0.9), align: 'center' }); }
   else if (kind === 'restart') { g.lineWidth = u * 0.22; g.beginPath(); g.arc(cx, cy, u * 0.85, -0.3 * Math.PI, 1.5 * Math.PI); g.stroke(); line(0.25, -1.2, 0.5, -0.7, 0.0, -0.55); }
   else if (kind === 'quit') { g.lineWidth = u * 0.22; rr(g, cx - u * 0.9, cy - u, u * 1.1, u * 2, u * 0.2); g.stroke(); line(0.0, 0, 1.0, 0); line(0.65, -0.35, 1.0, 0, 0.65, 0.35); }
   else if (kind === 'skip') { g.beginPath(); g.moveTo(cx - u * 0.9, cy - u * 0.8); g.lineTo(cx + u * 0.4, cy); g.lineTo(cx - u * 0.9, cy + u * 0.8); g.closePath(); g.fill(); rr(g, cx + u * 0.5, cy - u * 0.8, u * 0.32, u * 1.6, u * 0.1); g.fill(); }
@@ -253,6 +254,8 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
    */
   function add(o) {
     if (disposed) throw new Error('Cannot add parts to a disposed menu kit');
+    // Native mesh geometry is the hit region; leave informational parts unchanged.
+    if (o.onSelect) o = { ...o, w: Math.max(TARGET_MIN, o.w), h: Math.max(TARGET_MIN, o.h ?? o.w) };
     const it = { ...o, key: o.name ?? null, id: `${o.name ?? 'ml-' + o.kind}#${nextId++}`, show: 0, want: 1, hoverAmt: 0, armSm: 0, flash: 0, mats: [], glassMats: [], texs: [], alive: true };
     const depth = o.depth ?? 1.75, px = ctx.pxAt(depth);
     it.px = px;
@@ -343,12 +346,14 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
       else {
         const hasIcon = Boolean(it.icon);
         if (hasIcon) glyph(g, it.icon, r, it.label ? r - w * 0.12 : r, w * 0.16);
-        if (it.label && !hasIcon && [...it.label].length <= 2) T(g, it.label, r, r + w * 0.17, { size: Math.round(w * 0.46), align: 'center' });
+        if (it.label && !hasIcon && [...it.label].length <= 2) T(g, it.label, r, r + w * 0.17, { size: Math.max(TEXT_MIN, Math.round(w * 0.46)), align: 'center' });
         else if (it.label) {
-          const lines = wrapLines(g, it.label, w * 0.76, { size: Math.round(w * 0.15), weight: 700 }).slice(0, 2);
-          const y0 = hasIcon ? r + w * 0.2 : r + w * 0.06 - (lines.length - 1) * w * 0.08 - (it.sub ? w * 0.06 : 0);
-          lines.forEach((l, i) => T(g, l, r, y0 + i * w * 0.16, { size: Math.round(w * 0.15), align: 'center', max: w * 0.8 }));
-          if (it.sub) T(g, it.sub, r, y0 + lines.length * w * 0.16, { size: Math.round(w * 0.11), weight: 400, align: 'center', color: SOFT, max: w * 0.74 });
+          const size = Math.max(TEXT_MIN, Math.round(w * 0.15)), subSize = Math.max(TEXT_MIN, Math.round(w * 0.11));
+          const pitch = Math.max(w * 0.16, size * 1.2, subSize * 1.2);
+          const lines = wrapLines(g, it.label, w * 0.76, { size, weight: 700 }).slice(0, 2);
+          const y0 = hasIcon ? r + w * 0.2 : r + size * 0.36 - (lines.length - 1 + (it.sub ? 1 : 0)) * pitch / 2;
+          lines.forEach((l, i) => T(g, l, r, y0 + i * pitch, { size, align: 'center', max: w * 0.8 }));
+          if (it.sub) T(g, it.sub, r, y0 + lines.length * pitch, { size: subSize, weight: 400, align: 'center', color: SOFT, max: w * 0.74 });
         }
       }
       if (it.locked) crownBadge(g, w * 0.78, w * 0.2, w * 0.12);
@@ -361,8 +366,8 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
     }
     if (it.draw) it.draw(g, w, h, it);
     else if (k === 'pill' && it.corner) {
-      const size = it.size ?? Math.round(Math.min(40, h * 0.32));
-      const subSize = Math.round(size * 0.58);
+      const size = it.size ?? Math.max(TEXT_MIN, Math.round(Math.min(40, h * 0.32)));
+      const subSize = Math.max(TEXT_MIN, Math.round(size * 0.58));
       const cy = it.sub ? h / 2 - subSize * 0.65 : h / 2;
       g.font = `700 ${size}px ${FONT}`;
       const tw = g.measureText(it.label ?? '').width;
@@ -374,13 +379,14 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
       if (it.sub) T(g, it.sub, w / 2, cy + size * 0.36 + subSize * 1.35,
         { size: subSize, weight: 400, align: 'center', color: SOFT, max: w - 32, ...centered('subtitle') });
     } else if (k === 'pill') {
-      const size = it.size ?? Math.round(Math.min(26, h * 0.36));
+      const size = it.size ?? Math.max(TEXT_MIN, Math.round(Math.min(BODY, h * 0.36)));
       g.font = `700 ${size}px ${FONT}`;
       const tw = it.label ? g.measureText(it.label).width : 0, iw = it.icon ? size * 1.1 : 0, gap = it.icon && it.label ? 12 : 0;
-      const x0 = (w - tw - iw - gap) / 2, cy = it.sub ? h * 0.42 : h / 2;
+      const subSize = Math.max(TEXT_MIN, Math.round(size * 0.62)), pitch = Math.max(size * 0.89, subSize * 1.2);
+      const x0 = (w - tw - iw - gap) / 2, cy = it.sub ? h / 2 - pitch / 2 : h / 2;
       if (it.icon) glyph(g, it.icon, x0 + iw / 2, cy, size * 0.42);
       if (it.label) T(g, it.label, x0 + iw + gap, cy + size * 0.36, { size });
-      if (it.sub) T(g, it.sub, w / 2, h * 0.42 + size * 1.25, { size: Math.round(size * 0.62), weight: 400, align: 'center', color: SOFT, max: w - 24 });
+      if (it.sub) T(g, it.sub, w / 2, cy + size * 0.36 + pitch, { size: subSize, weight: 400, align: 'center', color: SOFT, max: w - 24 });
     }
     if (it.locked) crownBadge(g, w - Math.min(22, h * 0.32) - 4, Math.min(22, h * 0.32) + 4, Math.min(18, h * 0.28));
   }
@@ -396,7 +402,7 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
     const dim = add({ kind: 'plate', x: 800, y: 500, w: 9600, h: 6000, canvasScale: 0.0625, depth: 1, order: 400, noMat: true, name: 'premium-dim',
       draw: (g, W, H) => { g.fillStyle = 'rgba(0,15,30,0.48)'; g.fillRect(0, 0, W, H); } });
     const panel = add({ kind: 'panel', x, y, w, h, depth: (it.depth ?? 1.75) - 0.05, order: 410, name: 'premium-tip',
-      draw: (g) => { crown(g, 38, 52, 16); T(g, 'Part of AeroBeat Premium', 70, 59, { size: 21, max: w - 96 }); } });
+      draw: (g) => { crown(g, 38, 52, 16); T(g, 'Part of AeroBeat Premium', 70, 59, { size: TEXT_MIN, max: w - 96 }); } });
     const close = add({ kind: 'bubble', x: x + w / 2 + 6, y: y - h / 2 - 6, w: 56, depth: (it.depth ?? 1.75) - 0.09, order: 430, icon: 'close', name: 'premium-close',
       onSelect: () => hideTip() });
     const btn = add({ kind: 'pill', x, y: y + 40, w: 200, h: 52, depth: (it.depth ?? 1.75) - 0.08, order: 420, accent: true, label: 'Upgrade', name: 'premium-upgrade',

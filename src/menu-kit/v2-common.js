@@ -2,6 +2,7 @@
 // Shared menu artwork. No service calls or permission changes.
 import { T, rr, wrapLines } from './kit.js';
 import { palette, fillPanel } from './palette.js';
+import { TEXT_MIN, TARGET_MIN, TARGET_GAP } from './metrics.js';
 
 export const NARROW = Object.freeze({
   breakpoint: 1.05, width: 600, inner: 24, x: 800,
@@ -20,12 +21,13 @@ export const narrowFramedScreens = new Set(['home-v2']);
 export function panelSwitcher({ kit, menu = kit.menu }, { id, tabs, selected, onSelect }) {
   if (!isNarrow(menu) || tabs.length < 2) return [];
   const n = tabs.length;
-  const step = Math.min(184, (NARROW.width - NARROW.inner * 2 + 10) / n), w = step - 10;
+  const step = Math.max(TARGET_MIN + TARGET_GAP, Math.min(184, (NARROW.width - NARROW.inner * 2 + TARGET_GAP) / n));
+  const w = step - TARGET_GAP;
   const section = kit.add({ kind: 'panel', name: `${id}-tabs-bg`, x: NARROW.x, y: NARROW.sectionY, w: NARROW.width, h: NARROW.sectionH,
     depth: 1.8, draw: (g, W, H) => fillPanel(g, W, H) });
   return [section, ...tabs.map(({ key, label }, i) => kit.add({ kind: 'plate', noMat: true, name: `${id}-tab-${key}`,
-    x: NARROW.x + (i - (n - 1) / 2) * step, y: NARROW.sectionY, w, h: 42, depth: 1.69, switcherTab: key,
-    draw: (g, W, H) => T(g, label, W / 2, H / 2 + 6, { size: 18, align: 'center', color: key === selected ? palette.highlight : palette.text, max: W - 18 }),
+    x: NARROW.x + (i - (n - 1) / 2) * step, y: NARROW.sectionY, w, h: TARGET_MIN, depth: 1.69, switcherTab: key,
+    draw: (g, W, H) => T(g, label, W / 2, H / 2 + TEXT_MIN * 0.36, { size: TEXT_MIN, align: 'center', color: key === selected ? palette.highlight : palette.text, max: W - 18 }),
     onSelect: () => onSelect?.(key) }))];
 }
 
@@ -38,14 +40,14 @@ export function hoverTip(kit, part, textOrFunction, opts = {}) {
   let tips = tooltips.get(kit);
   if (!tips) {
     tips = { entries: new Map(), alpha: 0, text: '', source: null };
-    tips.part = kit.add({ kind: 'plate', name: 'v2-tooltip', x: 800, y: 500, w: 360, h: 72,
+    tips.part = kit.add({ kind: 'plate', name: 'v2-tooltip', x: 800, y: 500, w: 360, h: 2 * TEXT_MIN * 1.3 + 24,
       depth: 1.1, order: 500, noMat: true, keep: true, hidden: true,
       draw: (g, W, H) => {
         rr(g, 0, 0, W, H, 16); g.fillStyle = palette.tooltipFill; g.fill();
         rr(g, 1, 1, W - 2, H - 2, 15); g.strokeStyle = palette.tooltipOutline; g.lineWidth = 2; g.stroke();
-        const lines = wrapLines(g, tips.text, W - 48, { size: 18, weight: 700 }).slice(0, 2);
-        lines.forEach((line, i) => T(g, line, W / 2, H / 2 + 6 + (i - (lines.length - 1) / 2) * 23,
-          { size: 18, align: 'center', color: palette.tooltipText, max: W - 48 }));
+        const lines = wrapLines(g, tips.text, W - 48, { size: TEXT_MIN, weight: 700 }).slice(0, 2);
+        lines.forEach((line, i) => T(g, line, W / 2, H / 2 + TEXT_MIN * 0.36 + (i - (lines.length - 1) / 2) * TEXT_MIN * 1.3,
+          { size: TEXT_MIN, align: 'center', color: palette.tooltipText, max: W - 48 }));
       } });
     // The kit update runs first; the overlay then positions/fades independently.
     tooltips.set(kit, tips);
@@ -75,7 +77,7 @@ export function updateV2Common(kit, dt) {
   if (source) {
     const { opts } = registration;
     const value = String(typeof registration.text === 'function' ? registration.text(source) : registration.text);
-    const width = opts.width ?? 360, height = opts.height ?? 72;
+    const width = opts.width ?? 360, height = opts.height ?? (2 * TEXT_MIN * 1.3 + 24);
     if (value !== tips.text || it.w !== width || it.h !== height) {
       tips.text = value; it.w = width; it.h = height;
       it.plateSize = [width, height]; it.plate.setLocalScale(width, height, 1); it.redraw();
@@ -87,7 +89,7 @@ export function updateV2Common(kit, dt) {
     const eye = kit.ctx.camera.getPosition(), position = source.root.getPosition().clone();
     position.sub(eye).mulScalar(depth / (source.depth ?? 1.75)).add(eye);
     const sourceScale = source.root.getLocalScale().y / source.px;
-    const above = kit.ctx.worldAt(800, 500 - (source.h ?? source.w) * sourceScale / 2 - height / 2 - (opts.gap ?? 12), depth)
+    const above = kit.ctx.worldAt(800, 500 - (source.h ?? source.w) * sourceScale / 2 - height / 2 - (opts.gap ?? TARGET_GAP), depth)
       .sub(kit.ctx.worldAt(800, 500, depth));
     it.base.copy(position.add(above));
   }
