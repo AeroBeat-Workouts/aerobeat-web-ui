@@ -225,7 +225,7 @@ export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext =
   const { kit } = ctx, geo = kitGeometry(kit), metrics = kitMetrics(kit);
   const top = step ? stepTracker(kit, geo, step, steps) : [];
   const bw = geo.narrow ? 200 : 220, bh = metrics.TARGET_MIN;
-  const dx = hideBack || nextLabel === null ? 0 : (bw + metrics.TARGET_GAP) / 2;
+  const dx = geo.w / 2 - INNER - bw / 2;
   const bar = surface(kit, 'ob-nav', 800, geo.navY, geo.w, geo.footerH);
   const back = hideBack ? null : onboardingButton(kit, 'ob-back', 800 - dx, geo.navY, bw, bh, backLabel, () => onBack?.(), { outline: true, icon: 'back', iconSide: 'left', enabled: Boolean(onBack) });
   const next = nextLabel === null ? null
@@ -392,6 +392,6 @@ export function readyPanel(ctx, { name = 'ob-panel', title = "You're ready", sub
   } });
   const burst = celebrationBurst(kit, 'ob-ready-celebrate', 800, badgeY, 'All set!');
   setTimeout(() => { if (burst.alive && !burst.removing) { badge.flash = 1; burst.play(); } }, 450);
-  const go = onboardingButton(kit, 'ob-ready-continue', 800, geo.centre.bottom - INNER - metrics.TARGET_MIN / 2, 300, metrics.TARGET_MIN, continueLabel, () => onContinue?.(), { primary: true, icon: 'next', iconSide: 'right' });
+  const go = onboardingButton(kit, 'ob-ready-continue', 800 + geo.w / 2 - INNER - 300 / 2, geo.navY, 300, metrics.TARGET_MIN, continueLabel, () => onContinue?.(), { primary: true, icon: 'next', iconSide: 'right' });
   return { parts: [panel, badge, burst, go], panel, badge, burst, continue: go };
 }

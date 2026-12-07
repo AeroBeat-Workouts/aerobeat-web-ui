@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { bindMenuTheme } from '../src/menu-kit/theme-bindings.js';
 import { SIZE_PROFILES, menuLayout, strokeWidth } from '../src/menu-kit/metrics.js';
-import { onboardingGeometry, buildOnboarding, calibrationPanel, onboardingChoice } from '../src/menu-kit/onboarding-shell.js';
+import { onboardingGeometry, buildOnboarding, calibrationPanel, onboardingChoice, readyPanel } from '../src/menu-kit/onboarding-shell.js';
 import { CALIBRATION_PATHS, CALIBRATION_SVG, drawCalibrationArt } from '../src/menu-kit/calibration-art.js';
 
 bindMenuTheme({ C: { ink: '#0B4566', cloud: '#F6F9FC', lagoon: '#29A8B5', sun: '#FFD978' }, FONT: 'Test',
@@ -39,15 +39,25 @@ try {
     const shell = buildOnboarding({ kit, menu }, { step: 'calibrate', canNext: true, onBack() {} });
     assert.equal(shell.back.y, layout.footerY);
     assert.equal(shell.next.y, layout.footerY);
-    assert.equal((shell.back.x + shell.next.x) / 2, 800);
-    assert.equal(shell.next.x - shell.next.w / 2 - (shell.back.x + shell.back.w / 2), metrics.TARGET_GAP);
+    assert.equal(shell.back.x - shell.back.w / 2, layout.centre.left + 24, 'Back stays in the left footer slot');
+    assert.equal(shell.next.x + shell.next.w / 2, layout.centre.right - 24, 'Next stays in the right footer slot');
+    assert.ok(shell.next.x - shell.next.w / 2 - (shell.back.x + shell.back.w / 2) >= metrics.TARGET_GAP);
     assert.equal(shell.back.h, metrics.TARGET_MIN);
     assert.equal(shell.parts.filter(p => p.name?.startsWith('ob-step-')).length, 5);
     assert.ok(shell.parts.filter(p => p.name?.startsWith('ob-step-')).every(p => p.canvasScale === 3 && !p.onSelect));
     assert.ok(strokes.every(s => s >= strokeWidth(0, metrics)));
     assert.ok(fonts.some(f => f.value === 'Next' && f.font.includes(`${metrics.BODY}px`)));
     const single = buildOnboarding({ kit, menu }, { hideBack: true });
-    assert.equal(single.back, null); assert.equal(single.next.x, 800);
+    assert.equal(single.back, null); assert.equal(single.next.x + single.next.w / 2, layout.centre.right - 24);
+    const savedTimeout = globalThis.setTimeout;
+    globalThis.setTimeout = () => 0; // Do not start the unrelated delayed celebration in this geometry check.
+    try {
+      let continues = 0;
+      const ready = readyPanel({ kit }, { onContinue() { continues++; } });
+      assert.equal(ready.continue.y, layout.footerY, 'Ready Continue belongs in the footer, not the selection panel');
+      assert.equal(ready.continue.x + ready.continue.w / 2, layout.centre.right - 24);
+      ready.continue.onSelect(); assert.equal(continues, 1);
+    } finally { globalThis.setTimeout = savedTimeout; }
     onboardingChoice(kit, 'choice', 800, 500, 200, 200, { label: 'Choice', sub: 'Detail', selected: true });
     assert.ok(fonts.some(f => f.value === 'Choice' && f.font.includes(`${metrics.H3}px`)));
     assert.ok(fonts.some(f => f.value === 'Detail' && f.font.includes(`${metrics.TEXT_MIN}px`)));
