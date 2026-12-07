@@ -4,13 +4,65 @@ import assert from 'node:assert/strict';
 import { bindMenuTheme } from '../src/menu-kit/theme-bindings.js';
 import { SIZE_PROFILES, menuLayout, strokeWidth } from '../src/menu-kit/metrics.js';
 import { onboardingGeometry, buildOnboarding, calibrationPanel, onboardingChoice, readyPanel } from '../src/menu-kit/onboarding-shell.js';
-import { CALIBRATION_PATHS, CALIBRATION_SVG, drawCalibrationArt } from '../src/menu-kit/calibration-art.js';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { CALIBRATION_PATHS, CALIBRATION_SVG, drawCalibrationArt, CALIBRATION_ICON_PATHS, CALIBRATION_ICON_SVG, drawCalibrationIcon } from '../src/menu-kit/calibration-art.js';
+import { calibrateIcon } from '../src/menu-kit/bars.js';
+import { glyph } from '../src/menu-kit/kit.js';
+
+for (const [name, source, sha] of [
+  ['tpose-icon.svg', CALIBRATION_SVG, '70de36573fdea77d0905fc1638489860d8e8f9d1ca51b15b3fc92c3c59606758'],
+  ['calibration-icon.svg', CALIBRATION_ICON_SVG, 'a41d359d6e0e129645621d51530293c6e81d59efc34d92d75db18d947e65f73b'],
+]) {
+  const raw = readFileSync(new URL(`../src/menu-kit/assets/${name}`, import.meta.url));
+  assert.equal(createHash('sha256').update(raw).digest('hex'), sha, 'Supplied raw SVG bytes stay unchanged');
+  assert.equal(source, raw.toString('utf8'), 'Public SVG source is byte-identical to the supplied asset');
+}
 
 bindMenuTheme({ C: { ink: '#0B4566', cloud: '#F6F9FC', lagoon: '#29A8B5', sun: '#FFD978' }, FONT: 'Test',
   VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass', sphereMesh() {}, torusMesh() {}, roundedBox() {} });
 const previousPath = globalThis.Path2D;
 globalThis.Path2D = class { constructor(d) { this.d = d; } };
 try {
+  // Record the synchronous production canvas calls, including exact source transforms.
+  const calls = [], stack = [];
+  const ink = { fillStyle: '#123456', strokeStyle: '#654321', lineWidth: 17, lineCap: 'butt', lineJoin: 'bevel' };
+  const paint = {
+    ...ink,
+    save() { stack.push(Object.fromEntries(Object.keys(ink).map(key => [key, this[key]]))); calls.push(['save']); },
+    restore() { Object.assign(this, stack.pop()); calls.push(['restore']); },
+    translate(...args) { calls.push(['translate', ...args]); },
+    scale(...args) { calls.push(['scale', ...args]); },
+    beginPath() { calls.push(['beginPath']); },
+    arc(...args) { calls.push(['arc', ...args]); },
+    fill(path) { calls.push(['fill', path?.d, this.fillStyle]); },
+    stroke(path) { calls.push(['stroke', path.d, this.strokeStyle, this.lineWidth, this.lineCap, this.lineJoin]); },
+  };
+  drawCalibrationArt(paint, 10, 20, 902, '#abcdef');
+  assert.deepEqual(calls, [
+    ['save'], ['translate', 71, 20], ['scale', 1, 1], ['translate', -20, -15],
+    ['beginPath'], ['arc', 410, 128, 113, 0, Math.PI * 2],
+    ['fill', undefined, '#abcdef'], ['fill', CALIBRATION_PATHS[0], '#abcdef'], ['restore'],
+  ], 'First paint retains the exact T-pose circle/path/group transform and aspect-preserving viewBox fit');
+  assert.deepEqual(Object.fromEntries(Object.keys(ink).map(key => [key, paint[key]])), ink);
+  calls.length = 0;
+  drawCalibrationIcon(paint, 10, 20, 256);
+  const expectedIcon = [
+    ['save'], ['translate', 10, 20], ['scale', 1, 1],
+    ['stroke', CALIBRATION_ICON_PATHS[0], ink.fillStyle, 9, 'round', 'round'],
+    ['translate', 47, 34], ['scale', .1975, .1975],
+    ['beginPath'], ['arc', 410, 128, 113, 0, Math.PI * 2],
+    ['fill', undefined, ink.fillStyle], ['fill', CALIBRATION_ICON_PATHS[1], ink.fillStyle], ['restore'],
+  ];
+  assert.deepEqual(calls, expectedIcon, 'Bracket stroke, distinct figure path and nested transforms match the supplied SVG on first paint');
+  assert.deepEqual(Object.fromEntries(Object.keys(ink).map(key => [key, paint[key]])), ink);
+  assert.equal(stack.length, 0, 'Both painters balance caller canvas state');
+  calls.length = 0;
+  calibrateIcon(paint, 138, 148, ink.fillStyle, 256);
+  assert.deepEqual(calls, expectedIcon, 'Bar icon routes to the bracketed SVG at its existing centred placement');
+  calls.length = 0;
+  glyph(paint, 'calibrate', 138, 148, 128, ink.fillStyle);
+  assert.deepEqual(calls.slice(1, -1), expectedIcon, 'Calibrate glyph routes to the bracketed SVG at its existing centred placement');
   for (const profile of ['mobile', 'desktop', 'vr']) {
     globalThis.innerWidth = profile === 'mobile' ? 390 : 1440;
     globalThis.innerHeight = profile === 'mobile' ? 844 : 900;
@@ -75,7 +127,7 @@ try {
       assert.deepEqual([calibration.ring.w, calibration.ring.h], [340, 340]);
       assert.equal(calibration.ring.y, layout.centre.y + 25);
       assert.ok(!calibration.ring.onSelect, 'Calibration must not add an input target');
-      assert.deepEqual(paths.slice(-2), [...CALIBRATION_PATHS], 'First draw uses canonical filled SVG contours synchronously');
+      assert.deepEqual(paths.slice(-CALIBRATION_PATHS.length), [...CALIBRATION_PATHS], 'First draw uses canonical filled SVG contours synchronously');
       calibration.ring.redraw = () => redraws++;
       calibration.setProgress(2); calibration.setProgress(1);
       assert.equal(redraws, 1); assert.equal(calibration.ring.progress, 1);

@@ -6,7 +6,7 @@ import { SOFT, palette } from './palette.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
 import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
 import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT } from './metrics.js';
-import { drawCalibrationArt } from './calibration-art.js';
+import { drawCalibrationIcon } from './calibration-art.js';
 
 export { C, FONT, SOFT };
 /** The part whose canvas is being drawn (for the text-overflow check). */
@@ -120,7 +120,7 @@ export function glyph(g, kind, cx, cy, u, ink = C.ink) {
   if (kind === 'pause') { rr(g, cx - u * 0.78, cy - u, u * 0.55, u * 2, u * 0.16); g.fill(); rr(g, cx + u * 0.23, cy - u, u * 0.55, u * 2, u * 0.16); g.fill(); }
   else if (kind === 'play' || kind === 'resume') { g.beginPath(); g.moveTo(cx - u * 0.6, cy - u); g.lineTo(cx + u * 1.05, cy); g.lineTo(cx - u * 0.6, cy + u); g.closePath(); g.fill(); }
   else if (kind === 'calibrate') {
-    drawCalibrationArt(g, cx - u, cy - u, u * 2, ink);
+    drawCalibrationIcon(g, cx - u, cy - u, u * 2, ink);
   } else if (kind === 'volume' || kind === 'music') {
     g.beginPath(); g.moveTo(cx - u * 1.05, cy - u * 0.36); g.lineTo(cx - u * 0.6, cy - u * 0.36); g.lineTo(cx - u * 0.1, cy - u * 0.86);
     g.lineTo(cx - u * 0.1, cy + u * 0.86); g.lineTo(cx - u * 0.6, cy + u * 0.36); g.lineTo(cx - u * 1.05, cy + u * 0.36); g.closePath(); g.fill();

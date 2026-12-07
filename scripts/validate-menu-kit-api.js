@@ -18,9 +18,13 @@ const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'keyboa
   'chevron', 'header', 'bottom', 'buildHomeV2Bars', 'avatar', 'check', 'clipped', 'movingPart', 'scrollMotion',
   'attachScrollTicker', 'isNarrow', 'panelSwitcher', 'attachMenuFraming',
   'buildOnboarding', 'onboardingPanel',
-  'onboardingChoice', 'onboardingButton', 'calibrationPanel', 'celebrationBurst', 'readyPanel'];
+  'onboardingChoice', 'onboardingButton', 'calibrationPanel', 'celebrationBurst', 'readyPanel',
+  'drawCalibrationArt', 'drawCalibrationIcon', 'calibrateIcon'];
 for (const name of expected) assert.equal(typeof api[name], 'function', `Missing callable export ${name}`);
 assert.equal(api.homeV2Chevron, api.chevron);
+assert.equal(api.CALIBRATION_SVG, readFileSync(new URL('../src/menu-kit/assets/tpose-icon.svg', import.meta.url), 'utf8'));
+assert.equal(api.CALIBRATION_ICON_SVG, readFileSync(new URL('../src/menu-kit/assets/calibration-icon.svg', import.meta.url), 'utf8'));
+assert.ok(Object.isFrozen(api.CALIBRATION_PATHS) && Object.isFrozen(api.CALIBRATION_ICON_PATHS));
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 assert.equal(pkg.exports['.'], './src/index.js');
 assert.equal(pkg.exports['./menu-kit'], './src/menu-kit/index.js');

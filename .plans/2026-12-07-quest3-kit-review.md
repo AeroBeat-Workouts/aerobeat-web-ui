@@ -2,6 +2,12 @@
 
 ## Current decision and next check
 
+### 17:20 supplied calibration art (cwi)
+
+Derrick supplied two SVGs at17:13 via Layouts813; Coordinator434 explicitly confirmed replacement and publication at17:17. This approved art revision supersedes the earlier generic calibration figure/icon, not V6 transition signs or its model. Keep the supplied files byte-identical: Tpose SHA256 `70de36573fdea77d0905fc1638489860d8e8f9d1ca51b15b3fc92c3c59606758`; calibration icon SHA256 `a41d359d6e0e129645621d51530293c6e81d59efc34d92d75db18d947e65f73b`. Source files are in `.incoming/derrick-svgs-20261207/` under the AeroBeat project root.
+
+Coder3d862587-5820-4f7e-91b1-3bf164707dd9 was launched and verified running as a direct child. It owns only calibration-art module/raw assets/call-site exports and affected existing regressions. Tpose presenter uses the supplied780×902 shape with aspect-preserving fit; bracketed calibration glyph uses the distinct256×256 icon. Keep synchronous first paint and caller colours. Parent owns docs/integration/public build and actual813 handoff. No worker commit/push, browser/server, foreign source or release work. Actual813 buildd666e456 on Spark currently uses a5b7 and therefore cannot yet accept this replacement. At17:24 the coder completed its bounded change; parent read the exact source/painter and caller diff, independently matched both raw asset hashes and reran the three-profile onboarding fixture and actual20-module public Vite library build (PASS). Coder's fullkitAPI/jsdoc/import checks and whitespace check PASS. Ordinary JS strings retain exact SVG source without adding a Node raw-loader dependency; equality/hash tests protect the duplicate representation. Tpose uses exactcircle/path/translate(-20,-15) and uniformfit; the separate icon uses exact9px rounded bracket stroke and47,34/.1975 figure transform. Existingpositions/input/lifecycle remain unchanged. No worker/jobs remain active. Publish next and send813 the pin; cwi remains open for actual adopted rendering, not accepted from these source checks.
+
 ### 17:01 portrait tablet correction (approved by Coordinator434)
 
 **Observed failure:** Layouts813 reports five overflowing screens at800×900 and768×1024. MOBILE gives only423–558 design pixels of centre height, and framing shrinks a single panel to64–88% width. Its full consumer suite is6732 passed/4 failed; profile lint is zero failing across123 fixtures per profile. These are interim results, not final acceptance.

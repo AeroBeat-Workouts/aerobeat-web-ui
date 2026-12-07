@@ -13,5 +13,5 @@ export * from './scroll.js';
 export * from './framing.js';
 export * from './onboarding-shell.js';
 export * from './controls.js';
-export { CALIBRATION_SVG, CALIBRATION_PATHS, drawCalibrationArt } from './calibration-art.js';
+export { CALIBRATION_SVG, CALIBRATION_PATHS, drawCalibrationArt, CALIBRATION_ICON_SVG, CALIBRATION_ICON_PATHS, drawCalibrationIcon } from './calibration-art.js';
 export * from './transition-signs.js';

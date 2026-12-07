@@ -4,7 +4,7 @@ import { FONT, T, rr, glyph } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { hoverTip, NARROW } from './v2-common.js';
 import { TEXT_MIN, menuMetrics, menuLayout, sizeProfile, strokeWidth } from './metrics.js';
-import { drawCalibrationArt } from './calibration-art.js';
+import { drawCalibrationIcon } from './calibration-art.js';
 import { modalPopup } from './controls.js';
 
 export const INNER = NARROW.inner;
@@ -66,7 +66,7 @@ export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect
   disableTarget(menu, it, disabled); return it;
 }
 export { chevron as homeV2Chevron };
-export function calibrateIcon(g, x, y, ink, size = 32) { drawCalibrationArt(g, x - size / 2, y - size / 2, size, ink); }
+export function calibrateIcon(g, x, y, ink, size = 32) { drawCalibrationIcon(g, x - size / 2, y - size / 2, size, ink); }
 
 export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   const m = metricsFor(kit), layout = layoutFor(kit), W = layout.centre.w, y = layout.headerY, H = layout.headerH;
