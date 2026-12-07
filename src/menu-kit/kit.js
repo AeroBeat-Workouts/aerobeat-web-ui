@@ -242,6 +242,35 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   const setPartMaterial = (entity, mat) => {
     for (const instance of entity.render.meshInstances) instance.material = mat;
   };
+  function partRender(it, entity, geometry, mat, order) {
+    ctx.addRender(entity, geometry, mat, order);
+    for (const instance of entity.render.meshInstances) it.renders.push({ instance, order });
+  }
+  function panelRendering(it) {
+    const panel = it.panelProjected ? it.containingPanel : null;
+    const child = panel && panel !== it;
+    // Manual transparent sorting: finish the panel (including its shell) before its ink.
+    const afterPanel = child ? Math.max(...panel.renders.map(({ instance }) => instance.drawOrder)) + 1 : 0;
+    const shift = child ? Math.max(0, afterPanel - Math.min(...it.renders.map(({ order }) => order))) : 0;
+    for (const { instance, order } of it.renders) instance.drawOrder = order + shift;
+    for (const m of it.mats) {
+      // PlayCanvas maps these to polygonOffset(slope, units). Negative is toward the
+      // camera under its normal LESS_EQUAL depth test; geometry/hit bounds do not move.
+      const bias = child && m.depthTest && (m === it.nativePlateMat || m === it.framedPlateMat) ? -2 : 0;
+      const slope = bias ? -1 : 0;
+      let changed = m.depthBias !== bias || m.slopeDepthBias !== slope;
+      m.depthBias = bias; m.slopeDepthBias = slope;
+      // Transparent native glass has a front face ahead of the canvas. It must not
+      // write an occluder over the coplanar ink. Keep world depth testing and opaque
+      // themed rims; never override an explicit corner/modal overlay's depth policy.
+      if (it.glassMats.includes(m) && m.depthTest) {
+        const write = !panel;
+        changed ||= m.depthWrite !== write;
+        m.depthWrite = write;
+      }
+      if (changed) m.update();
+    }
+  }
   function reskinPart(it) {
     const framed = !!(theme.active && theme.border && it.frameEntity);
     if (framed && !it.frameMat) {
@@ -263,6 +292,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       it.frameMat.setParameter('uTime', frameTime);
       it.frameMat.setParameter('uEnv', environmentTexture());
     }
+    panelRendering(it);
   }
   disposeCallbacks.add(onThemeChange(() => {
     frameTime = 0;
@@ -288,7 +318,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   function placeOnPanel(it) {
     const vr = metrics().id === 'vr';
     const panel = vr ? panelFor(it) : null;
-    if (!panel && !it.panelProjected) return;
+    if (!panel && !it.panelProjected) { panelRendering(it); return; }
     const owner = panel ?? it, depth = owner.depth ?? 1.75;
     const px = ctx.pxAt(depth), origin = ctx.worldAt(owner.x, owner.y, depth);
     const right = ctx.worldAt(owner.x + 1, owner.y, depth), down = ctx.worldAt(owner.x, owner.y + 1, depth);
@@ -308,6 +338,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     it.root.setLocalScale(px, px, px);
     // Bubble art normally sits ahead of its ball. In VR all control art shares the panel.
     it.plate.setLocalPosition(0, 0, vr ? 0 : it.kind === 'bubble' ? it.w * 0.05 : 0);
+    panelRendering(it);
   }
 
   /**
@@ -339,7 +370,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     if (disposed) throw new Error('Cannot add parts to a disposed menu kit');
     // Native mesh geometry is the hit region; leave informational parts unchanged.
     if (o.onSelect) o = { ...o, w: Math.max(metrics().TARGET_MIN, o.w), h: Math.max(metrics().TARGET_MIN, o.h ?? o.w) };
-    const it = { ...o, key: o.name ?? null, id: `${o.name ?? 'ml-' + o.kind}#${nextId++}`, show: 0, want: 1, hoverAmt: 0, armSm: 0, flash: 0, mats: [], glassMats: [], texs: [], alive: true };
+    const it = { ...o, key: o.name ?? null, id: `${o.name ?? 'ml-' + o.kind}#${nextId++}`, show: 0, want: 1, hoverAmt: 0, armSm: 0, flash: 0, mats: [], glassMats: [], renders: [], texs: [], alive: true };
     const depth = o.depth ?? 1.75, px = ctx.pxAt(depth);
     it.px = px;
     const root = new pc.Entity(it.id); menu.app.root.addChild(root);
@@ -356,26 +387,26 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     it.plateMat = texMat(null); it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
     // Protect corner icon/type from shell glare without moving its projection plane.
     if (o.corner) { it.plateMat.depthTest = false; it.plateMat.depthWrite = false; it.plateMat.update(); }
-    ctx.addRender(plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
+    partRender(it, plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
     plate.setLocalScale(plateW, plateH, 1); it.plate = plate;
     if (o.kind === 'panel' || o.kind === 'pill') {
       const pad = o.kind === 'panel' ? 12 : 6, r = o.kind === 'panel' ? 12 : Math.min((h + 2 * pad) / 2, (w + 2 * pad) / 2), hz = o.kind === 'panel' ? 12 : r;
       const gm = glass(o.kind === 'panel' ? 0.05 : 0.06, 1); it.glassMats.push(gm); it.mats.push(gm);
       const slab = new pc.Entity('slab'); inner.addChild(slab);
       if (o.kind === 'panel') { it.frameEntity = slab; it.nativeFrameMat = gm; }
-      ctx.addRender(slab, box(w / 2 + pad, h / 2 + pad, hz, r), gm, order + 1);
+      partRender(it, slab, box(w / 2 + pad, h / 2 + pad, hz, r), gm, order + 1);
       plate.setLocalPosition(0, 0, 0);
     } else if (o.kind === 'bubble') {
       const gm = glass(0.07, 1); it.glassMats.push(gm); it.mats.push(gm);
       const ball = new pc.Entity('ball'); inner.addChild(ball);
-      ctx.addRender(ball, SPHERE, gm, order + 1); ball.setLocalScale(w / 2, w / 2, w / 2);
+      partRender(it, ball, SPHERE, gm, order + 1); ball.setLocalScale(w / 2, w / 2, w / 2);
       plate.setLocalPosition(0, 0, w * 0.05);
     } else if (o.kind === 'ring') {
       const R = w / 2, tube = w * 0.068, gm = glass(0.45, 0, { uTube: tube });
       it.glassMats.push(gm); it.mats.push(gm);
       const ring = new pc.Entity('ring'); inner.addChild(ring);
       ring.setLocalEulerAngles(0, 14, 0);
-      ctx.addRender(ring, torus(R - tube, tube), gm, order + 1);
+      partRender(it, ring, torus(R - tube, tube), gm, order + 1);
     }
     it.redraw = (draw = it.draw) => {
       it.draw = draw;
