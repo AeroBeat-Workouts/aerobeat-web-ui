@@ -1,15 +1,17 @@
 // @ts-check
-// Shared Home-v2 artwork. The host supplies account copy, navigation and actions.
+// Shared Home-v2 bars. Hosts own navigation, account state and actions.
 import { FONT, T, rr, glyph } from './kit.js';
 import { palette, fillPanel } from './palette.js';
-import { hoverTip, isNarrow, NARROW } from './v2-common.js';
-import { TEXT_MIN, H3, TARGET_MIN, TARGET_GAP } from './metrics.js';
+import { hoverTip, NARROW } from './v2-common.js';
+import { TEXT_MIN, menuMetrics, menuLayout, sizeProfile, strokeWidth } from './metrics.js';
+import { drawCalibrationArt } from './calibration-art.js';
 import { modalPopup } from './controls.js';
 
 export const INNER = NARROW.inner;
 export const MOBILE_SECTIONS = Object.freeze({ headerY: NARROW.headerY, tabsY: NARROW.sectionY, footerY: NARROW.footerY });
 export const text = (g, value, x, y, options = {}) => T(g, value, x, y, { color: palette.text, ...options });
-
+const metricsFor = kit => kit.metrics ?? menuMetrics(kit.menu);
+const layoutFor = kit => kit.layout ?? menuLayout(kit.menu);
 export function clipped(g, value, max, size) {
   g.save(); g.font = `700 ${size}px ${FONT}`;
   let s = String(value);
@@ -21,27 +23,25 @@ export function clipped(g, value, max, size) {
 }
 export function avatar(g, name, x, y, radius = 19) {
   g.beginPath(); g.arc(x, y, radius, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
-  text(g, name.slice(0, 1).toUpperCase(), x, y + radius * 0.35, { size: Math.max(TEXT_MIN, radius), align: 'center' });
+  text(g, name.slice(0, 1).toUpperCase(), x, y + radius * .35, { size: Math.max(TEXT_MIN, radius), align: 'center' });
 }
-export function check(g, x, y, yes, radius = 10) {
-  g.beginPath(); g.arc(x, y, radius, 0, Math.PI * 2); g.strokeStyle = yes ? palette.highlight : palette.disabled; g.lineWidth = 2; g.stroke();
+export function check(g, x, y, yes, radius = 10, metrics) {
+  g.beginPath(); g.arc(x, y, radius, 0, Math.PI * 2); g.strokeStyle = yes ? palette.highlight : palette.disabled;
+  g.lineWidth = strokeWidth(2, metrics); g.stroke();
   if (yes) { g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x - 1, y + 4); g.lineTo(x + 6, y - 5); g.stroke(); }
 }
-
-export function rowBackground(g, W, H) {
-  rr(g, 0, 0, W, H, 14); g.fillStyle = palette.rowFill; g.fill();
-}
+export function rowBackground(g, W, H) { rr(g, 0, 0, W, H, 14); g.fillStyle = palette.rowFill; g.fill(); }
 export function part(kit, name, x, y, w, h, draw, onSelect, extra = {}) {
   return kit.add({ kind: 'panel', name, x, y, w, h, depth: 1.8,
     draw: (g, W, H, it) => { if (!extra.noMat) fillPanel(g, W, H); draw?.(g, W, H, it); }, onSelect, ...extra });
 }
-/** Optional labelSize changes ink only; callers own fitting and layout. */
-export function button(kit, name, x, y, w, h, label, onSelect, selected = false, tab = false, { labelSize = TEXT_MIN } = {}) {
-  return part(kit, name, x, y, Math.max(TARGET_MIN, w), Math.max(TARGET_MIN, h), (g, W, H) => {
+export function button(kit, name, x, y, w, h, label, onSelect, selected = false, tab = false, { labelSize } = {}) {
+  const m = metricsFor(kit), size = labelSize ?? m.TEXT_MIN;
+  return part(kit, name, x, y, Math.max(m.TARGET_MIN, w), Math.max(m.TARGET_MIN, h), (g, W, H) => {
     if (!tab) rowBackground(g, W, H);
-    if (selected && !tab) { rr(g, 1, 1, W - 2, H - 2, 13); g.strokeStyle = palette.highlight; g.lineWidth = 2; g.stroke(); }
-    text(g, label, W / 2, H / 2 + 8, { size: labelSize, align: 'center', color: selected ? palette.highlight : palette.text, max: W - 18 });
-  }, onSelect, { kind: 'plate', noMat: true, depth: 1.69 });
+    if (selected && !tab) { const line = strokeWidth(2, m); rr(g, line / 2, line / 2, W - line, H - line, 13); g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke(); }
+    text(g, label, W / 2, H / 2 + size * .36, { size, align: 'center', color: selected ? palette.highlight : palette.text, max: W - 18 });
+  }, onSelect, { kind: 'plate', noMat: true, depth: 1.8 });
 }
 export function disableTarget(menu, it, disabled) {
   const changed = it.disabled !== disabled;
@@ -51,162 +51,144 @@ export function disableTarget(menu, it, disabled) {
   if (disabled && it.target) { it.target.hover = false; it.target.arm = 0; }
   return changed;
 }
-/** No-fill circular arrow. size is the ring radius in design pixels (default 18).
- * Larger ink enlarges the native plate only as needed; callers own spacing/clipping.
- */
 export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect, { size = 18 } = {}) {
-  const targetSize = Math.max(TARGET_MIN, size * 2 + 5), scale = size / 18;
-  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: targetSize, h: targetSize, depth: 1.69, disabled,
+  const m = metricsFor(kit), targetSize = Math.max(m.TARGET_MIN, size * 2 + strokeWidth(2.5, m)), scale = size / 18;
+  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: targetSize, h: targetSize, depth: 1.8, disabled,
     draw: (g, W, H, item) => {
       const cx = W / 2, cy = H / 2;
-      g.strokeStyle = item.disabled ? palette.disabled : palette.text; g.lineWidth = 2.5;
+      g.strokeStyle = item.disabled ? palette.disabled : palette.text; g.lineWidth = strokeWidth(2.5, m);
       g.lineCap = 'round'; g.lineJoin = 'round';
       g.beginPath(); g.arc(cx, cy, size, 0, Math.PI * 2); g.stroke();
       const angle = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[direction];
       g.save(); g.translate(cx, cy); g.rotate(angle);
       g.beginPath(); g.moveTo(-4 * scale, -7 * scale); g.lineTo(4 * scale, 0); g.lineTo(-4 * scale, 7 * scale); g.stroke(); g.restore();
     }, onSelect });
-  disableTarget(menu, it, disabled);
-  return it;
+  disableTarget(menu, it, disabled); return it;
 }
 export { chevron as homeV2Chevron };
+export function calibrateIcon(g, x, y, ink, size = 32) { drawCalibrationArt(g, x - size / 2, y - size / 2, size, ink); }
 
-export function calibrateIcon(g, x, y, ink) {
-  g.save(); g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 2.2; g.lineCap = 'round';
-  g.setLineDash([3, 3]); g.strokeRect(x - 14, y - 14, 28, 28); g.setLineDash([]);
-  g.beginPath(); g.arc(x, y - 7, 3, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.moveTo(x - 9, y - 2); g.lineTo(x + 9, y - 2); g.moveTo(x, y - 3); g.lineTo(x, y + 4);
-  g.moveTo(x, y + 4); g.lineTo(x - 4, y + 10); g.moveTo(x, y + 4); g.lineTo(x + 4, y + 10); g.stroke();
-  g.restore();
-}
-
-/** Account is display-only copy plus a callback; no service object is retained. */
 export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
-  const W = narrow ? 600 : 760, y = narrow ? MOBILE_SECTIONS.headerY : 114;
-  const utilityStride = TARGET_MIN + TARGET_GAP;
-  const utilityWidth = utilities.length ? utilities.length * utilityStride + 24 : 0;
+  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.centre.w, y = layout.headerY, H = layout.headerH;
+  const utilityStride = m.TARGET_MIN + m.TARGET_GAP;
+  const utilityWidth = utilities.length ? utilities.length * utilityStride + INNER : 0;
   const profileWidth = W - utilityWidth;
-  const out = [part(kit, 'v2-header-bg', 800, y, W, 102),
-    part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, 102, (g, width) => {
-      g.beginPath(); g.arc(47, 51, 23, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
-      text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), 47, 63, { size: 33, align: 'center' });
-      text(g, account.label ?? '', 84, 46, { size: 30, max: width - 92 });
-      text(g, account.subLabel ?? '', 84, 73, { size: TEXT_MIN, color: palette.highlight, max: width - 92 });
-    }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.79 })];
-  const right = 800 + W / 2;
+  const out = [part(kit, 'v2-header-bg', 800, y, W, H),
+    part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, H, (g, width) => {
+      const radius = Math.max(19, m.ICON / 2), cx = INNER + radius;
+      g.beginPath(); g.arc(cx, H / 2, radius, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
+      text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), cx, H / 2 + m.H3 * .36, { size: m.H3, align: 'center' });
+      const left = cx + radius + 12;
+      // A two-line account header has its own role within the unchanged102px bar.
+      const nameSize = Math.max(m.TEXT_MIN, Math.min(m.BODY, 30)), subSize = m.TEXT_MIN;
+      const inkHeight = (nameSize + subSize) * .92;
+      const lineGap = Math.max(2, Math.min(6, H - INNER * 2 - inkHeight));
+      const nameY = (H - inkHeight - lineGap) / 2 + nameSize * .72;
+      const subY = nameY + nameSize * .2 + lineGap + subSize * .72;
+      text(g, account.label ?? '', left, nameY, { size: nameSize, max: width - left - INNER });
+      text(g, account.subLabel ?? '', left, subY, { size: subSize, color: palette.highlight, max: width - left - INNER });
+    }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.8 })];
   utilities.forEach((utility, i) => {
-    const { id, tip } = utility;
-    const x = right - 24 - TARGET_MIN / 2 - (utilities.length - 1 - i) * utilityStride;
-    const item = part(kit, `v2-utility-${id}`, x, y, TARGET_MIN, TARGET_MIN, (g, w, h) => {
-      if (utility.icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text);
-      else glyph(g, utility.icon, w / 2, h / 2, 12, palette.text);
+    const x = 800 + W / 2 - INNER - m.TARGET_MIN / 2 - (utilities.length - 1 - i) * utilityStride;
+    const item = part(kit, `v2-utility-${utility.id}`, x, y, m.TARGET_MIN, m.TARGET_MIN, (g, w, h) => {
+      if (utility.icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text, m.ICON);
+      else glyph(g, utility.icon, w / 2, h / 2, m.ICON / 2, palette.text);
     }, utility.onSelect ? (part, input) => utility.onSelect?.(part, input) : undefined,
-    { kind: 'plate', noMat: true, depth: 1.68 });
-    out.push(item);
-    if (tip) hoverTip(kit, item, tip);
+    { kind: 'plate', noMat: true, depth: 1.8 });
+    out.push(item); if (utility.tip) hoverTip(kit, item, utility.tip);
   });
   return out;
 }
-
 const navItem = ([key, label, icon]) => ({ key, label, icon });
-/** Approved comparison data; route keys are emitted to the host, never executed here. */
+export const NAV_ITEMS = Object.freeze([
+  ['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'],
+  ['settings', 'Settings', 'settings'], ['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['lobby', 'Lobby', 'friends'],
+].map(navItem));
+// More is a measured overflow fallback, not a mandatory desktop/VR destination.
 export const NAV_OPTIONS = {
-  a: { label: 'Nav A', items: [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'], ['settings', 'Settings', 'settings'], ['more', 'More', 'more']].map(navItem),
-    more: [['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['lobby', 'Lobby', 'friends']].map(navItem) },
-  b: { label: 'Nav B', items: [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['recordings', 'Recordings', 'record'], ['settings', 'Settings', 'settings'], ['more', 'More', 'more']].map(navItem),
-    more: [['library', 'Library', 'library'], ['create', 'Create', 'create'], ['lobby', 'Lobby', 'friends']].map(navItem) },
+  a: { label: 'Nav A', items: [...NAV_ITEMS.slice(0, 4), navItem(['more', 'More', 'more'])], more: NAV_ITEMS.slice(4) },
+  b: { label: 'Nav B', items: [NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[5], NAV_ITEMS[3], navItem(['more', 'More', 'more'])], more: [NAV_ITEMS[2], NAV_ITEMS[4], NAV_ITEMS[6]] },
 };
-
-/** Measured reference layout. width is a minimum; phones never shrink below TEXT_MIN. */
-export function navLayout(narrow, { navOption, items = [], labelSize = H3, width = narrow ? 600 : 760 } = {}) {
-  const variant = navOption ? NAV_OPTIONS[navOption] ?? NAV_OPTIONS.a : null;
-  const groups = variant ? Object.values(NAV_OPTIONS).map(option => option.items) : [items];
+export function navLayout(narrow, { navOption, items, more, profile = narrow ? 'mobile' : 'desktop', labelSize, width } = {}) {
+  const m = sizeProfile(profile), variant = NAV_OPTIONS[navOption] ?? NAV_OPTIONS.a;
+  const base = items ?? (navOption ? variant.items : NAV_ITEMS), overflow = more ?? variant.more;
+  const expanded = base.some(row => row.key === 'more') ? [...base.filter(row => row.key !== 'more'), ...overflow] : base;
+  const W = width ?? (narrow ? 600 : m.id === 'vr' ? 1560 : 760);
   const g = document.createElement('canvas').getContext('2d');
   if (!g) throw new Error('Menu navigation requires a Canvas 2D context');
   const widthsAt = (rows, size) => {
     g.font = `700 ${size}px ${FONT}`;
-    return rows.map(row => Math.max(TARGET_MIN, Math.ceil(g.measureText(row.label).width) + (narrow ? 0 : 16)));
+    return rows.map(row => Math.max(m.TARGET_MIN, m.ICON, Math.ceil(g.measureText(row.label).width) + 12));
   };
-  const needAll = size => Math.max(...groups.map(rows => widthsAt(rows, size).reduce((sum, w) => sum + w, 0) + TARGET_GAP * Math.max(0, rows.length - 1)));
-  let size = Math.max(TEXT_MIN, labelSize);
-  if (narrow) while (size > TEXT_MIN && needAll(size) > width - INNER * 2) size--;
-  const needed = needAll(size) + INNER * 2;
-  const W = Math.max(width, narrow ? Math.ceil(needed) : Math.ceil(needed / 20) * 20);
-  const rows = variant?.items ?? items, widths = widthsAt(rows, size);
-  const spare = W - INNER * 2 - widths.reduce((sum, w) => sum + w, 0) - TARGET_GAP * Math.max(0, rows.length - 1);
+  const needed = (rows, size) => widthsAt(rows, size).reduce((a, b) => a + b, 0) + m.TARGET_GAP * Math.max(0, rows.length - 1) + INNER * 2;
+  let size = Math.max(m.TEXT_MIN, labelSize ?? m.H3);
+  while (size > m.TEXT_MIN && needed(expanded, size) > W) size--;
+  const fits = needed(expanded, size) <= W;
+  const rows = fits ? expanded : base.some(row => row.key === 'more') ? base : variant.items;
+  if (!fits) { size = Math.max(m.TEXT_MIN, labelSize ?? m.H3); while (size > m.TEXT_MIN && needed(rows, size) > W) size--; }
+  if (needed(rows, size) > W) throw new RangeError('Navigation does not fit the available profile width');
+  const widths = widthsAt(rows, size), spare = W - needed(rows, size);
   let x = 800 - W / 2 + INNER;
-  return { W, size, gap: TARGET_GAP, items: rows.map((row, i) => {
+  return { W, size, gap: m.TARGET_GAP, profile: m.id, more: fits ? [] : overflow, items: rows.map((row, i) => {
     const w = widths[i] + spare / rows.length, item = { ...row, x: x + w / 2, w };
-    x += w + TARGET_GAP; return item;
+    x += w + m.TARGET_GAP; return item;
   }) };
 }
-
-function navIcon(g, icon, cx, cy, ink) {
-  g.save(); g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
+function navIcon(g, icon, cx, cy, ink, m) {
+  const u = m.ICON / 2;
+  g.save(); g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = strokeWidth(u * .2, m); g.lineCap = 'round'; g.lineJoin = 'round';
   if (icon === 'home') {
-    g.beginPath(); g.moveTo(cx - 12, cy); g.lineTo(cx, cy - 11); g.lineTo(cx + 12, cy);
-    g.moveTo(cx - 9, cy - 2); g.lineTo(cx - 9, cy + 11); g.lineTo(cx + 9, cy + 11); g.lineTo(cx + 9, cy - 2); g.stroke();
-  } else glyph(g, icon, cx, cy, 12, ink);
+    g.beginPath(); g.moveTo(cx - u, cy); g.lineTo(cx, cy - u * .92); g.lineTo(cx + u, cy);
+    g.moveTo(cx - u * .75, cy - u / 6); g.lineTo(cx - u * .75, cy + u * .92); g.lineTo(cx + u * .75, cy + u * .92); g.lineTo(cx + u * .75, cy - u / 6); g.stroke();
+  } else glyph(g, icon, cx, cy, u, ink);
   g.restore();
 }
-
-/** Legacy geometry stays unchanged unless navOption, labelSize or width is supplied. */
 export function bottom(ctx, narrow, options = {}) {
-  const { kit } = ctx, y = narrow ? MOBILE_SECTIONS.footerY : 915;
-  const variant = options.navOption ? NAV_OPTIONS[options.navOption] ?? NAV_OPTIONS.a : null;
-  const rows = options.more ?? variant?.more ?? [];
-  const measured = options.navOption !== undefined || options.labelSize !== undefined || options.width !== undefined;
-  const items = variant?.items ?? options.items ?? [], targetWidth = narrow ? 100 : 128;
-  const layout = measured ? navLayout(narrow, options) : { W: narrow ? 600 : 760, size: TEXT_MIN,
-    items: items.map((row, i) => ({ ...row, x: 800 + (i - (items.length - 1) / 2) * (targetWidth + TARGET_GAP), w: targetWidth })) };
+  const { kit } = ctx, m = metricsFor(kit), bounds = layoutFor(kit), y = bounds.footerY;
+  const requestedWidth = Math.max(bounds.centre.w, options.width ?? 0);
+  const layout = navLayout(narrow, { ...options, profile: m.id, width: Math.min(bounds.width - INNER * 2, requestedWidth) });
+  const rows = layout.more;
   let popup = null, anchor = null, disposed = false;
   const isMoreOpen = () => Boolean(popup?.isOpen());
   const redrawAnchor = () => { if (!disposed && anchor?.alive && !anchor.removing) anchor.redraw(); };
   const closeMore = () => popup?.close();
-  const footer = [part(kit, 'v2-nav-bg', 800, y, layout.W, 124)];
+  const footer = [part(kit, 'v2-nav-bg', 800, y, layout.W, bounds.footerH)];
+  const targetH = Math.max(m.TARGET_MIN, Math.min(100, bounds.footerH - 24));
   for (const item of layout.items) {
-    const it = part(kit, `v2-nav-${item.key}`, item.x, y, item.w, measured ? 92 : 76, (g, W) => {
+    const it = part(kit, `v2-nav-${item.key}`, item.x, y, item.w, targetH, (g, W, H) => {
       const selected = options.selected === item.key || (item.key === 'more' && (rows.some(row => row.key === options.selected) || isMoreOpen()));
       const ink = selected ? palette.highlight : palette.text;
-      if (measured) navIcon(g, item.icon, W / 2, 24, ink);
-      else if (item.icon === 'home') {
-        g.beginPath(); g.moveTo(W / 2 - 12, 24); g.lineTo(W / 2, 13); g.lineTo(W / 2 + 12, 24);
-        g.moveTo(W / 2 - 9, 22); g.lineTo(W / 2 - 9, 35); g.lineTo(W / 2 + 9, 35); g.lineTo(W / 2 + 9, 22);
-        g.strokeStyle = ink; g.lineWidth = 2.5; g.lineJoin = 'round'; g.stroke();
-      } else glyph(g, item.icon, W / 2, 24, 12, ink);
-      text(g, item.label, W / 2, measured ? 73 : 60, { size: layout.size, align: 'center', color: ink, max: measured ? W : W - 8 });
+      const contentH = m.ICON + 8 + layout.size;
+      const top = (H - contentH) / 2;
+      navIcon(g, item.icon, W / 2, top + m.ICON / 2, ink, m);
+      text(g, item.label, W / 2, top + m.ICON + 8 + layout.size * .8, { size: layout.size, align: 'center', color: ink, max: W - 8 });
     }, () => {
       if (disposed) return;
       if (item.key !== 'more' || !rows.length) { closeMore(); options.onSelect?.(item.key); return; }
       if (isMoreOpen()) closeMore();
       else {
-        const w = 380, h = INNER * 2 + rows.length * TARGET_MIN + (rows.length - 1) * TARGET_GAP;
+        const w = 380, h = INNER * 2 + rows.length * m.TARGET_MIN + (rows.length - 1) * m.TARGET_GAP;
         popup = modalPopup({ ...ctx, menu: ctx.menu ?? kit.menu }, { name: 'v2-more',
-          x: Math.min(it.x, 800 + layout.W / 2 - w / 2), y: y - 62 - 20 - h / 2, w, rows,
-          selected: options.selected, labelSize: H3, keepTargets: [it.id],
-          onSelect: key => options.onSelect?.(key),
+          x: Math.min(it.x, 800 + layout.W / 2 - w / 2), y: y - bounds.footerH / 2 - 20 - h / 2, w, rows,
+          selected: options.selected, labelSize: m.H3, keepTargets: [it.id], onSelect: key => options.onSelect?.(key),
           onClose: () => { popup = null; redrawAnchor(); } });
       }
       redrawAnchor();
-    }, { kind: 'plate', noMat: true, depth: 1.7 });
+    }, { kind: 'plate', noMat: true, depth: 1.8 });
     footer.push(it); if (item.key === 'more') anchor = it;
   }
   let unsubscribe;
   const dispose = () => { if (disposed) return; disposed = true; closeMore(); unsubscribe?.(); };
   if (rows.length) unsubscribe = kit.onDispose(dispose);
-  return Object.assign(footer, { closeMore, isMoreOpen, dispose });
+  return Object.assign(footer, { closeMore, isMoreOpen, dispose, layout });
 }
-
-/** Existing bars only. Host owns keep/reveal and navigation lifecycle. */
 export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect, ...footerOptions } = {}) {
-  const narrow = isNarrow(ctx.menu);
+  const narrow = metricsFor(ctx.kit).id === 'mobile';
   const liveUtilities = utilities.map(({ id, icon, onSelect, tip }) => ({ id, icon, onSelect, tip }));
   const navigation = { ...footerOptions, items, selected, onSelect };
   const top = header(ctx, narrow, { account, utilities: liveUtilities }), footer = bottom(ctx, narrow, navigation);
   const bars = [...top, ...footer];
-  return Object.assign(bars, {
-    closeMore: footer.closeMore, isMoreOpen: footer.isMoreOpen, dispose: footer.dispose,
-    // Only existing IDs change ink/actions; original targets, tips and geometry stay fixed.
+  return Object.assign(bars, { closeMore: footer.closeMore, isMoreOpen: footer.isMoreOpen, dispose: footer.dispose, layout: layoutFor(ctx.kit),
     update(patch = {}) {
       if (Object.hasOwn(patch, 'selected')) { navigation.selected = patch.selected; footer.closeMore(); }
       for (const utility of patch.utilities ?? []) {

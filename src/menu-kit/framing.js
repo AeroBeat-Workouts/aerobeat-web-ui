@@ -1,6 +1,7 @@
 // @ts-check
 // Host-owned camera, same world: narrow menu panels use the original tabs framing.
 import { isNarrow, narrowFramedScreens } from './v2-common.js';
+import { menuLayout } from './metrics.js';
 
 /**
  * Attach flat-menu framing to an existing runtime. The host must supply visibility
@@ -30,7 +31,7 @@ export function attachMenuFraming(menu, nav, { isMenuVisible, framedScreens = na
     if (!visibleFlatMenu()) { narrowed = false; return; }
     if (!isNarrow(menu) || !framedScreens.has(nav.current)) { reset(); return; }
     narrowed = true;
-    const viewWidth = 640;
+    const viewWidth = menuLayout(menu).width;
     camera.fov = 2 * Math.atan(tanBase * (viewWidth / 1000) / (innerWidth / innerHeight)) * 180 / Math.PI;
   }
   function onResize() {

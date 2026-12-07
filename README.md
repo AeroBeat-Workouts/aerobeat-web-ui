@@ -84,42 +84,48 @@ Renderer and HUD consumers can import the engine-free `@aerobeat/web-ui/transiti
 
 The flat canvas helper paints the canonical front-frame recipe; it does not simulate the renderer's depth or perspective. Its local built-browser proof is not actual HUD/mock adoption or physical-headset acceptance.
 
-### VR type and target scale
+### Device profiles and shared layout
 
-Import the shared scale from `@aerobeat/web-ui/menu-kit` rather than copying values into a screen or lint:
+Derrick's December 7 Quest 3 review separates MOBILE portrait, DESKTOP landscape and VR. Only VR uses the headset's large type. Import profile values instead of copying numbers into screens or lint:
 
 ```js
-import { TEXT_MIN, BODY, H3, H2, H1, TARGET_MIN, TARGET_HAND, TARGET_GAP } from '@aerobeat/web-ui/menu-kit';
+import { createKit, SIZE_PROFILES, STROKE_MIN, menuLayout } from '@aerobeat/web-ui/menu-kit';
+const kit = createKit(menu, pc); // XR → VR; flat portrait → MOBILE; flat landscape → DESKTOP
+// Optional explicit selection and VR-only area tuning:
+// createKit(menu, pc, { profile: 'vr', vrScale: { width: 1.5, height: 1.5, sideYawDegrees: 16 } });
+const { metrics, layout } = kit;
 ```
 
-| Token | Design px |
-| --- | ---: |
-| `TEXT_MIN` | 25 |
-| `BODY` | 38 |
-| `H3` | 40 |
-| `H2` | 45 |
-| `H1` | 55 |
-| `TARGET_MIN` | 75 |
-| `TARGET_HAND` | 94 |
-| `TARGET_GAP` | 25 |
+| Design-pixel token | MOBILE | DESKTOP | VR |
+| --- | ---: | ---: | ---: |
+| `TEXT_MIN` / `BODY` | 22 / 28 | 14 / 20 | 25 / 38 |
+| `H3` / `H2` / `H1` | 28 / 34 / 42 | 22 / 26 / 32 | 40 / 45 / 55 |
+| `TARGET_MIN` / `TARGET_HAND` | 75 / 80 | 44 / 48 | 75 / 94 |
+| `TARGET_GAP` | 16 | 12 | 25 |
+| `STROKE_MIN` | 2 | 2 | 4 |
+| `ICON` | 40 | 32 | 48 |
 
-These are the approved project values for the 1600×1000 menu frame at approximately 40° vertical field of view. One design pixel represents approximately 0.04°. They are not universal CSS-pixel or dp conversions. Derrick's December 6 larger-text revision supersedes the earlier Meta-minimum mapping.
+`SIZE_PROFILES`, its members and `VR_UI_SCALE` are frozen. `sizeProfile(name)` accepts case-insensitive names and rejects unknown ones. The old scalar imports (`BODY`, `TEXT_MIN`, etc.) now mean **DESKTOP defaults**, not universal VR values. Inside a kit draw, text and primitive strokes use that kit's current profile. Explicit custom sizes remain the host's responsibility. These are design pixels, not CSS pixels or universal angular conversions.
 
-Default canvas text is at least `TEXT_MIN`; generic `T` and `wrapLines` default to `BODY`. Bars, rows, onboarding, tips and derived pill subtitles share the same floor. Explicit custom font sizes are still honored, so hosts must apply their layout lint to custom drawing too.
+`kit.layout` and `menuLayout(menu, {profile, vrScale, viewport?})` expose the actual frame, equal 24-design-pixel bar insets, unchanged header/footer heights (102/124), and `centre: {x,y,w,h,left,right,top,bottom}` filling the space between them. Flat portrait framing uses a 648px-wide visible frame (600px centre plus insets); height follows the viewport aspect. Flat desktop matches the runtime's fitted 1600×1000 frame. VR defaults to 2400×1500 around the existing centre (800,500), adding space primarily to the centre without scaling the bars or overriding the XR camera. `viewport: {width,height}` lets pure layout callers supply dimensions; normal browser calls use the viewport. Rebuild the host's parts on resize/profile changes; live getters do not relayout already-created parts. `NARROW` is the immutable 648×1000 baseline template, not a substitute for current responsive `kit.layout`.
 
-`onboardingButton` defaults to `BODY` (38px), following the approved December 6 relayout. An explicit `{ labelSize: TEXT_MIN }` still requests 25px. The font reaches the first paint and enable/copy redraws. By default, icons are omitted when the full label needs their space; hosts remain responsible for fitting their copy.
+`attachMenuFraming` still requires the host's real menu-visibility callback and registered screens. It never overrides hidden gameplay or XR cameras. Hosts with their own portrait camera must match the 648px frame. For tabs inside the centre, `panelSwitcher` uses the live layout, profile target size and gap.
 
-Opt in with `{ fit: true }` to shrink from the preferred `labelSize` (default 38px) to the 25px floor. Fitting reserves the requested icon first, then omits it if needed before ellipsizing unavoidable floor overflow. Copy and enabled redraws recalculate the fit without changing native target geometry or identity. For other labels, import the existing public `fitText(g, text, x, y, { size: BODY, minSize: TEXT_MIN, max: slotWidth })` from `@aerobeat/web-ui/menu-kit`; it returns the selected size and overflow result. `{ outline: true }` draws the secondary outline style. Primary buttons retain CTA fill when disabled, dimmed to a 50% composite over the panel, with opaque label ink chosen for at least 3:1 contrast. The existing native disabled fade is compensated only for these owned styles.
+`STROKE_MIN` exports the common 2px floor; `strokeWidth(requested, metrics)` also respects the profile floor. Common primitives, tracker rings/checks/connectors, panel outlines and canvas frame lines use it. Tracker and calibration canvases render at 3× resolution. `CALIBRATION_SVG`, `CALIBRATION_PATHS` and `drawCalibrationArt(g,x,y,size,ink)` are the one canonical filled T-pose artwork; the calibration panel, bar icon and `glyph('calibrate')` share its exact contours synchronously on first paint.
 
-`buildOnboarding` uses outline Back and primary Next. Pass `{ hideBack: true }` to omit Back and its target entirely (`back` is then null); the default retains the existing disabled-Back behavior. On phones, the tracker keeps its circles and shows the current full label once as “Step n of N · Label”. Calibration captions use the approved wider room inside the ring. The same target/callback, state and disposal paths remain in use.
+`buildOnboarding` centres outline Back and primary Next in the bottom bar. `{hideBack:true}` omits Back and its target; a lone Next centres. `onboardingButton` defaults to the profile's BODY. `{fit:true}` fits only down to the profile's TEXT_MIN, reserving or omitting the icon before reporting unavoidable ellipsis. Copy/enable redraws retain native target identity and geometry. `{outline:true}` keeps the secondary style; disabled primary buttons retain CTA fill and readable opaque ink. The fixed two-line account header uses a specialized name role capped at30px (never below the profile floor), preserving its 24px internal insets.
 
-Other sizing options preserve their defaults: `button(..., selected, tab, { labelSize: BODY })`; `panelSwitcher(ctx, { ...options, labelSize: BODY })`; and `homeV2Chevron(ctx, name, x, y, direction, disabled, onSelect, { size: 30 })`. Chevron `size` is the ring radius in design pixels (default 18), not the target diameter. Its arrow scales with the ring; the target grows when needed to contain the ink and is never smaller than `TARGET_MIN`. Header account text follows the approved 24px-inset metrics. Utility tips use the shared 360px two-line default rather than forcing a 180px plate.
+All native selectable parts meet their profile's minimum target dimensions. Chevron `size` remains the ink radius (default18), not target diameter; the target contains the scaled arrow/ring. `toggle` remains drawing-only (54×30 by default); the host supplies its native target. Native state, callbacks and disposal remain unchanged.
 
-`toggle(g, x, y, on, { scale: 1.4, locked: false })` scales its track, knob and stroke together. The default remains 54×30; this is drawing only, so callers still provide the native target. The Premium prompt wraps the full “Part of AeroBeat Premium” copy at 25px without renaming it; its larger panel clears the existing Upgrade target. Use live `palette.error` for error labels. Its light/dark semantic colours meet at least 4.5:1 against the supported nominal panel surfaces; actual scene contrast remains a consumer check.
+#### Input and containing-panel planes
 
-Selectable native parts are enlarged to at least `TARGET_MIN` in both dimensions. Shared button, tab and chevron helpers also supply compliant geometry to structural hosts. Chevron ink remains smaller inside its 75px plate; there is no separate input loop or hitbox API. Bottom navigation retains its existing target widths and derives their pitch from width plus `TARGET_GAP` in both narrow and wide layouts. World keys use 75px squares on a 100px pitch, with separate digit/back and Done controls. The existing canvas-resolution multipliers and input/state lifecycle are unchanged.
+The host owns hit testing and activation. Forward `'pointer'`, `'xr'` or `'webcam'` to the existing target's `onSelect`; the kit also normalizes the prior click/ray/dwell origin names. Pointer/touch and XR controller select immediately. **Only webcam wrists dwell**. The host must stop applying its hold timer to pointer/XR paths; a kit pin alone cannot repair an old host dispatcher. The kit reads real `menu.hands.tracking` and target arm progress for its common filling perimeter stroke and final-hold bump. It adds no input listeners, second timer, synthesized click or controller loop.
 
-Consumers must relayout for the larger controls and text before accepting a new candidate. Narrow labels still use their existing ellipsis behavior rather than shrinking below the floor. Tooltip content gets a taller two-line plate; hosts must check its placement in their actual frame. Built consumer lint, rendered interaction checks and physical Quest legibility remain separate from producer API/build checks.
+In VR, the native target root and its artwork share the smallest containing panel's plane and side yaw, without independent hover/arm depth lift. A modal owns its own plane rather than flattening onto the page. Use `part.panel = owningPanel` when a close/action control lies outside that panel's rectangle. `containingPanel` and projected native transforms describe the rendered plane; the authored `depth` remains available for normal flat-mode restoration. A non-selecting hover tooltip keeps its informational overlay plane.
+
+The common world keyboard lays out its letters, digits/back utilities and Done inside the centre panel. `requestQuery({...options, bounds?:{x,y,w,h,depth?,inner?}})` and `requestName` accept explicit owning-panel bounds; omitted bounds use `kit.layout.centre`. Bounds x/y are centre coordinates, padding defaults24, and depth defaults to the owning centre or1.8. It rejects insufficient room **before allocating targets**, rather than overflowing or shrinking below profile floors. Default VR fits (minimum1023×423 including padding); smaller world panels must provide enough room or use the existing native flat text-entry path. Query spaces, name/email literals, max length, native DOM events and silent cancellation/disposal remain unchanged.
+
+Producer source tests and a public Vite build are not actual mock/Root or headset acceptance. The adopted app must verify its real flat/XR layout, native hit alignment, webcam hold and ordinary pointer/controller clicks. Physical Quest review remains separate.
 
 ### Live panel themes
 
@@ -149,16 +155,16 @@ API/unit checks and an in-memory Vite build are source proof only. The owning ap
 
 All helpers below create ordinary parts in the same menu kit. They add no renderer, scene, controller loop or service state. Import them from `@aerobeat/web-ui/menu-kit`.
 
-For the approved expanded footer, pass `buildHomeV2Bars(ctx, { account, utilities, navOption: 'a', selected, onSelect })`. `NAV_OPTIONS.a` and `.b` expose the approved five-item arrangements and More rows. Wide labels default to `H3` (40px); phones measure both arrangements and step down only as far as 25px, widening the bar if necessary. `navLayout(narrow, options)` exposes the measured result. Optional `width` is a minimum, not a clipping cap: use 960 for an explicitly wide bar, but leave the default for adaptive phones. Existing calls without `navOption`, `labelSize` or `width` keep legacy geometry. The returned bars also expose `closeMore()`, `isMoreOpen()` and `dispose()`. Selection updates close More before repainting. Call `dispose()` before manually removing the bars; normal kit disposal also cleans up.
+`buildHomeV2Bars(ctx, { account, utilities, selected, onSelect })` shows Home, Search, Library, Settings, Create, Recordings and Lobby together when their measured labels, full-size icons and profile targets fit. Labels start at the profile's H3 and never shrink below TEXT_MIN. `NAV_OPTIONS.a`/`.b` remain the five-slot **overflow fallback**, not mandatory More menus. `navLayout(narrow, {profile,width,...options})` exposes the measured destinations and overflow rows. Optional bar `width` requests a minimum within the actual frame; it cannot widen a phone beyond its available room. Every footer button and its icon/label group is vertically centred. The returned bars expose `closeMore()`, `isMoreOpen()` and `dispose()`; selection updates close More before repainting. Call `dispose()` before manually removing the bars; normal kit disposal also cleans up.
 
 | Helper | Contract |
 | --- | --- |
-| `fitText(g, label, x, y, options)` | Starts at `size` (default 38), fits down to `minSize` (never below 25), then calls normal `T` once. Returns `{size, width, fullWidth, overflow}`. If it still overflows at the floor, enlarge/wrap the host layout or explicitly accept the reported ellipsis. |
-| `modalPopup(ctx, options)` | `name`, centre `x/y`, padded `w`, `rows: [{key,label,icon}]`, `selected`, `labelSize` (default 40), native `keepTargets` IDs, `onSelect(key)`, `onClose`. Returns `{parts, close, isOpen}`. Rows are 75px high, 25px apart, with 24px panel padding. It mutes other enabled native targets and closes before selecting. Call `close()` on route/teardown; kit disposal also closes it. |
-| `buttonRow(ctx, options)` | Label-measured `rows: [{key,label,primary,disabled}]` in `x/y/w`, with `onSelect(key)`. Returns `{parts,labelSize,update(rows)}`. Starts at 38px with a 25px floor; geometry and targets remain stable during updates. Recreate if replacement copy needs a different layout. |
-| `checkbox(ctx, options)` | `name,x,y,w,label,checked,disabled,onChange(checked)`. Returns `{parts,part,update({checked,disabled,label})}`. A native 75px selectable row; host owns persistence. |
-| `progressBar(ctx, options)` | `name,x,y,w,value,label,hint,error`. Host-driven fraction is clamped to 0–1; no timer or target. Returns `{parts,part,update(patch)}`. |
-| `arrowScrollList(ctx, options)` | `name,x,y,w,rows,visibleRows,offset,selected,disabled,onSelect(key),onMove(offset)`. Returns `{parts,rows,arrows,update(patch),move(delta),getOffset()}`. Stable native slots use 75px targets and 25px gaps; absent rows and boundary arrows are disabled. This is discrete paging, not a replacement for the existing continuous scroll tween. |
+| `fitText(g, label, x, y, options)` | Fits from `size` (current draw profile's BODY) to `minSize` (never below its TEXT_MIN), then calls `T` once. Returns `{size,width,fullWidth,overflow}`. Enlarge/wrap host copy or explicitly accept reported floor ellipsis. |
+| `modalPopup(ctx, options)` | `name`, centre `x/y`, padded `w`, `rows:[{key,label,icon}]`, `selected`, `labelSize` (profile H3), native `keepTargets`, `onSelect(key)`, `onClose`. Returns `{parts,close,isOpen}`. Profile target heights/gaps and24px padding. Mutes other enabled native targets and restores them before selection. Close on route/teardown; kit disposal also closes it. |
+| `buttonRow(ctx, options)` | Label-measured `rows:[{key,label,primary,disabled}]` in `x/y/w`, with `onSelect(key)`. Returns `{parts,labelSize,update(rows)}`. Fits profile BODY to TEXT_MIN; targets stay stable during updates. Recreate when replacement copy needs a different layout. |
+| `checkbox(ctx, options)` | `name,x,y,w,label,checked,disabled,onChange(checked)`. Returns `{parts,part,update({checked,disabled,label})}`. Native profile-minimum selectable row; host owns persistence. |
+| `progressBar(ctx, options)` | `name,x,y,w,value,label,hint,error`. Host-driven fraction is clamped to0–1; no timer or target. Returns `{parts,part,update(patch)}`. |
+| `arrowScrollList(ctx, options)` | `name,x,y,w,rows,visibleRows,offset,selected,disabled,onSelect(key),onMove(offset)`. Returns `{parts,rows,arrows,update(patch),move(delta),getOffset()}`. Stable slots use profile targets/gaps; missing rows and boundary arrows disable. Discrete paging does not replace the existing continuous scroll tween. |
 
 `glyph` also accepts `plus`, `create` (circled plus), `record`, `more` and `warning`. Existing size/ink arguments remain in design pixels; the warning disc uses live CTA fill and the supplied ink for `!`. Hosts still own actual field/list/upload/workout state, route actions, fitting and rendered-theme verification.
 

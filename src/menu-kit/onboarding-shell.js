@@ -2,8 +2,9 @@
 // Onboarding uses the same Home v2 frames and live palette as the shared menu kit.
 import { C, FONT, T, rr, glyph, sunPill, wrapLines } from './kit.js';
 import { palette, fillPanel } from './palette.js';
-import { isNarrow, NARROW } from './v2-common.js';
-import { TEXT_MIN, BODY, H3, TARGET_MIN } from './metrics.js';
+import { isNarrow } from './v2-common.js';
+import { menuMetrics, menuLayout, strokeWidth } from './metrics.js';
+import { drawCalibrationArt } from './calibration-art.js';
 
 /**
  * Structural presentation-only contract; the host owns the kit and input targets.
@@ -38,7 +39,7 @@ import { TEXT_MIN, BODY, H3, TARGET_MIN } from './metrics.js';
  *   accent?: boolean, manualProg?: boolean, armSm?: number, done?: boolean,
  *   flash?: number, calibrationPanel?: boolean, celebratedAt?: number, fade?: number
  * }} Part
- * @typedef {{ menu: Menu, add: (options: PartOptions) => Part }} Kit
+ * @typedef {{ menu: Menu, profile?: string, metrics?: ReturnType<typeof menuMetrics>, layout?: ReturnType<typeof menuLayout>, add: (options: PartOptions) => Part }} Kit
  * @typedef {{ kit: Kit, menu: Menu }} ShellContext
  * @typedef {{ kit: Kit, state: { input: string } }} CalibrationContext
  * @typedef {{ narrow: boolean, w: number, trackerY: number, panelY: number, panelH: number, navY: number }} Geometry
@@ -57,12 +58,24 @@ export const ONBOARDING_STEPS = Object.freeze([
 export const firstRunOnly = (params = {}) => !params.from && !params.then;
 const INNER = 24;
 
-/** @param {Menu} menu @returns {Geometry} */
-export function onboardingGeometry(menu) {
-  const narrow = isNarrow(menu);
-  return { narrow, w: narrow ? NARROW.width : 760, trackerY: narrow ? NARROW.headerY : 114,
-    panelY: NARROW.panelY, panelH: NARROW.panelH, navY: narrow ? NARROW.footerY : 915 };
+/** @param {Menu} menu
+ * @param {Parameters<typeof menuLayout>[1]} [options]
+ */
+export function onboardingGeometry(menu, options) {
+  return geometryFromLayout(menu, menuLayout(menu, options));
 }
+/** @param {Menu} menu @param {ReturnType<typeof menuLayout>} layout */
+function geometryFromLayout(menu, layout) {
+  return { ...layout, narrow: isNarrow(menu), w: layout.centre.w,
+    trackerY: layout.headerY, panelY: layout.centre.y, panelH: layout.centre.h,
+    navY: layout.footerY };
+}
+/** @param {Kit} kit */
+function kitGeometry(kit) {
+  return geometryFromLayout(kit.menu, kit.layout ?? menuLayout(kit.menu, { profile: kit.profile }));
+}
+/** @param {Kit} kit */
+const kitMetrics = kit => kit.metrics ?? menuMetrics(kit.menu, kit.profile);
 
 /** @param {Kit} kit @param {string} name @param {number} x @param {number} y
  * @param {number} w @param {number} h @param {Draw|null} [draw]
@@ -113,7 +126,8 @@ function contrast(ink, fill) {
  * @param {((item: Part) => void)|null} onSelect
  * @param {{ primary?: boolean, outline?: boolean, icon?: string|null, iconSide?: string, enabled?: boolean, depth?: number, labelSize?: number, fit?: boolean }} [options]
  */
-export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { primary = false, outline = false, icon = null, iconSide = 'left', enabled = true, depth = 1.69, labelSize = BODY, fit = false } = {}) {
+export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { primary = false, outline = false, icon = null, iconSide = 'left', enabled = true, depth = 1.69, labelSize = kitMetrics(kit).BODY, fit = false } = {}) {
+  const metrics = kitMetrics(kit), { TEXT_MIN, TARGET_MIN } = metrics;
   if (fit && !Number.isFinite(labelSize)) throw new RangeError('onboardingButton fit labelSize must be finite');
   const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: Math.max(TARGET_MIN, w), h: Math.max(TARGET_MIN, h), depth, obLabel: label, disabled: !enabled,
     draw: (g, W, H, item) => {
@@ -127,7 +141,8 @@ export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { prima
         rr(g, 0, 0, W, H, radius); g.fillStyle = fill; g.fill();
         ink = item.disabled && contrast(palette.text, fill) > contrast(palette.ctaText, fill) ? palette.text : palette.ctaText;
       } else if (outline) {
-        rr(g, 1.5, 1.5, W - 3, H - 3, radius - 1.5); g.lineWidth = 3; g.strokeStyle = palette.text; g.stroke();
+        const stroke = strokeWidth(3, metrics);
+        rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, radius - stroke / 2); g.lineWidth = stroke; g.strokeStyle = palette.text; g.stroke();
         ink = palette.text;
       } else {
         rr(g, 0, 0, W, H, radius); g.fillStyle = palette.rowFill; g.fill();
@@ -166,11 +181,12 @@ export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { prima
  * @param {ReadonlyArray<{ id: string, label: string }>} [steps=ONBOARDING_STEPS]
  */
 export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
+  const metrics = kitMetrics(kit), { TEXT_MIN } = metrics;
   const { w, trackerY: y } = geo, n = steps.length;
   const index = steps.findIndex(s => s.id === step);
   const cell = (w - INNER * 2) / n, left = 800 - w / 2 + INNER, cy = 38;
   const bar = surface(kit, 'ob-tracker', 800, y, w, 102, (g) => {
-    g.lineWidth = 2; g.lineCap = 'round';
+    g.lineWidth = strokeWidth(2, metrics); g.lineCap = 'round';
     for (let i = 0; i < n - 1; i++) {
       g.beginPath(); g.moveTo(INNER + cell * (i + 0.5) + 25, cy); g.lineTo(INNER + cell * (i + 1.5) - 25, cy);
       g.strokeStyle = i < index ? palette.highlight : palette.divider; g.stroke();
@@ -180,16 +196,16 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
   });
   const stepParts = steps.map((s, i) => {
     const stepState = i < index ? 'done' : i === index ? 'current' : 'todo';
-    return kit.add({ kind: 'plate', noMat: true, name: `ob-step-${s.id}`, x: left + cell * (i + 0.5), y, w: cell, h: 102, depth: 1.78, stepState,
+    return kit.add({ kind: 'plate', noMat: true, name: `ob-step-${s.id}`, x: left + cell * (i + 0.5), y, w: cell, h: 102, depth: 1.78, canvasScale: 3, stepState,
       draw: (g, W) => {
         const cx = W / 2;
         g.beginPath(); g.arc(cx, cy, 17, 0, Math.PI * 2);
         if (stepState === 'done') {
           g.fillStyle = palette.highlight; g.fill();
-          g.strokeStyle = palette.panelFill; g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round';
+          g.strokeStyle = palette.panelFill; g.lineWidth = strokeWidth(2.5, metrics); g.lineCap = 'round'; g.lineJoin = 'round';
           g.beginPath(); g.moveTo(cx - 5, cy); g.lineTo(cx - 1, cy + 4); g.lineTo(cx + 6, cy - 5); g.stroke();
         } else {
-          g.lineWidth = 2.5; g.strokeStyle = stepState === 'current' ? palette.highlight : palette.disabled; g.stroke();
+          g.lineWidth = strokeWidth(2.5, metrics); g.strokeStyle = stepState === 'current' ? palette.highlight : palette.disabled; g.stroke();
           T(g, String(i + 1), cx, cy + 8, { size: TEXT_MIN, align: 'center', color: stepState === 'current' ? palette.highlight : palette.mutedText });
         }
         if (!geo.narrow) T(g, s.label, cx, 82, { size: TEXT_MIN, align: 'center', max: W - 8,
@@ -206,10 +222,11 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
  * onNext?: (() => void)|null, nextLabel?: string|null, backLabel?: string, hideBack?: boolean }} [options]
  */
 export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext = false, onBack = null, onNext = null, nextLabel = 'Next', backLabel = 'Back', hideBack = false } = {}) {
-  const { kit } = ctx, geo = onboardingGeometry(ctx.menu);
+  const { kit } = ctx, geo = kitGeometry(kit), metrics = kitMetrics(kit);
   const top = step ? stepTracker(kit, geo, step, steps) : [];
-  const bw = geo.narrow ? 200 : 220, bh = TARGET_MIN, dx = geo.w / 2 - INNER - bw / 2;
-  const bar = surface(kit, 'ob-nav', 800, geo.navY, geo.w, 124);
+  const bw = geo.narrow ? 200 : 220, bh = metrics.TARGET_MIN;
+  const dx = hideBack || nextLabel === null ? 0 : (bw + metrics.TARGET_GAP) / 2;
+  const bar = surface(kit, 'ob-nav', 800, geo.navY, geo.w, geo.footerH);
   const back = hideBack ? null : onboardingButton(kit, 'ob-back', 800 - dx, geo.navY, bw, bh, backLabel, () => onBack?.(), { outline: true, icon: 'back', iconSide: 'left', enabled: Boolean(onBack) });
   const next = nextLabel === null ? null
     : onboardingButton(kit, 'ob-next', 800 + dx, geo.navY, bw, bh, nextLabel, () => onNext?.(), { icon: 'next', iconSide: 'right', primary: true, enabled: Boolean(canNext) });
@@ -226,10 +243,11 @@ export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext =
  * @param {{ icon?: string, label: string, sub?: string, selected?: boolean, onSelect?: () => void }} options
  */
 export function onboardingChoice(kit, name, x, y, w, h, { icon, label, sub, selected = false, onSelect }) {
+  const metrics = kitMetrics(kit), { TEXT_MIN, H3, TARGET_MIN } = metrics;
   return kit.add({ kind: 'plate', noMat: true, name, x, y, w: Math.max(TARGET_MIN, w), h: Math.max(TARGET_MIN, h), depth: 1.7, selected,
     draw: (g, W, H, it) => {
       rr(g, 0, 0, W, H, 20); g.fillStyle = it.selected ? palette.selectedFill : palette.rowFill; g.fill();
-      if (it.selected) { rr(g, 1.5, 1.5, W - 3, H - 3, 19); g.strokeStyle = palette.highlight; g.lineWidth = 3; g.stroke(); }
+      if (it.selected) { const stroke = strokeWidth(3, metrics); rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 19); g.strokeStyle = palette.highlight; g.lineWidth = stroke; g.stroke(); }
       if (icon) glyph(g, icon, W / 2, H * 0.38, 34, it.selected ? palette.highlight : palette.text);
       T(g, label, W / 2, H * 0.38 + 92, { size: H3, align: 'center', color: palette.text, max: W - 48 });
       if (sub) T(g, sub, W / 2, H * 0.38 + 126, { size: TEXT_MIN, weight: 400, align: 'center', color: palette.mutedText, max: W - 48 });
@@ -241,7 +259,8 @@ export function onboardingChoice(kit, name, x, y, w, h, { icon, label, sub, sele
  * @param {{ title?: string, subtitle?: string }} [options]
  */
 export function onboardingPanel(kit, name, draw, { title, subtitle } = {}) {
-  const { w, panelY, panelH } = onboardingGeometry(kit.menu);
+  const { w, panelY, panelH } = kitGeometry(kit);
+  const { TEXT_MIN, H3 } = kitMetrics(kit);
   return kit.add({ kind: 'panel', name, x: 800, y: panelY, w, h: panelH, depth: 1.8, v2Centre: true,
     draw: (g, W, H, it) => {
       fillPanel(g, W, H);
@@ -261,11 +280,12 @@ function sparkle(g, x, y, s, color) {
  * @param {Kit} kit @param {string} name @param {number} x @param {number} y @param {string} label
  */
 export function celebrationBurst(kit, name, x, y, label) {
+  const metrics = kitMetrics(kit), { TEXT_MIN } = metrics;
   const burst = kit.add({ kind: 'plate', noMat: true, name, x, y, w: 400, h: 400, depth: 1.66, hidden: true, burst: 0,
     draw: (g, W, H, it) => {
       const p = it.burst ?? 0, cx = W / 2, cy = H / 2, ease = 1 - (1 - p) ** 3;
       g.save(); g.globalAlpha = 1 - p;
-      g.strokeStyle = palette.highlight; g.lineWidth = 2 + 6 * (1 - p);
+      g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(2 + 6 * (1 - p), metrics);
       g.beginPath(); g.arc(cx, cy, 140 + 50 * ease, 0, Math.PI * 2); g.stroke();
       for (let i = 0; i < 10; i++) {
         const a = i / 10 * Math.PI * 2 + 0.3, r = 112 + 72 * ease;
@@ -301,10 +321,11 @@ export function celebrationBurst(kit, name, x, y, label) {
  */
 export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, onLock, onCelebrated } = {}) {
   const { kit, state: st } = ctx;
+  const metrics = kitMetrics(kit), { TEXT_MIN } = metrics;
   subtitle ??= st.input === 'vr' ? 'Arms out to the sides. You only need to do this once.' : 'Upper body only. Head, both shoulders and playing arms in view.';
   const panel = onboardingPanel(kit, name, null, { title, subtitle });
   panel.calibrationPanel = true;
-  const ringY = 548;
+  const ringY = kitGeometry(kit).panelY + 25;
   const ring = kit.add({ kind: 'plate', noMat: true, x: 800, y: ringY, w: 340, h: 340,
     order: 160, canvasScale: 3, name: 'tpose-ring', progress: 0, draw: (g, W, H, it) => {
     const r = W / 2, tube = W * 0.068, start = -Math.PI / 2;
@@ -319,10 +340,8 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
     const disc = W * 0.7, cr = disc / 2;
     g.beginPath(); g.arc(r, r, cr - 1.5, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
     g.save(); g.translate((W - disc) / 2, (H - disc) / 2);
-    g.save(); g.translate(cr, cr - 28); g.scale(0.82, 0.82); g.strokeStyle = palette.text; g.lineWidth = 9; g.lineCap = 'round';
-    g.beginPath(); g.arc(0, -82, 20, 0, 7); g.fillStyle = palette.text; g.fill();
-    g.beginPath(); g.moveTo(-105, -45); g.lineTo(105, -45); g.moveTo(0, -58); g.lineTo(0, 25); g.stroke(); g.restore();
-    T(g, it.done ? 'Calibrated' : 'Hold a T-pose', cr, disc - 60, { size: TEXT_MIN, align: 'center', color: palette.text, max: disc * 0.8 });
+    drawCalibrationArt(g, cr - 78, 5, 156, palette.text);
+    T(g, it.done ? 'Calibrated' : 'Hold a T-pose', cr, disc - 40, { size: TEXT_MIN, align: 'center', color: palette.text, max: disc * 0.8 });
     g.restore();
   } });
   ring.accent = false;
@@ -363,14 +382,16 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
  */
 export function readyPanel(ctx, { name = 'ob-panel', title = "You're ready", subtitle = 'Your setup is complete. Time to move.', continueLabel = 'Continue', onContinue } = {}) {
   const { kit } = ctx;
+  const metrics = kitMetrics(kit), geo = kitGeometry(kit);
+  const badgeY = geo.panelY;
   const panel = onboardingPanel(kit, name, null, { title, subtitle });
-  const badge = kit.add({ kind: 'plate', noMat: true, name: 'ob-ready-badge', x: 800, y: 520, w: 200, h: 200, depth: 1.72, draw: (g, W, H) => {
+  const badge = kit.add({ kind: 'plate', noMat: true, name: 'ob-ready-badge', x: 800, y: badgeY, w: 200, h: 200, depth: 1.72, draw: (g, W, H) => {
     g.beginPath(); g.arc(W / 2, H / 2, 88, 0, Math.PI * 2); g.fillStyle = palette.highlight; g.fill();
     g.strokeStyle = palette.panelFill; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(W / 2 - 38, H / 2 + 2); g.lineTo(W / 2 - 10, H / 2 + 30); g.lineTo(W / 2 + 42, H / 2 - 28); g.stroke();
   } });
-  const burst = celebrationBurst(kit, 'ob-ready-celebrate', 800, 520, 'All set!');
+  const burst = celebrationBurst(kit, 'ob-ready-celebrate', 800, badgeY, 'All set!');
   setTimeout(() => { if (burst.alive && !burst.removing) { badge.flash = 1; burst.play(); } }, 450);
-  const go = onboardingButton(kit, 'ob-ready-continue', 800, 770, 300, TARGET_MIN, continueLabel, () => onContinue?.(), { primary: true, icon: 'next', iconSide: 'right' });
+  const go = onboardingButton(kit, 'ob-ready-continue', 800, geo.centre.bottom - INNER - metrics.TARGET_MIN / 2, 300, metrics.TARGET_MIN, continueLabel, () => onContinue?.(), { primary: true, icon: 'next', iconSide: 'right' });
   return { parts: [panel, badge, burst, go], panel, badge, burst, continue: go };
 }

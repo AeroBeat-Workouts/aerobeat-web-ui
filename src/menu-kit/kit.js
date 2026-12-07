@@ -5,11 +5,12 @@ import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, 
 import { SOFT, palette } from './palette.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
 import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
-import { TEXT_MIN, BODY, TARGET_MIN } from './metrics.js';
+import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT } from './metrics.js';
+import { drawCalibrationArt } from './calibration-art.js';
 
 export { C, FONT, SOFT };
 /** The part whose canvas is being drawn (for the text-overflow check). */
-export const TEXT_BOX = { current: null };
+export const TEXT_BOX = DRAW_CONTEXT;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const approach = (cur, to, dt, rate = 10) => cur + (to - cur) * Math.min(1, dt * rate);
 const easeOutBack = (x) => { x = clamp01(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
@@ -24,7 +25,7 @@ export function makeCanvas(w, h, draw, S = 2) {
 }
 export const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); };
 /** Text in the bound font; returns its width. Ellipsises past max. */
-export function T(g, s, x, y, { size = BODY, weight = 700, color = C.ink, align = 'left', max = 9999, font = FONT, inkCenter = false, onBounds } = {}) {
+export function T(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, weight = 700, color = C.ink, align = 'left', max = 9999, font = FONT, inkCenter = false, onBounds } = {}) {
   g.save();
   g.font = `${weight} ${size}px ${font}`;
   let t = String(s);
@@ -51,9 +52,9 @@ export function T(g, s, x, y, { size = BODY, weight = 700, color = C.ink, align 
  * clamped to TEXT_MIN. If full copy cannot fit at the floor, T ellipsises and
  * overflow is true; width is painted width, fullWidth is the uncut measurement.
  */
-export function fitText(g, s, x, y, { size = BODY, minSize = TEXT_MIN, max = 9999, weight = 700, font = FONT, ...options } = {}) {
+export function fitText(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, minSize = TEXT_BOX.current?.metrics?.TEXT_MIN ?? TEXT_MIN, max = 9999, weight = 700, font = FONT, ...options } = {}) {
   if (!Number.isFinite(size) || !Number.isFinite(minSize)) throw new RangeError('fitText sizes must be finite');
-  const floor = Math.max(TEXT_MIN, minSize);
+  const floor = Math.max(TEXT_BOX.current?.metrics?.TEXT_MIN ?? TEXT_MIN, minSize);
   size = Math.max(floor, size);
   let fullWidth;
   g.save();
@@ -70,7 +71,7 @@ export function fitText(g, s, x, y, { size = BODY, minSize = TEXT_MIN, max = 999
 }
 
 /** Word wrap into lines of at most maxW. */
-export function wrapLines(g, text, maxW, { size = BODY, weight = 400 } = {}) {
+export function wrapLines(g, text, maxW, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, weight = 400 } = {}) {
   g.save(); g.font = `${weight} ${size}px ${FONT}`;
   const out = []; let cur = '';
   for (const w of String(text).split(/\s+/)) { const t = cur ? cur + ' ' + w : w; if (!cur || g.measureText(t).width <= maxW) cur = t; else { out.push(cur); cur = w; } }
@@ -80,23 +81,23 @@ export function wrapLines(g, text, maxW, { size = BODY, weight = 400 } = {}) {
 /** The theme's white mat with an ink hairline. */
 export function mat(g, x, y, w, h, r) {
   rr(g, x, y, w, h, r); g.fillStyle = C.cloud; g.fill();
-  g.lineWidth = 1.6; g.strokeStyle = 'rgba(11,69,102,0.55)'; rr(g, x + 0.5, y + 0.5, w - 1, h - 1, r); g.stroke();
+  g.lineWidth = strokeWidth(1.6, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.55)'; rr(g, x + 0.5, y + 0.5, w - 1, h - 1, r); g.stroke();
 }
 /** The theme's cue pill: sunlight with ink type. */
-export function sunPill(g, s, x, y, size = TEXT_MIN, { align = 'left', fill = C.sun } = {}) {
+export function sunPill(g, s, x, y, size = TEXT_BOX.current?.metrics?.TEXT_MIN ?? TEXT_MIN, { align = 'left', fill = C.sun } = {}) {
   g.save(); g.font = `700 ${size}px ${FONT}`;
   const w = g.measureText(s).width + size * 1.3, h = Math.round(size * 1.8), left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
   rr(g, left, y, w, h, h / 2); g.fillStyle = fill; g.fill(); g.restore();
   T(g, s, left + w / 2, y + h / 2 + size * 0.36, { size, align: 'center' });
   return w;
 }
-export function hairline(g, x, y, w) { g.fillStyle = 'rgba(11,69,102,0.16)'; g.fillRect(x, y, w, 1.2); }
+export function hairline(g, x, y, w) { g.fillStyle = 'rgba(11,69,102,0.16)'; g.fillRect(x, y, w, strokeWidth(1.2, TEXT_BOX.current?.metrics)); }
 export function coverDisc(g, img, cx, cy, r) {
   g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
   if (img) { const k = Math.max(2 * r / img.width, 2 * r / img.height); g.drawImage(img, cx - img.width * k / 2, cy - img.height * k / 2, img.width * k, img.height * k); }
   else { g.fillStyle = C.lagoon; g.fill(); }
   g.restore();
-  g.lineWidth = 1.2; g.strokeStyle = 'rgba(11,69,102,0.30)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = strokeWidth(1.2, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.30)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
 }
 export function coverRect(g, img, x, y, w, h, r = 14) {
   g.save(); rr(g, x, y, w, h, r); g.clip();
@@ -107,19 +108,19 @@ export function coverRect(g, img, x, y, w, h, r = 14) {
 /** A two-tone toggle switch, drawn at 54×30 by default; scale sizes all ink proportionally. */
 export function toggle(g, x, y, on, { locked = false, scale = 1 } = {}) {
   rr(g, x, y, 54 * scale, 30 * scale, 15 * scale); g.fillStyle = locked ? 'rgba(11,69,102,0.12)' : on ? C.lagoon : 'rgba(11,69,102,0.18)'; g.fill();
-  g.beginPath(); g.arc(x + (on ? 39 : 15) * scale, y + 15 * scale, 12 * scale, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.2 * scale; g.strokeStyle = 'rgba(11,69,102,0.4)'; g.stroke();
+  g.beginPath(); g.arc(x + (on ? 39 : 15) * scale, y + 15 * scale, 12 * scale, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = strokeWidth(1.2 * scale, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.4)'; g.stroke();
 }
 
 /** Icons: ink strokes centred on (cx, cy), half-size u. */
 export function glyph(g, kind, cx, cy, u, ink = C.ink) {
+  const textMin = TEXT_BOX.current?.metrics?.TEXT_MIN ?? TEXT_MIN;
   g.save();
-  g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = u * 0.22; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = strokeWidth(u * 0.22, TEXT_BOX.current?.metrics); g.lineCap = 'round'; g.lineJoin = 'round';
   const line = (...p) => { g.beginPath(); g.moveTo(cx + p[0] * u, cy + p[1] * u); for (let i = 2; i < p.length; i += 2) g.lineTo(cx + p[i] * u, cy + p[i + 1] * u); g.stroke(); };
   if (kind === 'pause') { rr(g, cx - u * 0.78, cy - u, u * 0.55, u * 2, u * 0.16); g.fill(); rr(g, cx + u * 0.23, cy - u, u * 0.55, u * 2, u * 0.16); g.fill(); }
   else if (kind === 'play' || kind === 'resume') { g.beginPath(); g.moveTo(cx - u * 0.6, cy - u); g.lineTo(cx + u * 1.05, cy); g.lineTo(cx - u * 0.6, cy + u); g.closePath(); g.fill(); }
   else if (kind === 'calibrate') {
-    g.beginPath(); g.arc(cx, cy - u * 0.74, u * 0.27, 0, Math.PI * 2); g.fill();
-    line(-1.05, -0.22, 1.05, -0.22); line(0, -0.36, 0, 0.32); line(-0.48, 1.05, 0, 0.32, 0.48, 1.05);
+    drawCalibrationArt(g, cx - u, cy - u, u * 2, ink);
   } else if (kind === 'volume' || kind === 'music') {
     g.beginPath(); g.moveTo(cx - u * 1.05, cy - u * 0.36); g.lineTo(cx - u * 0.6, cy - u * 0.36); g.lineTo(cx - u * 0.1, cy - u * 0.86);
     g.lineTo(cx - u * 0.1, cy + u * 0.86); g.lineTo(cx - u * 0.6, cy + u * 0.36); g.lineTo(cx - u * 1.05, cy + u * 0.36); g.closePath(); g.fill();
@@ -134,43 +135,43 @@ export function glyph(g, kind, cx, cy, u, ink = C.ink) {
     g.beginPath(); g.moveTo(ex + dx * h, ey + dy * h); g.lineTo(ex + nx * h * 0.75, ey + ny * h * 0.75); g.lineTo(ex - nx * h * 0.75, ey - ny * h * 0.75); g.closePath(); g.fill();
     g.beginPath(); g.arc(cx, cy, u * 0.24, 0, Math.PI * 2); g.fill();
   } else if (kind === 'exitvr') {
-    g.lineWidth = u * 0.2; rr(g, cx - u * 1.05, cy - u * 0.38, u * 2.1, u * 1.0, u * 0.3); g.stroke();
+    g.lineWidth = strokeWidth(u * 0.2, TEXT_BOX.current?.metrics); rr(g, cx - u * 1.05, cy - u * 0.38, u * 2.1, u * 1.0, u * 0.3); g.stroke();
     g.beginPath(); g.arc(cx, cy + u * 0.62, u * 0.26, Math.PI, 0); g.stroke();
     line(0, -0.15, 0, -1.1); line(-0.36, -0.76, 0, -1.12, 0.36, -0.76);
   } else if (kind === 'settings') {
-    g.lineWidth = u * 0.2;
+    g.lineWidth = strokeWidth(u * 0.2, TEXT_BOX.current?.metrics);
     for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; line(Math.cos(a) * 0.62, Math.sin(a) * 0.62, Math.cos(a) * 1.0, Math.sin(a) * 1.0); }
-    g.lineWidth = u * 0.24; g.beginPath(); g.arc(cx, cy, u * 0.62, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, cy, u * 0.24, 0, 7); g.stroke();
+    g.lineWidth = strokeWidth(u * 0.24, TEXT_BOX.current?.metrics); g.beginPath(); g.arc(cx, cy, u * 0.62, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, cy, u * 0.24, 0, 7); g.stroke();
   } else if (kind === 'account') {
     g.beginPath(); g.arc(cx, cy - u * 0.38, u * 0.42, 0, 7); g.fill();
     g.beginPath(); g.arc(cx, cy + u * 1.05, u * 0.9, Math.PI * 1.12, Math.PI * 1.88); g.closePath(); g.fill();
-  } else if (kind === 'back') { g.lineWidth = u * 0.3; line(0.4, -0.9, -0.5, 0, 0.4, 0.9); }
-  else if (kind === 'next') { g.lineWidth = u * 0.3; line(-0.4, -0.9, 0.5, 0, -0.4, 0.9); }
-  else if (kind === 'library') { g.lineWidth = u * 0.18; for (const dx of [-0.72, 0, 0.72]) { rr(g, cx + dx * u - u * 0.24, cy - u * 0.9, u * 0.48, u * 1.8, u * 0.08); g.stroke(); } }
-  else if (kind === 'search') { g.lineWidth = u * 0.24; g.beginPath(); g.arc(cx - u * 0.2, cy - u * 0.2, u * 0.62, 0, 7); g.stroke(); line(0.25, 0.25, 0.95, 0.95); }
-  else if (kind === 'check') { g.lineWidth = u * 0.3; line(-0.8, 0, -0.25, 0.6, 0.85, -0.6); }
-  else if (kind === 'close') { g.lineWidth = u * 0.28; line(-0.7, -0.7, 0.7, 0.7); line(0.7, -0.7, -0.7, 0.7); }
-  else if (kind === 'rewind') { g.lineWidth = u * 0.22; g.beginPath(); g.arc(cx, cy, u * 0.85, -0.5 * Math.PI, 1.2 * Math.PI); g.stroke(); line(-0.35, -1.15, 0.05, -0.85, -0.35, -0.5); T(g, '10', cx, cy + u * 0.35, { size: Math.max(TEXT_MIN, u * 0.9), align: 'center' }); }
-  else if (kind === 'restart') { g.lineWidth = u * 0.22; g.beginPath(); g.arc(cx, cy, u * 0.85, -0.3 * Math.PI, 1.5 * Math.PI); g.stroke(); line(0.25, -1.2, 0.5, -0.7, 0.0, -0.55); }
-  else if (kind === 'quit') { g.lineWidth = u * 0.22; rr(g, cx - u * 0.9, cy - u, u * 1.1, u * 2, u * 0.2); g.stroke(); line(0.0, 0, 1.0, 0); line(0.65, -0.35, 1.0, 0, 0.65, 0.35); }
+  } else if (kind === 'back') { g.lineWidth = strokeWidth(u * 0.3, TEXT_BOX.current?.metrics); line(0.4, -0.9, -0.5, 0, 0.4, 0.9); }
+  else if (kind === 'next') { g.lineWidth = strokeWidth(u * 0.3, TEXT_BOX.current?.metrics); line(-0.4, -0.9, 0.5, 0, -0.4, 0.9); }
+  else if (kind === 'library') { g.lineWidth = strokeWidth(u * 0.18, TEXT_BOX.current?.metrics); for (const dx of [-0.72, 0, 0.72]) { rr(g, cx + dx * u - u * 0.24, cy - u * 0.9, u * 0.48, u * 1.8, u * 0.08); g.stroke(); } }
+  else if (kind === 'search') { g.lineWidth = strokeWidth(u * 0.24, TEXT_BOX.current?.metrics); g.beginPath(); g.arc(cx - u * 0.2, cy - u * 0.2, u * 0.62, 0, 7); g.stroke(); line(0.25, 0.25, 0.95, 0.95); }
+  else if (kind === 'check') { g.lineWidth = strokeWidth(u * 0.3, TEXT_BOX.current?.metrics); line(-0.8, 0, -0.25, 0.6, 0.85, -0.6); }
+  else if (kind === 'close') { g.lineWidth = strokeWidth(u * 0.28, TEXT_BOX.current?.metrics); line(-0.7, -0.7, 0.7, 0.7); line(0.7, -0.7, -0.7, 0.7); }
+  else if (kind === 'rewind') { g.lineWidth = strokeWidth(u * 0.22, TEXT_BOX.current?.metrics); g.beginPath(); g.arc(cx, cy, u * 0.85, -0.5 * Math.PI, 1.2 * Math.PI); g.stroke(); line(-0.35, -1.15, 0.05, -0.85, -0.35, -0.5); T(g, '10', cx, cy + u * 0.35, { size: Math.max(textMin, u * 0.9), align: 'center' }); }
+  else if (kind === 'restart') { g.lineWidth = strokeWidth(u * 0.22, TEXT_BOX.current?.metrics); g.beginPath(); g.arc(cx, cy, u * 0.85, -0.3 * Math.PI, 1.5 * Math.PI); g.stroke(); line(0.25, -1.2, 0.5, -0.7, 0.0, -0.55); }
+  else if (kind === 'quit') { g.lineWidth = strokeWidth(u * 0.22, TEXT_BOX.current?.metrics); rr(g, cx - u * 0.9, cy - u, u * 1.1, u * 2, u * 0.2); g.stroke(); line(0.0, 0, 1.0, 0); line(0.65, -0.35, 1.0, 0, 0.65, 0.35); }
   else if (kind === 'skip') { g.beginPath(); g.moveTo(cx - u * 0.9, cy - u * 0.8); g.lineTo(cx + u * 0.4, cy); g.lineTo(cx - u * 0.9, cy + u * 0.8); g.closePath(); g.fill(); rr(g, cx + u * 0.5, cy - u * 0.8, u * 0.32, u * 1.6, u * 0.1); g.fill(); }
-  else if (kind === 'options') { g.lineWidth = u * 0.2; for (const [y, k] of [[-0.6, -0.3], [0, 0.4], [0.6, -0.1]]) { line(-1, y, 1, y); g.beginPath(); g.arc(cx + k * u, cy + y * u, u * 0.22, 0, 7); g.fillStyle = C.cloud; g.fill(); g.stroke(); } }
-  else if (kind === 'link') { g.lineWidth = u * 0.22; rr(g, cx - u * 1.0, cy - u * 0.4, u * 1.1, u * 0.8, u * 0.4); g.stroke(); rr(g, cx - u * 0.1, cy - u * 0.4, u * 1.1, u * 0.8, u * 0.4); g.stroke(); }
-  else if (kind === 'browser') { g.lineWidth = u * 0.2; rr(g, cx - u, cy - u * 0.8, u * 2, u * 1.6, u * 0.2); g.stroke(); line(-1, -0.35, 1, -0.35); }
-  else if (kind === 'phone') { g.lineWidth = u * 0.2; rr(g, cx - u * 0.55, cy - u, u * 1.1, u * 2, u * 0.25); g.stroke(); line(-0.15, 0.72, 0.15, 0.72); }
-  else if (kind === 'webcam') { g.lineWidth = u * 0.2; g.beginPath(); g.arc(cx, cy - u * 0.15, u * 0.75, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, cy - u * 0.15, u * 0.3, 0, 7); g.fill(); line(-0.6, 1.0, 0.6, 1.0); line(0, 0.6, 0, 1.0); }
-  else if (kind === 'headset') { g.lineWidth = u * 0.2; rr(g, cx - u * 1.05, cy - u * 0.5, u * 2.1, u * 1.0, u * 0.35); g.stroke(); g.beginPath(); g.arc(cx, cy + u * 0.5, u * 0.26, Math.PI, 0); g.stroke(); g.beginPath(); g.arc(cx - u * 0.5, cy, u * 0.18, 0, 7); g.arc(cx + u * 0.5, cy, u * 0.18, 0, 7); g.fill(); }
-  else if (kind === 'flow') { g.lineWidth = u * 0.26; g.beginPath(); g.moveTo(cx - u, cy + u * 0.5); g.bezierCurveTo(cx - u * 0.3, cy - u * 1.2, cx + u * 0.3, cy + u * 1.2, cx + u, cy - u * 0.5); g.stroke(); }
+  else if (kind === 'options') { g.lineWidth = strokeWidth(u * 0.2, TEXT_BOX.current?.metrics); for (const [y, k] of [[-0.6, -0.3], [0, 0.4], [0.6, -0.1]]) { line(-1, y, 1, y); g.beginPath(); g.arc(cx + k * u, cy + y * u, u * 0.22, 0, 7); g.fillStyle = C.cloud; g.fill(); g.stroke(); } }
+  else if (kind === 'link') { g.lineWidth = strokeWidth(u * 0.22, TEXT_BOX.current?.metrics); rr(g, cx - u * 1.0, cy - u * 0.4, u * 1.1, u * 0.8, u * 0.4); g.stroke(); rr(g, cx - u * 0.1, cy - u * 0.4, u * 1.1, u * 0.8, u * 0.4); g.stroke(); }
+  else if (kind === 'browser') { g.lineWidth = strokeWidth(u * 0.2, TEXT_BOX.current?.metrics); rr(g, cx - u, cy - u * 0.8, u * 2, u * 1.6, u * 0.2); g.stroke(); line(-1, -0.35, 1, -0.35); }
+  else if (kind === 'phone') { g.lineWidth = strokeWidth(u * 0.2, TEXT_BOX.current?.metrics); rr(g, cx - u * 0.55, cy - u, u * 1.1, u * 2, u * 0.25); g.stroke(); line(-0.15, 0.72, 0.15, 0.72); }
+  else if (kind === 'webcam') { g.lineWidth = strokeWidth(u * 0.2, TEXT_BOX.current?.metrics); g.beginPath(); g.arc(cx, cy - u * 0.15, u * 0.75, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, cy - u * 0.15, u * 0.3, 0, 7); g.fill(); line(-0.6, 1.0, 0.6, 1.0); line(0, 0.6, 0, 1.0); }
+  else if (kind === 'headset') { g.lineWidth = strokeWidth(u * 0.2, TEXT_BOX.current?.metrics); rr(g, cx - u * 1.05, cy - u * 0.5, u * 2.1, u * 1.0, u * 0.35); g.stroke(); g.beginPath(); g.arc(cx, cy + u * 0.5, u * 0.26, Math.PI, 0); g.stroke(); g.beginPath(); g.arc(cx - u * 0.5, cy, u * 0.18, 0, 7); g.arc(cx + u * 0.5, cy, u * 0.18, 0, 7); g.fill(); }
+  else if (kind === 'flow') { g.lineWidth = strokeWidth(u * 0.26, TEXT_BOX.current?.metrics); g.beginPath(); g.moveTo(cx - u, cy + u * 0.5); g.bezierCurveTo(cx - u * 0.3, cy - u * 1.2, cx + u * 0.3, cy + u * 1.2, cx + u, cy - u * 0.5); g.stroke(); }
   else if (kind === 'boxing') { rr(g, cx - u * 0.75, cy - u * 0.9, u * 1.5, u * 1.3, u * 0.55); g.fill(); rr(g, cx - u * 0.5, cy + u * 0.45, u * 1.0, u * 0.5, u * 0.12); g.fill(); }
   else if (kind === 'friends') { for (const [dx, k] of [[-0.45, 0.8], [0.5, 1]]) { g.beginPath(); g.arc(cx + dx * u, cy - u * 0.35, u * 0.32 * k, 0, 7); g.fill(); g.beginPath(); g.arc(cx + dx * u, cy + u * 0.85, u * 0.62 * k, Math.PI * 1.1, Math.PI * 1.9); g.closePath(); g.fill(); } }
-  else if (kind === 'mic') { rr(g, cx - u * 0.35, cy - u, u * 0.7, u * 1.3, u * 0.35); g.fill(); g.lineWidth = u * 0.18; g.beginPath(); g.arc(cx, cy - u * 0.05, u * 0.65, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke(); line(0, 0.6, 0, 1.0); line(-0.4, 1.0, 0.4, 1.0); }
+  else if (kind === 'mic') { rr(g, cx - u * 0.35, cy - u, u * 0.7, u * 1.3, u * 0.35); g.fill(); g.lineWidth = strokeWidth(u * 0.18, TEXT_BOX.current?.metrics); g.beginPath(); g.arc(cx, cy - u * 0.05, u * 0.65, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke(); line(0, 0.6, 0, 1.0); line(-0.4, 1.0, 0.4, 1.0); }
   else if (kind === 'plus' || kind === 'create') {
-    g.lineWidth = u * 2.6 / 12;
+    g.lineWidth = strokeWidth(u * 2.6 / 12, TEXT_BOX.current?.metrics);
     if (kind === 'create') { g.beginPath(); g.arc(cx, cy, u, 0, Math.PI * 2); g.stroke(); }
     g.beginPath(); g.moveTo(cx - u / 2, cy); g.lineTo(cx + u / 2, cy);
     g.moveTo(cx, cy - u / 2); g.lineTo(cx, cy + u / 2); g.stroke();
   } else if (kind === 'record') {
-    g.lineWidth = u * 2.6 / 12;
+    g.lineWidth = strokeWidth(u * 2.6 / 12, TEXT_BOX.current?.metrics);
     g.beginPath(); g.arc(cx, cy, u, 0, Math.PI * 2); g.stroke();
     g.beginPath(); g.arc(cx, cy, u / 2, 0, Math.PI * 2); g.fill();
   } else if (kind === 'more') {
@@ -178,10 +179,10 @@ export function glyph(g, kind, cx, cy, u, ink = C.ink) {
   } else if (kind === 'warning') {
     // Gameplay's two-tone warning: CTA disc, requested ink for the exclamation.
     g.beginPath(); g.arc(cx, cy, u, 0, 7); g.fillStyle = palette.cta; g.fill();
-    T(g, '!', cx, cy + 10 * u / 18, { size: Math.max(TEXT_MIN, 28 * u / 18), align: 'center', color: ink });
+    T(g, '!', cx, cy + 10 * u / 18, { size: Math.max(textMin, 28 * u / 18), align: 'center', color: ink });
   }
   else if (kind === 'crown') crown(g, cx, cy, u);
-  else if (kind === 'lock') { g.lineWidth = u * 0.22; g.beginPath(); g.arc(cx, cy - u * 0.25, u * 0.5, Math.PI, 0); g.stroke(); rr(g, cx - u * 0.75, cy - u * 0.25, u * 1.5, u * 1.15, u * 0.2); g.fill(); }
+  else if (kind === 'lock') { g.lineWidth = strokeWidth(u * 0.22, TEXT_BOX.current?.metrics); g.beginPath(); g.arc(cx, cy - u * 0.25, u * 0.5, Math.PI, 0); g.stroke(); rr(g, cx - u * 0.75, cy - u * 0.25, u * 1.5, u * 1.15, u * 0.2); g.fill(); }
   g.restore();
 }
 /** The Premium crown: sunlight gold with an ink outline. */
@@ -189,20 +190,24 @@ export function crown(g, cx, cy, u) {
   g.save(); g.beginPath();
   g.moveTo(cx - u, cy + u * 0.6); g.lineTo(cx - u, cy - u * 0.35); g.lineTo(cx - u * 0.45, cy + u * 0.05); g.lineTo(cx, cy - u * 0.7);
   g.lineTo(cx + u * 0.45, cy + u * 0.05); g.lineTo(cx + u, cy - u * 0.35); g.lineTo(cx + u, cy + u * 0.6); g.closePath();
-  g.fillStyle = '#FFC93C'; g.fill(); g.lineWidth = Math.max(1.2, u * 0.14); g.lineJoin = 'round'; g.strokeStyle = C.ink; g.stroke();
+  g.fillStyle = '#FFC93C'; g.fill(); g.lineWidth = strokeWidth(u * 0.14, TEXT_BOX.current?.metrics); g.lineJoin = 'round'; g.strokeStyle = C.ink; g.stroke();
   g.restore();
 }
 /** A crown badge: white disc with the crown, for the corner of a locked item. */
 export function crownBadge(g, cx, cy, r) {
-  g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = 'rgba(11,69,102,0.55)'; g.stroke();
+  g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = strokeWidth(1.6, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.55)'; g.stroke();
   crown(g, cx, cy + r * 0.05, r * 0.58);
 }
 
 /** Create native menu parts. Optional callbacks read the host's actual motion and
  * environment state; the kit never owns Pause, a theme loader or a render loop.
  */
-export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMotion, getEnvironmentTexture } = {}) {
+export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => false, isReducedMotion, getEnvironmentTexture } = {}) {
   assertMenuThemeBound();
+  const metrics = () => menuMetrics(menu, profile);
+  const layout = () => menuLayout(menu, { profile, vrScale });
+  layout(); // Validate explicit options before acquiring resources.
+  const webcam = () => !menu.xr?.active && menu.hands.tracking === true;
   const ctx = menu.context;
   const skyMat = menu.app.root.findByName('sky').render.meshInstances[0].material;
   const SKY = skyMat.getParameter('uSky')?.data, SKY_LO = skyMat.getParameter('uSkyLo')?.data;
@@ -231,6 +236,7 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
   let nextId = 0;
   let tip = null;
   let frameTime = 0;
+  let drawnProfile = metrics().id;
   const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const environmentTexture = getEnvironmentTexture ?? (() => skyMat.getParameter('uSky')?.data);
   const setPartMaterial = (entity, mat) => {
@@ -266,6 +272,44 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
     }
   }));
 
+  const area = it => it.w * (it.h ?? it.w);
+  const contains = (outer, inner) => outer !== inner && area(outer) > area(inner)
+    && Math.abs(inner.x - outer.x) + inner.w / 2 <= outer.w / 2 + 12
+    && Math.abs(inner.y - outer.y) + (inner.h ?? inner.w) / 2 <= (outer.h ?? outer.w) / 2 + 12;
+  function panelFor(it) {
+    if (it.panel === false) return null; // Non-selecting informational overlays keep their own plane.
+    if (it.kind === 'panel') return it; // A modal owns its plane, never the page behind it.
+    const explicit = it.panel ?? (it.removing ? it.containingPanel : null) ?? it.revealPanel;
+    if (explicit?.kind === 'panel' && explicit.alive) return explicit;
+    return [...items].filter(panel => panel.kind === 'panel' && panel.alive && !panel.removing
+      && (panel.order ?? 150) <= (it.order ?? 160) && contains(panel, it))
+      .sort((a, b) => area(a) - area(b))[0];
+  }
+  function placeOnPanel(it) {
+    const vr = metrics().id === 'vr';
+    const panel = vr ? panelFor(it) : null;
+    if (!panel && !it.panelProjected) return;
+    const owner = panel ?? it, depth = owner.depth ?? 1.75;
+    const px = ctx.pxAt(depth), origin = ctx.worldAt(owner.x, owner.y, depth);
+    const right = ctx.worldAt(owner.x + 1, owner.y, depth), down = ctx.worldAt(owner.x, owner.y + 1, depth);
+    const rx = right.x - origin.x, ry = right.y - origin.y, rz = right.z - origin.z;
+    const dx = down.x - origin.x, dy = down.y - origin.y, dz = down.z - origin.z;
+    // Camera-facing normal, in design-pixel world units. Use the host's camera basis.
+    const nx = dy * rz - dz * ry, ny = dz * rx - dx * rz, nz = dx * ry - dy * rx;
+    const normalScale = px / (Math.hypot(nx, ny, nz) || 1);
+    const yaw = panel && panel.x !== 800 ? Math.sign(800 - panel.x) * layout().sideYawDegrees : 0;
+    const a = yaw * Math.PI / 180, x = it.x - owner.x, y = it.y - owner.y;
+    it.base.x = origin.x + x * (rx * Math.cos(a) - nx * normalScale * Math.sin(a)) + y * dx;
+    it.base.y = origin.y + x * (ry * Math.cos(a) - ny * normalScale * Math.sin(a)) + y * dy;
+    it.base.z = origin.z + x * (rz * Math.cos(a) - nz * normalScale * Math.sin(a)) + y * dz;
+    it.px = px; it.panelProjected = Boolean(panel); it.containingPanel = panel;
+    it.root.setRotation(ctx.cameraRotation);
+    if (yaw) it.root.rotateLocal(0, yaw, 0);
+    it.root.setLocalScale(px, px, px);
+    // Bubble art normally sits ahead of its ball. In VR all control art shares the panel.
+    it.plate.setLocalPosition(0, 0, vr ? 0 : it.kind === 'bubble' ? it.w * 0.05 : 0);
+  }
+
   /**
    * Add one part on the design frame. Custom draw callbacks receive its canvas dimensions.
    * @param {object} o
@@ -283,6 +327,7 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
    * @param {boolean} [o.corner] Prominent white pill action.
    * @param {boolean} [o.accent]
    * @param {number} [o.depth] Metres from the eye, default 1.75.
+   * @param {object} [o.panel] Explicit containing panel (including controls outside its bounds).
    * @param {string} [o.name] Stable target name.
    * @param {number} [o.order]
    * @param {number} [o.canvasScale]
@@ -293,7 +338,7 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
   function add(o) {
     if (disposed) throw new Error('Cannot add parts to a disposed menu kit');
     // Native mesh geometry is the hit region; leave informational parts unchanged.
-    if (o.onSelect) o = { ...o, w: Math.max(TARGET_MIN, o.w), h: Math.max(TARGET_MIN, o.h ?? o.w) };
+    if (o.onSelect) o = { ...o, w: Math.max(metrics().TARGET_MIN, o.w), h: Math.max(metrics().TARGET_MIN, o.h ?? o.w) };
     const it = { ...o, key: o.name ?? null, id: `${o.name ?? 'ml-' + o.kind}#${nextId++}`, show: 0, want: 1, hoverAmt: 0, armSm: 0, flash: 0, mats: [], glassMats: [], texs: [], alive: true };
     const depth = o.depth ?? 1.75, px = ctx.pxAt(depth);
     it.px = px;
@@ -336,7 +381,8 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
       it.draw = draw;
       const [pw, ph] = it.plateSize;
       it.textBounds = [];
-      TEXT_BOX.current = { name: it.key ?? it.id, w: pw, h: ph, round: o.kind === 'bubble' || o.kind === 'ring' };
+      const previousBox = TEXT_BOX.current;
+      TEXT_BOX.current = { name: it.key ?? it.id, w: pw, h: ph, metrics: metrics(), round: o.kind === 'bubble' || o.kind === 'ring' };
       if (globalThis.__mlOverflow) globalThis.__mlOverflow = globalThis.__mlOverflow.filter((r) => r.part !== (it.key ?? it.id));
       let c;
       try {
@@ -347,8 +393,22 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
             g.fillStyle = 'rgba(0,20,35,0.28)'; g.fillRect(0, 0, pw, ph); g.restore();
           }
           if (it.framed) paintFrame(g, pw, ph, theme.border);
+          if (it.holdProgress > 0) {
+            // Shared webcam fill-stroke, including noMat plates with no glass shell.
+            g.save(); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, metrics());
+            const inset = g.lineWidth / 2 + 2;
+            if (o.kind === 'bubble' || o.kind === 'ring') {
+              g.beginPath(); g.arc(pw / 2, ph / 2, Math.min(pw, ph) / 2 - inset, -Math.PI / 2, -Math.PI / 2 + it.holdProgress * Math.PI * 2);
+            } else {
+              const width = pw - inset * 2, height = ph - inset * 2, radius = Math.min(o.kind === 'pill' ? height / 2 : 24, width / 2, height / 2);
+              const perimeter = 2 * (width + height - 4 * radius) + 2 * Math.PI * radius;
+              g.setLineDash([perimeter * it.holdProgress, perimeter]);
+              rr(g, inset, inset, width, height, radius);
+            }
+            g.stroke(); g.restore();
+          }
         }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3));
-      } finally { TEXT_BOX.current = null; }
+      } finally { TEXT_BOX.current = previousBox; }
       const old = it.tex;
       it.canvas = c; it.tex = ctx.texture(c, { mips: true });
       it.nativePlateMat.setParameter('uTex', it.tex);
@@ -362,23 +422,28 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
     if (o.onSelect) {
       it.target = menu.addTarget(it.id, root, {
         onSelect: (input) => {
-          if (!it.alive || it.show < 0.9 || it.want < 1 || it.disabled) return;
-          if (it.locked) { if (input === 'click' || input === 'ray') showTip(it); return; }
+          if (!it.alive || it.show < 0.9 || it.want < 1 || it.disabled || it.hidden || it.removing) return;
+          // The host owns hit testing and activation. Never synthesize a click here.
+          const origin = input === 'click' ? 'pointer' : input === 'ray' ? 'xr' : input === 'dwell' ? 'webcam' : input;
+          if (origin === 'webcam' && !webcam()) return;
+          if (it.locked) { if (origin === 'pointer' || origin === 'xr') showTip(it); return; }
+          if (origin === 'webcam' && webcam()) it.inner.setLocalScale(1.06, 1.06, 1);
           it.flash = 1; o.onSelect(it, input);
         },
       });
     }
-    root.enabled = false; items.add(it); return it;
+    root.enabled = false; items.add(it); placeOnPanel(it); return it;
   }
 
   /** Default white mat, icon, label and sub-line, plus a crown if locked. */
   function drawContent(g, w, h, it) {
+    const { TEXT_MIN, BODY } = metrics();
     const k = it.kind;
     if (k === 'bubble' || k === 'ring') {
       const r = w / 2;
       if (k === 'ring' || it.label || it.icon || it.draw) {
         g.beginPath(); g.arc(r, r, r - 1.5, 0, Math.PI * 2); g.fillStyle = it.accent ? C.sun : C.cloud; g.fill();
-        g.lineWidth = 1.6; g.strokeStyle = 'rgba(11,69,102,0.55)'; g.beginPath(); g.arc(r, r, r - 2, 0, Math.PI * 2); g.stroke();
+        g.lineWidth = strokeWidth(1.6, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.55)'; g.beginPath(); g.arc(r, r, r - 2, 0, Math.PI * 2); g.stroke();
       }
       if (it.draw) it.draw(g, w, h, it);
       else {
@@ -400,7 +465,7 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
     const r = k === 'pill' ? h / 2 : 26;
     if (!it.noMat) {
       rr(g, 2, 2, w - 4, h - 4, r); g.fillStyle = it.accent && !it.corner ? C.sun : C.cloud; g.fill();
-      g.lineWidth = 1.6; g.strokeStyle = 'rgba(11,69,102,0.55)'; rr(g, 2.5, 2.5, w - 5, h - 5, r); g.stroke();
+      g.lineWidth = strokeWidth(1.6, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.55)'; rr(g, 2.5, 2.5, w - 5, h - 5, r); g.stroke();
     }
     if (it.draw) it.draw(g, w, h, it);
     else if (k === 'pill' && it.corner) {
@@ -431,6 +496,7 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
 
   let onUpgrade = () => {};
   function showTip(it) {
+    const { TEXT_MIN } = metrics();
     if (!it.alive || it.removing || it.want < 1) return;
     if (tip && tip.of === it) return;
     hideTip();
@@ -445,7 +511,7 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
         wrapLines(g, 'Part of AeroBeat Premium', w - 96, { size: TEXT_MIN, weight: 700 })
           .forEach((line, i) => T(g, line, 70, 59 + i * 32, { size: TEXT_MIN, max: w - 96 }));
       } });
-    const close = add({ kind: 'bubble', x: x + w / 2 + 6, y: y - h / 2 - 6, w: 56, depth: (it.depth ?? 1.75) - 0.09, order: 430, icon: 'close', name: 'premium-close',
+    const close = add({ kind: 'bubble', panel, x: x + w / 2 + 6, y: y - h / 2 - 6, w: 56, depth: (it.depth ?? 1.75) - 0.09, order: 430, icon: 'close', name: 'premium-close',
       onSelect: () => hideTip() });
     const btn = add({ kind: 'pill', x, y: y + 55, w: 200, h: 52, depth: (it.depth ?? 1.75) - 0.08, order: 420, accent: true, label: 'Upgrade', name: 'premium-upgrade',
       onSelect: () => { hideTip(); onUpgrade(it); } });
@@ -470,12 +536,19 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
     it.alive = false; items.delete(it);
     it.root.destroy(); it.tex?.destroy();
     for (const m of it.mats) m.destroy();
-    if (it.target) { const h = menu.hands.targets.find((t) => t.name === it.id); if (h) { h.disabled = true; menu.hands.targets.splice(menu.hands.targets.indexOf(h), 1); } }
+    if (it.target) {
+      if (menu.removeTarget) menu.removeTarget(it.id);
+      else { const h = menu.hands.targets.find((t) => t.name === it.id); if (h) { h.disabled = true; menu.hands.targets.splice(menu.hands.targets.indexOf(h), 1); } }
+    }
   }
 
   const tmp = new pc.Vec3();
   /** Per frame: group reveal, hover lift, hold band and flash. */
   function update(dt) {
+    if (drawnProfile !== metrics().id) {
+      drawnProfile = metrics().id;
+      for (const it of items) if (it.alive && !it.removing) it.redraw();
+    }
     if (frameMode(theme.border) > 0 && !isMotionPaused() && !(isReducedMotion?.() ?? motionQuery?.matches ?? false)) frameTime += dt;
     const env = theme.border ? environmentTexture() : null;
     for (const it of items) if (it.revealPanel === it) {
@@ -499,10 +572,18 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
       if (t && it.show < 0.99 && t.hover) t.blocked = true;
       const hover = t && t.hover && t.live && !it.disabled ? 1 : 0;
       it.hoverAmt = approach(it.hoverAmt, hover, dt, 10);
-      it.armSm = approach(it.armSm, t && !it.disabled ? t.arm : 0, dt, 12);
+      const hold = webcam() && t && t.live && !t.blocked && !t.disabled && !it.disabled && it.want === 1 && it.show >= 0.99
+        ? clamp01(Number.isFinite(t.arm) ? t.arm : 0) : 0;
+      it.armSm = approach(it.armSm, hold, dt, 12);
+      const holdProgress = Math.round(hold * 100) / 100;
+      if ((it.holdProgress ?? 0) !== holdProgress) { it.holdProgress = holdProgress; it.redraw(); }
+      const bump = 1 + 0.06 * clamp01((hold - 0.8) / 0.2);
+      it.inner.setLocalScale(bump, bump, 1);
       it.flash = Math.max(0, it.flash - dt * 2.5);
       const s = it.want >= it.show ? easeOutBack(it.show) : it.show;
-      const lift = (s - 1) * 90 + it.hoverAmt * 8 + it.armSm * 14;
+      placeOnPanel(it);
+      // In XR the native target root and ink stay on the owner's plane, even while hovered.
+      const lift = metrics().id === 'vr' ? 0 : (s - 1) * 90 + it.hoverAmt * 8 + it.armSm * 14;
       tmp.copy(it.base); it.root.setPosition(tmp.x, tmp.y + lift * it.px, tmp.z);
       const alpha = clamp01(it.show * 1.4) * (it.disabled ? 0.45 : 1) * (it.fade ?? 1);
       for (const m of it.mats) m.setParameter('uAlpha', alpha);
@@ -545,6 +626,9 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
 
   return {
     ctx, pc, menu, add, remove, items, hideTip, showTip, textBounds,
+    get profile() { return metrics().id; },
+    get metrics() { return metrics(); },
+    get layout() { return layout(); },
     set onUpgrade(fn) { onUpgrade = fn; },
     /** Register cleanup for kit-owned helpers, such as hover tooltips. */
     onDispose(fn) { if (disposed) fn(); else disposeCallbacks.add(fn); return () => disposeCallbacks.delete(fn); },
@@ -570,10 +654,6 @@ export function createKit(menu, pc, { isMotionPaused = () => false, isReducedMot
     reveal(list, { delay = 0.12, stagger = 0.04 } = {}) {
       const parts = [...new Set(list)].filter(it => it?.alive && !it.removing);
       if (!parts.length) return;
-      const area = it => it.w * (it.h ?? it.w);
-      const contains = (outer, inner) => outer !== inner && area(outer) > area(inner)
-        && Math.abs(inner.x - outer.x) + inner.w / 2 <= outer.w / 2 + 12
-        && Math.abs(inner.y - outer.y) + (inner.h ?? inner.w) / 2 <= (outer.h ?? outer.w) / 2 + 12;
       const panels = parts.filter(it => it.kind === 'panel');
       const owners = panels.filter(it => !panels.some(outer => contains(outer, it)));
       if (!owners.length) owners.push(parts[0]);

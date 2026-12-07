@@ -1,6 +1,7 @@
 // @ts-check
 // MIT. R3 materials and static edge paint from assembly theme-panel-style@4dcce9ba.
 // No renderer lifecycle: the owning kit supplies its native VS, textures and uniforms.
+import { strokeWidth, STROKE_MIN } from './metrics.js';
 
 /** Native content coordinates and premultiplied reveal/sinking, clipped to the rim opening. */
 export const FACE = `
@@ -25,7 +26,7 @@ uniform sampler2D uEnv; uniform sampler2D uFace; uniform vec2 uFrameSize;
 uniform vec3 uColor; uniform float uMode; uniform float uTime;
 uniform float uAlpha; uniform float uFloor; uniform float uSink;
 float sd(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
-float ring(vec2 p,float r){return 1.-smoothstep(.35,.95,abs(length(p)-r));}
+float ring(vec2 p,float r){return 1.-smoothstep(${(STROKE_MIN / 2).toFixed(1)},${STROKE_MIN.toFixed(1)},abs(length(p)-r));}
 void main(){
  vec2 halfSize=uFrameSize*.5;
  // The slab front is ahead of the face: remove its center at every depth.
@@ -120,6 +121,7 @@ export function paintFrame(g, W, H, border) {
   g.beginPath(); g.rect(0, 0, W, H);
   g.roundRect(10, 10, W - 20, H - 20, 8); g.clip('evenodd');
   const rim = (color, width, inset = width / 2) => {
+    width = strokeWidth(width); inset = Math.max(inset, width / 2);
     rr(g, inset, inset, W - inset * 2, H - inset * 2, 18 - inset);
     g.strokeStyle = color; g.lineWidth = width; g.stroke();
   };
@@ -168,9 +170,9 @@ export function paintFrame(g, W, H, border) {
       rim(gradient([[0, '#FFF0AD'], [.22, '#BC7D1F'], [.5, '#FFE8A0'], [.8, '#C9932E'], [1, '#FFE7A0']]), 9, 5);
       rim('#8C5D18', 1, 9); rim('#FFF4BF', 1, 1.2);
       ornaments(25, (x, y, i) => {
-        g.strokeStyle = '#8C5D18'; g.lineWidth = .9;
+        g.strokeStyle = '#8C5D18'; g.lineWidth = strokeWidth(.9);
         g.beginPath(); g.ellipse(x, y, 6, 2.7, i % 2 ? .45 : -.45, 0, Math.PI * 2); g.stroke();
-        if (i % 3 === 0) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 1.3; star(x, y, 4); }
+        if (i % 3 === 0) { g.strokeStyle = '#FFFFFF'; g.lineWidth = strokeWidth(1.3); star(x, y, 4); }
       });
       break;
     case 'confetti': {
@@ -180,7 +182,7 @@ export function paintFrame(g, W, H, border) {
         g.save(); g.translate(x, y); g.rotate(angle + (i % 3 - 1) * .6);
         g.fillStyle = colors[i % colors.length];
         if (i % 4 === 0) {
-          g.strokeStyle = colors[i % colors.length]; g.lineWidth = 1.5; star(0, 0, 3.5);
+          g.strokeStyle = colors[i % colors.length]; g.lineWidth = strokeWidth(1.5); star(0, 0, 3.5);
         } else g.fillRect(-2, -3.5, 4, 7);
         g.restore();
       });
@@ -201,7 +203,7 @@ export function paintFrame(g, W, H, border) {
       rim(gradient([[0, '#ECFDFF'], [.18, '#7DBED7'], [.48, '#315F89'], [.73, '#A8ECF5'], [1, '#E4FBFF']]), 10, 5);
       rim('rgba(255,255,255,.9)', 2.2, 2);
       rim('rgba(193,245,255,.6)', 1.5, 8.3);
-      g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.lineCap = 'round';
+      g.strokeStyle = '#FFFFFF'; g.lineWidth = strokeWidth(2); g.lineCap = 'round';
       g.beginPath(); g.moveTo(24, 5); g.lineTo(W * .38, 5); g.stroke();
       g.beginPath(); g.moveTo(W - 5, H * .69); g.lineTo(W - 5, H - 24); g.stroke();
       break;

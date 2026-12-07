@@ -2,31 +2,37 @@
 // Shared menu artwork. No service calls or permission changes.
 import { T, rr, wrapLines } from './kit.js';
 import { palette, fillPanel } from './palette.js';
-import { TEXT_MIN, TARGET_MIN, TARGET_GAP } from './metrics.js';
+import { TEXT_MIN, menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 
+const MOBILE = menuLayout({}, { profile: 'mobile', viewport: { width: 648, height: 1000 } });
+const sectionH = 104, contentTop = MOBILE.centre.top + sectionH + MOBILE.gap;
 export const NARROW = Object.freeze({
-  breakpoint: 0.6, width: 600, inner: 24, x: 800,
-  headerY: -53, headerH: 102,
-  sectionY: 98, sectionH: 104,
-  panelY: 523, panelH: 650, top: 198, bottom: 848,
-  footerY: 958, footerH: 124,
+  breakpoint: 1, width: MOBILE.centre.w, inner: 24, x: 800,
+  headerY: MOBILE.headerY, headerH: MOBILE.headerH,
+  sectionY: MOBILE.centre.top + sectionH / 2, sectionH,
+  panelY: (contentTop + MOBILE.centre.bottom) / 2, panelH: MOBILE.centre.bottom - contentTop,
+  top: contentTop, bottom: MOBILE.centre.bottom,
+  footerY: MOBILE.footerY, footerH: MOBILE.footerH,
 });
-/** Flat phone-portrait layout, never XR. */
-export function isNarrow(menu) { return !menu.xr.active && innerWidth / innerHeight < NARROW.breakpoint; }
+/** Portrait uses MOBILE; landscape uses DESKTOP; XR always uses VR. */
+export function isNarrow(menu) { return menuMetrics(menu).id === 'mobile'; }
 /** Host registers actual menu route ids; this is not a navigation owner. */
 export const narrowFramedScreens = new Set(['home-v2']);
 /** Shared section and text-only tabs. Host builds only the selected centre panel
  * and owns selection state/refresh; one panel needs no switcher.
  */
-export function panelSwitcher({ kit, menu = kit.menu }, { id, tabs, selected, onSelect, labelSize = TEXT_MIN }) {
-  if (!isNarrow(menu) || tabs.length < 2) return [];
-  const n = tabs.length;
-  const step = Math.max(TARGET_MIN + TARGET_GAP, Math.min(184, (NARROW.width - NARROW.inner * 2 + TARGET_GAP) / n));
+export function panelSwitcher({ kit, menu = kit.menu }, { id, tabs, selected, onSelect, labelSize }) {
+  const metrics = kit.metrics ?? menuMetrics(menu), { TARGET_MIN, TARGET_GAP } = metrics;
+  labelSize ??= metrics.TEXT_MIN;
+  if ((kit.profile ?? metrics.id) !== 'mobile' || tabs.length < 2) return [];
+  const layout = kit.layout ?? menuLayout(menu, { profile: kit.profile });
+  const n = tabs.length, sectionY = layout.centre.top + NARROW.sectionH / 2;
+  const step = Math.max(TARGET_MIN + TARGET_GAP, Math.min(184, (layout.centre.w - NARROW.inner * 2 + TARGET_GAP) / n));
   const w = step - TARGET_GAP;
-  const section = kit.add({ kind: 'panel', name: `${id}-tabs-bg`, x: NARROW.x, y: NARROW.sectionY, w: NARROW.width, h: NARROW.sectionH,
+  const section = kit.add({ kind: 'panel', name: `${id}-tabs-bg`, x: layout.centre.x, y: sectionY, w: layout.centre.w, h: NARROW.sectionH,
     depth: 1.8, draw: (g, W, H) => fillPanel(g, W, H) });
   return [section, ...tabs.map(({ key, label }, i) => kit.add({ kind: 'plate', noMat: true, name: `${id}-tab-${key}`,
-    x: NARROW.x + (i - (n - 1) / 2) * step, y: NARROW.sectionY, w, h: TARGET_MIN, depth: 1.69, switcherTab: key,
+    x: layout.centre.x + (i - (n - 1) / 2) * step, y: sectionY, w, h: TARGET_MIN, depth: 1.8, switcherTab: key,
     draw: (g, W, H) => T(g, label, W / 2, H / 2 + labelSize * 0.36, { size: labelSize, align: 'center', color: key === selected ? palette.highlight : palette.text, max: W - 18 }),
     onSelect: () => onSelect?.(key) }))];
 }
@@ -35,16 +41,18 @@ const tooltips = new WeakMap();
 
 /** Register hover text. One floating, non-interactive tooltip is reused per kit. */
 export function hoverTip(kit, part, textOrFunction, opts = {}) {
+  const metrics = kit.metrics ?? menuMetrics(kit.menu), { TEXT_MIN } = metrics;
   // Informational plates use native flat/XR hover without gaining a selection action.
   if (!part.target) part.target = kit.menu.addTarget(part.id, part.root, { onSelect: () => {} });
   let tips = tooltips.get(kit);
   if (!tips) {
     tips = { entries: new Map(), alpha: 0, text: '', source: null };
     tips.part = kit.add({ kind: 'plate', name: 'v2-tooltip', x: 800, y: 500, w: 360, h: 2 * TEXT_MIN * 1.3 + 24,
-      depth: 1.1, order: 500, noMat: true, keep: true, hidden: true,
+      depth: 1.1, order: 500, noMat: true, keep: true, hidden: true, panel: false,
       draw: (g, W, H) => {
         rr(g, 0, 0, W, H, 16); g.fillStyle = palette.tooltipFill; g.fill();
-        rr(g, 1, 1, W - 2, H - 2, 15); g.strokeStyle = palette.tooltipOutline; g.lineWidth = 2; g.stroke();
+        const stroke = strokeWidth(2, metrics);
+        rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 15); g.strokeStyle = palette.tooltipOutline; g.lineWidth = stroke; g.stroke();
         const lines = wrapLines(g, tips.text, W - 48, { size: TEXT_MIN, weight: 700 }).slice(0, 2);
         lines.forEach((line, i) => T(g, line, W / 2, H / 2 + TEXT_MIN * 0.36 + (i - (lines.length - 1) / 2) * TEXT_MIN * 1.3,
           { size: TEXT_MIN, align: 'center', color: palette.tooltipText, max: W - 48 }));
@@ -65,6 +73,7 @@ export function hoverTip(kit, part, textOrFunction, opts = {}) {
 
 /** Automatically called once per frame after the first hoverTip registration. */
 export function updateV2Common(kit, dt) {
+  const { TEXT_MIN, TARGET_GAP } = kit.metrics ?? menuMetrics(kit.menu);
   const tips = tooltips.get(kit);
   if (!tips) return;
   let source = null, registration = null;

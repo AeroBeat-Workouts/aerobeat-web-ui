@@ -2,10 +2,11 @@
 // Reusable Home-v2 controls, built entirely from the owning kit's native parts.
 import { FONT, T, rr, glyph } from './kit.js';
 import { palette, fillPanel } from './palette.js';
-import { TEXT_MIN, BODY, H3, TARGET_MIN, TARGET_GAP } from './metrics.js';
+import { TEXT_MIN, BODY, menuMetrics, strokeWidth } from './metrics.js';
+const metricsFor = kit => kit.metrics ?? menuMetrics(kit.menu);
 
 const PAD = 24;
-const fontSize = size => Math.max(TEXT_MIN, size);
+const fontSize = (size, metrics) => Math.max(metrics?.TEXT_MIN ?? TEXT_MIN, size);
 const fraction = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
 
 /** Sync a control's own disabled state without allocating another input target. */
@@ -27,11 +28,11 @@ function plate(kit, options) {
   sync(it, options.disabled);
   return it;
 }
-function rowPaint(g, W, H, { label, icon, selected, primary, labelSize = BODY }) {
+function rowPaint(g, W, H, { label, icon, selected, primary, labelSize = BODY }, metrics) {
   rr(g, 0, 0, W, H, 16); g.fillStyle = primary ? palette.cta : palette.rowFill; g.fill();
-  if (selected) { rr(g, 1.5, 1.5, W - 3, H - 3, 13); g.strokeStyle = palette.highlight; g.lineWidth = 3; g.stroke(); }
+  if (selected) { const line = strokeWidth(3, metrics); rr(g, line / 2, line / 2, W - line, H - line, 13); g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke(); }
   const ink = primary ? palette.ctaText : selected ? palette.highlight : palette.text;
-  const size = fontSize(labelSize), left = icon ? 76 : PAD;
+  const size = fontSize(labelSize, metrics), left = icon ? 76 : PAD;
   if (icon) glyph(g, icon, 38, H / 2, 11, ink);
   T(g, label, left, H / 2 + size * .36, { size, max: W - left - PAD, color: ink });
 }
@@ -41,8 +42,10 @@ function rowPaint(g, W, H, { label, icon, selected, primary, labelSize = BODY })
  * Selection closes/restores input before calling onSelect(key). No backdrop or input loop.
  */
 export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
-  rows = [], selected, labelSize = H3, keepTargets = [], onSelect, onClose } = {}) {
+  rows = [], selected, labelSize, keepTargets = [], onSelect, onClose } = {}) {
   const { kit, menu = kit.menu } = ctx;
+  const metrics = metricsFor(kit), { TARGET_MIN, TARGET_GAP } = metrics;
+  labelSize ??= metrics.H3;
   const muted = menu.hands.targets.filter(target => !target.disabled && !keepTargets.includes(target.name))
     .map(target => ({ target, owner: [...kit.items].find(part => part.target === target || part.id === target.name) }));
   for (const { target } of muted) { target.disabled = true; target.hover = false; target.arm = 0; }
@@ -54,7 +57,7 @@ export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
   const parts = [panel, ...rows.map((row, i) => plate(kit, {
     name: `${name}-${row.key}`, x, y: y - h / 2 + PAD + TARGET_MIN / 2 + i * (TARGET_MIN + TARGET_GAP),
     w: width - PAD * 2, h: TARGET_MIN, depth: 1.25, order: 490,
-    draw: (g, W, H, part) => { overlay(part); rowPaint(g, W, H, { ...row, selected: row.key === selected, labelSize }); },
+    draw: (g, W, H, part) => { overlay(part); rowPaint(g, W, H, { ...row, selected: row.key === selected, labelSize }, metrics); },
     onSelect: () => { if (!open) return; close(); onSelect?.(row.key); },
   }))];
   let unregister = () => {};
@@ -79,14 +82,16 @@ export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
  * Geometry is fixed on construction; update patches existing keys without reallocating targets.
  */
 export function buttonRow({ kit }, { name = 'buttons', x = 800, y = 500, w = Infinity,
-  rows = [], labelSize = BODY, onSelect } = {}) {
+  rows = [], labelSize, onSelect } = {}) {
+  const metrics = metricsFor(kit), { TEXT_MIN, TARGET_MIN, TARGET_GAP } = metrics;
+  labelSize ??= metrics.BODY;
   const state = rows.map(row => ({ ...row }));
   const g = document.createElement('canvas').getContext('2d');
   const widthFor = (row, size) => {
     g.font = `700 ${size}px ${FONT}`;
     return Math.max(TARGET_MIN, Math.ceil(g.measureText(row.label).width) + (row.icon ? 76 : PAD) + PAD);
   };
-  let size = fontSize(labelSize);
+  let size = fontSize(labelSize, metrics);
   while (size > TEXT_MIN && state.reduce((sum, row) => sum + widthFor(row, size), 0) + Math.max(0, state.length - 1) * TARGET_GAP > w) size--;
   const widths = state.map(row => widthFor(row, size));
   const total = widths.reduce((a, b) => a + b, 0) + Math.max(0, state.length - 1) * TARGET_GAP;
@@ -94,7 +99,7 @@ export function buttonRow({ kit }, { name = 'buttons', x = 800, y = 500, w = Inf
   const parts = state.map((row, i) => {
     const cx = left + widths[i] / 2; left += widths[i] + TARGET_GAP;
     return plate(kit, { name: `${name}-${row.key}`, x: cx, y, w: widths[i], h: TARGET_MIN, disabled: row.disabled,
-      draw: (g, W, H) => rowPaint(g, W, H, { ...row, labelSize: size }),
+      draw: (g, W, H) => rowPaint(g, W, H, { ...row, labelSize: size }, metrics),
       onSelect: () => { if (!row.disabled) onSelect?.(row.key); } });
   });
   return { parts, labelSize: size, update(patches) {
@@ -108,14 +113,16 @@ export function buttonRow({ kit }, { name = 'buttons', x = 800, y = 500, w = Inf
 
 /** Full-row checkbox used for the upload rights acknowledgement. Host owns persistence. */
 export function checkbox({ kit }, { name = 'checkbox', x = 800, y = 500, w = 712,
-  label = '', checked = false, disabled = false, labelSize = BODY, onChange } = {}) {
+  label = '', checked = false, disabled = false, labelSize, onChange } = {}) {
+  const metrics = metricsFor(kit), { TARGET_MIN } = metrics;
+  labelSize ??= metrics.BODY;
   const state = { label, checked, disabled };
   const part = plate(kit, { name, x, y, w: Math.max(TARGET_MIN, w), h: TARGET_MIN, disabled,
     draw: (g, W, H) => {
       rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
-      rr(g, 20, H / 2 - 18, 36, 36, 8); g.strokeStyle = state.checked ? palette.highlight : palette.text; g.lineWidth = 3; g.stroke();
+      rr(g, 20, H / 2 - 18, 36, 36, 8); g.strokeStyle = state.checked ? palette.highlight : palette.text; g.lineWidth = strokeWidth(3, metrics); g.stroke();
       if (state.checked) glyph(g, 'check', 38, H / 2, 11, palette.highlight);
-      const size = fontSize(labelSize);
+      const size = fontSize(labelSize, metrics);
       T(g, state.label, 76, H / 2 + size * .36, { size, max: W - 96, color: palette.text });
     },
     onSelect: () => { if (state.disabled) return; state.checked = !state.checked; part.redraw(); onChange?.(state.checked); },
@@ -128,11 +135,13 @@ export function checkbox({ kit }, { name = 'checkbox', x = 800, y = 500, w = 712
 
 /** Host-driven upload/Between status with percentage, track and hint. No simulated timer. */
 export function progressBar({ kit }, { name = 'progress', x = 800, y = 500, w = 850,
-  value = 0, label = '', hint = '', error = false, labelSize = BODY } = {}) {
+  value = 0, label = '', hint = '', error = false, labelSize } = {}) {
+  const metrics = metricsFor(kit), { TEXT_MIN, TARGET_MIN } = metrics;
+  labelSize ??= metrics.BODY;
   const state = { value: fraction(value), label, hint, error };
   const part = plate(kit, { name, x, y, w: Math.max(TARGET_MIN, w), h: 130,
     draw: (g, W) => {
-      const size = fontSize(labelSize);
+      const size = fontSize(labelSize, metrics);
       T(g, state.label, 20, 43, { size, max: W - 190, color: state.error ? palette.error : palette.text });
       T(g, `${Math.round(state.value * 100)}%`, W - 20, 43, { size, align: 'right', max: 120, color: state.error ? palette.mutedText : palette.highlight });
       rr(g, 20, 64, W - 40, 16, 8); g.fillStyle = palette.progressTrack; g.fill();
@@ -150,7 +159,9 @@ export function progressBar({ kit }, { name = 'progress', x = 800, y = 500, w = 
  * y is the first row centre. Paging changes copy/state in place; no duplicate scrolling tween.
  */
 export function arrowScrollList({ kit }, { name = 'list', x = 800, y = 350, w = 312,
-  rows = [], visibleRows = 3, offset = 0, selected, disabled = false, labelSize = BODY, onSelect, onMove } = {}) {
+  rows = [], visibleRows = 3, offset = 0, selected, disabled = false, labelSize, onSelect, onMove } = {}) {
+  const metrics = metricsFor(kit), { TARGET_MIN, TARGET_GAP } = metrics;
+  labelSize ??= metrics.BODY;
   const count = Math.max(1, Math.floor(visibleRows));
   const state = { rows, offset, selected, disabled };
   const limit = () => Math.max(0, state.rows.length - count);
@@ -161,7 +172,7 @@ export function arrowScrollList({ kit }, { name = 'list', x = 800, y = 350, w = 
     disabled: disabled || !state.rows[state.offset + i],
     draw: (g, W, H) => {
       const row = state.rows[state.offset + i];
-      if (row) rowPaint(g, W, H, { ...row, labelSize, selected: row.key === state.selected });
+      if (row) rowPaint(g, W, H, { ...row, labelSize, selected: row.key === state.selected }, metrics);
     },
     onSelect: () => { const row = state.rows[state.offset + i]; if (!state.disabled && row && !row.disabled) onSelect?.(row.key); },
   }));

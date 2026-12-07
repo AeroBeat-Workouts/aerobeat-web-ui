@@ -1,0 +1,93 @@
+// @ts-check
+// Source contracts only: real browser/art/Quest review belongs to the integrator.
+import assert from 'node:assert/strict';
+import { bindMenuTheme } from '../src/menu-kit/theme-bindings.js';
+import { SIZE_PROFILES, menuLayout, strokeWidth } from '../src/menu-kit/metrics.js';
+import { onboardingGeometry, buildOnboarding, calibrationPanel, onboardingChoice } from '../src/menu-kit/onboarding-shell.js';
+import { CALIBRATION_PATHS, CALIBRATION_SVG, drawCalibrationArt } from '../src/menu-kit/calibration-art.js';
+
+bindMenuTheme({ C: { ink: '#0B4566', cloud: '#F6F9FC', lagoon: '#29A8B5', sun: '#FFD978' }, FONT: 'Test',
+  VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass', sphereMesh() {}, torusMesh() {}, roundedBox() {} });
+const previousPath = globalThis.Path2D;
+globalThis.Path2D = class { constructor(d) { this.d = d; } };
+try {
+  for (const profile of ['mobile', 'desktop', 'vr']) {
+    globalThis.innerWidth = profile === 'mobile' ? 390 : 1440;
+    globalThis.innerHeight = profile === 'mobile' ? 844 : 900;
+    const menu = { xr: { active: profile === 'vr' }, hands: { targets: [] } };
+    const metrics = SIZE_PROFILES[profile.toUpperCase()];
+    const layout = menuLayout(menu, { profile });
+    const geo = onboardingGeometry(menu, { profile });
+    assert.deepEqual(geo.centre, layout.centre);
+    assert.equal(geo.trackerY - geo.headerH / 2 - geo.top, 24);
+    assert.equal(geo.bottom - (geo.navY + geo.footerH / 2), 24);
+    assert.equal(geo.panelH, geo.centre.bottom - geo.centre.top);
+    assert.equal(geo.panelY, geo.centre.y);
+    assert.equal(geo.trackerY + geo.headerH / 2 + geo.gap, geo.centre.top);
+    const fonts = [], strokes = [], paths = [], parts = [];
+    const context = new Proxy({
+      measureText(value) { return { width: value.length * 8 }; },
+      fillText(value) { fonts.push({ value, font: this.font }); },
+      stroke() { if (String(this.partName).startsWith('ob-step-') || this.partName === 'ob-tracker') strokes.push(this.lineWidth); },
+      fill(path) { if (path) paths.push(path.d); },
+    }, { get(target, key) { return key in target ? target[key] : () => {}; } });
+    const kit = { menu, metrics, profile, layout,
+      add(options) {
+        const it = { ...options, id: options.name, alive: true, glassMats: [], redraw() { context.partName = options.name; options.draw?.(context, options.w, options.h, it); } };
+        parts.push(it); it.redraw(); return it;
+      } };
+    const shell = buildOnboarding({ kit, menu }, { step: 'calibrate', canNext: true, onBack() {} });
+    assert.equal(shell.back.y, layout.footerY);
+    assert.equal(shell.next.y, layout.footerY);
+    assert.equal((shell.back.x + shell.next.x) / 2, 800);
+    assert.equal(shell.next.x - shell.next.w / 2 - (shell.back.x + shell.back.w / 2), metrics.TARGET_GAP);
+    assert.equal(shell.back.h, metrics.TARGET_MIN);
+    assert.equal(shell.parts.filter(p => p.name?.startsWith('ob-step-')).length, 5);
+    assert.ok(shell.parts.filter(p => p.name?.startsWith('ob-step-')).every(p => p.canvasScale === 3 && !p.onSelect));
+    assert.ok(strokes.every(s => s >= strokeWidth(0, metrics)));
+    assert.ok(fonts.some(f => f.value === 'Next' && f.font.includes(`${metrics.BODY}px`)));
+    const single = buildOnboarding({ kit, menu }, { hideBack: true });
+    assert.equal(single.back, null); assert.equal(single.next.x, 800);
+    onboardingChoice(kit, 'choice', 800, 500, 200, 200, { label: 'Choice', sub: 'Detail', selected: true });
+    assert.ok(fonts.some(f => f.value === 'Choice' && f.font.includes(`${metrics.H3}px`)));
+    assert.ok(fonts.some(f => f.value === 'Detail' && f.font.includes(`${metrics.TEXT_MIN}px`)));
+    const originalInterval = globalThis.setInterval, originalClear = globalThis.clearInterval, originalPerformance = globalThis.performance;
+    let now = 0, lockCount = 0, completed = 0, redraws = 0;
+    const animations = new Map(); let id = 0;
+    globalThis.performance = { now: () => now };
+    globalThis.setInterval = fn => { animations.set(++id, fn); return id; };
+    globalThis.clearInterval = key => animations.delete(key);
+    try {
+      const calibration = calibrationPanel({ kit, state: { input: profile === 'vr' ? 'vr' : 'webcam' } }, {
+        onLock() { lockCount++; }, onCelebrated() { completed++; },
+      });
+      assert.equal(calibration.ring.name, 'tpose-ring');
+      assert.deepEqual([calibration.ring.w, calibration.ring.h], [340, 340]);
+      assert.equal(calibration.ring.y, layout.centre.y + 25);
+      assert.ok(!calibration.ring.onSelect, 'Calibration must not add an input target');
+      assert.deepEqual(paths.slice(-2), [...CALIBRATION_PATHS], 'First draw uses canonical filled SVG contours synchronously');
+      calibration.ring.redraw = () => redraws++;
+      calibration.setProgress(2); calibration.setProgress(1);
+      assert.equal(redraws, 1); assert.equal(calibration.ring.progress, 1);
+      assert.equal(lockCount, 0); assert.equal(animations.size, 0);
+      calibration.setLocked(true); calibration.setLocked(true);
+      assert.equal(lockCount, 1); assert.equal(animations.size, 1);
+      now = 800; for (const fn of [...animations.values()]) fn();
+      assert.equal(completed, 1); assert.equal(calibration.burst.hidden, true);
+      calibration.setLocked(false); calibration.setLocked(true); calibration.setLocked(false);
+      now += 800; for (const fn of [...animations.values()]) fn();
+      assert.equal(completed, 1, 'Unlock suppresses stale completion');
+      calibration.ring.removing = true; calibration.setLocked(true);
+      assert.equal(lockCount, 2, 'Removal suppresses lock transitions');
+    } finally {
+      globalThis.setInterval = originalInterval; globalThis.clearInterval = originalClear; globalThis.performance = originalPerformance;
+    }
+    // Minimal structural hosts without kit.metrics/layout use the same public fallback.
+    const fallback = { ...kit, metrics: undefined, layout: undefined };
+    assert.equal(buildOnboarding({ kit: fallback, menu }).geometry.panelH, geo.panelH);
+    for (const d of CALIBRATION_PATHS) assert.ok(CALIBRATION_SVG.includes(`d="${d}"`));
+    const before = paths.length; drawCalibrationArt(context, 0, 0, 32, '#fff');
+    assert.deepEqual(paths.slice(before), [...CALIBRATION_PATHS]);
+  }
+} finally { if (previousPath === undefined) delete globalThis.Path2D; else globalThis.Path2D = previousPath; }
+console.log('Onboarding profile geometry, strokes, synchronous canonical artwork and calibration lifecycle source checks passed (3 profiles).');

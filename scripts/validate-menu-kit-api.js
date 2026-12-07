@@ -7,6 +7,10 @@ import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
+import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
+// Node's canvas recorder models the native Path2D call boundary, not its pixels.
+const originalPath2D = globalThis.Path2D;
+globalThis.Path2D = class { constructor(data) { this.data = data; } };
 
 const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'keyboard', 'createTextEntry', 'T', 'rr', 'toggle', 'glyph', 'wrapLines',
   'makeCanvas', 'mat', 'sunPill', 'coverDisc', 'coverRect', 'crown', 'crownBadge',
@@ -22,8 +26,32 @@ assert.equal(pkg.exports['.'], './src/index.js');
 assert.equal(pkg.exports['./menu-kit'], './src/menu-kit/index.js');
 assert.deepEqual(Object.fromEntries(['TEXT_MIN', 'BODY', 'H3', 'H2', 'H1', 'TARGET_MIN', 'TARGET_HAND', 'TARGET_GAP']
   .map(name => [name, api[name]])), {
-  TEXT_MIN: 25, BODY: 38, H3: 40, H2: 45, H1: 55, TARGET_MIN: 75, TARGET_HAND: 94, TARGET_GAP: 25,
-}, 'Public design-space scale is shared by producer defaults and consumer lint');
+  TEXT_MIN: 14, BODY: 20, H3: 22, H2: 26, H1: 32, TARGET_MIN: 44, TARGET_HAND: 48, TARGET_GAP: 12,
+}, 'Standalone defaults use DESKTOP, not the headset scale');
+assert.deepEqual(api.SIZE_PROFILES, {
+  MOBILE: { id: 'mobile', TEXT_MIN: 22, BODY: 28, H3: 28, H2: 34, H1: 42, TARGET_MIN: 75, TARGET_HAND: 80, TARGET_GAP: 16, STROKE_MIN: 2, ICON: 40 },
+  DESKTOP: { id: 'desktop', TEXT_MIN: 14, BODY: 20, H3: 22, H2: 26, H1: 32, TARGET_MIN: 44, TARGET_HAND: 48, TARGET_GAP: 12, STROKE_MIN: 2, ICON: 32 },
+  VR: { id: 'vr', TEXT_MIN: 25, BODY: 38, H3: 40, H2: 45, H1: 55, TARGET_MIN: 75, TARGET_HAND: 94, TARGET_GAP: 25, STROKE_MIN: 4, ICON: 48 },
+});
+assert.equal(Object.isFrozen(api.SIZE_PROFILES), true);
+for (const profile of Object.values(api.SIZE_PROFILES)) {
+  assert.equal(Object.isFrozen(profile), true);
+  assert.equal(api.menuMetrics({}, profile.id), profile);
+  assert.equal(api.strokeWidth(0, profile), profile.STROKE_MIN);
+  const layout = api.menuLayout({}, { profile: profile.id });
+  assert.equal(layout.headerY - layout.headerH / 2 - layout.top, 24);
+  assert.equal(layout.bottom - layout.footerY - layout.footerH / 2, 24);
+  assert.equal(layout.headerH, 102); assert.equal(layout.footerH, 124);
+  assert.equal(layout.centre.top, layout.headerY + 51 + profile.TARGET_GAP);
+  assert.equal(layout.centre.bottom, layout.footerY - 62 - profile.TARGET_GAP);
+}
+assert.equal(api.STROKE_MIN, 2);
+assert.equal(api.strokeWidth(7, api.SIZE_PROFILES.VR), 7);
+assert.throws(() => api.menuMetrics({}, 'unknown'), /Unknown/);
+const vrLayout = api.menuLayout({}, { profile: 'vr' });
+assert.deepEqual([vrLayout.width, vrLayout.height, vrLayout.centre.w, vrLayout.sideYawDegrees], [2400, 1500, 1560, 16]);
+assert.equal(api.menuLayout({}, { profile: 'desktop', vrScale: { width: 2, height: 2 } }).width, 1600);
+assert.equal(api.menuLayout({}, { profile: 'vr', vrScale: { width: 1, height: 1 } }).centre.w, 760);
 
 assert.throws(() => api.createKit({}, {}), /not bound/);
 assert.throws(() => api.bindMenuTheme({}), /requires/);
@@ -44,9 +72,9 @@ assert.equal(api.palette.mutedText, '#B4C5CF');
 assert.equal(api.setPalette('missing'), false);
 assert.equal(api.palette.name, 'dark');
 assert.equal(api.COVER_SCRIM.alpha, 0.75);
-assert.deepEqual(api.NARROW, { breakpoint: 0.6, width: 600, inner: 24, x: 800,
-  headerY: -53, headerH: 102, sectionY: 98, sectionH: 104, panelY: 523, panelH: 650,
-  top: 198, bottom: 848, footerY: 958, footerH: 124 });
+assert.deepEqual(api.NARROW, { breakpoint: 1, width: 600, inner: 24, x: 800,
+  headerY: 75, headerH: 102, sectionY: 194, sectionH: 104, panelY: 549, panelH: 574,
+  top: 262, bottom: 836, footerY: 914, footerH: 124 });
 assert.equal(Object.isFrozen(api.NARROW), true);
 assert.equal(api.narrowFramedScreens instanceof Set, true);
 assert.equal(Object.isFrozen(api.COVER_SCRIM), true);
@@ -72,7 +100,10 @@ const kit = { menu, add(options) {
   const part = { ...options, key: options.name, id: options.name, alive: true, glassMats: [], redraw() {} };
   parts.push(part); return part;
 } };
-const oldWidth = globalThis.innerWidth, oldHeight = globalThis.innerHeight;
+const oldWidth = globalThis.innerWidth, oldHeight = globalThis.innerHeight, initialDocument = globalThis.document;
+// Bar layout now measures labels through the normal canvas contract.
+globalThis.document = { createElement() { return { getContext() { return canvas; } }; } };
+kit.onDispose = () => () => {};
 try {
   globalThis.innerWidth = 390; globalThis.innerHeight = 844;
   const tabSets = [
@@ -85,21 +116,21 @@ try {
     const tabs = keys.map(key => ({ key, label: key }));
     const controls = api.panelSwitcher({ kit, menu }, { id, tabs, selected: keys[1], onSelect(key) { chosen = key; } });
     assert.equal(controls.length, 4);
-    assert.deepEqual([controls[0].name, controls[0].x, controls[0].y, controls[0].w, controls[0].h], [`${id}-tabs-bg`, 800, 98, 600, 104]);
+    assert.deepEqual([controls[0].name, controls[0].x, controls[0].y, controls[0].w, controls[0].h], [`${id}-tabs-bg`, 800, api.menuLayout(menu).centre.top + 52, 600, 104]);
     assert.deepEqual(controls.slice(1).map(p => p.x), [616, 800, 984]);
-    assert.equal(controls[1].noMat, true); assert.equal(controls[1].w, 184 - api.TARGET_GAP);
-    assert.ok(controls.slice(1).every(part => part.w >= api.TARGET_MIN && part.h >= api.TARGET_MIN), 'Default native tabs meet the approved target minimum');
+    assert.equal(controls[1].noMat, true); assert.equal(controls[1].w, 184 - api.SIZE_PROFILES.MOBILE.TARGET_GAP);
+    assert.ok(controls.slice(1).every(part => part.w >= api.SIZE_PROFILES.MOBILE.TARGET_MIN && part.h >= api.SIZE_PROFILES.MOBILE.TARGET_MIN && part.depth === controls[0].depth), 'Mobile tabs meet their profile target minimum and owning panel depth');
     assert.equal(controls[2].switcherTab, keys[1]);
     controls[3].onSelect(); assert.equal(chosen, keys[2]);
     controls[1].draw(canvas, controls[1].w, controls[1].h);
-    assert.equal(canvas.font, `700 ${api.TEXT_MIN}px Unit Test Font`, 'Existing switcher font stays unchanged by default');
+    assert.equal(canvas.font, `700 ${api.SIZE_PROFILES.MOBILE.TEXT_MIN}px Unit Test Font`, 'Switcher default font uses its mobile profile');
     const bodyTabs = api.panelSwitcher({ kit, menu }, { id, tabs, labelSize: api.BODY });
     bodyTabs[1].draw(canvas, bodyTabs[1].w, bodyTabs[1].h);
     assert.equal(canvas.font, `700 ${api.BODY}px Unit Test Font`, 'Public switcher labelSize reaches its actual paint');
     assert.equal(api.panelSwitcher({ kit, menu }, { id, tabs: tabs.slice(0, 1), selected: keys[0] }).length, 0);
   }
   for (const [width, height, narrow] of [[390, 844, true], [560, 1000, true], [599, 1000, true],
-    [600, 1000, false], [768, 1024, false], [900, 900, false], [1049, 1000, false], [1050, 1000, false], [1600, 900, false]]) {
+    [600, 1000, true], [768, 1024, true], [900, 900, false], [1049, 1000, false], [1050, 1000, false], [1600, 900, false]]) {
     globalThis.innerWidth = width; globalThis.innerHeight = height;
     assert.equal(api.isNarrow(menu), narrow, `Composition for ${width}x${height}`);
     assert.equal(api.panelSwitcher({ kit, menu }, { id: 'breakpoint', tabs: [{ key: 'one', label: 'One' }, { key: 'two', label: 'Two' }] }).length,
@@ -109,34 +140,41 @@ try {
     const sharedBars = api.buildHomeV2Bars({ kit, menu });
     assert.equal(sharedBars.find(part => part.name === 'v2-nav-bg').w, narrow ? 600 : 760, 'Bars follow the shared breakpoint');
   }
-  globalThis.innerWidth = 600; globalThis.innerHeight = 1000;
-  assert.equal(api.isNarrow(menu), false, 'Breakpoint is strict');
+  globalThis.innerWidth = 1000; globalThis.innerHeight = 1000;
+  assert.equal(api.isNarrow(menu), false, 'Portrait breakpoint is strict at aspect1');
   assert.equal(api.panelSwitcher({ kit, menu }, { id: 'wide', tabs: tabSets[0][1].map(key => ({ key, label: key })) }).length, 0);
   globalThis.innerWidth = 390; globalThis.innerHeight = 844;
   menu.xr.active = true;
   assert.equal(api.panelSwitcher({ kit, menu }, { id: 'xr', tabs: tabSets[0][1].map(key => ({ key, label: key })) }).length, 0);
   menu.xr.active = false;
-  assert.deepEqual(api.onboardingGeometry(menu), { narrow: true, w: 600, trackerY: -53, panelY: 523, panelH: 650, navY: 958 });
+  const mobileGeometry = api.onboardingGeometry(menu), mobileLayout = api.menuLayout(menu);
+  assert.deepEqual([mobileGeometry.narrow, mobileGeometry.w, mobileGeometry.trackerY, mobileGeometry.panelY, mobileGeometry.panelH, mobileGeometry.navY],
+    [true, 600, mobileLayout.headerY, mobileLayout.centre.y, mobileLayout.centre.h, mobileLayout.footerY], 'Onboarding uses the complete common centre without content tabs');
+  assert.equal(mobileLayout.width, 648);
+  assert.equal(mobileLayout.height, 648 * 844 / 390, 'Portrait layout follows the actual viewport aspect');
   let navigation = null;
   const bars = api.buildHomeV2Bars({ kit, menu }, { account: { label: 'Athlete' },
     items: [{ key: 'one', label: 'One', icon: 'home' }, { key: 'two', label: 'Two', icon: 'search' }],
     selected: 'one', onSelect(key) { navigation = key; } });
   assert.equal(bars.find(p => p.name === 'v2-header-bg').w, 600);
-  assert.equal(bars.find(p => p.name === 'v2-nav-bg').y, 958);
+  assert.equal(bars.find(p => p.name === 'v2-nav-bg').y, mobileLayout.footerY);
   bars.find(p => p.name === 'v2-nav-two').onSelect();
   assert.equal(navigation, 'two');
   for (const narrow of [false, true]) {
     const items = Array.from({ length: 5 }, (_, i) => ({ key: `gap-${i}`, label: `Tab ${i}` }));
     let selected;
+    globalThis.innerWidth = narrow ? 390 : 1440; globalThis.innerHeight = narrow ? 844 : 900;
+    const m = api.menuMetrics(menu);
     const footer = api.bottom({ kit }, narrow, { items, onSelect(key) { selected = key; } });
     const [background, ...targets] = footer;
-    assert.deepEqual([background.x, background.w, background.h, background.y], [800, narrow ? 600 : 760, 124, narrow ? 958 : 915]);
+    assert.deepEqual([background.x, background.w, background.h, background.y], [800, narrow ? 600 : 760, 124, api.menuLayout(menu).footerY]);
     for (const [i, target] of targets.entries()) {
-      assert.deepEqual([target.w, target.h], [narrow ? 100 : 128, 76], 'Keep existing nav target size');
+      assert.ok(target.w >= m.TARGET_MIN && target.h >= m.TARGET_MIN, 'Nav targets retain their profile minimum');
+      assert.equal(target.y, background.y, 'Nav target is vertically centred');
       assert.ok(target.x - target.w / 2 >= background.x - background.w / 2);
       assert.ok(target.x + target.w / 2 <= background.x + background.w / 2);
-      if (i) assert.equal(target.x - target.w / 2 - (targets[i - 1].x + targets[i - 1].w / 2), api.TARGET_GAP,
-        `${narrow ? 'Narrow' : 'Wide'} footer uses the exported target gap`);
+      if (i) assert.ok(Math.abs(target.x - target.w / 2 - (targets[i - 1].x + targets[i - 1].w / 2) - m.TARGET_GAP) < 1e-9,
+        `${narrow ? 'Narrow' : 'Wide'} footer uses the profile target gap`);
     }
     targets[3].onSelect(); assert.equal(selected, items[3].key, 'Spacing retains the host action');
   }
@@ -164,7 +202,7 @@ try {
     const calibration = api.calibrationPanel({ kit, state: { input: 'webcam' } }, { onLock() { locks++; }, onCelebrated() { celebrated++; } });
     assert.deepEqual([calibration.ring.kind, calibration.ring.noMat, calibration.ring.name,
       calibration.ring.x, calibration.ring.y, calibration.ring.w, calibration.ring.h, calibration.ring.order, calibration.ring.canvasScale],
-      ['plate', true, 'tpose-ring', 800, 548, 340, 340, 160, 3], 'Flat calibration retains its public key and outer geometry');
+      ['plate', true, 'tpose-ring', 800, api.onboardingGeometry(menu).panelY + 25, 340, 340, 160, 3], 'Calibration retains its public key/footprint inside the common centre');
     let progressRedraws = 0;
     calibration.ring.redraw = () => progressRedraws++;
     calibration.setProgress(1.5); assert.equal(calibration.ring.progress, 1);
@@ -189,10 +227,11 @@ try {
     assert.equal(animations.size, 0);
   } finally { globalThis.setInterval = originalInterval; globalThis.clearInterval = originalClearInterval; globalThis.performance = originalPerformance; }
   const arrow = api.chevron({ kit, menu }, 'test-arrow', 100, 100, 'right', true, () => {});
-  assert.equal(arrow.w, api.TARGET_MIN); assert.equal(arrow.h, api.TARGET_MIN); assert.equal(arrow.disabled, true);
+  assert.equal(arrow.w, api.SIZE_PROFILES.VR.TARGET_MIN); assert.equal(arrow.h, api.SIZE_PROFILES.VR.TARGET_MIN); assert.equal(arrow.disabled, true);
 } finally {
   if (oldWidth === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = oldWidth;
   if (oldHeight === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = oldHeight;
+  if (initialDocument === undefined) delete globalThis.document; else globalThis.document = initialDocument;
 }
 function vector(x, y, z = 0) {
   return { x, y, z, clone() { return vector(this.x, this.y, this.z); },
@@ -283,7 +322,7 @@ try {
   const cleanup = api.attachMenuFraming(framedMenu, nav, { isMenuVisible: () => visible, framedScreens: new Set(['real-home']) });
   const tanBase = Math.tan(110 * Math.PI / 360) * (390 / 844 / 1.6);
   cleanup.tick();
-  assert.equal(fov, 2 * Math.atan(tanBase * 0.64 / (390 / 844)) * 180 / Math.PI);
+  assert.equal(fov, 2 * Math.atan(tanBase * 0.648 / (390 / 844)) * 180 / Math.PI);
   const initialWrites = writes;
   visible = false; fov = 75; cleanup.tick(); cleanup.reset();
   assert.equal(writes, initialWrites); assert.equal(fov, 75, 'Hidden gameplay owns its FOV');
@@ -421,6 +460,7 @@ class UnitEntity {
   setPosition(x, y, z) { this.position = typeof x === 'object' ? [x.x, x.y, x.z] : [x, y, z]; }
   setRotation() {}
   setLocalEulerAngles() {}
+  rotateLocal(...angles) { this.rotation = angles; }
   setLocalPosition(...xyz) { this.localPosition = xyz; }
   setLocalScale(...xyz) { this.scale = xyz; }
   destroy() { this.destroyed++; }
@@ -507,7 +547,10 @@ try {
   const control = current[0]; control.show = 1; control.want = 1;
   for (const input of ['dwell', 'click', 'ray']) control.target.onSelect(input);
   assert.ok(selections.every(([part]) => part === control), 'Preserve the existing first part argument');
-  assert.deepEqual(selections.map(([, input]) => input), ['dwell', 'click', 'ray'], 'Forward native origin; unlocked dwell still works');
+  assert.deepEqual(selections.map(([, input]) => input), ['click', 'ray'], 'Pointer mode ignores webcam dwell and forwards explicit clicks/rays');
+  runtime.hands.tracking = true; control.target.onSelect('dwell');
+  assert.deepEqual(selections.map(([, input]) => input), ['click', 'ray', 'dwell'], 'Webcam alone forwards hold activation');
+  runtime.hands.tracking = false;
   control.locked = true;
   const beforePrompt = liveKit.items.size;
   for (const input of ['dwell', undefined]) {
@@ -567,7 +610,7 @@ try {
   const smallBar = api.button(liveKit, 'minimum-bar', 800, 500, 32, 32, 'Go', () => {});
   const smallOnboarding = api.onboardingButton(liveKit, 'minimum-onboarding', 800, 500, 32, 32, 'Go', () => {});
   for (const part of [smallNative, smallBar, smallOnboarding]) {
-    assert.deepEqual([part.w, part.h], [api.TARGET_MIN, api.TARGET_MIN]);
+    assert.deepEqual([part.w, part.h], [liveKit.metrics.TARGET_MIN, liveKit.metrics.TARGET_MIN]);
     assert.ok(part.target, 'The original native target is retained at compliant geometry');
   }
   assert.equal(textDraws.at(-1)[0], 'Go', 'A no-icon minimum button must not ellipsize its short label');
@@ -595,7 +638,7 @@ try {
     assert.equal(textDraws.at(-1)[1], api.palette.ctaText);
     const back = api.onboardingButton(liveKit, `outline-${themeRow.id}-${mode}`, 800, 500, 220, 75, 'Back', null, { outline: true });
     fills.length = 0; back.draw(paint, back.w, back.h, back);
-    assert.deepEqual(fills, []); assert.deepEqual(strokes.at(-1), [api.palette.text, 3]);
+    assert.deepEqual(fills, []); assert.deepEqual(strokes.at(-1), [api.palette.text, liveKit.metrics.STROKE_MIN]);
     assert.deepEqual(textDraws.at(-1), ['Back', api.palette.text]);
   }
   api.setTheme('frutiger-aqua'); api.setPalette('dark');
@@ -638,26 +681,28 @@ try {
   const ringPaint = Object.create(g); let ringArc;
   ringPaint.arc = (...args) => { ringArc = args; };
   ringPaint.stroke = function () { ringStrokes.push([this.strokeStyle, this.lineWidth, ringArc]); };
-  ringPaint.fill = function () { ringFills.push(this.fillStyle); };
+  const posePaths = [];
+  ringPaint.fill = function (path) { ringFills.push(this.fillStyle); if (path) posePaths.push(path.data); };
   ringPaint.translate = (...args) => ringTranslations.push(args);
   ringPaint.measureText = text => ({ width: String(text).length * 12.5 });
   ringPaint.fillText = function (text, x, y) { ringCopy.push([text, x, y, this.font, this.fillStyle]); };
   for (const mode of ['dark', 'light']) for (const done of [false, true]) {
     api.setPalette(mode); caption.ring.done = done;
-    ringStrokes.length = ringFills.length = ringTranslations.length = ringCopy.length = 0;
+    ringStrokes.length = ringFills.length = ringTranslations.length = ringCopy.length = posePaths.length = 0;
     caption.ring.draw(ringPaint, 340, 340, caption.ring);
     assert.deepEqual(ringStrokes.slice(0, 2).map(([color, width]) => [color, Math.round(width * 100) / 100]),
       [[api.palette.progressTrack, 46.24], [api.palette.highlight, 46.24]], 'Flat track and progress use live kit palette tokens');
     assert.deepEqual(ringStrokes[1][2], [170, 170, 146.88, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * .375]);
     assert.equal(ringFills[0], api.palette.panelFill); assert.equal(ringFills[1], api.palette.text);
+    assert.deepEqual(posePaths, CALIBRATION_PATHS, 'Calibration paints the canonical filled T-pose contours');
     assert.deepEqual(ringTranslations[0].map(Math.round), [51, 51]);
     assert.deepEqual([ringCopy.at(-1)[0], ...ringCopy.at(-1).slice(1, 3).map(Math.round)],
-      [done ? 'Calibrated' : 'Hold a T-pose', 119, 178], 'Centre caption retains its original238px-local geometry');
+      [done ? 'Calibrated' : 'Hold a T-pose', 119, 198], 'Centre caption clears the canonical T-pose within the238px disc');
     assert.ok(ringCopy.at(-1)[3].includes('25px')); assert.equal(ringCopy.at(-1)[4], api.palette.text);
   }
   api.setPalette('dark'); caption.setProgress(0);
   ringStrokes.length = 0; caption.ring.draw(ringPaint, 340, 340, caption.ring);
-  assert.equal(ringStrokes.length, 2, 'Zero progress paints only the track and pose artwork, not a highlight arc');
+  assert.equal(ringStrokes.length, 1, 'Zero progress strokes only the track; canonical pose artwork is filled, not a stick figure');
 
   // Integration's constrained slots: actual public draw closures, not a second renderer.
   const originalMeasure = g.measureText, originalFill = g.fillText, fittedInk = [];
@@ -671,7 +716,7 @@ try {
       fittedInk.push({ text, x, y, font: this.font });
     };
     // fitText is already publicly re-exported by menu-kit/index.js.
-    const music = api.fitText(g, 'Music', 0, 50, { max: 106.5 });
+    const music = api.fitText(g, 'Music', 0, 50, { max: 106.5, size: api.SIZE_PROFILES.VR.BODY, minSize: api.SIZE_PROFILES.VR.TEXT_MIN });
     assert.deepEqual([music.size, music.overflow], [33, false]);
     assert.ok(music.fullWidth <= 106.5);
     for (const [label, width, icon, expectedSize, keepsIcon] of [
@@ -707,9 +752,9 @@ try {
 
   // Construction must paint each button once with its final initial enabled ink.
   // Allocation counts exercise the actual kit, not a simulated paint scheduler.
-  for (const labelSize of [undefined, api.TEXT_MIN]) for (const enabled of [true, false]) {
+  for (const labelSize of [undefined, liveKit.metrics.TEXT_MIN]) for (const enabled of [true, false]) {
     const before = textures.length, beforeText = textDraws.length;
-    const expectedSize = labelSize ?? api.BODY;
+    const expectedSize = labelSize ?? liveKit.metrics.BODY;
     let chosen = 0;
     const initial = api.onboardingButton(liveKit, `initial-${enabled}-${expectedSize}`, 800, 500, 220, 64,
       'Initial', () => chosen++, { primary: true, enabled, labelSize });
@@ -720,7 +765,7 @@ try {
     initial.show = initial.want = 1;
     initial.target.onSelect('ray'); assert.equal(chosen, enabled ? 1 : 0);
     const target = initial.target, firstTexture = initial.tex;
-    assert.deepEqual([firstTexture.width, firstTexture.height], [440, api.TARGET_MIN * 2], 'Keep 2x canvas quality at the approved larger target height');
+    assert.deepEqual([firstTexture.width, firstTexture.height], [440, liveKit.metrics.TARGET_MIN * 2], 'Keep 2x canvas quality at the profile target height');
     target.hover = true; target.arm = 0.7;
     api.setOnboardingEnabled(liveKit, initial, !enabled);
     assert.equal(initial.target, target); assert.equal(target.disabled, enabled);
@@ -780,16 +825,25 @@ try {
   assert.equal(keyboardParts.length, 30); assert.equal(inputs.size, 0, 'XR uses world parts, not a DOM input');
   const worldKey = name => keyboardParts.find(it => it.name === name);
   const q = worldKey('key-q'), done = worldKey('search-keyboard-done');
-  assert.deepEqual([q.x, q.y, q.w, q.h, q.size, q.depth], [350, 420, api.TARGET_MIN, api.TARGET_MIN, api.BODY, 1.7], 'Revised key geometry uses the public target/type scale');
-  assert.deepEqual([done.x, done.y, done.w, done.h, done.size, done.depth], [800, 720, 220, api.TARGET_MIN, api.BODY, 1.7], 'Done clears the enlarged keyboard');
+  const keyboardMetrics = liveKit.metrics, keyboardBounds = liveKit.layout.centre;
+  const keyboardPitch = keyboardMetrics.TARGET_MIN + keyboardMetrics.TARGET_GAP;
+  assert.deepEqual([q.x, q.y, q.w, q.h, q.size, q.depth],
+    [keyboardBounds.x - 4.5 * keyboardPitch, keyboardBounds.y - 1.5 * keyboardPitch, keyboardMetrics.TARGET_MIN, keyboardMetrics.TARGET_MIN, keyboardMetrics.BODY, 1.8], 'Keys use the selected profile within the common centre');
+  assert.deepEqual([done.x, done.y, done.w, done.h, done.size, done.depth],
+    [keyboardBounds.x, keyboardBounds.y + 1.5 * keyboardPitch, 220, keyboardMetrics.TARGET_MIN, keyboardMetrics.BODY, 1.8], 'Done occupies the measured common utility row');
+  for (const key of keyboardParts) {
+    assert.ok(key.x - key.w / 2 >= keyboardBounds.left + 24 && key.x + key.w / 2 <= keyboardBounds.right - 24);
+    assert.ok(key.y - key.h / 2 >= keyboardBounds.top + 24 && key.y + key.h / 2 <= keyboardBounds.bottom - 24);
+    assert.equal(key.depth, 1.8, 'Keyboard shares the owning panel depth');
+  }
   for (const [i, part] of keyboardParts.entries()) {
-    assert.ok(part.w >= api.TARGET_MIN && part.h >= api.TARGET_MIN);
+    assert.ok(part.w >= keyboardMetrics.TARGET_MIN && part.h >= keyboardMetrics.TARGET_MIN);
     for (const other of keyboardParts.slice(i + 1)) assert.ok(
-      Math.abs(part.x - other.x) >= (part.w + other.w) / 2 + api.TARGET_GAP
-      || Math.abs(part.y - other.y) >= (part.h + other.h) / 2 + api.TARGET_GAP,
+      Math.abs(part.x - other.x) + 1e-9 >= (part.w + other.w) / 2 + keyboardMetrics.TARGET_GAP
+      || Math.abs(part.y - other.y) + 1e-9 >= (part.h + other.h) / 2 + keyboardMetrics.TARGET_GAP,
       `${part.name} and ${other.name} retain the approved target gap`);
   }
-  q.target.onSelect('ray'); worldKey('key-_').target.onSelect('dwell'); worldKey('key-back').target.onSelect('ray');
+  q.target.onSelect('ray'); worldKey('key-_').target.onSelect('ray'); worldKey('key-back').target.onSelect('ray');
   worldKey('key-digits').target.onSelect('ray'); assert.equal(q.label, '1');
   q.target.onSelect('ray'); assert.equal(changed.at(-1), 'q1');
   done.target.onSelect('ray'); stopKeyboard();
@@ -821,17 +875,17 @@ try {
   const emailKey = name => emailParts.find(it => it.name === name);
   assert.equal(emailParts.length, 32); assert.equal(inputs.size, 0);
   for (const [i, part] of emailParts.entries()) {
-    assert.ok(part.w >= api.TARGET_MIN && part.h >= api.TARGET_MIN);
+    assert.ok(part.w >= keyboardMetrics.TARGET_MIN && part.h >= keyboardMetrics.TARGET_MIN);
     for (const other of emailParts.slice(i + 1)) assert.ok(
-      Math.abs(part.x - other.x) >= (part.w + other.w) / 2 + api.TARGET_GAP
-      || Math.abs(part.y - other.y) >= (part.h + other.h) / 2 + api.TARGET_GAP,
+      Math.abs(part.x - other.x) + 1e-9 >= (part.w + other.w) / 2 + keyboardMetrics.TARGET_GAP
+      || Math.abs(part.y - other.y) + 1e-9 >= (part.h + other.h) / 2 + keyboardMetrics.TARGET_GAP,
       `Email ${part.name} and ${other.name} retain the approved gap`);
   }
   for (const name of ['key-_', 'key-b', 'key-@', 'key-q', 'key-digits', 'key-q', 'key-.', 'key-c']) emailKey(name).target.onSelect('ray');
   assert.equal(emailsChanged.at(-1), 'a_b@q1.c', 'Email retains literal underscore, punctuation and digits');
   emailKey('key-x').target.onSelect('ray'); assert.equal(emailsChanged.at(-1), 'a_b@q1.c', 'Email retains the supplied length bound');
   emailKey('key-back').target.onSelect('ray'); assert.equal(emailsChanged.at(-1), 'a_b@q1.');
-  emailKey('key-c').target.onSelect('dwell'); emailKey('email-keyboard-done').target.onSelect('ray'); stopEmail(); stopEmail();
+  emailKey('key-c').target.onSelect('ray'); emailKey('email-keyboard-done').target.onSelect('ray'); stopEmail(); stopEmail();
   for (let frame = 0; frame < 4; frame++) tick(.1);
   assert.deepEqual(emailsSubmitted, ['a_b@q1.c']); assert.equal(liveKit.items.size, beforeKeyboard);
   runtime.xr.active = false;
@@ -921,8 +975,8 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
       [{ size: 40, max: 104 }, 32, false, true],
       [{ size: 40, minSize: 25, max: 81.25 }, 25, false, true],
       [{ size: 40, minSize: 30, max: 90 }, 30, true, false],
-      [{ size: 40, minSize: 10, max: 70 }, 25, true, false],
-      [{ size: 12, max: 130 }, 25, false, true],
+      [{ size: 40, minSize: 10, max: 70 }, 21, false, true],
+      [{ size: 12, max: 130 }, 14, false, true],
     ]) {
       ink.length = 0; const previousFont = paint.font;
       const result = api.fitText(paint, 'Label', 20, 50, { ...options, weight: 500, font: 'Fit Test Font', color: '#123456' });
@@ -965,7 +1019,7 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
       const s = scale ?? 1;
       assert.deepEqual(rects, [[13, 17, 54 * s, 30 * s, 15 * s]], 'Toggle dimensions need no caller transform');
       assert.deepEqual(arcs, [[13 + (on ? 39 : 15) * s, 17 + 15 * s, 12 * s, 0, 7]]);
-      assert.equal(paint.lineWidth, 1.2 * s);
+      assert.equal(paint.lineWidth, Math.max(api.STROKE_MIN, 1.2 * s));
     }
     api.bindMenuTheme({ C: normalTheme.C, FONT: normalTheme.FONT, VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass',
       sphereMesh: mesh, torusMesh: mesh, roundedBox() { return { mesh: mesh() }; } });
@@ -990,7 +1044,7 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
     const upgrade = [...primitiveKit.items].find(part => part.key === 'premium-upgrade');
     const copy = ink.filter(row => row.text !== 'Upgrade');
     assert.equal(copy.map(row => row.text).join(' '), 'Part of AeroBeat Premium');
-    assert.equal(copy.length, 2, 'Measured copy wraps without ellipsis');
+    assert.equal(copy.length, 1, 'Desktop copy fits a measured single line without ellipsis');
     for (const row of copy) {
       const size = Number(row.font.match(/([\d.]+)px/)[1]);
       assert.ok(size >= api.TEXT_MIN && row.x + row.width <= panel.w - 26);
@@ -1025,7 +1079,7 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
 {
   const ink = [], arcs = [], lines = [], stack = [], parts = [], listeners = new Set(), cleanups = [];
   const g = { font: '', save() { stack.push(this.font); }, restore() { this.font = stack.pop(); },
-    beginPath() {}, roundRect() {}, stroke() {}, fill() {}, translate() {}, rotate() {}, setLineDash() {}, strokeRect() {},
+    beginPath() {}, roundRect() {}, stroke() {}, fill() {}, translate() {}, scale() {}, rotate() {}, setLineDash() {}, strokeRect() {},
     arc(...args) { arcs.push(args); }, moveTo(...args) { lines.push(args); }, lineTo(...args) { lines.push(args); },
     measureText(value) { return { width: String(value).length * 15 }; },
     fillText(value, x, y) { ink.push({ value, x, y, size: Number(this.font.match(/([\d.]+)px/)?.[1]) }); } };
@@ -1034,7 +1088,8 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
   const menu = { xr: { active: true }, hands: { targets: [] },
     app: { on(event, fn) { listeners.add(fn); }, off(event, fn) { listeners.delete(fn); } },
     addTarget(name, node, options) { const target = { name, ...options, live: true }; this.hands.targets.push(target); return target; } };
-  const kit = { menu, ctx: { pxAt: () => 1, camera: { getPosition: vec }, worldAt: vec }, onDispose(fn) { cleanups.push(fn); },
+  const m = api.SIZE_PROFILES.VR;
+  const kit = { menu, metrics: m, profile: 'vr', layout: api.menuLayout(menu), ctx: { pxAt: () => 1, camera: { getPosition: vec }, worldAt: vec }, onDispose(fn) { cleanups.push(fn); },
     add(options) {
       const it = { ...options, id: options.name, alive: true, show: 1, want: 1, px: 1, root: root(), base: vec(), mats: [],
         plate: { setLocalScale() {} }, redraw() { this.draw?.(g, this.w, this.h, this); } };
@@ -1045,16 +1100,16 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
   for (const labelSize of [undefined, api.BODY]) for (const tab of [false, true]) {
     const action = (part, input) => { chosen = [part, input]; };
     const button = api.button(kit, 'bar-size', 100, 200, 240, 60, 'Go', action, true, tab, { labelSize });
-    assert.equal(ink.at(-1).size, labelSize ?? api.TEXT_MIN, 'labelSize reaches initial draw');
-    assert.deepEqual([button.x, button.y, button.w, button.h], [100, 200, 240, api.TARGET_MIN]);
+    assert.equal(ink.at(-1).size, labelSize ?? m.TEXT_MIN, 'labelSize reaches initial draw');
+    assert.deepEqual([button.x, button.y, button.w, button.h], [100, 200, 240, m.TARGET_MIN]);
     const target = button.target; button.redraw();
-    assert.equal(ink.at(-1).size, labelSize ?? api.TEXT_MIN); assert.equal(button.target, target);
+    assert.equal(ink.at(-1).size, labelSize ?? m.TEXT_MIN); assert.equal(button.target, target);
     target.onSelect('ray'); assert.deepEqual(chosen, [button, 'ray']); assert.equal(button.onSelect, action);
   }
   for (const [helper, size] of [[api.chevron, undefined], [api.homeV2Chevron, 30], [api.chevron, 48]]) {
     const arrow = helper({ kit, menu }, `sized-arrow-${size}`, 300, 400, 'down', true,
       (part, input) => { chosen = [part, input]; }, { size });
-    const radius = size ?? 18, edge = Math.max(api.TARGET_MIN, radius * 2 + 5);
+    const radius = size ?? 18, edge = Math.max(m.TARGET_MIN, radius * 2 + m.STROKE_MIN);
     assert.deepEqual([arrow.x, arrow.y, arrow.w, arrow.h], [300, 400, edge, edge]);
     assert.deepEqual(arcs.at(-1).slice(0, 3), [edge / 2, edge / 2, radius], 'size reaches ring draw');
     assert.deepEqual(lines.at(-3), [-4 * (radius / 18), -7 * (radius / 18)], 'Arrow ink scales with ring');
@@ -1069,10 +1124,11 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
       utilities: [{ id: `calibrate-${narrow}`, icon: 'calibrate', tip: 'Recalibrate' }] });
     const profile = bars.find(it => it.name === 'v2-top-bar'); ink.length = 0; profile.redraw();
     const name = ink.find(draw => draw.value === 'Athlete'), status = ink.find(draw => draw.value === 'Free Athlete');
-    assert.deepEqual([name.size, name.y, status.size, status.y], [30, 46, api.TEXT_MIN, 73]);
+    assert.deepEqual([name.size, status.size], [30, m.TEXT_MIN], 'VR account name uses its bounded header role above the25px floor');
+    assert.ok(Math.abs(name.y - 45.6) < 1e-9 && Math.abs(status.y - 73) < 1e-9);
     for (const draw of [name, status]) {
-      assert.ok(draw.y - draw.size * .72 >= 24, 'Account top ink inset >=24');
-      assert.ok(profile.h - draw.y - draw.size * .2 >= 24, 'Account bottom ink inset >=24');
+      assert.ok(draw.y - draw.size * .72 >= 24 - 1e-9, 'Account top ink inset >=24');
+      assert.ok(profile.h - draw.y - draw.size * .2 >= 24 - 1e-9, 'Account bottom ink inset >=24');
     }
     const identity = [profile.root, profile.target, profile.w, profile.h]; label = 'Updated'; profile.redraw();
     assert.ok(ink.some(draw => draw.value === label)); assert.deepEqual([profile.root, profile.target, profile.w, profile.h], identity);
@@ -1089,6 +1145,8 @@ console.log('Bar sizing draw options, default targets, account inset and utility
 // Footer/More (gfv): native source recorder, not browser proof.
 {
   const oldDocument = globalThis.document, oldTheme = theme.id, oldPalette = api.palette.name;
+  const oldWidth = globalThis.innerWidth, oldHeight = globalThis.innerHeight;
+  globalThis.innerWidth = 390; globalThis.innerHeight = 844;
   const ink = [], uploads = [], events = new Set(), paint = Object.create(g);
   paint.measureText = function (value) { return { width: Math.round(String(value).length * Number(this.font.match(/([\d.]+)px/)?.[1] ?? 25) * .56 * 1e6) / 1e6 }; };
   paint.fillText = function (text, x, y) { ink.push({ text, x, y, color: this.fillStyle, size: Number(this.font.match(/([\d.]+)px/)?.[1]) }); };
@@ -1104,7 +1162,9 @@ console.log('Bar sizing draw options, default targets, account inset and utility
         texture(canvas) { const value = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; uploads.push(value); return value; } },
       app: { root, on(type, fn) { events.add(fn); }, off(type, fn) { events.delete(fn); } },
       addTarget(name, entity, options) { const target = { name, entity, ...options, arm: 0 }; this.hands.targets.push(target); return target; } };
-    native = api.createKit(runtime, pc);
+    // Deliberately use an unscaled VR area for the constrained More lifecycle
+    // journey. The normal1.5x area must expose all seven destinations below.
+    native = api.createKit(runtime, pc, { vrScale: { width: 1, height: 1 } });
     const tick = () => { for (let i = 0; i < 5; i++) for (const fn of [...events]) fn(.1); };
     // Synthetic dispatcher honors native disabled flags instead of bypassing the input registry.
     const select = part => { if (!part.target.disabled) part.target.onSelect('ray'); };
@@ -1115,25 +1175,43 @@ console.log('Bar sizing draw options, default targets, account inset and utility
     for (const navOption of ['a', 'b']) {
       for (const field of ['items', 'more']) assert.deepEqual(api.NAV_OPTIONS[navOption][field].map(({ key, label, icon }) => [key, label, icon]), expected[navOption][field]);
       for (const narrow of [false, true]) {
-        const layout = api.navLayout(narrow, { navOption });
-        assert.deepEqual([layout.W, layout.size], narrow ? [634, api.TEXT_MIN] : [960, api.H3]);
+        const profile = narrow ? 'mobile' : 'vr', m = api.SIZE_PROFILES[profile.toUpperCase()];
+        runtime.xr.active = !narrow;
+        const layout = api.navLayout(narrow, { navOption, profile, width: narrow ? 600 : 760 });
+        assert.equal(layout.W, narrow ? 600 : 760);
+        assert.ok(layout.size >= m.TEXT_MIN && layout.size <= m.H3);
+        assert.deepEqual(layout.items.map(row => row.key), expected[navOption].items.map(([key]) => key), 'Insufficient space uses the documented five-item fallback');
         ink.length = 0;
         const footer = api.bottom({ kit: native, menu: runtime }, narrow, { navOption });
-        assert.deepEqual([footer[0].x, footer[0].y, footer[0].w, footer[0].h], [800, narrow ? 958 : 915, layout.W, 124]);
+        assert.deepEqual([footer[0].x, footer[0].y, footer[0].w, footer[0].h], [800, native.layout.footerY, layout.W, 124]);
         assert.deepEqual(footer.slice(1).map(part => part.key), expected[navOption].items.map(([key]) => `v2-nav-${key}`));
         for (const [i, part] of footer.slice(1).entries()) {
-          assert.ok(part.w >= api.TARGET_MIN); assert.equal(part.h, 92);
+          assert.ok(part.w >= m.TARGET_MIN); assert.equal(part.h, 100); assert.equal(part.y, footer[0].y);
           assert.ok(part.x - part.w / 2 >= 800 - layout.W / 2 + 24 - 1e-9);
           assert.ok(part.x + part.w / 2 <= 800 + layout.W / 2 - 24 + 1e-9);
-          if (i) { const previous = footer[i]; assert.ok(Math.abs(part.x - part.w / 2 - previous.x - previous.w / 2 - api.TARGET_GAP) < 1e-9); }
+          if (i) { const previous = footer[i]; assert.ok(Math.abs(part.x - part.w / 2 - previous.x - previous.w / 2 - m.TARGET_GAP) < 1e-9); }
         }
         const labels = ink.filter(row => expected[navOption].items.some(([, label]) => label === row.text));
-        assert.equal(labels.length, 5); assert.ok(labels.every(row => row.size === layout.size && row.y === 73));
+        const baseline = (100 - (m.ICON + 8 + layout.size)) / 2 + m.ICON + 8 + layout.size * .8;
+        assert.equal(labels.length, 5); assert.ok(labels.every(row => row.size === layout.size && row.y === baseline));
         footer.dispose(); for (const part of footer) native.remove(part); tick();
       }
     }
+    runtime.xr.active = true;
+    const seven = api.NAV_ITEMS.map(row => row.key);
+    assert.deepEqual(seven, ['home', 'search', 'library', 'settings', 'create', 'recordings', 'lobby']);
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const expanded = api.navLayout(profile === 'mobile', { profile, width: 1560 });
+      assert.deepEqual(expanded.items.map(row => row.key), seven, 'All seven destinations appear when measured copy and targets fit');
+      assert.deepEqual(expanded.more, []);
+      assert.ok(expanded.size >= api.SIZE_PROFILES[profile.toUpperCase()].TEXT_MIN);
+    }
+    const expandedFooter = api.bottom({ kit: native, menu: runtime }, false, { width: 1560 });
+    assert.deepEqual(expandedFooter.slice(1).map(part => part.key), seven.map(key => `v2-nav-${key}`));
+    assert.equal(expandedFooter.isMoreOpen(), false);
+    expandedFooter.dispose(); for (const part of expandedFooter) native.remove(part); tick();
     const choices = [], bars = api.buildHomeV2Bars({ kit: native, menu: runtime }, {
-      navOption: 'a', labelSize: api.H3, width: 960, selected: 'create', onSelect(key) { choices.push([key, bars.isMoreOpen()]); },
+      navOption: 'a', selected: 'create', onSelect(key) { choices.push([key, bars.isMoreOpen()]); },
     });
     native.reveal(bars); tick();
     const more = bars.find(part => part.key === 'v2-nav-more'), home = bars.find(part => part.key === 'v2-nav-home');
@@ -1150,11 +1228,15 @@ console.log('Bar sizing draw options, default targets, account inset and utility
     select(home); assert.deepEqual(choices, [], 'Muted navigation cannot click through');
     ink.length = 0; more.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight, 'Open More is highlighted');
     const popup = [...native.items].find(part => part.key === 'v2-more');
-    assert.deepEqual([popup.x, popup.y, popup.w, popup.h], [1090, 671.5, 380, 323], 'Reference More anchor');
+    assert.deepEqual([popup.x, popup.y, popup.w, popup.h], [Math.min(more.x, 990), 670.5, 380, 323], 'More anchors above the common footer within its width');
     const popupRows = [...native.items].filter(part => part.key.startsWith('v2-more-'));
     assert.deepEqual(popupRows.map(part => part.key), ['v2-more-create', 'v2-more-recordings', 'v2-more-lobby']);
-    assert.ok(popupRows.every(part => part.w === 332 && part.h === api.TARGET_MIN));
-    assert.equal(popupRows[1].y - popupRows[0].y, api.TARGET_MIN + api.TARGET_GAP);
+    assert.ok(popupRows.every(part => part.w === 332 && part.h === api.SIZE_PROFILES.VR.TARGET_MIN));
+    for (const row of popupRows) {
+      assert.equal(row.containingPanel, popup, 'XR modal controls attach to their actual owning panel');
+      assert.equal(row.base.z, popup.base.z, 'XR modal controls share the actual projected panel plane');
+    }
+    assert.equal(popupRows[1].y - popupRows[0].y, api.SIZE_PROFILES.VR.TARGET_MIN + api.SIZE_PROFILES.VR.TARGET_GAP);
     assert.equal(runtime.hands.targets.length, before + 3);
     select(more); assert.equal(bars.isMoreOpen(), false); assert.ok(popupRows.every(part => part.target.disabled)); tick();
     assert.equal(runtime.hands.targets.length, before);
@@ -1162,7 +1244,7 @@ console.log('Bar sizing draw options, default targets, account inset and utility
     assert.equal(home.target.disabled, false, 'Current helper restores an eligible live Home target');
     bars.update({ selected: 'create' }); select(more); tick();
     const create = [...native.items].find(part => part.key === 'v2-more-create');
-    ink.length = 0; create.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight); assert.equal(ink.at(-1).size, api.H3);
+    ink.length = 0; create.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight); assert.equal(ink.at(-1).size, api.SIZE_PROFILES.VR.H3);
     select(create); assert.deepEqual(choices[0], ['create', false], 'Popup closes before navigation');
     assert.equal(home.target.disabled, false); tick();
     select(more); tick(); bars.update({ selected: 'search' }); assert.equal(bars.isMoreOpen(), false); tick();
@@ -1204,6 +1286,8 @@ console.log('Bar sizing draw options, default targets, account inset and utility
   } finally {
     native?.dispose(); api.bindMenuTheme(normalTheme); api.setTheme(oldTheme); api.setPalette(oldPalette);
     if (oldDocument === undefined) delete globalThis.document; else globalThis.document = oldDocument;
+    if (oldWidth === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = oldWidth;
+    if (oldHeight === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = oldHeight;
   }
 }
 console.log('Measured Nav A/B fonts/geometry and native More mute/restore/selection/update/reskin/disposal passed (source-only).');
@@ -1231,7 +1315,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     globalThis.document = { createElement(name) { assert.equal(name, 'canvas'); return { getContext() { return draw; } }; } };
     api.bindMenuTheme({ C, FONT: 'Unit Test Font', VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass',
       sphereMesh: mesh, torusMesh: mesh, roundedBox(_builder, ...dimensions) { return { mesh: Object.assign(mesh(), { dimensions }) }; } });
-    api.setTheme('frutiger-aqua'); api.setPalette('dark'); kit = api.createKit(menu, pc);
+    // This constrained-copy/target journey explicitly exercises the headset profile.
+    // DESKTOP/MOBILE defaults remain covered by the profile, switcher and footer cases.
+    api.setTheme('frutiger-aqua'); api.setPalette('dark'); kit = api.createKit(menu, pc, { profile: 'vr' });
     const ctx = { kit, menu }, select = part => { part.show = part.want = 1; part.target.onSelect('ray'); };
     const underneath = name => kit.add({ kind: 'plate', name, x: 200, y: 200, w: 75, h: 75, noMat: true, onSelect() {} });
     const active = underneath('under-active'), disabled = underneath('under-disabled'), hidden = underneath('under-hidden');
@@ -1335,3 +1421,4 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
 }
 console.log('Reusable controls native geometry/state/modal/input/theme/disposal regressions passed (source-only).');
 // END reusable-controls regression (1sc).
+if (originalPath2D === undefined) delete globalThis.Path2D; else globalThis.Path2D = originalPath2D;

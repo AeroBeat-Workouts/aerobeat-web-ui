@@ -2,6 +2,7 @@
 // Fixed panel geometry and motion; only the active token set changes on redraw.
 import { C, onMenuThemeBound } from './theme-bindings.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
+import { strokeWidth } from './metrics.js';
 
 export const TOKEN_SETS = {};
 // Cover artwork always uses a dark scrim with light text, in both palettes.
@@ -88,7 +89,8 @@ onThemeChange(() => setPalette(palette.name));
 export function fillPanel(g, W, H, r = 18) {
   g.beginPath(); g.roundRect(0, 0, W, H, r); g.fillStyle = palette.panelFill; g.fill();
   if (palette.panelOutline) {
-    g.beginPath(); g.roundRect(0.8, 0.8, W - 1.6, H - 1.6, Math.max(0, r - 0.8));
-    g.lineWidth = 1.6; g.strokeStyle = palette.panelOutline; g.stroke();
+    const stroke = strokeWidth(1.6), inset = stroke / 2;
+    g.beginPath(); g.roundRect(inset, inset, W - stroke, H - stroke, Math.max(0, r - inset));
+    g.lineWidth = stroke; g.strokeStyle = palette.panelOutline; g.stroke();
   }
 }

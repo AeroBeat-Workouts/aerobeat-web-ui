@@ -1,6 +1,7 @@
 // @ts-check
 // Additive canvas-texture menu API. No element registration or application boot.
-export * from './metrics.js';
+export { TEXT_MIN, BODY, H3, H2, H1, TARGET_MIN, TARGET_HAND, TARGET_GAP,
+  STROKE_MIN, VR_UI_SCALE, SIZE_PROFILES, sizeProfile, menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 export { bindMenuTheme } from './theme-bindings.js';
 export { setTheme, themeList } from './themes.js';
 export * from './kit.js';
@@ -12,4 +13,5 @@ export * from './scroll.js';
 export * from './framing.js';
 export * from './onboarding-shell.js';
 export * from './controls.js';
+export { CALIBRATION_SVG, CALIBRATION_PATHS, drawCalibrationArt } from './calibration-art.js';
 export * from './transition-signs.js';

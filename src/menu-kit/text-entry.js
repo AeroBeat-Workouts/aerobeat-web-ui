@@ -1,38 +1,71 @@
 // @ts-check
 
-import { BODY, TARGET_MIN, TARGET_GAP } from './metrics.js';
+import { menuMetrics, menuLayout } from './metrics.js';
 
 // The approved world-space keyboard: big keys for wrists and rays.
 // onKey(ch) gets a character or 'back'; the digits toggle is handled here.
 const KEY_ROWS = ['qwertyuiop', 'asdfghjkl_', 'zxcvbnm'];
 const DIGITS = '1234567890';
 const DONE_WIDTH = 220;
-export function keyboard(kit, { x = 800, y = 440, mode = 'query', onKey }) {
+/**
+ * Bounds use centre coordinates: {x,y,w,h,depth?,inner?}. inner is an inset
+ * on every edge (default 24). Omitted bounds use the owning kit's centre panel.
+ * x/y optionally override that panel's centre, not the first key position.
+ * All geometry is measured at the profile minimum before adding any targets.
+ */
+export function keyboard(kit, { x, y, bounds, mode = 'query', onKey, onDone, doneName = 'keyboard-done' }) {
+  const metrics = kit.metrics ?? menuMetrics({}, kit.profile ?? 'vr');
+  const panel = bounds ?? kit.layout?.centre ?? menuLayout({}, { profile: metrics.id }).centre;
+  const cx = x ?? panel.x, cy = y ?? panel.y;
+  const { w, h, inner = 24, depth = kit.layout?.centre?.depth ?? 1.8 } = panel;
+  const { TARGET_MIN: target, TARGET_GAP: gap, BODY: size } = metrics;
+  const pitch = target + gap, utility = Math.max(target, size * 3.2);
+  const doneWidth = Math.max(target, DONE_WIDTH * target / 75);
+  const bottomWidths = [utility, ...(mode === 'email' ? [target] : []), doneWidth,
+    ...(mode === 'email' ? [target] : []), utility];
+  const bottomWidth = bottomWidths.reduce((sum, width) => sum + width, 0) + (bottomWidths.length - 1) * gap;
+  const requiredWidth = Math.max(10 * target + 9 * gap, bottomWidth) + 2 * inner;
+  const requiredHeight = 4 * target + 3 * gap + 2 * inner;
+  if (![cx, cy, w, h, inner, depth].every(Number.isFinite) || inner < 0 || depth <= 0) {
+    throw new RangeError('Keyboard bounds require finite x/y/w/h, nonnegative inner and positive depth');
+  }
+  if (w < requiredWidth || h < requiredHeight) {
+    throw new RangeError(`Keyboard bounds insufficient: requires at least ${requiredWidth}×${requiredHeight} design pixels including ${inner}px inner inset; received ${w}×${h} (${metrics.id})`);
+  }
   let digits = false;
   const keys = [];
-  const pitch = TARGET_MIN + TARGET_GAP;
-  const side = 3 * pitch + TARGET_MIN / 2 + TARGET_GAP + 60;
-  KEY_ROWS.forEach((r, ri) => [...r].forEach((ch, ci) => {
+  const firstY = cy - 1.5 * pitch;
+  const add = (name, label, px, py, width, onSelect) => {
+    const key = kit.add({ kind: 'pill', name, label, x: px, y: py, w: width, h: target, size, depth, onSelect });
+    keys.push(key);
+    return key;
+  };
+  KEY_ROWS.forEach((row, ri) => [...row].forEach((ch, ci) => {
     const shown = () => (digits && ri === 0 ? DIGITS[ci] : ch);
-    const k = kit.add({ kind: 'pill', x: x - (r.length - 1) * pitch / 2 + ci * pitch, y: y + ri * pitch, w: TARGET_MIN, h: TARGET_MIN, label: ch, size: BODY, name: 'key-' + ch, depth: 1.7,
-      onSelect: () => onKey(shown()) });
-    k.shown = shown; keys.push(k);
+    const key = add('key-' + ch, ch, cx - (row.length - 1) * pitch / 2 + ci * pitch,
+      firstY + ri * pitch, target, () => onKey(shown()));
+    key.shown = shown;
   }));
-  keys.push(kit.add({ kind: 'pill', x: x + side, y: y + 2 * pitch, w: 120, h: TARGET_MIN, label: '⌫', size: BODY, name: 'key-back', depth: 1.7, onSelect: () => onKey('back') }));
-  const dig = kit.add({ kind: 'pill', x: x - side, y: y + 2 * pitch, w: 120, h: TARGET_MIN, label: '123', size: BODY, name: 'key-digits', depth: 1.7, onSelect: () => {
+  // Utilities and Done share one measured row; email punctuation flanks Done.
+  let left = cx - bottomWidth / 2;
+  let index = 0;
+  const bottom = (name, label, onSelect) => {
+    const width = bottomWidths[index++];
+    const key = add(name, label, left + width / 2, firstY + 3 * pitch, width, onSelect);
+    left += width + gap;
+    return key;
+  };
+  const dig = bottom('key-digits', '123', () => {
     digits = !digits;
-    for (const k of keys) if (k.shown) k.set({ label: k.shown() });
+    for (const key of keys) if (key.shown) key.set({ label: key.shown() });
     dig.set({ label: digits ? 'abc' : '123' });
-  } });
-  keys.push(dig);
-  if (mode === 'email') {
-    // Flank the existing Done control; keep the letter rows and utility keys intact.
-    const offset = DONE_WIDTH / 2 + TARGET_GAP + TARGET_MIN / 2;
-    ['@', '.'].forEach((ch, i) => keys.push(kit.add({ kind: 'pill',
-      x: x + (i === 0 ? -offset : offset), y: y + 3 * pitch,
-      w: TARGET_MIN, h: TARGET_MIN, label: ch, size: BODY, name: 'key-' + ch,
-      depth: 1.7, onSelect: () => onKey(ch) })));
-  }
+  });
+  if (mode === 'email') bottom('key-@', '@', () => onKey('@'));
+  // Reserve the same slot for direct callers that do not need a Done action.
+  if (onDone) bottom(doneName, 'Done', onDone);
+  else { left += bottomWidths[index++] + gap; }
+  if (mode === 'email') bottom('key-.', '.', () => onKey('.'));
+  bottom('key-back', '⌫', () => onKey('back'));
   return keys;
 }
 
@@ -55,7 +88,7 @@ export function createTextEntry(kit, menu) {
   }
 
   /** Start one request and return its idempotent, silent cleanup callback. */
-  function requestQuery({ value = '', onChange, onSubmit, onCancel, mode = 'query', label = mode === 'name' ? 'Name' : mode === 'email' ? 'Email' : 'Search', maxLength = 32 }) {
+  function requestQuery({ value = '', onChange, onSubmit, onCancel, mode = 'query', label = mode === 'name' ? 'Name' : mode === 'email' ? 'Email' : 'Search', maxLength = 32, bounds }) {
     if (disposed) throw new Error('Text entry is disposed');
     const isName = mode === 'name', isEmail = mode === 'email';
     active?.();
@@ -109,11 +142,17 @@ export function createTextEntry(kit, menu) {
 
     active = cleanup;
     if (menu.xr.active) {
-      keys = keyboard(kit, { x: 800, y: 420, mode, onKey: key => {
-        if (ended) return;
-        set(key === 'back' ? current.slice(0, -1) : current + (key === '_' && !isName && !isEmail ? ' ' : key));
-      } });
-      keys.push(kit.add({ kind: 'pill', name: isName ? 'name-keyboard-done' : isEmail ? 'email-keyboard-done' : 'search-keyboard-done', x: 800, y: 420 + 3 * (TARGET_MIN + TARGET_GAP), w: DONE_WIDTH, h: TARGET_MIN, label: 'Done', size: BODY, depth: 1.7, onSelect: submit }));
+      try {
+        keys = keyboard(kit, { bounds, mode, onDone: submit,
+          doneName: isName ? 'name-keyboard-done' : isEmail ? 'email-keyboard-done' : 'search-keyboard-done',
+          onKey: key => {
+            if (ended) return;
+            set(key === 'back' ? current.slice(0, -1) : current + (key === '_' && !isName && !isEmail ? ' ' : key));
+          } });
+      } catch (error) {
+        cleanup();
+        throw error;
+      }
       kit.reveal(keys, { delay: 0 });
     } else {
       input = document.createElement('input');
