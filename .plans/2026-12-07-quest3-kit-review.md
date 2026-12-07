@@ -2,6 +2,14 @@
 
 ## Current decision and next check
 
+### 18:32 adopted icon stroke correction (cwi)
+
+Layouts813 reports711c0dd live in consumere04e1567, Spark run66:124states captured and no page errors. Tabletportrait now usesDESKTOP;768×1024 and900×900 framing pass, so the scopedys0 source defect is resolved in the actual consumer. Parent read run66 flat155 andVR156 calibration captures: suppliedTpose visible inside ring, no earlier depth-fighting; this is not full golden/physicalQuest acceptance.
+
+Actual local E2E has6615passes/121failures; approximately115failures are calibration-icon strokes below the binding minimum. Parent read `local-d666/e2e-e04e.log` line8: `v2-utility-calibrate` desktop stroke1.13px;813 also reports pause icon0.7px. The rawSVG's9-unit bracket stroke shrinks by iconSize/256. Prior regression checked size256 only and missed this. The smallest correction is `strokeWidth(9 * scale) / scale` in the existing shared painter. Preserve rawSVGbytes, paths, transforms and placement; only apply the existing rendered stroke floor. No new renderer or art rewrite is needed.
+
+Added12small/fullsize cases (20/32/48/256 across three profiles) asserting effective width equals max(authoredscaledwidth,profileminimum), preserving caller state. Onboarding/art/hash/source-equality, fullkitAPI,jsdoc, actual20-module public Vite library and whitespace checks PASS. Publish the minimal correction and hand813 the pin for actual rerun; cwi/bkw remain open. Do not claim the121failures are all fixed or turn this into broad acceptance.
+
 ### 17:20 supplied calibration art (cwi)
 
 Derrick supplied two SVGs at17:13 via Layouts813; Coordinator434 explicitly confirmed replacement and publication at17:17. This approved art revision supersedes the earlier generic calibration figure/icon, not V6 transition signs or its model. Keep the supplied files byte-identical: Tpose SHA256 `70de36573fdea77d0905fc1638489860d8e8f9d1ca51b15b3fc92c3c59606758`; calibration icon SHA256 `a41d359d6e0e129645621d51530293c6e81d59efc34d92d75db18d947e65f73b`. Source files are in `.incoming/derrick-svgs-20261207/` under the AeroBeat project root.

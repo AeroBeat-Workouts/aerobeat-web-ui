@@ -1,4 +1,5 @@
 // @ts-check
+import { strokeWidth } from './metrics.js';
 // Derrick's supplied SVG source, retained verbatim as portable JavaScript strings.
 // Raw byte-identical originals are in assets/; Node source checks need no Vite loader.
 export const CALIBRATION_SVG = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
@@ -95,7 +96,10 @@ export function drawCalibrationIcon(g, x, y, size, color = 'currentColor') {
   g.save();
   g.translate(x, y); g.scale(size / 256, size / 256);
   if (color !== 'currentColor') g.fillStyle = color;
-  g.strokeStyle = g.fillStyle; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
+  // Apply the shared floor in panel pixels, then undo the SVG viewBox scale.
+  // Raw SVG bytes and path geometry stay unchanged.
+  const scale = size / 256;
+  g.strokeStyle = g.fillStyle; g.lineWidth = strokeWidth(9 * scale) / scale; g.lineCap = 'round'; g.lineJoin = 'round';
   g.stroke(icon[0]);
   g.translate(47, 34); g.scale(.1975, .1975);
   g.beginPath(); g.arc(410, 128, 113, 0, Math.PI * 2); g.fill();

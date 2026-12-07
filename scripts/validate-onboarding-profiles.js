@@ -2,7 +2,7 @@
 // Source contracts only: real browser/art/Quest review belongs to the integrator.
 import assert from 'node:assert/strict';
 import { bindMenuTheme } from '../src/menu-kit/theme-bindings.js';
-import { SIZE_PROFILES, menuLayout, strokeWidth } from '../src/menu-kit/metrics.js';
+import { SIZE_PROFILES, menuLayout, strokeWidth, DRAW_CONTEXT } from '../src/menu-kit/metrics.js';
 import { onboardingGeometry, buildOnboarding, calibrationPanel, onboardingChoice, readyPanel } from '../src/menu-kit/onboarding-shell.js';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -63,6 +63,21 @@ try {
   calls.length = 0;
   glyph(paint, 'calibrate', 138, 148, 128, ink.fillStyle);
   assert.deepEqual(calls.slice(1, -1), expectedIcon, 'Calibrate glyph routes to the bracketed SVG at its existing centred placement');
+  const previousDrawContext = DRAW_CONTEXT.current;
+  try {
+    for (const metrics of Object.values(SIZE_PROFILES)) {
+      DRAW_CONTEXT.current = { metrics };
+      for (const size of [20, 32, 48, 256]) {
+        calls.length = 0;
+        drawCalibrationIcon(paint, 0, 0, size);
+        const bracket = calls.find(call => call[0] === 'stroke');
+        const effectiveWidth = bracket[3] * size / 256;
+        assert.ok(Math.abs(effectiveWidth - Math.max(9 * size / 256, metrics.STROKE_MIN)) < 1e-10,
+          `Small calibration icon ${size}px respects the ${metrics.STROKE_MIN}px profile floor without thinning larger authored strokes`);
+        assert.deepEqual(Object.fromEntries(Object.keys(ink).map(key => [key, paint[key]])), ink);
+      }
+    }
+  } finally { DRAW_CONTEXT.current = previousDrawContext; }
   for (const profile of ['mobile', 'desktop', 'vr']) {
     globalThis.innerWidth = profile === 'mobile' ? 390 : 1440;
     globalThis.innerHeight = profile === 'mobile' ? 844 : 900;
