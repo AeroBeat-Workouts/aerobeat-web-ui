@@ -16,13 +16,13 @@ export function sizeProfile(profile = 'desktop') {
   if (!result) throw new RangeError(`Unknown menu size profile: ${profile}`);
   return result;
 }
-/** Explicit profile wins. Otherwise XR is VR and portrait is MOBILE.
+/** Explicit profile wins. Otherwise XR is VR; tall phones (aspect < 0.6) are MOBILE.
  * @param {{xr?: {active?: boolean}}} [menu]
  * @param {string} [requested]
  */
 export function menuMetrics(menu = {}, requested) {
   return sizeProfile(requested ?? (menu.xr?.active ? 'vr'
-    : typeof innerWidth === 'number' && typeof innerHeight === 'number' && innerWidth < innerHeight ? 'mobile' : 'desktop'));
+    : typeof innerWidth === 'number' && typeof innerHeight === 'number' && innerWidth / innerHeight < 0.6 ? 'mobile' : 'desktop'));
 }
 /** Common layout in the existing centred 1600x1000 design coordinate space.
  * Both bars use the same edge inset. Only the centre gains VR area; bar heights

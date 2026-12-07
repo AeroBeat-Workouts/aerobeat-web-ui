@@ -86,11 +86,11 @@ The flat canvas helper paints the canonical front-frame recipe; it does not simu
 
 ### Device profiles and shared layout
 
-Derrick's December 7 Quest 3 review separates MOBILE portrait, DESKTOP landscape and VR. Only VR uses the headset's large type. Import profile values instead of copying numbers into screens or lint:
+Derrick's December 7 Quest 3 review separates MOBILE phones, DESKTOP and VR. As clarified by Coordinator434 on December 7, MOBILE uses the existing strict aspect < 0.6 boundary; portrait tablets and near-square viewports use DESKTOP. Only VR uses the headset's large type. Import profile values instead of copying numbers into screens or lint:
 
 ```js
 import { createKit, SIZE_PROFILES, STROKE_MIN, menuLayout } from '@aerobeat/web-ui/menu-kit';
-const kit = createKit(menu, pc); // XR → VR; flat portrait → MOBILE; flat landscape → DESKTOP
+const kit = createKit(menu, pc); // XR → VR; flat aspect < 0.6 → MOBILE; tablets/wider screens → DESKTOP
 // Optional explicit selection and VR-only area tuning:
 // createKit(menu, pc, { profile: 'vr', vrScale: { width: 1.5, height: 1.5, sideYawDegrees: 16 } });
 const { metrics, layout } = kit;
@@ -107,7 +107,7 @@ const { metrics, layout } = kit;
 
 `SIZE_PROFILES`, its members and `VR_UI_SCALE` are frozen. `sizeProfile(name)` accepts case-insensitive names and rejects unknown ones. The old scalar imports (`BODY`, `TEXT_MIN`, etc.) now mean **DESKTOP defaults**, not universal VR values. Inside a kit draw, text and primitive strokes use that kit's current profile. Explicit custom sizes remain the host's responsibility. These are design pixels, not CSS pixels or universal angular conversions.
 
-`kit.layout` and `menuLayout(menu, {profile, vrScale, viewport?})` expose the actual frame, equal 24-design-pixel bar insets, unchanged header/footer heights (102/124), and `centre: {x,y,w,h,left,right,top,bottom}` filling the space between them. Flat portrait framing uses a 648px-wide visible frame (600px centre plus insets); height follows the viewport aspect. Flat desktop matches the runtime's fitted 1600×1000 frame. VR defaults to 2400×1500 around the existing centre (800,500), adding space primarily to the centre without scaling the bars or overriding the XR camera. `viewport: {width,height}` lets pure layout callers supply dimensions; normal browser calls use the viewport. Rebuild the host's parts on resize/profile changes; live getters do not relayout already-created parts. `NARROW` is the immutable 648×1000 baseline template, not a substitute for current responsive `kit.layout`.
+`kit.layout` and `menuLayout(menu, {profile, vrScale, viewport?})` expose the actual frame, equal 24-design-pixel bar insets, unchanged header/footer heights (102/124), and `centre: {x,y,w,h,left,right,top,bottom}` filling the space between them. MOBILE phone framing (aspect < 0.6) uses a 648px-wide visible frame (600px centre plus insets); height follows the viewport aspect. Flat desktop matches the runtime's fitted 1600×1000 frame. VR defaults to 2400×1500 around the existing centre (800,500), adding space primarily to the centre without scaling the bars or overriding the XR camera. `viewport: {width,height}` lets pure layout callers supply dimensions; normal browser calls use the viewport. Rebuild the host's parts on resize/profile changes; live getters do not relayout already-created parts. `NARROW` is the immutable 648×1000 baseline template, not a substitute for current responsive `kit.layout`.
 
 `attachMenuFraming` still requires the host's real menu-visibility callback and registered screens. It never overrides hidden gameplay or XR cameras. Hosts with their own portrait camera must match the 648px frame. For tabs inside the centre, `panelSwitcher` uses the live layout, profile target size and gap.
 

@@ -2,6 +2,20 @@
 
 ## Current decision and next check
 
+### 17:01 portrait tablet correction (approved by Coordinator434)
+
+**Observed failure:** Layouts813 reports five overflowing screens at800×900 and768×1024. MOBILE gives only423–558 design pixels of centre height, and framing shrinks a single panel to64–88% width. Its full consumer suite is6732 passed/4 failed; profile lint is zero failing across123 fixtures per profile. These are interim results, not final acceptance.
+
+**Expected behaviour:** restore the earlier phones-only aspect<0.6 boundary. Tablet portrait and near-square screens use DESKTOP.434 explicitly approved this clarification of Derrick's earlier requirement that in-between sizes work at17:00; XR and explicit profile overrides remain unchanged.
+
+**Execution path/root cause:** menuMetrics selects MOBILE for any width<height. menuLayout then fixes width648 and height648/aspect; bars/gaps consume the short tablet frame, leaving the undersized centre. isNarrow also activates phone framing. NARROW.breakpoint1 and API regressions were changed withf831, so they enforce the same incorrect broad boundary. README's earlier0.6 paragraph contradicts the later all-portrait paragraph.
+
+**Alternatives and failed approaches:** stale host bars were a separate, already corrected cache defect, not this deterministic geometry failure. Consumer scalar-token adoption is now lint-clean but cannot change producer profile selection. No previous tablet correction has been attempted. Unknown: final five-screen browser result until813 adopts the fix.
+
+**Minimal reproduction/verification:** evaluate800×900 and768×1024 through menuMetrics/isNarrow/menuLayout; compare599×1000 versus600×1000. A correct boundary keeps599 MOBILE, selects600/tablets DESKTOP and retains XR VR/explicit MOBILE. Existing composition tests must agree for switchers, onboarding, shared bars and framing. Proposed minimal fix: restore0.6 in profile selection and frozen breakpoint, update boundary assertions/docs; no new API, layout algorithm or host workaround. Implemented the two boundary changes and the focused regression. Full check:menu-kit, three-profile onboarding, runtime, jsdoc and the actual20-module public Vite library build PASS, as does git diff --check. Then actual813 consumer run verifies screen overflow is gone; ys0 stays open until that result.
+
+**Debugging record:** Problem: portrait tablets treated as phones. Symptom: short centre and reduced framing. Root cause: expanded aspect boundary1. Evidence:metrics25/layout45–46 and consumer repro. Failed approaches:none for this bug. Corrective action:approved0.6 restoration. Verification:strict boundary/tablet/XR/override tests plus813 actual screens. Components:metrics/v2-common/API test/README. Remaining uncertainty:consumer final adopted run.
+
 Producer corrections are implemented and source regressions plus the actual public Vite library build pass. Next: publish the coherent pin, let Layouts813 adopt it in the actual Home-v2 build, then inspect its real flat/VR screenshots and input results before claiming acceptance. Derrick's Dec7 12:22 notes (via C4/81312:24) are the approved correction, not a second UI. Lead92 owns producer Bead `aerobeat-web-ui-bkw` on main; Coordinator434 owns cross-repository integration and human review. No new screenshot, browser, Quest or overall acceptance is claimed yet. Preserve unrelated `:memory:.ses` and frozen Integration17.
 
 ## Approved requirements

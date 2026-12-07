@@ -7,14 +7,14 @@ import { TEXT_MIN, menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 const MOBILE = menuLayout({}, { profile: 'mobile', viewport: { width: 648, height: 1000 } });
 const sectionH = 104, contentTop = MOBILE.centre.top + sectionH + MOBILE.gap;
 export const NARROW = Object.freeze({
-  breakpoint: 1, width: MOBILE.centre.w, inner: 24, x: 800,
+  breakpoint: 0.6, width: MOBILE.centre.w, inner: 24, x: 800,
   headerY: MOBILE.headerY, headerH: MOBILE.headerH,
   sectionY: MOBILE.centre.top + sectionH / 2, sectionH,
   panelY: (contentTop + MOBILE.centre.bottom) / 2, panelH: MOBILE.centre.bottom - contentTop,
   top: contentTop, bottom: MOBILE.centre.bottom,
   footerY: MOBILE.footerY, footerH: MOBILE.footerH,
 });
-/** Portrait uses MOBILE; landscape uses DESKTOP; XR always uses VR. */
+/** Tall phones use MOBILE; tablets/wider screens use DESKTOP; XR always uses VR. */
 export function isNarrow(menu) { return menuMetrics(menu).id === 'mobile'; }
 /** Host registers actual menu route ids; this is not a navigation owner. */
 export const narrowFramedScreens = new Set(['home-v2']);
