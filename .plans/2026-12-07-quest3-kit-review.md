@@ -2,6 +2,10 @@
 
 ## Current decision and next check
 
+### Dec8 09:08 ET — follow-up published and adopted
+
+Current runtime pin is `18974c69e026de12b9444567c8311bb5043e94f4`, published/remote-verified09:05. It includes all8c93 refinements plus the approved optional label. At09:07 Layouts813 confirmed its consumer is repinned and builds green. Signup ready now uses `celebrationLabel:false`, U13 uses `celebrationBurst(...,false)`, both clipping hacks are removed, and the local toggle wrapper is gone. Actual ready/Continue/shared-toggle dark-light captures come with its next serialized Spark run; no new actual screenshot/result has arrived here. Native tracker538057 now targets18974c6, retaining all44 required outcomes and earlier evidence as antecedent. This handoff update is plan-only, not another runtime repin. Next read813's actual e2e/capture/critic result; do not add an order exception, parallel browser or unrelated source rerun. Same goal120 stays active while waiting.
+
 ### Dec8 09:00 ET — approved optional celebration label
 
 C4 approved an additive `readyPanel({celebrationLabel:false})` option, with default behavior unchanged, after813 reported clipping the nearly invisible All set pill. Bead `aerobeat-web-ui-zmz`, Lead92. Permit `false` as the existing celebrationBurst label argument and forward the ready-panel option. Preserve default labels, animation/artwork, geometry, timing, callbacks, Continue and render policy. Use the existing API recorder to check default/custom/omitted labels, run the affected API/runtime checks and real library build, document the API, then publish a focused follow-up pin for813 to remove its clipping. No extra worker, renderer, timer, proof framework or gate is needed for this small dependent change. Continue overlap was a host creation-order defect fixed by building the bar first; C4 agrees on no speculative SDK draw-order exception. Actual shared-toggle dark/light captures remain with813 after its local wrapper is removed.
