@@ -1007,6 +1007,41 @@ try {
   ringStrokes.length = 0; caption.ring.draw(ringPaint, 340, 340, caption.ring);
   assert.equal(ringStrokes.length, 1, 'Zero progress strokes only the track; canonical pose artwork is filled, not a stick figure');
 
+  // caption:false applies to the lock burst too (265): native parts, not consumer acceptance.
+  const captionTargets = runtime.hands.targets.length;
+  let captionArt, captionGeometry;
+  for (const options of [{}, { caption: false }]) {
+    let lockedCalls = 0;
+    const calibration = api.calibrationPanel({ kit: liveKit, state: { input: 'vr' } },
+      { ...options, onLock() { lockedCalls++; } });
+    const identity = calibration.parts.map(part => [part, part.root, part.target]);
+    const labels = [], pills = [], artwork = [];
+    const paint = { ...g, fillText(value) { labels.push(value); }, roundRect(...args) { pills.push(args); },
+      arc(...args) { artwork.push(['arc', ...args]); }, moveTo(...args) { artwork.push(['move', ...args]); },
+      quadraticCurveTo(...args) { artwork.push(['curve', ...args]); } };
+    calibration.ring.draw(paint, 340, 340, calibration.ring);
+    assert.deepEqual(labels, options.caption === false ? [] : ['Hold a T-pose']);
+    calibration.setProgress(1); calibration.setLocked(true); calibration.setLocked(true);
+    assert.equal(lockedCalls, 1, 'Hiding captions preserves the native false-to-true lock action');
+    labels.length = 0; calibration.ring.draw(paint, 340, 340, calibration.ring);
+    assert.deepEqual(labels, options.caption === false ? [] : ['Calibrated']);
+    const phases = [];
+    for (const progress of [.15, .5, .9]) {
+      calibration.burst.burst = progress; labels.length = pills.length = artwork.length = 0;
+      calibration.burst.draw(paint, 400, 400, calibration.burst);
+      assert.deepEqual(labels, options.caption === false ? [] : ['Locked!'], 'Hidden captions omit lock-burst copy at every phase');
+      assert.equal(pills.length, options.caption === false ? 0 : 1, 'Hidden lock label leaves no empty pill');
+      phases.push([...artwork]);
+    }
+    const geometry = calibration.parts.map(({ kind, x, y, w, h, depth, order, canvasScale }) => [kind, x, y, w, h, depth, order, canvasScale]);
+    if (captionArt) { assert.deepEqual(phases, captionArt, 'Ring/sparkle burst artwork is unchanged'); assert.deepEqual(geometry, captionGeometry); }
+    else { captionArt = phases; captionGeometry = geometry; }
+    assert.deepEqual(calibration.parts.map(part => [part, part.root, part.target]), identity);
+    for (const part of calibration.parts) liveKit.remove(part);
+    tick(1);
+  }
+  assert.equal(runtime.hands.targets.length, captionTargets, 'Caption omission adds no hit targets');
+
   // Integration's constrained slots: actual public draw closures, not a second renderer.
   const originalMeasure = g.measureText, originalFill = g.fillText, fittedInk = [];
   try {

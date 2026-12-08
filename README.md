@@ -76,6 +76,8 @@ Vertical list Up/Down controls always form a centred horizontal pair **beneath t
 
 Both built-in navigation options and the default seven destinations follow **Home, Search, Library, Lobby, Create, Recordings, Settings**; constrained layouts use the first four plus More, with the last three in that order. Explicit host-supplied item order remains supported.
 
+`calibrationPanel(ctx,{caption:false})` omits all in-ring status copy **and** the lock celebration's `Locked!` label/pill, so the host can show its own status below. Default captions and `Locked!` remain unchanged. Ring/T-pose/sparkle artwork, geometry, lock callbacks,800ms celebration and input behavior are unchanged; there is no separate calibration label option.
+
 `readyPanel(ctx,{celebrationLabel:false})` omits only the celebration's text pill. The default remains `All set!`; a custom string is also supported. Direct callers can pass `false` as the fifth `celebrationBurst(kit,name,x,y,label)` argument. Burst artwork, timing, callbacks, parts, geometry and Continue are unchanged. Hosts should use this option instead of clipping the shared burst artwork to hide its label.
 
 `onboardingButton` paints once during construction, using its initial `enabled` state for both ink and the registered target. Pass the initial label/icon/primary/enabled values into the constructor instead of repainting them immediately afterward. Later `setOnboardingEnabled` calls keep their normal repaint behavior; changing a field used by a draw callback still needs a redraw, but host-only metadata does not.

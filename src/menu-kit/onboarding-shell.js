@@ -319,7 +319,7 @@ export function celebrationBurst(kit, name, x, y, label) {
  * Only a false-to-true setLocked transition flashes/celebrates and invokes onLock.
  * onLock runs immediately; onCelebrated runs after that burst finishes, if still locked.
  * @param {CalibrationContext} ctx
- * caption:false omits in-ring status text when the host presents its own status.
+ * caption:false omits in-ring status and the lock-burst text pill when the host presents its own status.
  * @param {{ name?: string, title?: string, subtitle?: string, caption?: boolean, onLock?: () => void, onCelebrated?: () => void }} [options]
  */
 export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, caption = true, onLock, onCelebrated } = {}) {
@@ -349,7 +349,7 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
   } });
   ring.accent = false;
   ring.manualProg = true;
-  const burst = celebrationBurst(kit, 'ob-celebrate', 800, ringY, 'Locked!');
+  const burst = celebrationBurst(kit, 'ob-celebrate', 800, ringY, caption ? 'Locked!' : false);
   let locked = false;
   /** @param {number} progress */
   function setProgress(progress) {
