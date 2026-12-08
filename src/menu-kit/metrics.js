@@ -18,13 +18,19 @@ export function sizeProfile(profile = 'desktop') {
   if (!result) throw new RangeError(`Unknown menu size profile: ${profile}`);
   return result;
 }
-/** Explicit profile wins. Otherwise XR is VR; tall phones (aspect < 0.6) are MOBILE.
+/** Explicit profile wins. Otherwise XR is VR; flat MOBILE also protects rendered text.
  * @param {{xr?: {active?: boolean}}} [menu]
  * @param {string} [requested]
+ * @param {{width: number, height: number}} [viewport]
  */
-export function menuMetrics(menu = {}, requested) {
-  return sizeProfile(requested ?? (menu.xr?.active ? 'vr'
-    : typeof innerWidth === 'number' && typeof innerHeight === 'number' && innerWidth / innerHeight < 0.6 ? 'mobile' : 'desktop'));
+export function menuMetrics(menu = {}, requested, viewport) {
+  if (requested != null) return sizeProfile(requested);
+  if (menu.xr?.active) return SIZE_PROFILES.VR;
+  const width = viewport?.width ?? (typeof innerWidth === 'number' ? innerWidth : 1600);
+  const height = viewport?.height ?? (typeof innerHeight === 'number' ? innerHeight : 1000);
+  const aspect = width / height, desktopFrameWidth = Math.max(1600, 1000 * aspect);
+  const desktopTextPx = width / desktopFrameWidth * SIZE_PROFILES.DESKTOP.TEXT_MIN;
+  return aspect < 0.6 || desktopTextPx < 12 ? SIZE_PROFILES.MOBILE : SIZE_PROFILES.DESKTOP;
 }
 /** Common layout in the existing centred 1600x1000 design coordinate space.
  * Both bars use the same edge inset. Only the centre gains VR area; bar heights
@@ -35,7 +41,7 @@ export function menuMetrics(menu = {}, requested) {
  * @param {{profile?: string, vrScale?: {width?: number, height?: number, sideYawDegrees?: number}, viewport?: {width: number, height: number}, projection?: {pxPerDepth: number}}} [options]
  */
 export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, projection } = {}) {
-  const metrics = menuMetrics(menu, profile), vr = metrics.id === 'vr', mobile = metrics.id === 'mobile';
+  const metrics = menuMetrics(menu, profile, viewport), vr = metrics.id === 'vr', mobile = metrics.id === 'mobile';
   const widthScale = vr ? vrScale.width ?? VR_UI_SCALE.width : 1;
   const heightScale = vr ? vrScale.height ?? VR_UI_SCALE.height : 1;
   if (![widthScale, heightScale].every(v => Number.isFinite(v) && v > 0)) throw new RangeError('VR UI scale must be positive and finite');
@@ -45,9 +51,9 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, project
   if (![screenW, screenH].every(v => Number.isFinite(v) && v > 0)) throw new RangeError('Menu viewport must be positive and finite');
   const aspect = screenW / screenH;
   // Match the existing host camera: flat desktop fits the 1600x1000 frame;
-  // portrait framing fits the 600px centre plus equal outer insets, not a fixed height.
+  // MOBILE fits at least648x1000; tall phones extend height to retain width-fit.
   const width = vr ? 1600 * widthScale : mobile ? 600 + 2 * inset : Math.max(1600, 1000 * aspect);
-  const height = vr ? 1000 * heightScale : mobile ? width / aspect : Math.max(1000, 1600 / aspect);
+  const height = vr ? 1000 * heightScale : mobile ? Math.max(1000, width / aspect) : Math.max(1000, 1600 / aspect);
   const left = 800 - width / 2, top = 500 - height / 2;
   const headerY = top + inset + headerH / 2;
   const footerY = top + height - inset - footerH / 2;

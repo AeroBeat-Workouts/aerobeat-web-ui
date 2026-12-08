@@ -31,8 +31,9 @@ export function attachMenuFraming(menu, nav, { isMenuVisible, framedScreens = na
     if (!visibleFlatMenu()) { narrowed = false; return; }
     if (!isNarrow(menu) || !framedScreens.has(nav.current)) { reset(); return; }
     narrowed = true;
-    const viewWidth = menuLayout(menu).width;
-    camera.fov = 2 * Math.atan(tanBase * (viewWidth / 1000) / (innerWidth / innerHeight)) * 180 / Math.PI;
+    const layout = menuLayout(menu);
+    const fitHeight = Math.max(layout.height, layout.width / (innerWidth / innerHeight));
+    camera.fov = 2 * Math.atan(tanBase * fitHeight / 1000) * 180 / Math.PI;
   }
   function onResize() {
     if (disposed) return;
