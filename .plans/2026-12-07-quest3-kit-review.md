@@ -20,6 +20,8 @@ The first parent test failed only at a newly overbroad texture-cleanup assertion
 
 Native owner session92 tracker565565 now targets8e15548: all45 prior required outcomes/levels remain, `menu-scroll-viewport-peek-fade` is amended, and only `menu-search-filter-glyphs` is added. Both have current source-only partials; actual acceptance is still pending. This is the only live matrix.
 
+**11:55 consumer confirmation:** hourly inventory found no active owned workers/jobs and no SDK edits. The consumer now links `index-DuxM4fel.js`, but813 explicitly confirms this is still mid-edit while three consumer workers rebuild. There is no attributed filter/list/tip capture and no observed kit failure.813 will send the final consumer commit,8e15548 attribution and captures after its full Spark run. No actual acceptance or new source work follows from this interim bundle.
+
 **Exact next check:** read813's attributed final filter/list screenshots and native interactions alongside the existing scope, e2e and criticR2. Fix only observed owned defects, update native evidence and report434. No live worker/job/browser/server/claim remains; only unrelated `:memory:.ses` is dirty. Do not rerun green source tests, duplicate the browser or repin a later docs-only tip. Memory's single-kit decision supports the approach; repo/C4 authority remains primary.
 
 ### Dec8 09:11 ET — binding tooltip, fullscreen art and nav-label refinement
