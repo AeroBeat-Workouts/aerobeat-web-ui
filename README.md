@@ -66,6 +66,8 @@ Exports:
 
 Shared header hover labels are **Personal Settings**, **Fullscreen**, **Calibrate** and **Volume**. Header tips use `hoverTip`'s `{below:true}` option so labels do not open above the fitted frame; other tips keep their default above-source placement. A mode utility changing to a VR icon retains its supplied VR tip (or Enter VR/Exit VR). Native parts, targets and callbacks stay in place. Both built-in navigation options and the default seven destinations follow **Home, Search, Library, Lobby, Create, Recordings, Settings**; constrained layouts use the first four plus More, with the last three in that order. Explicit host-supplied item order remains supported.
 
+`readyPanel(ctx,{celebrationLabel:false})` omits only the celebration's text pill. The default remains `All set!`; a custom string is also supported. Direct callers can pass `false` as the fifth `celebrationBurst(kit,name,x,y,label)` argument. Burst artwork, timing, callbacks, parts, geometry and Continue are unchanged. Hosts should use this option instead of clipping the shared burst artwork to hide its label.
+
 `onboardingButton` paints once during construction, using its initial `enabled` state for both ink and the registered target. Pass the initial label/icon/primary/enabled values into the constructor instead of repainting them immediately afterward. Later `setOnboardingEnabled` calls keep their normal repaint behavior; changing a field used by a draw callback still needs a redraw, but host-only metadata does not.
 
 All coordinates preserve the existing 1600×1000 design frame. Package API/source checks do not establish in-engine visual fidelity or physical-headset acceptance. The integration owner runs those checks on both real consumers.

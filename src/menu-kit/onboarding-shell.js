@@ -277,7 +277,8 @@ function sparkle(g, x, y, s, color) {
   g.quadraticCurveTo(x, y, x - s, y); g.quadraticCurveTo(x, y, x, y - s); g.fillStyle = color; g.fill();
 }
 /** Short visual-only celebration; hidden until play().
- * @param {Kit} kit @param {string} name @param {number} x @param {number} y @param {string} label
+ * Pass label:false to omit only the pill; burst artwork and timing are unchanged.
+ * @param {Kit} kit @param {string} name @param {number} x @param {number} y @param {string|false} label
  */
 export function celebrationBurst(kit, name, x, y, label) {
   const metrics = kitMetrics(kit), { TEXT_MIN } = metrics;
@@ -293,7 +294,8 @@ export function celebrationBurst(kit, name, x, y, label) {
       }
       g.restore();
       g.save(); g.globalAlpha = Math.min(1, p * 4) * (p > 0.8 ? (1 - p) / 0.2 : 1);
-      sunPill(g, label, cx, 12, TEXT_MIN, { align: 'center', fill: palette.cta }); g.restore();
+      if (label !== false) sunPill(g, label, cx, 12, TEXT_MIN, { align: 'center', fill: palette.cta });
+      g.restore();
     } });
   /** @type {ReturnType<typeof setInterval>|undefined} */
   let animation;
@@ -379,9 +381,9 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
 
 /** Finish panel, celebration and Continue action.
  * @param {{ kit: Kit }} ctx
- * @param {{ name?: string, title?: string, subtitle?: string, continueLabel?: string, onContinue?: () => void }} [options]
+ * @param {{ name?: string, title?: string, subtitle?: string, continueLabel?: string, celebrationLabel?: string|false, onContinue?: () => void }} [options]
  */
-export function readyPanel(ctx, { name = 'ob-panel', title = "You're ready", subtitle = 'Your setup is complete. Time to move.', continueLabel = 'Continue', onContinue } = {}) {
+export function readyPanel(ctx, { name = 'ob-panel', title = "You're ready", subtitle = 'Your setup is complete. Time to move.', continueLabel = 'Continue', celebrationLabel = 'All set!', onContinue } = {}) {
   const { kit } = ctx;
   const metrics = kitMetrics(kit), geo = kitGeometry(kit);
   const badgeY = geo.panelY;
@@ -391,7 +393,7 @@ export function readyPanel(ctx, { name = 'ob-panel', title = "You're ready", sub
     g.strokeStyle = palette.panelFill; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round';
     g.beginPath(); g.moveTo(W / 2 - 38, H / 2 + 2); g.lineTo(W / 2 - 10, H / 2 + 30); g.lineTo(W / 2 + 42, H / 2 - 28); g.stroke();
   } });
-  const burst = celebrationBurst(kit, 'ob-ready-celebrate', 800, badgeY, 'All set!');
+  const burst = celebrationBurst(kit, 'ob-ready-celebrate', 800, badgeY, celebrationLabel);
   setTimeout(() => { if (burst.alive && !burst.removing) { badge.flash = 1; burst.play(); } }, 450);
   const go = onboardingButton(kit, 'ob-ready-continue', 800 + geo.w / 2 - INNER - 300 / 2, geo.navY, 300, metrics.TARGET_MIN, continueLabel, () => onContinue?.(), { primary: true, icon: 'next', iconSide: 'right' });
   return { parts: [panel, badge, burst, go], panel, badge, burst, continue: go };

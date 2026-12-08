@@ -2,6 +2,12 @@
 
 ## Current decision and next check
 
+### Dec8 09:00 ET — approved optional celebration label
+
+C4 approved an additive `readyPanel({celebrationLabel:false})` option, with default behavior unchanged, after813 reported clipping the nearly invisible All set pill. Bead `aerobeat-web-ui-zmz`, Lead92. Permit `false` as the existing celebrationBurst label argument and forward the ready-panel option. Preserve default labels, animation/artwork, geometry, timing, callbacks, Continue and render policy. Use the existing API recorder to check default/custom/omitted labels, run the affected API/runtime checks and real library build, document the API, then publish a focused follow-up pin for813 to remove its clipping. No extra worker, renderer, timer, proof framework or gate is needed for this small dependent change. Continue overlap was a host creation-order defect fixed by building the bar first; C4 agrees on no speculative SDK draw-order exception. Actual shared-toggle dark/light captures remain with813 after its local wrapper is removed.
+
+**09:05 producer result:** The additive option is implemented. The existing API recorder checks default `All set!`, a custom string and `false`; false omits both text and pill while burst path commands, parts/geometry and Continue callbacks remain equal. Full API/runtime/JSDoc/import/whitespace checks pass at09:03. The actual public library build passes20 modules (112ms) at09:02. README documents normal adoption; source defaults and all animation timers remain unchanged. Publish the four coherent source/test/doc/plan files as the focused follow-up, then813 can remove its clipping and capture the actual ready state. This is source/library proof only; previous actual-review and all hardware/fidelity gates remain.
+
 ### Dec8 08:54 ET — producer published; actual consumer review active
 
 - **Single runtime pin:** `8c93bfb4dac94c19b864c6288ae9dcbb97e4fdde`, published and verified against remote main at08:48. It contains all four binding refinements and the below-header tooltip placement fix. A later plan-only checkpoint does not require another SDK pin.

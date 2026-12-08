@@ -656,6 +656,27 @@ const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {},
   createLinearGradient() { return { addColorStop() {} }; } };
 let recordedFont;
 Object.defineProperty(g, 'font', { get() { return recordedFont; }, set(value) { recordedFont = value; fontWrites.push(value); } });
+// Optional celebration text does not change burst artwork, parts or Continue.
+{
+  let baseline, geometry, continued = 0;
+  for (const [options, expected] of [[{}, 'All set!'], [{ celebrationLabel: 'Ready!' }, 'Ready!'], [{ celebrationLabel: false }, null]]) {
+    const ready = api.readyPanel({ kit }, { ...options, onContinue() { continued++; } });
+    ready.burst.alive = false; // Prevent this fixture's delayed animation from starting.
+    ready.burst.burst = .5;
+    const labels = [], artwork = [], pills = [];
+    const paint = { ...g, fillText(value) { labels.push(value); }, roundRect(...args) { pills.push(args); },
+      arc(...args) { artwork.push(['arc', ...args]); }, moveTo(...args) { artwork.push(['move', ...args]); },
+      quadraticCurveTo(...args) { artwork.push(['curve', ...args]); } };
+    ready.burst.draw(paint, ready.burst.w, ready.burst.h, ready.burst);
+    assert.deepEqual(labels, expected === null ? [] : [expected]);
+    assert.equal(pills.length, expected === null ? 0 : 1, 'false omits both label ink and its pill');
+    const current = ready.parts.map(({ kind, x, y, w, h, depth, order }) => [kind, x, y, w, h, depth, order]);
+    if (baseline) { assert.deepEqual(artwork, baseline, 'Burst art is unchanged'); assert.deepEqual(current, geometry); }
+    else { baseline = artwork; geometry = current; }
+    ready.continue.onSelect();
+  }
+  assert.equal(continued, 3, 'Continue callback remains available in every label mode');
+}
 let liveKit;
 try {
   globalThis.document = { createElement(name) { assert.equal(name, 'canvas'); return { getContext() { return g; } }; } };
