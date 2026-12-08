@@ -2,6 +2,18 @@
 
 ## Current decision and next check
 
+### Dec8 03:39 ET — consumer regression green; hidden-mesh coverage remains
+
+**Actual local-browser result:** The replacement `local-layout/e2e.log` completed with **7168 passed, 0 failed, exit0**. All eight consumer failures from the prior run are resolved. The normal fault-injection check again detected both faults (`n:[1,1]`) and restored clean state. The run reports136 flat states over60 screens plus11 named cases, and122 VR states.
+
+**Remaining acceptance gap:** The owning `style-audit.mjs` still filters hidden items at line77. This green run therefore does not yet prove the original ALL-mesh obligation.813 has been asked to prioritize the existing correction and its actual normal/reskin/fault-injection execution, then provide the final consumer pin and captures. No additional unrelated audit or focused gap run is needed.
+
+**Measured before/after:** Parent read all40 rows in `rim-before-57a01c2.log` and `rim-after-1bce68d.log` under `../.review/home-v2-round3-20261204/local-layout/`. The same check improves from32/40 to40/40 passing rows. VR side-panel top/bottom separations change from Home1/2 to109/106, Search−6/−5 to103/100, Preview−2/−1 to106/103, Avatar−10/−8 to100/97, Theme list−26/−24 to87/85 and Theme preview−12/−10 to98/96 design pixels. All exceed the25px minimum. Flat16px gaps and the phone stack are unchanged. The safe VR band is approximately28–954, height927 rather than1128.813 reports no clipping, body parts outside panels or unrefitted lists. The after label `1bce68d` is a docs-only descendant of SDK source ca7; it does not identify a different implementation. These are geometry-rule results, not replacement golden screenshots.
+
+**Helper contract:** README now explicitly distinguishes standalone `onboardingGeometry(menu, options)` from the live `onboardingPanel`. Callers can supply matching projection/options or use `kit.layout.centre` directly. Preserve this useful standalone API; changing or deprecating it is not needed for the corrected consumers or the active regression run.
+
+**SDK decision:** Source stays `ca7a72e19c1200b1d165112d221787836d14db58`. No new producer defect or source change is demonstrated. Relevant native rows remain pending until their full evidence is supplied; C4 retains physical, manual and integration approval. The next step is the hidden-mesh result and final handoff, not another bar-clearance fix.
+
 ### Dec8 03:01 ET — adopted SDK passes rim checks; consumer reflow remains
 
 **Decision:** The published SDK correction now has a genuine local-browser result. Reuse that existing full run; no separate focused gap run is needed. SDK source remains `ca7a72e19c1200b1d165112d221787836d14db58`. No product-code changes were made in this checkpoint.
@@ -12,7 +24,7 @@
 
 **Mesh coverage stays pending:** This run reports135 flat states over59 screens plus11 named cases, and122 VR states. The normal fault-injection check passes, but `style-audit.mjs` still filters hidden items before material/layer checks.813 has removal of that filter queued. These positives therefore do not yet meet the original ALL-mesh requirement or constitute physical-Quest acceptance.
 
-**Resume:** Review the eight-case consumer reflow fixes, actual hidden/normal regression result, final consumer pin and captures. Native owner Lead92 retains all40 required rows; relevant keys are `menu-readable-desktop-visible-bar-gaps` and `menu-uniform-ui-render-order`, still pending with partial evidence. No owned worker/process/browser is running. Four review Beads remain open. C4 owns manual, hardware and integration approval. Later plan-only commits are not new SDK pins.
+**Resume:** Review the eight-case consumer reflow fixes, actual hidden/normal regression result, final consumer pin and captures. Native owner `session-92c70166-d9d1-4bfd-bc39-71e66ccde096` retains all40 required rows; relevant keys are `menu-readable-desktop-visible-bar-gaps` and `menu-uniform-ui-render-order`, still pending with partial evidence. No owned worker/process/browser is running. Four review Beads remain open. C4 owns manual, hardware and integration approval. Later plan-only commits are not new SDK pins.
 
 ### Dec8 01:40 ET — SDK ready; actual check waiting for the shared browser
 
