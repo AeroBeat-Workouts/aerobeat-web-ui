@@ -14,7 +14,7 @@ export const NARROW = Object.freeze({
   top: contentTop, bottom: MOBILE.centre.bottom,
   footerY: MOBILE.footerY, footerH: MOBILE.footerH,
 });
-/** Tall phones use MOBILE; tablets/wider screens use DESKTOP; XR always uses VR. */
+/** Narrow or unreadably scaled flat views use MOBILE; XR always uses VR. */
 export function isNarrow(menu) { return menuMetrics(menu).id === 'mobile'; }
 /** Host registers actual menu route ids; this is not a navigation owner. */
 export const narrowFramedScreens = new Set(['home-v2']);
@@ -98,9 +98,10 @@ export function updateV2Common(kit, dt) {
     const eye = kit.ctx.camera.getPosition(), position = source.root.getPosition().clone();
     position.sub(eye).mulScalar(depth / (source.depth ?? 1.75)).add(eye);
     const sourceScale = source.root.getLocalScale().y / source.px;
-    const above = kit.ctx.worldAt(800, 500 - (source.h ?? source.w) * sourceScale / 2 - height / 2 - (opts.gap ?? TARGET_GAP), depth)
+    const distance = (source.h ?? source.w) * sourceScale / 2 + height / 2 + (opts.gap ?? TARGET_GAP);
+    const offset = kit.ctx.worldAt(800, 500 + (opts.below ? distance : -distance), depth)
       .sub(kit.ctx.worldAt(800, 500, depth));
-    it.base.copy(position.add(above));
+    it.base.copy(position.add(offset));
   }
   tips.source = source;
   const step = Math.max(0, Math.min(0.1, dt)) / 0.08;
@@ -109,6 +110,44 @@ export function updateV2Common(kit, dt) {
   it.hidden = tips.alpha <= 0.001; it.root.enabled = !it.hidden;
   it.root.setPosition(it.base);
   for (const material of it.mats) material.setParameter('uAlpha', tips.alpha);
+}
+
+/** Paint a scrolling row/list on an existing content-only canvas (no panel ink).
+ * viewport is the main, fully interactive window in local canvas coordinates.
+ * offset/contentSize/peek/edge use design pixels, not row indices. Hidden content
+ * may peek up to `peek` pixels beyond that window; reserve that space in layout.
+ * draw(g, state) paints content from (0,0), already translated by the clamped
+ * offset. Repaint through the host's existing scroll callback/tween.
+ * Use state.inputViewport for native hit clipping (partial/busy rows must remain
+ * disabled, as with movingPart); the larger state.viewport is artwork only.
+ * No targets, parts, listeners or resources are created; host disposal is unchanged.
+ */
+export function scrollViewport(g, W, H, viewport, {
+  axis = 'y', offset = 0, contentSize = axis === 'x' ? viewport.w : viewport.h,
+  peek = 18, edge = 18,
+} = {}, draw) {
+  const length = axis === 'x' ? viewport.w : viewport.h;
+  const limit = Math.max(0, contentSize - length);
+  offset = Math.max(0, Math.min(limit, offset));
+  const before = Math.min(Math.max(0, peek), offset);
+  const after = Math.min(Math.max(0, peek), limit - offset);
+  const clip = axis === 'x'
+    ? { x: viewport.x - before, y: viewport.y, w: viewport.w + before + after, h: viewport.h }
+    : { x: viewport.x, y: viewport.y - before, w: viewport.w, h: viewport.h + before + after };
+  const state = { viewport: clip, inputViewport: { ...viewport }, offset, limit,
+    start: offset > before, end: limit - offset > after };
+  if (viewport.w <= 0 || viewport.h <= 0) return state;
+  g.save();
+  try {
+    g.beginPath(); g.rect(clip.x, clip.y, clip.w, clip.h); g.clip();
+    g.save();
+    try {
+      g.translate(viewport.x - (axis === 'x' ? offset : 0), viewport.y - (axis === 'y' ? offset : 0));
+      draw?.(g, state);
+    } finally { g.restore(); }
+    scrollFadeMask(g, W, H, clip, { axis, edge, start: state.start, end: state.end });
+  } finally { g.restore(); }
+  return state;
 }
 
 /** Fade painted content at a clipped viewport's local canvas edges.

@@ -14,7 +14,7 @@ globalThis.Path2D = class { constructor(data) { this.data = data; } };
 
 const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'keyboard', 'createTextEntry', 'T', 'rr', 'toggle', 'glyph', 'wrapLines',
   'makeCanvas', 'mat', 'sunPill', 'coverDisc', 'coverRect', 'crown', 'crownBadge',
-  'setPalette', 'fillPanel', 'hoverTip', 'scrollFadeMask', 'part', 'button', 'rowBackground',
+  'setPalette', 'fillPanel', 'hoverTip', 'scrollFadeMask', 'scrollViewport', 'part', 'button', 'rowBackground',
   'chevron', 'header', 'bottom', 'buildHomeV2Bars', 'avatar', 'check', 'clipped', 'movingPart', 'scrollMotion',
   'attachScrollTicker', 'isNarrow', 'panelSwitcher', 'attachMenuFraming',
   'buildOnboarding', 'onboardingPanel',
@@ -55,6 +55,21 @@ for (const profile of Object.values(api.SIZE_PROFILES)) {
     `${profile.id} centre and footer native frame envelopes retain the same visible gap`);
   assert.equal(layout.centre.h, layout.height - 2 * layout.inset - layout.headerH - layout.footerH - 2 * profile.TARGET_GAP - 4 * outset,
     `${profile.id} centre reserves actual panel rims and one visible gap beside each bar`);
+  for (const widths of [[360, 760, 360], [470, 580, 470], [300, 300], [profile.id === 'mobile' ? 600 : 760]]) {
+    const slots = layout.columns(widths);
+    assert.equal(slots.length, widths.length);
+    assert.ok(slots[0].left >= layout.left + layout.inset - 1e-9);
+    assert.ok(slots.at(-1).right <= layout.right - layout.inset + 1e-9);
+    assert.ok(Math.abs((slots[0].left + slots.at(-1).right) / 2 - 800) < 1e-9);
+    for (let i = 0; i < slots.length; i++) {
+      assert.equal(slots[i].y, layout.centre.y); assert.equal(slots[i].h, layout.centre.h);
+      assert.ok(slots[i].w <= widths[i]);
+      if (i) assert.ok(Math.abs(slots[i].left - outset - (slots[i - 1].right + outset) - layout.gap) < 1e-9,
+        'Adjacent native frame outlines have the same design-pixel gap as the bars');
+    }
+  }
+  assert.deepEqual(layout.columns(), [layout.centre], 'Default single slot preserves existing centre geometry');
+  for (const widths of [[], [0], [-1], [NaN]]) assert.throws(() => layout.columns(widths), /Column/);
 }
 assert.equal(api.STROKE_MIN, 2);
 assert.equal(api.strokeWidth(7, api.SIZE_PROFILES.VR), 7);
@@ -106,13 +121,17 @@ for (const vrScale of [{}, { width: 1, height: 1, sideYawDegrees: 8 },
 }
 for (const profile of ['mobile', 'desktop', 'vr']) {
   const options = { profile, vrScale: { sideYawDegrees: 0 } };
-  assert.deepEqual(api.menuLayout({}, { ...options, projection: { pxPerDepth: .001 } }), api.menuLayout({}, options),
-    'Flat and zero-yaw layout remain byte-for-byte equivalent to nominal bounds');
+  const { columns: projectedColumns, ...projected } = api.menuLayout({}, { ...options, projection: { pxPerDepth: .001 } });
+  const { columns, ...nominal } = api.menuLayout({}, options);
+  assert.deepEqual(projected, nominal, 'Flat and zero-yaw layout data remain equivalent to nominal bounds');
+  assert.deepEqual(projectedColumns([470, 580, 470]), columns([470, 580, 470]), 'Zero-yaw column geometry remains equivalent');
 }
 for (const profile of ['mobile', 'desktop']) {
   const options = { profile, vrScale: { width: 2, height: 2, sideYawDegrees: 24 } };
-  assert.deepEqual(api.menuLayout({}, { ...options, projection: { pxPerDepth: .001 } }), api.menuLayout({}, options),
-    'VR yaw/scale and projection never change flat layouts');
+  const { columns: projectedColumns, ...projected } = api.menuLayout({}, { ...options, projection: { pxPerDepth: .001 } });
+  const { columns, ...flat } = api.menuLayout({}, options);
+  assert.deepEqual(projected, flat, 'VR yaw/scale and projection never change flat layout data');
+  assert.deepEqual(projectedColumns([300, 700, 300]), columns([300, 700, 300]), 'Flat column geometry is projection independent');
 }
 const nominalSide = projectedSlabY(vrLayout.centre.y, vrLayout.centre.w, vrLayout.centre.h, vrLayout.sideYawDegrees, .001);
 const nominalHeader = projectedSlabY(vrLayout.headerY, 760, vrLayout.headerH, 0, .001);
@@ -162,8 +181,42 @@ assert.equal(canvas.font, `700 ${api.BODY}px Unit Test Font`, 'Default drawing u
 assert.equal(canvas.font.includes('Unit Test Font'), true);
 assert.equal(api.clipped(canvas, 'abcdef', 40, 18), 'abc…');
 
+// Public canvas viewport/fade commands, not rendered-pixel proof.
+{
+  const viewport = { x: 40, y: 60, w: 100, h: 100 };
+  function record(options, draw) {
+    const rects = [], moves = [], stops = []; let stack = 0;
+    const g = { save() { stack++; }, restore() { stack--; }, beginPath() {}, clip() {}, fillRect() {},
+      rect(...args) { rects.push(args); }, translate(...args) { moves.push(args); },
+      createLinearGradient() { return { addColorStop(...args) { stops.push(args); } }; } };
+    let state;
+    try { state = api.scrollViewport(g, 400, 400, viewport, { contentSize: 300, peek: 20, ...options }, draw); }
+    finally { assert.equal(stack, 0, 'Viewport restores the canvas even when a painter throws'); }
+    assert.deepEqual(state.inputViewport, viewport, 'Decorative peek never expands native input bounds');
+    assert.deepEqual(viewport, { x: 40, y: 60, w: 100, h: 100 });
+    return { state, rects, moves, stops };
+  }
+  const first = record({ offset: 0 });
+  assert.deepEqual(first.rects[0], [40, 60, 100, 120]); assert.deepEqual(first.moves[0], [40, 60]);
+  assert.deepEqual([first.state.limit, first.state.start, first.state.end], [200, false, true]);
+  assert.equal(first.stops[0][1], '#000'); assert.equal(first.stops.at(-1)[1], 'rgba(0,0,0,0)');
+  const middle = record({ offset: 80 });
+  assert.deepEqual(middle.rects[0], [40, 40, 100, 140]); assert.deepEqual(middle.moves[0], [40, -20]);
+  assert.ok(middle.state.start && middle.state.end);
+  const last = record({ axis: 'x', offset: 999 });
+  assert.equal(last.state.offset, 200); assert.deepEqual(last.rects[0], [20, 60, 120, 100]);
+  assert.deepEqual(last.moves[0], [-160, 60]); assert.ok(last.state.start && !last.state.end);
+  const short = record({ contentSize: 80, offset: -1 });
+  assert.deepEqual([short.state.limit, short.state.offset, short.stops.length], [0, 0, 0]);
+  assert.deepEqual(short.rects[0], [40, 60, 100, 100]);
+  const near = record({ contentSize: 110 }); assert.equal(near.state.viewport.h, 110); assert.equal(near.stops.length, 0);
+  const plain = record({ offset: 80, peek: 0, edge: 0 });
+  assert.deepEqual(plain.rects[0], [40, 60, 100, 100]); assert.equal(plain.stops.length, 0);
+  assert.throws(() => record({}, () => { throw new Error('painter'); }), /painter/);
+}
 const parts = [];
-const menu = { xr: { active: false }, hands: { targets: [] } };
+const menu = { xr: { active: false }, hands: { targets: [] }, app: { on() {}, off() {} },
+  addTarget(name, entity, options) { const target = { name, entity, ...options }; this.hands.targets.push(target); return target; } };
 const kit = { menu, add(options) {
   const part = { ...options, key: options.name, id: options.name, alive: true, glassMats: [], redraw() {} };
   parts.push(part); return part;
@@ -616,7 +669,8 @@ try {
       assert.ok(layer instanceof UnitLayer);
       entity.render = { layers: [layer.id], meshInstances: [{ mesh: geometry, material, drawOrder: order }] }; renders.push({ entity, geometry, order });
     }, texture(canvas) { const tex = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; textures.push(tex); return tex; } },
-    app: { root, on(type, fn) { listeners.set(type, fn); }, off(type, fn) { assert.equal(listeners.get(type), fn); listeners.delete(type); } },
+    app: { root, on(type, fn) { if (!listeners.has(type)) listeners.set(type, new Set()); listeners.get(type).add(fn); },
+      off(type, fn) { const active = listeners.get(type); assert.ok(active?.has(fn)); active.delete(fn); if (!active.size) listeners.delete(type); } },
     addTarget(name, entity, options) { const target = { name, entity, ...options, arm: 0 }; this.hands.targets.push(target); return target; } };
   liveKit = api.createKit(unitLayerRuntime(runtime), pc, { isMotionPaused: () => paused, isReducedMotion: () => reduced,
     getEnvironmentTexture: () => environment });
@@ -653,7 +707,8 @@ try {
   api.setTheme('winter-holidays--christmas-lights');
   const late = liveKit.add({ kind: 'panel', x: 100, y: 100, w: 600, h: 124, noMat: true, draw() { contentDraws++; } });
   assert.equal(late.framed, true); assert.deepEqual(late.frameMat.params.get('uFrameSize'), [600, 124]);
-  const tick = listeners.get('update'), uploads = textures.length, draws = contentDraws;
+  const tick = dt => { for (const fn of [...listeners.get('update') ?? []]) fn(dt); };
+  const uploads = textures.length, draws = contentDraws;
   tick(.05); assert.equal(late.frameMat.params.get('uTime'), .05);
   paused = true; tick(.05); assert.equal(late.frameMat.params.get('uTime'), .05, 'Real host Pause callback freezes time');
   paused = false; reduced = true; tick(.05); assert.equal(late.frameMat.params.get('uTime'), .05, 'Reduced motion callback freezes time');
@@ -1221,7 +1276,7 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
 {
   const ink = [], arcs = [], lines = [], stack = [], parts = [], listeners = new Set(), cleanups = [];
   const g = { font: '', save() { stack.push(this.font); }, restore() { this.font = stack.pop(); },
-    beginPath() {}, roundRect() {}, stroke() {}, fill() {}, translate() {}, scale() {}, rotate() {}, setLineDash() {}, strokeRect() {},
+    beginPath() {}, closePath() {}, roundRect() {}, stroke() {}, fill() {}, translate() {}, scale() {}, rotate() {}, setLineDash() {}, strokeRect() {},
     arc(...args) { arcs.push(args); }, moveTo(...args) { lines.push(args); }, lineTo(...args) { lines.push(args); },
     measureText(value) { return { width: String(value).length * 15 }; },
     fillText(value, x, y) { ink.push({ value, x, y, size: Number(this.font.match(/([\d.]+)px/)?.[1]) }); } };
@@ -1262,8 +1317,10 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
   }
   for (const narrow of [false, true]) {
     let label = 'Athlete';
+    const mode = { id: `mode-${narrow}`, icon: 'fullscreen', onSelect() {}, tip: () => mode.icon === 'exitvr' ? 'Leave VR' : 'Enter VR' };
     const bars = api.header({ kit }, narrow, { account: { get label() { return label; }, subLabel: 'Free Athlete' },
-      utilities: [{ id: `calibrate-${narrow}`, icon: 'calibrate', tip: 'Recalibrate' }] });
+      utilities: [{ id: `calibrate-${narrow}`, icon: 'calibrate', tip: 'Recalibrate', onSelect() {} },
+        mode, { id: `sound-${narrow}`, icon: 'volume', onSelect() {} }] });
     const profile = bars.find(it => it.name === 'v2-top-bar'); ink.length = 0; profile.redraw();
     const name = ink.find(draw => draw.value === 'Athlete'), status = ink.find(draw => draw.value === 'Free Athlete');
     assert.deepEqual([name.size, status.size], [30, m.TEXT_MIN], 'VR account name uses its bounded header role above the25px floor');
@@ -1274,12 +1331,21 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
     }
     const identity = [profile.root, profile.target, profile.w, profile.h]; label = 'Updated'; profile.redraw();
     assert.ok(ink.some(draw => draw.value === label)); assert.deepEqual([profile.root, profile.target, profile.w, profile.h], identity);
-    for (const target of menu.hands.targets) target.hover = false;
-    bars.find(it => it.name === `v2-utility-calibrate-${narrow}`).target.hover = true;
-    ink.length = 0; api.updateV2Common(kit, .1);
-    const tip = parts.find(it => it.name === 'v2-tooltip'); tip.redraw();
-    assert.ok(ink.some(draw => draw.value === 'Recalibrate'), 'Utility tip is not truncated by old 180px override');
-    assert.ok(tip.w >= 11 * 15 + 48);
+    const hover = (part, expected) => {
+      for (const target of menu.hands.targets) target.hover = false;
+      part.target.hover = true; ink.length = 0; api.updateV2Common(kit, .1);
+      const tip = parts.find(it => it.name === 'v2-tooltip'); tip.redraw();
+      assert.ok(ink.some(draw => draw.value === expected), `Native hover paints ${expected}`);
+      assert.ok(tip.base.y > 0, 'Header tooltip opens below its source, not above the fitted frame');
+      assert.ok(tip.w >= expected.length * 15 + 48);
+    };
+    hover(profile, 'Personal Settings');
+    hover(bars.find(it => it.name === `v2-utility-calibrate-${narrow}`), 'Calibrate');
+    hover(bars.find(it => it.name === `v2-utility-sound-${narrow}`), 'Volume');
+    const modePart = bars.find(it => it.name === `v2-utility-mode-${narrow}`), modeIdentity = [modePart.root, modePart.target];
+    hover(modePart, 'Fullscreen'); mode.icon = 'headset'; hover(modePart, 'Enter VR');
+    mode.icon = 'exitvr'; hover(modePart, 'Leave VR');
+    assert.deepEqual([modePart.root, modePart.target], modeIdentity, 'Live mode copy retains native parts and targets');
   }
   assert.equal(listeners.size, 1); for (const cleanup of cleanups) cleanup(); assert.equal(listeners.size, 0);
 }
@@ -1314,8 +1380,8 @@ console.log('Bar sizing draw options, default targets, account inset and utility
     // Synthetic dispatcher honors native disabled flags instead of bypassing the input registry.
     const select = part => { if (!part.target.disabled) part.target.onSelect('ray'); };
     const expected = {
-      a: { items: [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'], ['settings', 'Settings', 'settings'], ['more', 'More', 'more']], more: [['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['lobby', 'Lobby', 'friends']] },
-      b: { items: [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['recordings', 'Recordings', 'record'], ['settings', 'Settings', 'settings'], ['more', 'More', 'more']], more: [['library', 'Library', 'library'], ['create', 'Create', 'create'], ['lobby', 'Lobby', 'friends']] },
+      a: { items: [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'], ['lobby', 'Lobby', 'friends'], ['more', 'More', 'more']], more: [['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['settings', 'Settings', 'settings']] },
+      b: { items: [['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'], ['lobby', 'Lobby', 'friends'], ['more', 'More', 'more']], more: [['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['settings', 'Settings', 'settings']] },
     };
     for (const navOption of ['a', 'b']) {
       for (const field of ['items', 'more']) assert.deepEqual(api.NAV_OPTIONS[navOption][field].map(({ key, label, icon }) => [key, label, icon]), expected[navOption][field]);
@@ -1344,7 +1410,7 @@ console.log('Bar sizing draw options, default targets, account inset and utility
     }
     runtime.xr.active = true;
     const seven = api.NAV_ITEMS.map(row => row.key);
-    assert.deepEqual(seven, ['home', 'search', 'library', 'settings', 'create', 'recordings', 'lobby']);
+    assert.deepEqual(seven, ['home', 'search', 'library', 'lobby', 'create', 'recordings', 'settings']);
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const expanded = api.navLayout(profile === 'mobile', { profile, width: 1560 });
       assert.deepEqual(expanded.items.map(row => row.key), seven, 'All seven destinations appear when measured copy and targets fit');
@@ -1375,7 +1441,7 @@ console.log('Bar sizing draw options, default targets, account inset and utility
     const popup = [...native.items].find(part => part.key === 'v2-more');
     assert.deepEqual([popup.x, popup.y, popup.w, popup.h], [Math.min(more.x, 990), 670.5, 380, 323], 'More anchors above the common footer within its width');
     const popupRows = [...native.items].filter(part => part.key.startsWith('v2-more-'));
-    assert.deepEqual(popupRows.map(part => part.key), ['v2-more-create', 'v2-more-recordings', 'v2-more-lobby']);
+    assert.deepEqual(popupRows.map(part => part.key), ['v2-more-create', 'v2-more-recordings', 'v2-more-settings']);
     assert.ok(popupRows.every(part => part.w === 332 && part.h === api.SIZE_PROFILES.VR.TARGET_MIN));
     for (const row of popupRows) {
       assert.equal(row.containingPanel, popup, 'XR modal controls attach to their actual owning panel');
@@ -1417,14 +1483,14 @@ console.log('Bar sizing draw options, default targets, account inset and utility
     select(more); tick(); bars.dispose(); bars.dispose(); assert.equal(bars.isMoreOpen(), false); tick();
     assert.equal(home.target.disabled, false, 'Footer teardown restores eligible targets');
     for (const part of bars) native.remove(part); tick();
-    const b = api.bottom({ kit: native, menu: runtime }, false, { navOption: 'b', selected: 'library', onSelect: key => choices.push([key, b.isMoreOpen()]) });
+    const b = api.bottom({ kit: native, menu: runtime }, false, { navOption: 'b', selected: 'settings', onSelect: key => choices.push([key, b.isMoreOpen()]) });
     native.reveal(b); tick(); const bMore = b.find(part => part.key === 'v2-nav-more');
     ink.length = 0; bMore.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight);
     select(bMore); tick();
-    assert.deepEqual([...native.items].filter(part => part.key.startsWith('v2-more-')).map(part => part.key), ['v2-more-library', 'v2-more-create', 'v2-more-lobby']);
-    const library = [...native.items].find(part => part.key === 'v2-more-library');
-    ink.length = 0; library.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight);
-    select(library); assert.deepEqual(choices.at(-1), ['library', false]); tick();
+    assert.deepEqual([...native.items].filter(part => part.key.startsWith('v2-more-')).map(part => part.key), ['v2-more-create', 'v2-more-recordings', 'v2-more-settings']);
+    const settings = [...native.items].find(part => part.key === 'v2-more-settings');
+    ink.length = 0; settings.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight);
+    select(settings); assert.deepEqual(choices.at(-1), ['settings', false]); tick();
     select(bMore); tick(); assert.equal(b.isMoreOpen(), true);
     native.dispose(); native.dispose(); assert.equal(runtime.hands.targets.length, 0); assert.equal(events.size, 0);
     assert.ok(uploads.every(texture => texture.destroyed === 1), 'Normal native texture disposal');

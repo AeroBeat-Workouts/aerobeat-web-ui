@@ -118,10 +118,15 @@ function assertPolicy() {
 const minOrder = it => Math.min(...it.renders.map(row => row.instance.drawOrder));
 const maxOrder = it => Math.max(...it.renders.map(row => row.instance.drawOrder));
 const after = (child, parent) => assert.ok(minOrder(child) > maxOrder(parent), `${child.key} follows complete ${parent.key}`);
+function sameLayout(actual, expected, message = 'Live layout matches public geometry') {
+  const { columns: actualColumns, ...actualData } = actual, { columns: expectedColumns, ...expectedData } = expected;
+  assert.deepEqual(actualData, expectedData, message);
+  assert.deepEqual(actualColumns([360, 760, 360]), expectedColumns([360, 760, 360]), `${message}: columns`);
+}
 try {
   kit = createKit(menu, pc);
   assert.equal(kit.profile, 'desktop'); assert.equal(kit.metrics, SIZE_PROFILES.DESKTOP);
-  assert.deepEqual(kit.layout, menuLayout(menu), 'Flat live layout keeps nominal geometry');
+  sameLayout(kit.layout, menuLayout(menu), 'Flat live layout keeps nominal geometry');
   assert.deepEqual(layers.layerList, [worldLayer, worldLayer, kit.uiLayer, kit.uiLayer, hitLayer, hitLayer]);
   assert.ok(camera.camera.layers.includes(kit.uiLayer.id));
   assert.equal(kit.uiLayer.clearDepthBuffer, false, 'UI preserves world depth');
@@ -148,12 +153,12 @@ try {
   menu.xr.active = true; tick();
   assert.equal(kit.profile, 'vr'); assert.equal(kit.metrics, SIZE_PROFILES.VR); assert.equal(kit.layout.width, 2400);
   const liveBounds = kit.layout;
-  assert.deepEqual(liveBounds, menuLayout(menu, { projection: { pxPerDepth } }), 'Live kit supplies real host projection');
+  sameLayout(liveBounds, menuLayout(menu, { projection: { pxPerDepth } }), 'Live kit supplies real host projection');
   assert.ok(liveBounds.centre.h < menuLayout(menu).centre.h);
   const targetSizes = menu.hands.targets.map(target => { const it = [...kit.items].find(it => it.target === target); return [it.w, it.h]; });
   pxPerDepth = .0005;
   assert.ok(kit.layout.centre.h > liveBounds.centre.h, 'Getter follows live pxAt/depth, not a fixed reserve');
-  assert.deepEqual(kit.layout, menuLayout(menu, { projection: { pxPerDepth } }));
+  sameLayout(kit.layout, menuLayout(menu, { projection: { pxPerDepth } }));
   assert.equal(kit.metrics, SIZE_PROFILES.VR);
   assert.deepEqual(menu.hands.targets.map(target => { const it = [...kit.items].find(it => it.target === target); return [it.w, it.h]; }), targetSizes);
   pxPerDepth = .001;
@@ -230,10 +235,10 @@ try {
   assert.deepEqual(layers.layerList, [worldLayer, worldLayer, hitLayer, hitLayer]);
   explicit = createKit(menu, pc, { profile: 'vr', vrScale: { width: 2, height: 1, sideYawDegrees: 24 } });
   assert.equal(explicit.profile, 'vr'); assert.equal(explicit.layout.width, 3200); assert.equal(explicit.layout.sideYawDegrees, 24);
-  assert.deepEqual(explicit.layout, menuLayout(menu, { profile: 'vr', vrScale: { width: 2, height: 1, sideYawDegrees: 24 }, projection: { pxPerDepth } }));
+  sameLayout(explicit.layout, menuLayout(menu, { profile: 'vr', vrScale: { width: 2, height: 1, sideYawDegrees: 24 }, projection: { pxPerDepth } }));
   explicit.dispose();
   explicit = createKit(menu, pc, { profile: 'vr', vrScale: { sideYawDegrees: 0 } });
-  assert.deepEqual(explicit.layout, menuLayout(menu, { profile: 'vr', vrScale: { sideYawDegrees: 0 } }), 'Live zero-yaw VR remains unchanged');
+  sameLayout(explicit.layout, menuLayout(menu, { profile: 'vr', vrScale: { sideYawDegrees: 0 } }), 'Live zero-yaw VR remains unchanged');
   explicit.dispose();
   const beforeInvalid = [...layers.layerList]; assert.throws(() => createKit(menu, pc, { profile: 'invalid' }), /Unknown/); assert.deepEqual(layers.layerList, beforeInvalid);
   console.log('Menu kit runtime source regressions passed (all descendant meshes, uniform layer/depth, complete groups, profiles, glyphs, bars, keyboard, overlays, reskin, scroll, transitions, input and cleanup).');

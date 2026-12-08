@@ -88,6 +88,7 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
       text(g, account.label ?? '', left, nameY, { size: nameSize, max: width - left - INNER });
       text(g, account.subLabel ?? '', left, subY, { size: subSize, color: palette.highlight, max: width - left - INNER });
     }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.8 })];
+  hoverTip(kit, out[1], 'Personal Settings', { below: true });
   utilities.forEach((utility, i) => {
     const x = 800 + W / 2 - INNER - m.TARGET_MIN / 2 - (utilities.length - 1 - i) * utilityStride;
     const item = part(kit, `v2-utility-${utility.id}`, x, y, m.TARGET_MIN, m.TARGET_MIN, (g, w, h) => {
@@ -95,19 +96,28 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
       else glyph(g, utility.icon, w / 2, h / 2, m.ICON / 2, palette.text);
     }, utility.onSelect ? (part, input) => utility.onSelect?.(part, input) : undefined,
     { kind: 'plate', noMat: true, depth: 1.8 });
-    out.push(item); if (utility.tip) hoverTip(kit, item, utility.tip);
+    out.push(item);
+    // Read the live icon so persistent mode buttons retain their native VR copy.
+    const tip = () => {
+      if (utility.icon === 'fullscreen') return 'Fullscreen';
+      if (utility.icon === 'calibrate') return 'Calibrate';
+      if (utility.icon === 'volume') return 'Volume';
+      if (utility.tip) return typeof utility.tip === 'function' ? utility.tip(item) : utility.tip;
+      return utility.icon === 'headset' ? 'Enter VR' : utility.icon === 'exitvr' ? 'Exit VR' : '';
+    };
+    if (utility.tip || (utility.onSelect && tip())) hoverTip(kit, item, tip, { below: true });
   });
   return out;
 }
 const navItem = ([key, label, icon]) => ({ key, label, icon });
 export const NAV_ITEMS = Object.freeze([
   ['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'],
-  ['settings', 'Settings', 'settings'], ['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['lobby', 'Lobby', 'friends'],
+  ['lobby', 'Lobby', 'friends'], ['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['settings', 'Settings', 'settings'],
 ].map(navItem));
 // More is a measured overflow fallback, not a mandatory desktop/VR destination.
 export const NAV_OPTIONS = {
   a: { label: 'Nav A', items: [...NAV_ITEMS.slice(0, 4), navItem(['more', 'More', 'more'])], more: NAV_ITEMS.slice(4) },
-  b: { label: 'Nav B', items: [NAV_ITEMS[0], NAV_ITEMS[1], NAV_ITEMS[5], NAV_ITEMS[3], navItem(['more', 'More', 'more'])], more: [NAV_ITEMS[2], NAV_ITEMS[4], NAV_ITEMS[6]] },
+  b: { label: 'Nav B', items: [...NAV_ITEMS.slice(0, 4), navItem(['more', 'More', 'more'])], more: NAV_ITEMS.slice(4) },
 };
 export function navLayout(narrow, { navOption, items, more, profile = narrow ? 'mobile' : 'desktop', labelSize, width } = {}) {
   const m = sizeProfile(profile), variant = NAV_OPTIONS[navOption] ?? NAV_OPTIONS.a;

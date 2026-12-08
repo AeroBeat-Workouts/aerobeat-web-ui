@@ -86,12 +86,32 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, project
     centreBottom = Math.min(centreBottom, 500 + safeBottom * (safeBottom > 0 ? near : far) - rim);
     if (centreBottom <= centreTop) throw new RangeError('VR projection leaves no safe centre area');
   }
+  const centre = { x: 800, y: (centreTop + centreBottom) / 2, w: panelW,
+    h: centreBottom - centreTop, top: centreTop, bottom: centreBottom,
+    left: 800 - panelW / 2, right: 800 + panelW / 2 };
+  const columnGutter = gap + 2 * PANEL_FRAME_OUTSET;
+  /** Centre flat authored face widths with the same native outline gap as bars.
+   * VR coordinates are nominal only; retain the existing projected placement.
+   * Shrink widths proportionally only when needed to retain the frame's insets.
+   * Slots use face bounds, like centre; native rims extend outside those bounds.
+   * @param {number[]} [widths] */
+  function columns(widths = [panelW]) {
+    if (!Array.isArray(widths) || !widths.length || widths.some(w => !Number.isFinite(w) || w <= 0)) {
+      throw new RangeError('Column widths must be positive and finite');
+    }
+    const gutters = columnGutter * (widths.length - 1), available = width - 2 * inset - gutters;
+    if (available <= 0) throw new RangeError('Column gutters exceed the menu frame');
+    const requested = widths.reduce((sum, w) => sum + w, 0), scale = Math.min(1, available / requested);
+    let cursor = 800 - (requested * scale + gutters) / 2;
+    return widths.map(requestedWidth => {
+      const w = requestedWidth * scale, left = cursor;
+      cursor += w + columnGutter;
+      return { ...centre, x: left + w / 2, w, left, right: left + w };
+    });
+  }
   return { profile: metrics.id, metrics, width, height, left, right: left + width,
     top, bottom: top + height, inset, gap, headerY, headerH, footerY, footerH,
-    centre: { x: 800, y: (centreTop + centreBottom) / 2, w: panelW,
-      h: centreBottom - centreTop, top: centreTop, bottom: centreBottom,
-      left: 800 - panelW / 2, right: 800 + panelW / 2 },
-    sideYawDegrees };
+    centre, columnGutter, columns, sideYawDegrees };
 }
 /** Minimum physical design-pixel stroke, including the selected profile floor.
  * @param {number} [requested] @param {{STROKE_MIN?: number}} [metrics]
