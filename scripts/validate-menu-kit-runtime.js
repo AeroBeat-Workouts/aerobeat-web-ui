@@ -10,6 +10,17 @@ import { modalPopup } from '../src/menu-kit/controls.js';
 import { keyboard } from '../src/menu-kit/text-entry.js';
 import { hoverTip } from '../src/menu-kit/v2-common.js';
 import { movingPart } from '../src/menu-kit/scroll.js';
+import { sphereMesh, torusMesh, roundedBox } from '../../aerobeat-theme-frutiger-aqua/src/primitives.js';
+// Use installed engine math only: no device, app, renderer or browser is started.
+const previousPc = globalThis.pc;
+let native;
+try {
+  await import('../../aerobeat-web-renderer/node_modules/playcanvas/build/playcanvas.js');
+  native = globalThis.pc;
+} finally {
+  if (previousPc === undefined) delete globalThis.pc; else globalThis.pc = previousPc;
+}
+const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
 class ShaderMaterial {
   constructor() { this.params = new Map(); this.depthBias = 0; this.slopeDepthBias = 0; this.depthTest = true; this.depthWrite = true; }
   setParameter(key, value) { this.params.set(key, value); }
@@ -19,35 +30,38 @@ class ShaderMaterial {
 class Color {
   fromString(hex) { [this.r, this.g, this.b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return this; }
 }
-class Vec3 {
-  constructor(x = 0, y = 0, z = 0) { Object.assign(this, { x, y, z }); }
-  copy(v) { Object.assign(this, v); return this; }
-  clone() { return new Vec3(this.x, this.y, this.z); }
-  set(x, y, z) { Object.assign(this, { x, y, z }); return this; }
-  sub(v) { return this.set(this.x - v.x, this.y - v.y, this.z - v.z); }
-  add(v) { return this.set(this.x + v.x, this.y + v.y, this.z + v.z); }
-  mulScalar(v) { return this.set(this.x * v, this.y * v, this.z * v); }
-}
+// Keep observable adapter fields used by the existing assertions, while native
+// GraphNodes calculate parented scale/rotation/translation and world matrices.
 class Entity {
-  constructor(name) { this.name = name; this.children = []; this.yaw = 0; }
-  addChild(child) { this.children.push(child); }
-  setPosition(x, y, z) { this.position = typeof x === 'object' ? new Vec3(x.x, x.y, x.z) : new Vec3(x, y, z); }
-  getPosition() { return this.position; }
-  setRotation() { this.yaw = 0; }
-  rotateLocal(_x, y) { this.yaw += y; }
-  setLocalEulerAngles() {}
-  setLocalPosition(...v) { this.localPosition = v; }
-  setLocalScale(...v) { this.scale = v; }
-  getLocalScale() { return { x: this.scale[0], y: this.scale[1], z: this.scale[2] }; }
+  constructor(name) { this.name = name; this.children = []; this.yaw = 0; this.node = new GraphNode(name); }
+  addChild(child) { this.children.push(child); this.node.addChild(child.node); }
+  setPosition(x, y, z) {
+    this.position = typeof x === 'object' ? new Vec3(x.x, x.y, x.z) : new Vec3(x, y, z);
+    this.node.setPosition(this.position);
+  }
+  getPosition() { return this.node.getPosition(); }
+  setRotation(rotation) { this.yaw = 0; this.node.setRotation(rotation); }
+  rotateLocal(x, y, z) { this.yaw += y; this.node.rotateLocal(x, y, z); }
+  setLocalEulerAngles(...v) { this.node.setLocalEulerAngles(...v); }
+  setLocalPosition(...v) { this.localPosition = v; this.node.setLocalPosition(...v); }
+  setLocalScale(...v) {
+    this.scale = typeof v[0] === 'object' ? [v[0].x, v[0].y, v[0].z] : v;
+    this.node.setLocalScale(...this.scale);
+  }
+  getLocalScale() { return this.node.getLocalScale(); }
+  getWorldTransform() { return this.node.getWorldTransform(); }
   destroy() { this.destroyed = true; }
 }
 let nextLayerId = 1;
 class Layer {
   constructor(options = {}) { Object.assign(this, options); this.id = nextLayerId++; }
 }
-const mesh = () => ({ refCount: 0, incRefCount() { this.refCount++; }, decRefCount() { this.refCount--; }, destroy() {} });
+const mesh = (positions = [-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0]) => {
+  const aabb = new BoundingBox(); aabb.compute(positions);
+  return { aabb, refCount: 0, incRefCount() { this.refCount++; }, decRefCount() { this.refCount--; }, destroy() {} };
+};
 bindMenuTheme({ C: { ink: '#0B4566', cloud: '#F6F9FC', lagoon: '#29A8B5', sun: '#FFD978' }, FONT: 'Test',
-  VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass', sphereMesh: mesh, torusMesh: mesh, roundedBox: () => ({ mesh: mesh() }) });
+  VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass', sphereMesh, torusMesh, roundedBox });
 const strokes = [], dashes = [], fills = [];
 const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, fill() {}, arc() {}, moveTo() {}, lineTo() {}, closePath() {},
   rect() {}, clip() {}, translate() {}, rotate() {}, ellipse() {}, quadraticCurveTo() {},
@@ -68,12 +82,24 @@ const layers = { layerList: [worldLayer, worldLayer, hitLayer, hitLayer],
   remove(layer) { this.layerList = this.layerList.filter(value => value !== layer); } };
 const camera = new Entity('camera'); camera.camera = { layers: [worldLayer.id, 999] }; camera.setPosition(0, 0, 0);
 let pxPerDepth = .001;
+// The same negative-z perspective as worldAt: design edges x=0/1600,
+// y=0/1000 map to clip edges at every depth and live pxPerDepth value.
+camera.camera.camera = {
+  get projectionMatrix() { return new Mat4().setPerspective(2 * Math.atan(500 * pxPerDepth) * 180 / Math.PI, 1.6, .01, 100); },
+  get viewMatrix() { return new Mat4().invert(camera.getWorldTransform()); },
+};
 const menu = { xr: { active: false }, hands: { tracking: false, targets: [] }, context: {
-  quad: mesh(), mesh: {}, camera, worldLayer, cameraRotation: {}, pxAt: depth => depth * pxPerDepth,
+  quad: mesh(), mesh, camera, worldLayer, cameraRotation: new Quat(), pxAt: depth => depth * pxPerDepth,
   worldAt: (x, y, depth) => new Vec3((x - 800) * depth * pxPerDepth, (500 - y) * depth * pxPerDepth, -depth),
   addRender(entity, geometry, material, order, layer) {
     assert.ok(layer instanceof Layer, 'Every kit mesh supplies its dedicated layer');
-    entity.render = { layers: [layer.id], meshInstances: [{ mesh: geometry, material, drawOrder: order, get transparent() { return this.material.blendType === pc.BLEND_PREMULTIPLIED; } }] };
+    entity.render = { layers: [layer.id], meshInstances: [{ mesh: geometry, material, drawOrder: order,
+      get aabb() {
+        const bounds = new BoundingBox();
+        bounds.setFromTransformedAabb(this.mesh.aabb, entity.getWorldTransform());
+        return bounds;
+      },
+      get transparent() { return this.material.blendType === pc.BLEND_PREMULTIPLIED; } }] };
   }, texture() { uploads++; return { destroy() {} }; },
 }, app: { root, scene: { layers },
   on(type, fn) { if (!listeners.has(type)) listeners.set(type, new Set()); listeners.get(type).add(fn); },
@@ -81,7 +107,7 @@ const menu = { xr: { active: false }, hands: { tracking: false, targets: [] }, c
   addTarget(name, entity, handlers) { const target = { name, entity, ...handlers, live: true, arm: 0 }; this.hands.targets.push(target); return target; },
   removeTarget(name) { const i = this.hands.targets.findIndex(t => t.name === name); if (i >= 0) { this.hands.targets.splice(i, 1); removed++; } },
 };
-const pc = { Entity, Vec3, ShaderMaterial, Color, Layer, SORTMODE_MANUAL: 1,
+const pc = { Entity, Vec3, Mat4, ShaderMaterial, Color, Layer, SORTMODE_MANUAL: 1,
   CULLFACE_NONE: 'none', CULLFACE_BACK: 'back', BLEND_PREMULTIPLIED: 'premultiplied' };
 const tick = () => { for (const fn of [...listeners.get('update') ?? []]) fn(.1); };
 const descendants = entity => [entity, ...entity.children.flatMap(descendants)];
@@ -220,6 +246,41 @@ try {
   settingsRow.set({ disabled: true }); tick(); settingsRow.set({ disabled: false }); tick(); assertPolicy();
   settingsRow.locked = true; settingsRow.target.onSelect('click'); tick();
   assert.ok([...kit.items].some(it => it.key === 'premium-tip'));
+  // The complete native Premium envelope must fit, not only its panel face.
+  const premiumMove = movingPart({ menu }, settingsRow, { x: 0, y: 0, w: 1600, h: 1000 });
+  for (const stereo of [false, true]) {
+    camera.setLocalEulerAngles(...(stereo ? [8, 12, 5] : [0, 0, 0]));
+    const nativeCamera = camera.camera.camera;
+    nativeCamera.xrViews = stereo ? [-.032, .032].map(x => ({ projMat: nativeCamera.projectionMatrix,
+      viewOffMat: new Mat4().mul2(new Mat4().setTranslate(-x, 0, 0), nativeCamera.viewMatrix) })) : null;
+    const views = stereo ? nativeCamera.xrViews : [{ projMat: nativeCamera.projectionMatrix, viewOffMat: nativeCamera.viewMatrix }];
+    for (const [x, y] of [[800, 450], [180, 64], [1420, 64], [180, 936], [1420, 936]]) {
+      premiumMove(x, y); for (let i = 0; i < 5; i++) tick();
+      const group = [...kit.items].filter(it => ['premium-tip', 'premium-close', 'premium-upgrade'].includes(it.key));
+      assert.equal(group.length, 3);
+      for (const view of views) {
+        const m = new Mat4().mul2(view.projMat, view.viewOffMat).data;
+        for (const member of group) {
+          assert.equal(member.root.enabled, true, 'A fitting Premium group stays visible');
+          if (member.target) assert.equal(member.target.entity, member.root, 'Fit moves the actual native hit root');
+        }
+        for (const member of group) for (const { instance } of member.renders) {
+          const { center: c, halfExtents: h } = instance.aabb;
+          for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+            const p = new Vec3(c.x + sx * h.x, c.y + sy * h.y, c.z + sz * h.z);
+            const w = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15];
+            for (const axis of [0, 1, 2]) {
+              const projected = m[axis] * p.x + m[axis + 4] * p.y + m[axis + 8] * p.z + m[axis + 12];
+              assert.ok(w > 0 && Math.abs(projected) <= w + 1e-5,
+                `${member.key} full native mesh stays inside ${stereo ? 'both tracked eyes' : 'flat viewport'}`);
+            }
+          }
+        }
+      }
+      assertPolicy();
+    }
+  }
+  camera.camera.camera.xrViews = null; camera.setLocalEulerAngles(0, 0, 0); premiumMove(800, 450); tick();
   for (const name of ['frutiger-aero--aero-aurora', 'frutiger-aqua']) { setTheme(name); tick(); assertPolicy(); }
   kit.reveal([settings, settingsRow, sibling], { delay: 0, stagger: 0 });
   for (let i = 0; i < 5; i++) tick();

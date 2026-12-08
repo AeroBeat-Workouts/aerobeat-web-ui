@@ -12,6 +12,7 @@ export const MOBILE_SECTIONS = Object.freeze({ headerY: NARROW.headerY, tabsY: N
 export const text = (g, value, x, y, options = {}) => T(g, value, x, y, { color: palette.text, ...options });
 const metricsFor = kit => kit.metrics ?? menuMetrics(kit.menu);
 const layoutFor = kit => kit.layout ?? menuLayout(kit.menu);
+const accountNameSize = m => Math.max(m.TEXT_MIN, Math.min(m.BODY, 30));
 export function clipped(g, value, max, size) {
   g.save(); g.font = `700 ${size}px ${FONT}`;
   let s = String(value);
@@ -80,7 +81,7 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
       text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), cx, H / 2 + m.H3 * .36, { size: m.H3, align: 'center' });
       const left = cx + radius + 12;
       // A two-line account header has its own role within the unchanged102px bar.
-      const nameSize = Math.max(m.TEXT_MIN, Math.min(m.BODY, 30)), subSize = m.TEXT_MIN;
+      const nameSize = accountNameSize(m), subSize = m.TEXT_MIN;
       const inkHeight = (nameSize + subSize) * .92;
       const lineGap = Math.max(2, Math.min(6, H - INNER * 2 - inkHeight));
       const nameY = (H - inkHeight - lineGap) / 2 + nameSize * .72;
@@ -88,7 +89,7 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
       text(g, account.label ?? '', left, nameY, { size: nameSize, max: width - left - INNER });
       text(g, account.subLabel ?? '', left, subY, { size: subSize, color: palette.highlight, max: width - left - INNER });
     }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.8 })];
-  hoverTip(kit, out[1], 'Personal Settings', { below: true });
+  hoverTip(kit, out[1], 'Personal Settings');
   utilities.forEach((utility, i) => {
     const x = 800 + W / 2 - INNER - m.TARGET_MIN / 2 - (utilities.length - 1 - i) * utilityStride;
     const item = part(kit, `v2-utility-${utility.id}`, x, y, m.TARGET_MIN, m.TARGET_MIN, (g, w, h) => {
@@ -105,7 +106,7 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
       if (utility.tip) return typeof utility.tip === 'function' ? utility.tip(item) : utility.tip;
       return utility.icon === 'headset' ? 'Enter VR' : utility.icon === 'exitvr' ? 'Exit VR' : '';
     };
-    if (utility.tip || (utility.onSelect && tip())) hoverTip(kit, item, tip, { below: true });
+    if (utility.tip || (utility.onSelect && tip())) hoverTip(kit, item, tip);
   });
   return out;
 }
@@ -131,11 +132,12 @@ export function navLayout(narrow, { navOption, items, more, profile = narrow ? '
     return rows.map(row => Math.max(m.TARGET_MIN, m.ICON, Math.ceil(g.measureText(row.label).width) + 12));
   };
   const needed = (rows, size) => widthsAt(rows, size).reduce((a, b) => a + b, 0) + m.TARGET_GAP * Math.max(0, rows.length - 1) + INNER * 2;
-  let size = Math.max(m.TEXT_MIN, labelSize ?? m.H3);
+  const preferredSize = Math.max(m.TEXT_MIN, labelSize ?? accountNameSize(m));
+  let size = preferredSize;
   while (size > m.TEXT_MIN && needed(expanded, size) > W) size--;
   const fits = needed(expanded, size) <= W;
   const rows = fits ? expanded : base.some(row => row.key === 'more') ? base : variant.items;
-  if (!fits) { size = Math.max(m.TEXT_MIN, labelSize ?? m.H3); while (size > m.TEXT_MIN && needed(rows, size) > W) size--; }
+  if (!fits) { size = preferredSize; while (size > m.TEXT_MIN && needed(rows, size) > W) size--; }
   if (needed(rows, size) > W) throw new RangeError('Navigation does not fit the available profile width');
   const widths = widthsAt(rows, size), spare = W - needed(rows, size);
   let x = 800 - W / 2 + INNER;

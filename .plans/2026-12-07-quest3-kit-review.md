@@ -2,6 +2,22 @@
 
 ## Current decision and next check
 
+### Dec8 09:11 ET — binding tooltip, fullscreen art and nav-label refinement
+
+Derrick's feedback via C4/Layouts813 supersedes the fixed header-below workaround. All shared hover tips, including Premium, must stay inside the viewport, preferring above and automatically choosing below/left/right when needed. Use the supplied white fullscreen SVG byte-identically for the flat mode utility and public fullscreen glyph. Make default bottom labels approximately the per-profile header username size, preserving font floors and measured fitting. Host activity/reaction/kudos changes belong to813, not this repo.
+
+- `aerobeat-web-ui-7ge`: coder implemented shared camera-bound placement for informational tips and the separate native Premium group. One internal helper is shared by v2-common and kit without an import cycle. Premium fitting includes the frame, external close ball and Upgrade, preserving dim/actions/muting and native hit roots. Diagnosis is in the Bead: fixed below only changed an unchecked nominal projection; actual fitted/tracked camera bounds and live source transforms were missing.
+- `aerobeat-web-ui-79c`: independent coder owns supplied fullscreen asset/glyph production. Preserve source347 bytes and SHA256 df5bf9d04f3ed0212e54a8faa96652459d2f11629ba4b707227553f38fc2b8b3. Reuse existing SVG drawing; no new loader/renderer.
+- `aerobeat-web-ui-9fu`: Lead92 owns bars, existing API/runtime regressions, README and integration. Remove header-only placement override; use the header name calculation for default nav text while preserving explicit overrides, full targets/icons/order and More lifecycle.
+
+Launch verification09:16: tooltip coder `6536ab80-75f1-401d-b7fc-f56f930acf33` and glyph coder `3b3d7a00-54db-4ecb-aaeb-dc9a0cf94112` were registered direct children. Both production results are collected. The glyph coder then repaired only the existing runtime fixture with real installed engine math/geometry; that result is also collected. Parent owns bars, API regression, added Premium corner assertions, README and integration. No child commits or live child/job/browser remain.
+
+**09:50 producer validation:** Public API and full existing runtime tests pass, including all prior descendant/state/policy assertions. New checks cover exact fullscreen bytes/white paths/profile strokes, default24/28/30 nav-name parity and explicit font overrides, tooltip above/below/left/right/all corners with moving/yawed/scaled sources, live dimensions/stereo eyes/fade/listener cleanup, and Premium's full native geometry in flat and rolled/yawed stereo views. The old positive-y bar assertion was vacuous because its fake vector copy did nothing; it is replaced with numeric native transforms and actual clip bounds. Missing camera/AABB/canvas fixture services and the wrong scoped tooltip lookup were corrected in tests, not hidden by production fallbacks. JSDoc/import/whitespace pass. The genuine public library builds22 modules (144ms), following earlier successful builds09:18/09:32. README documents the changed behavior. These are source/library results, NOT actual built-UI or physical acceptance.
+
+Native owner session92 tracker550562 preserves all prior required outcomes/evidence levels, amends `menu-top-nav-hover-labels` and `menu-footer-more-modal`, and adds only `menu-supplied-fullscreen-art`. All three await actual813 review. Commit/push the coherent source/test/doc/plan batch as ONE new runtime pin; then publish its exact hash and consume813's existing serialized capture/e2e/critic result.
+
+Next acceptance check: default above and all-edge flipping/clamping at actual tooltip depth, including moving sources and Premium; exact fullscreen raw asset/art route; per-profile header/nav font parity and measured target geometry. Run the affected existing suites and genuine public library build, then publish ONE integrated pin for813's existing serialized real-build captures/critic review. Preserve every prior required outcome and hardware/human/fidelity gate; amend the affected native tooltip/footer rows and add only the supplied-art outcome. Current runtime remains18974c6 until the new pin is ready. No consumer edits or duplicate browser.
+
 ### Dec8 09:08 ET — follow-up published and adopted
 
 Current runtime pin is `18974c69e026de12b9444567c8311bb5043e94f4`, published/remote-verified09:05. It includes all8c93 refinements plus the approved optional label. At09:07 Layouts813 confirmed its consumer is repinned and builds green. Signup ready now uses `celebrationLabel:false`, U13 uses `celebrationBurst(...,false)`, both clipping hacks are removed, and the local toggle wrapper is gone. Actual ready/Continue/shared-toggle dark-light captures come with its next serialized Spark run; no new actual screenshot/result has arrived here. Native tracker538057 now targets18974c6, retaining all44 required outcomes and earlier evidence as antecedent. This handoff update is plan-only, not another runtime repin. Next read813's actual e2e/capture/critic result; do not add an order exception, parallel browser or unrelated source rerun. Same goal120 stays active while waiting.
@@ -297,8 +313,8 @@ ui_fidelity:
   design_truth:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
     files: [design/menu-layouts/index.html]
-    approved: 2026-12-07
-    revision: quest3-review-1222
+    approved: 2026-12-08
+    revision: quest3-review-1222-plus-dec8-0911
   viewports:
     desktop: {width: 1440, height: 900}
     mobile: {width: 390, height: 844}
@@ -310,6 +326,8 @@ ui_fidelity:
     build: existing public menu-kit Vite/browser path and Layouts813 approved mock consumer
   human_gate: actual adopted mock and Quest review before claiming acceptance
 ```
+
+The Dec8 09:11 binding is the next approved design delta: viewport-contained/default-above shared tips including Premium, the exact supplied white fullscreen SVG and per-profile header-size bottom labels. The older reviewed screenshots intentionally predate these changes; there is no replacement approved PNG or new fidelity gate. Existing structural review and artifact deferral remain.
 
 The Dec7 binding review is the approved design delta over earlier Home-v2 screenshots. The old mock's incorrect gap, stick figure, floating controls and universal VR sizes are not new goldens. 813 confirmed12:33 the reviewed baseline is branch menu-layouts commit e3811dd1, bundle index-DfEhOdWM.js, built against UI ddc1c03; current source is design/menu-layouts/index.html in assembly-menu-layouts. Build from its repo with node design/menu-layouts/build.mjs; existing tools/e2e.mjs --home-v2-only drives the actual consumer. There is no new approved golden; the live reviewed page is the before image and Derrick's notes are the spec. The direction-plan reference applies only to V6. Do not assert pixel parity against the intentionally superseded before. The existing Home-v2 live-review artifact deferral remains in force unless C4 changes it; capture actual built screenshots and focused geometry/token/behavior results here, with residuals and source/local-built/Quest gaps explicit. V6 retains its separate existing fidelity contract.
 

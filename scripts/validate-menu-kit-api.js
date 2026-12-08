@@ -2,6 +2,7 @@
 // Package API regression tests only; not an engine, screenshot or calibration proof.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
@@ -19,12 +20,18 @@ const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'keyboa
   'attachScrollTicker', 'isNarrow', 'panelSwitcher', 'attachMenuFraming',
   'buildOnboarding', 'onboardingPanel',
   'onboardingChoice', 'onboardingButton', 'calibrationPanel', 'celebrationBurst', 'readyPanel',
-  'drawCalibrationArt', 'drawCalibrationIcon', 'calibrateIcon'];
+  'drawCalibrationArt', 'drawCalibrationIcon', 'calibrateIcon', 'drawFullscreenIcon'];
 for (const name of expected) assert.equal(typeof api[name], 'function', `Missing callable export ${name}`);
 assert.equal(api.homeV2Chevron, api.chevron);
 assert.equal(api.CALIBRATION_SVG, readFileSync(new URL('../src/menu-kit/assets/tpose-icon.svg', import.meta.url), 'utf8'));
 assert.equal(api.CALIBRATION_ICON_SVG, readFileSync(new URL('../src/menu-kit/assets/calibration-icon.svg', import.meta.url), 'utf8'));
 assert.ok(Object.isFrozen(api.CALIBRATION_PATHS) && Object.isFrozen(api.CALIBRATION_ICON_PATHS));
+const fullscreenSVG = readFileSync(new URL('../src/menu-kit/assets/fullscreen-icon.svg', import.meta.url));
+assert.equal(fullscreenSVG.length, 347);
+assert.equal(createHash('sha256').update(fullscreenSVG).digest('hex'), 'df5bf9d04f3ed0212e54a8faa96652459d2f11629ba4b707227553f38fc2b8b3');
+assert.equal(api.FULLSCREEN_ICON_SVG, fullscreenSVG.toString());
+assert.deepEqual(api.FULLSCREEN_ICON_PATHS, ['M35 14 H50 V29', 'M14 35 V50 H29']);
+assert.ok(Object.isFrozen(api.FULLSCREEN_ICON_PATHS));
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 assert.equal(pkg.exports['.'], './src/index.js');
 assert.equal(pkg.exports['./menu-kit'], './src/menu-kit/index.js');
@@ -608,19 +615,25 @@ const mesh = () => {
     decRefCount() { this.refCount--; }, destroy() { this.destroyed++; } };
   meshes.push(value); return value;
 };
-class UnitVec3 {
-  constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
-  copy(v) { Object.assign(this, v); return this; }
-}
+// Reuse the renderer's installed engine math; this remains a non-rendering source fixture.
+const previousPC = globalThis.pc;
+const rendererRequire = createRequire(new URL('../../aerobeat-web-renderer/package.json', import.meta.url));
+await import(pathToFileURL(rendererRequire.resolve('playcanvas')).href);
+const mathPC = globalThis.pc;
+if (previousPC === undefined) delete globalThis.pc; else globalThis.pc = previousPC;
+class UnitVec3 extends mathPC.Vec3 {}
 class UnitEntity {
-  constructor(name) { this.name = name; this.children = []; this.destroyed = 0; }
-  addChild(child) { this.children.push(child); }
-  setPosition(x, y, z) { this.position = typeof x === 'object' ? [x.x, x.y, x.z] : [x, y, z]; }
-  setRotation() {}
-  setLocalEulerAngles() {}
-  rotateLocal(...angles) { this.rotation = angles; }
-  setLocalPosition(...xyz) { this.localPosition = xyz; }
-  setLocalScale(...xyz) { this.scale = xyz; }
+  constructor(name) { this.name = name; this.children = []; this.destroyed = 0; this.node = new mathPC.GraphNode(name); }
+  addChild(child) { this.children.push(child); this.node.addChild(child.node); }
+  setPosition(x, y, z) { this.position = typeof x === 'object' ? [x.x, x.y, x.z] : [x, y, z]; this.node.setPosition(x, y, z); }
+  getPosition() { return this.node.getPosition(); }
+  getWorldTransform() { return this.node.getWorldTransform(); }
+  setRotation(rotation) { if (rotation) this.node.setRotation(rotation); }
+  setLocalEulerAngles(...angles) { this.node.setLocalEulerAngles(...angles); }
+  rotateLocal(...angles) { this.rotation = angles; this.node.rotateLocal(...angles); }
+  setLocalPosition(...xyz) { this.localPosition = xyz; this.node.setLocalPosition(...xyz); }
+  setLocalScale(...xyz) { this.scale = typeof xyz[0] === 'object' ? [xyz[0].x, xyz[0].y, xyz[0].z] : xyz; this.node.setLocalScale(...xyz); }
+  getLocalScale() { return this.node.getLocalScale(); }
   destroy() { this.destroyed++; }
 }
 class UnitMaterial {
@@ -639,11 +652,23 @@ function unitLayerRuntime(runtime) {
   const layers = { layerList: [worldLayer, worldLayer],
     insert(layer, index) { this.layerList.splice(index, 0, layer, layer); },
     remove(layer) { this.layerList = this.layerList.filter(value => value !== layer); } };
-  Object.assign(runtime.context, { worldLayer, camera: { camera: { layers: [worldLayer.id] } } });
+  const ctx = runtime.context, addRender = ctx.addRender;
+  const camera = { projectionMatrix: new mathPC.Mat4().setPerspective(75, 1.6, .01, 100), viewMatrix: new mathPC.Mat4(), xrViews: null };
+  Object.assign(ctx, { worldLayer, pc: mathPC, pxAt: depth => depth * .001,
+    worldAt: (x, y, depth) => new UnitVec3((x - 800) * depth * .001, (500 - y) * depth * .001, -depth),
+    camera: { getPosition: () => new UnitVec3(), camera: { layers: [worldLayer.id], camera } },
+    addRender(entity, geometry, material, order, layer) {
+      addRender.call(ctx, entity, geometry, material, order, layer);
+      const half = geometry === ctx.quad ? [.5, .5, 0] : geometry.dimensions?.slice(0, 3) ?? [1, 1, 1];
+      const local = new mathPC.BoundingBox(new UnitVec3(), new UnitVec3(...half));
+      for (const instance of entity.render.meshInstances) Object.defineProperty(instance, 'aabb', { get() {
+        const world = new mathPC.BoundingBox(); world.setFromTransformedAabb(local, entity.getWorldTransform()); return world;
+      } });
+    } });
   runtime.app.scene = { layers };
   return runtime;
 }
-const pc = { Entity: UnitEntity, Vec3: UnitVec3, ShaderMaterial: UnitMaterial, Layer: UnitLayer, SORTMODE_MANUAL: 1,
+const pc = { Entity: UnitEntity, Vec3: UnitVec3, Mat4: mathPC.Mat4, ShaderMaterial: UnitMaterial, Layer: UnitLayer, SORTMODE_MANUAL: 1,
   Color: class { fromString(hex) {
     [this.r, this.g, this.b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return this;
   } }, BLEND_PREMULTIPLIED: 'premultiplied' };
@@ -656,6 +681,30 @@ const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {},
   createLinearGradient() { return { addColorStop() {} }; } };
 let recordedFont;
 Object.defineProperty(g, 'font', { get() { return recordedFont; }, set(value) { recordedFont = value; fontWrites.push(value); } });
+// The public glyph paints the supplied white paths with existing profile stroke floors.
+{
+  const previous = api.TEXT_BOX.current;
+  try {
+    for (const metrics of Object.values(api.SIZE_PROFILES)) {
+      api.TEXT_BOX.current = { metrics };
+      const strokes = [], rects = [], moves = [], scales = [], stack = [];
+      const paint = { ...g, strokeStyle: 'caller', lineWidth: 9, lineCap: 'square', lineJoin: 'bevel',
+        save() { stack.push([this.strokeStyle, this.lineWidth, this.lineCap, this.lineJoin]); },
+        restore() { [this.strokeStyle, this.lineWidth, this.lineCap, this.lineJoin] = stack.pop(); },
+        translate(...values) { moves.push(values); }, scale(...values) { scales.push(values); },
+        roundRect(...values) { rects.push(values); },
+        stroke(path) { strokes.push([path?.data, this.strokeStyle, this.lineWidth, this.lineCap, this.lineJoin]); } };
+      api.glyph(paint, 'fullscreen', 100, 200, metrics.ICON / 2, '#FF0000');
+      const scale = metrics.ICON / 64;
+      assert.deepEqual(moves, [[100 - metrics.ICON / 2, 200 - metrics.ICON / 2]]);
+      assert.deepEqual(scales, [[scale, scale]]); assert.deepEqual(rects, [[3, 3, 58, 58, 4]]);
+      assert.deepEqual(strokes, [[undefined, '#FFFFFF', api.strokeWidth(2.5 * scale, metrics) / scale, 'butt', 'miter'],
+        ...api.FULLSCREEN_ICON_PATHS.map(path => [path, '#FFFFFF', api.strokeWidth(4 * scale, metrics) / scale, 'round', 'round'])]);
+      assert.deepEqual([paint.strokeStyle, paint.lineWidth, paint.lineCap, paint.lineJoin], ['caller', 9, 'square', 'bevel']);
+      assert.equal(stack.length, 0);
+    }
+  } finally { api.TEXT_BOX.current = previous; }
+}
 // Optional celebration text does not change burst artwork, parts or Continue.
 {
   let baseline, geometry, continued = 0;
@@ -1301,19 +1350,41 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
     arc(...args) { arcs.push(args); }, moveTo(...args) { lines.push(args); }, lineTo(...args) { lines.push(args); },
     measureText(value) { return { width: String(value).length * 15 }; },
     fillText(value, x, y) { ink.push({ value, x, y, size: Number(this.font.match(/([\d.]+)px/)?.[1]) }); } };
-  const vec = () => ({ y: 1, clone: vec, sub() { return this; }, add() { return this; }, mulScalar() { return this; }, copy() {} });
-  const root = () => ({ setPosition() {}, setLocalScale() {}, getPosition: vec, getLocalScale: vec });
+  const pxAt = depth => depth * .001;
+  const worldAt = (x, y, depth) => new UnitVec3((x - 800) * pxAt(depth), (500 - y) * pxAt(depth), -depth);
+  const sceneCamera = { projectionMatrix: new mathPC.Mat4().setPerspective(75, 1.6, .01, 100), viewMatrix: new mathPC.Mat4(), xrViews: null };
   const menu = { xr: { active: true }, hands: { targets: [] },
     app: { on(event, fn) { listeners.add(fn); }, off(event, fn) { listeners.delete(fn); } },
     addTarget(name, node, options) { const target = { name, ...options, live: true }; this.hands.targets.push(target); return target; } };
   const m = api.SIZE_PROFILES.VR;
-  const kit = { menu, metrics: m, profile: 'vr', layout: api.menuLayout(menu), ctx: { pxAt: () => 1, camera: { getPosition: vec }, worldAt: vec }, onDispose(fn) { cleanups.push(fn); },
+  const kit = { menu, pc, metrics: m, profile: 'vr', layout: api.menuLayout(menu),
+    ctx: { pxAt, camera: { getPosition: () => new UnitVec3(), camera: { camera: sceneCamera } }, worldAt },
+    onDispose(fn) { cleanups.push(fn); },
     add(options) {
-      const it = { ...options, id: options.name, alive: true, show: 1, want: 1, px: 1, root: root(), base: vec(), mats: [],
+      const depth = options.depth ?? 1.75, base = worldAt(options.x, options.y, depth);
+      const root = new UnitEntity(options.name), inner = new UnitEntity(`${options.name}-inner`);
+      root.addChild(inner); root.setPosition(base); root.setLocalScale(pxAt(depth), pxAt(depth), pxAt(depth));
+      const it = { ...options, depth, id: options.name, alive: true, show: 1, want: 1, px: pxAt(depth), root, inner, base, mats: [],
         plate: { setLocalScale() {} }, redraw() { this.draw?.(g, this.w, this.h, this); } };
       if (it.onSelect) it.target = menu.addTarget(it.id, it.root, { disabled: Boolean(it.disabled), onSelect: input => it.onSelect(it, input) });
       parts.push(it); it.redraw(); return it;
     } };
+  const projectedCorners = (part, matrix = new mathPC.Mat4().mul2(sceneCamera.projectionMatrix, sceneCamera.viewMatrix)) => {
+    const points = [], m = matrix.data;
+    for (const x of [-part.w / 2, part.w / 2]) for (const y of [-part.h / 2, part.h / 2]) {
+      const p = part.inner.getWorldTransform().transformPoint(new UnitVec3(x, y, 0));
+      const w = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15];
+      points.push({ x: (m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12]) / w,
+        y: (m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13]) / w });
+    }
+    return points;
+  };
+  const assertInside = (part, matrix) => {
+    const points = projectedCorners(part, matrix);
+    for (const p of points) assert.ok(Math.abs(p.x) <= 1 + 1e-5 && Math.abs(p.y) <= 1 + 1e-5,
+      `Tooltip corner stays in the actual camera viewport: ${JSON.stringify(p)}`);
+    return points;
+  };
   let chosen;
   for (const labelSize of [undefined, api.BODY]) for (const tab of [false, true]) {
     const action = (part, input) => { chosen = [part, input]; };
@@ -1357,7 +1428,9 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
       part.target.hover = true; ink.length = 0; api.updateV2Common(kit, .1);
       const tip = parts.find(it => it.name === 'v2-tooltip'); tip.redraw();
       assert.ok(ink.some(draw => draw.value === expected), `Native hover paints ${expected}`);
-      assert.ok(tip.base.y > 0, 'Header tooltip opens below its source, not above the fitted frame');
+      const corners = assertInside(tip), sourceCorners = projectedCorners(part);
+      assert.ok(Math.max(...corners.map(p => p.y)) <= Math.min(...sourceCorners.map(p => p.y)) + 1e-5,
+        'Top-edge tooltip flips below its live source and stays inside the actual camera viewport');
       assert.ok(tip.w >= expected.length * 15 + 48);
     };
     hover(profile, 'Personal Settings');
@@ -1368,9 +1441,59 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
     mode.icon = 'exitvr'; hover(modePart, 'Leave VR');
     assert.deepEqual([modePart.root, modePart.target], modeIdentity, 'Live mode copy retains native parts and targets');
   }
+  const oldDocument = globalThis.document;
+  globalThis.document = { createElement() { return { getContext: () => g }; } };
+  try {
+    for (const metrics of Object.values(api.SIZE_PROFILES)) {
+      const start = cleanups.length, profile = metrics.id;
+      const viewport = profile === 'mobile' ? { width: 768, height: 1024 } : { width: 1280, height: 800 };
+      const layout = api.menuLayout({}, { profile, viewport }), aspect = viewport.width / viewport.height;
+      const viewH = Math.max(layout.height, layout.width / aspect), viewW = viewH * aspect;
+      sceneCamera.projectionMatrix.setPerspective(2 * Math.atan(viewH * .0005) * 180 / Math.PI, aspect, .01, 100);
+      const scoped = { ...kit, metrics, profile, layout };
+      const header = api.header({ kit: scoped }, profile === 'mobile', { account: { label: 'Font probe' } });
+      ink.length = 0; header[1].redraw();
+      const nameSize = ink.find(row => row.value === 'Font probe').size;
+      assert.equal(nameSize, { desktop: 24, mobile: 28, vr: 30 }[profile]);
+      assert.equal(api.navLayout(profile === 'mobile', { profile, width: 2400 }).size, nameSize,
+        `${profile} default bottom-nav labels match actual header username paint`);
+      assert.equal(api.navLayout(profile === 'mobile', { profile, width: 2400, labelSize: 38 }).size, 38);
+      assert.equal(api.navLayout(profile === 'mobile', { profile, width: 2400, labelSize: 1 }).size, metrics.TEXT_MIN);
+      const source = scoped.add({ name: `viewport-probe-${profile}`, x: 800, y: 500, w: metrics.TARGET_MIN, h: metrics.TARGET_MIN, depth: 1.8 });
+      const opts = { width: 360 };
+      api.hoverTip(scoped, source, 'Viewport probe', opts);
+      const tip = parts.findLast(part => part.name === 'v2-tooltip');
+      for (const [edge, dx, dy] of [['centre', 0, 0], ['top', 0, -1], ['bottom', 0, 1], ['left', -1, 0], ['right', 1, 0],
+        ['top-left', -1, -1], ['top-right', 1, -1], ['bottom-left', -1, 1], ['bottom-right', 1, 1]]) {
+        for (const target of menu.hands.targets) target.hover = false;
+        source.target.hover = true;
+        source.root.setPosition(worldAt(800 + dx * (viewW / 2 - 48), 500 + dy * (viewH / 2 - 48), source.depth));
+        source.inner.setLocalEulerAngles(0, 25, 0); source.inner.setLocalScale(1.2, .9, 1.1);
+        api.updateV2Common(scoped, .1);
+        const corners = assertInside(tip), sourceCorners = projectedCorners(source);
+        assert.equal(tip.hidden, false);
+        if (edge === 'centre') assert.ok(Math.min(...corners.map(p => p.y)) >= Math.max(...sourceCorners.map(p => p.y)) - 1e-5, 'Default is above');
+        if (edge === 'top') assert.ok(Math.max(...corners.map(p => p.y)) <= Math.min(...sourceCorners.map(p => p.y)) + 1e-5, 'Top flips below');
+        if (edge === 'left') assert.ok(Math.min(...corners.map(p => p.x)) >= Math.max(...sourceCorners.map(p => p.x)) - 1e-5, 'Left edge flips right');
+        if (edge === 'right') assert.ok(Math.max(...corners.map(p => p.x)) <= Math.min(...sourceCorners.map(p => p.x)) + 1e-5, 'Right edge flips left');
+      }
+      // Same live source and plate, with changing copy dimensions and tracked-eye matrices.
+      opts.width = viewW * 1.5; opts.height = viewH * 1.2;
+      const eyes = [-.032, .032].map(x => ({ projMat: sceneCamera.projectionMatrix,
+        viewOffMat: new mathPC.Mat4().setTranslate(-x, 0, 0) }));
+      sceneCamera.xrViews = eyes;
+      api.updateV2Common(scoped, .1);
+      for (const eye of eyes) assertInside(tip, new mathPC.Mat4().mul2(eye.projMat, eye.viewOffMat));
+      sceneCamera.xrViews = null;
+      source.target.hover = false; source.root.setPosition(worldAt(800, 500, source.depth));
+      api.updateV2Common(scoped, .01); assertInside(tip);
+      api.updateV2Common(scoped, .1); assert.equal(tip.hidden, true, 'Exit fade still completes');
+      for (const cleanup of cleanups.splice(start)) cleanup();
+    }
+  } finally { globalThis.document = oldDocument; }
   assert.equal(listeners.size, 1); for (const cleanup of cleanups) cleanup(); assert.equal(listeners.size, 0);
 }
-console.log('Bar sizing draw options, default targets, account inset and utility tips passed (source-only).');
+console.log('Bar sizing, profile nav/name parity, native tooltip default/edge/stereo fit and lifecycle passed (source-only).');
 // Footer/More (gfv): native source recorder, not browser proof.
 {
   const oldDocument = globalThis.document, oldTheme = theme.id, oldPalette = api.palette.name;

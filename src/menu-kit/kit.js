@@ -7,6 +7,8 @@ import { theme, themeTokens, onThemeChange } from './themes.js';
 import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
 import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT, PANEL_FRAME_OUTSET } from './metrics.js';
 import { drawCalibrationIcon } from './calibration-art.js';
+import { drawFullscreenIcon } from './fullscreen-art.js';
+import { fitTooltip } from './tooltip-placement.js';
 
 export { C, FONT, SOFT };
 /** The part whose canvas is being drawn (for the text-overflow check). */
@@ -133,8 +135,7 @@ export function glyph(g, kind, cx, cy, u, ink = C.ink) {
     g.lineTo(cx - u * 0.1, cy + u * 0.86); g.lineTo(cx - u * 0.6, cy + u * 0.36); g.lineTo(cx - u * 1.05, cy + u * 0.36); g.closePath(); g.fill();
     g.beginPath(); g.arc(cx + u * 0.05, cy, u * 0.5, -0.85, 0.85); g.stroke(); g.beginPath(); g.arc(cx + u * 0.05, cy, u * 0.95, -0.85, 0.85); g.stroke();
   } else if (kind === 'fullscreen') {
-    const a = 0.95, b = 0.5;
-    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) line(sx * a, sy * (a - b), sx * a, sy * a, sx * (a - b), sy * a);
+    drawFullscreenIcon(g, cx - u, cy - u, u * 2);
   } else if (kind === 'recenter') {
     const r = u * 0.88, t0 = -0.3 * Math.PI, t1 = 1.42 * Math.PI;
     g.beginPath(); g.arc(cx, cy, r, t0, t1); g.stroke();
@@ -575,9 +576,8 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     if (!it.alive || it.removing || it.want < 1) return;
     if (tip && tip.of === it) return;
     hideTip();
-    const right = it.x < 1100;
-    const w = 400, h = 224, x = Math.max(w / 2 + 60, Math.min(1600 - w / 2 - 60, right ? it.x + (it.w / 2) + w / 2 + 10 : it.x - it.w / 2 - w / 2 - 10));
-    const y = Math.max(h / 2 + 60, Math.min(1000 - h / 2 - 60, it.y));
+    // Native authored group; the existing update fits its complete live envelope.
+    const w = 400, h = 224, x = it.x, y = it.y;
     const dim = add({ kind: 'plate', x: 800, y: 500, w: 9600, h: 6000, canvasScale: 0.0625, depth: 1, order: 400, noMat: true, overlay: true, name: 'premium-dim',
       draw: (g, W, H) => { g.fillStyle = 'rgba(0,15,30,0.48)'; g.fillRect(0, 0, W, H); } });
     const panel = add({ kind: 'panel', x, y, w, h, depth: (it.depth ?? 1.75) - 0.05, order: 410, overlay: true, name: 'premium-tip',
@@ -591,6 +591,8 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     const btn = add({ kind: 'pill', x, y: y + 55, w: 200, h: 52, depth: (it.depth ?? 1.75) - 0.08, order: 420, accent: true, label: 'Upgrade', overlay: true, name: 'premium-upgrade',
       onSelect: () => { hideTip(); onUpgrade(it); } });
     for (const p of [dim, panel, btn, close]) p.revealPanel = panel;
+    // Keep this on the panel through its existing exit fade, not only while tip is open.
+    panel.premiumPlacement = { source: it, parts: [panel, btn, close] };
     tip = { of: it, parts: [dim, panel, btn, close] };
     tip.muted = menu.hands.targets.filter((t) => !t.disabled && t.name !== it.id && t.name !== btn.id && t.name !== close.id);
     for (const t of tip.muted) t.disabled = true;
@@ -616,6 +618,28 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     }
   }
 
+  /** Fit the complete rendered Premium group, including its external close ball,
+   * native frame and hover/hold/reveal motion. Dim stays a full-screen scrim.
+   * Moving the native roots with their meshes preserves close/upgrade hit alignment.
+   */
+  function placePremium(panel) {
+    const { source, parts } = panel.premiumPlacement;
+    const origin = panel.root.getPosition().clone(), offsets = [];
+    for (const part of parts) for (const { instance } of part.renders) {
+      const { center, halfExtents: h } = instance.aabb;
+      for (const x of [-h.x, h.x]) for (const y of [-h.y, h.y]) for (const z of [-h.z, h.z]) {
+        offsets.push(new pc.Vec3(center.x + x, center.y + y, center.z + z).sub(origin));
+      }
+    }
+    const fit = fitTooltip(ctx, pc, source, panel.depth, origin, offsets, metrics().TARGET_GAP);
+    for (const part of parts) {
+      if (!fit) { part.root.enabled = false; continue; }
+      const position = part.root.getPosition().clone().sub(origin).mulScalar(fit.scale).add(fit.position);
+      const scale = part.root.getLocalScale().clone().mulScalar(fit.scale);
+      part.root.setPosition(position); part.root.setLocalScale(scale);
+    }
+  }
+
   const tmp = new pc.Vec3();
   /** Per frame: group reveal, hover lift, hold band and flash. */
   function update(dt) {
@@ -625,6 +649,10 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     }
     if (frameMode(theme.border) > 0 && !isMotionPaused() && !(isReducedMotion?.() ?? motionQuery?.matches ?? false)) frameTime += dt;
     const env = theme.border ? environmentTexture() : null;
+    // Recompute from native geometry, never compound the prior viewport-fit scale.
+    for (const panel of items) if (panel.premiumPlacement) {
+      for (const part of panel.premiumPlacement.parts) part.root.setLocalScale(part.px, part.px, part.px);
+    }
     for (const it of items) if (it.revealPanel === it) {
       let step = dt;
       if (it.want > it.show && it.revealDelay > 0) {
@@ -671,6 +699,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
         m.setParameter('uFlash', it.flash);
       }
     }
+    for (const panel of items) if (panel.premiumPlacement && panel.show > 0.001 && !panel.hidden) placePremium(panel);
     sortParts();
   }
   const updateHandler = (dt) => update(Math.min(0.1, dt));

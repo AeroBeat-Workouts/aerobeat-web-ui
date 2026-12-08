@@ -3,6 +3,7 @@
 import { T, rr, wrapLines } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { TEXT_MIN, menuMetrics, menuLayout, strokeWidth } from './metrics.js';
+import { fitTooltip } from './tooltip-placement.js';
 
 const MOBILE = menuLayout({}, { profile: 'mobile', viewport: { width: 648, height: 1000 } });
 const sectionH = 104, contentTop = MOBILE.centre.top + sectionH + MOBILE.gap;
@@ -92,24 +93,37 @@ export function updateV2Common(kit, dt) {
       it.plateSize = [width, height]; it.plate.setLocalScale(width, height, 1); it.redraw();
     }
     const depth = Math.min(opts.depth ?? 1.1, (source.depth ?? 1.75) - 0.1);
-    it.depth = depth; it.px = kit.ctx.pxAt(depth);
-    it.root.setLocalScale(it.px, it.px, it.px);
-    // Project the source's current root onto a nearer plane, preserving movement.
-    const eye = kit.ctx.camera.getPosition(), position = source.root.getPosition().clone();
-    position.sub(eye).mulScalar(depth / (source.depth ?? 1.75)).add(eye);
-    const sourceScale = source.root.getLocalScale().y / source.px;
-    const distance = (source.h ?? source.w) * sourceScale / 2 + height / 2 + (opts.gap ?? TARGET_GAP);
-    const offset = kit.ctx.worldAt(800, 500 + (opts.below ? distance : -distance), depth)
-      .sub(kit.ctx.worldAt(800, 500, depth));
-    it.base.copy(position.add(offset));
+    it.depth = depth; it.px = kit.ctx.pxAt(depth); tips.gap = opts.gap ?? TARGET_GAP;
+    if (!placeTooltip(kit, it, source, width, height, tips.gap)) {
+      source = null; tips.alpha = 0; // The overlay plane is outside the camera's view.
+    }
+  } else if (tips.alpha > 0 && tips.source?.alive) {
+    // A moving camera must not clip the last visible frames of the normal fade.
+    if (!placeTooltip(kit, it, tips.source, it.w, it.h, tips.gap)) tips.alpha = 0;
   }
-  tips.source = source;
+  tips.source = source ?? (tips.alpha > 0 ? tips.source : null);
   const step = Math.max(0, Math.min(0.1, dt)) / 0.08;
   tips.alpha = source ? Math.min(1, tips.alpha + step) : Math.max(0, tips.alpha - step);
   it.show = 1; it.want = 1; it.fade = tips.alpha;
   it.hidden = tips.alpha <= 0.001; it.root.enabled = !it.hidden;
   it.root.setPosition(it.base);
   for (const material of it.mats) material.setParameter('uAlpha', tips.alpha);
+}
+
+/** The informational plate and Premium group share the same camera-bound fit. */
+function placeTooltip(kit, tip, source, width, height, gap) {
+  const { ctx, pc } = kit, origin = ctx.worldAt(800, 500, tip.depth);
+  const right = ctx.worldAt(801, 500, tip.depth).sub(origin);
+  const down = ctx.worldAt(800, 501, tip.depth).sub(origin);
+  const offsets = [];
+  for (const x of [-width / 2, width / 2]) for (const y of [-height / 2, height / 2]) {
+    offsets.push(right.clone().mulScalar(x).add(down.clone().mulScalar(y)));
+  }
+  const fit = fitTooltip(ctx, pc, source, tip.depth, origin, offsets, gap);
+  if (!fit) return false;
+  tip.root.setLocalScale(tip.px * fit.scale, tip.px * fit.scale, tip.px * fit.scale);
+  tip.base.copy(fit.position);
+  return true;
 }
 
 /** Paint a scrolling row/list on an existing content-only canvas (no panel ink).
