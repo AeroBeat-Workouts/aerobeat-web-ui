@@ -143,12 +143,15 @@ try {
       assert.equal(calibration.ring.y, layout.centre.y + 25);
       assert.ok(!calibration.ring.onSelect, 'Calibration must not add an input target');
       assert.deepEqual(paths.slice(-CALIBRATION_PATHS.length), [...CALIBRATION_PATHS], 'First draw uses canonical filled SVG contours synchronously');
-      calibration.ring.redraw = () => redraws++;
+      assert.ok(fonts.some(f => f.value === 'Hold a T-pose'), 'Default caption remains visible');
+      const drawRing = calibration.ring.redraw;
+      calibration.ring.redraw = () => { redraws++; drawRing(); };
       calibration.setProgress(2); calibration.setProgress(1);
       assert.equal(redraws, 1); assert.equal(calibration.ring.progress, 1);
       assert.equal(lockCount, 0); assert.equal(animations.size, 0);
       calibration.setLocked(true); calibration.setLocked(true);
       assert.equal(lockCount, 1); assert.equal(animations.size, 1);
+      assert.ok(fonts.some(f => f.value === 'Calibrated'), 'Default locked caption remains visible');
       now = 800; for (const fn of [...animations.values()]) fn();
       assert.equal(completed, 1); assert.equal(calibration.burst.hidden, true);
       calibration.setLocked(false); calibration.setLocked(true); calibration.setLocked(false);
@@ -156,6 +159,20 @@ try {
       assert.equal(completed, 1, 'Unlock suppresses stale completion');
       calibration.ring.removing = true; calibration.setLocked(true);
       assert.equal(lockCount, 2, 'Removal suppresses lock transitions');
+      const captionStart = fonts.length, artStart = paths.length;
+      let silentLocks = 0;
+      const silent = calibrationPanel({ kit, state: { input: profile === 'vr' ? 'vr' : 'webcam' } }, {
+        caption: false, onLock() { silentLocks++; },
+      });
+      silent.setProgress(0.5); silent.setLocked(true); silent.setLocked(true);
+      assert.equal(silent.ring.progress, 0.5); assert.equal(silent.ring.done, true);
+      assert.equal(silentLocks, 1, 'Caption suppression does not change lock transitions');
+      assert.deepEqual([silent.ring.w, silent.ring.h, silent.ring.y], [340, 340, layout.centre.y + 25]);
+      assert.ok(!silent.ring.onSelect, 'Caption suppression does not create a target');
+      assert.deepEqual(paths.slice(artStart, artStart + CALIBRATION_PATHS.length), [...CALIBRATION_PATHS], 'Caption suppression preserves supplied artwork');
+      assert.ok(fonts.slice(captionStart).every(f => f.value !== 'Hold a T-pose' && f.value !== 'Calibrated'), 'caption:false omits both idle and locked in-ring text');
+      silent.setLocked(false);
+      now += 800; for (const fn of [...animations.values()]) fn();
     } finally {
       globalThis.setInterval = originalInterval; globalThis.clearInterval = originalClear; globalThis.performance = originalPerformance;
     }

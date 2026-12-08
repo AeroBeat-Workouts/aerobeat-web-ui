@@ -2,6 +2,10 @@
 
 ## Current decision and next check
 
+### 20:15 optional calibration caption (cwi)
+
+Layouts813 relayed Derrick's18:46 calibration change: the host now owns a large status below the ring and locally suppresses the old in-ring text. Add `calibrationPanel(ctx, {caption:false})` so that workaround can be removed. Default `caption:true` preserves existing callers. Only the two in-ring text draws are suppressed; supplied SVGs, ring dimensions/position, progress, lock transitions, celebration and native input remain unchanged. Parent implemented this small bounded API change directly in onboarding-shell and extended the existing three-profile onboarding checks for both default captions and hidden idle/locked captions with art/state/callback/geometry assertions. Focused onboarding/art/profile checks, full API/control/More lifecycle, exhaustive runtime mesh checks, JSDoc, actual20-module public Vite library build and whitespace PASS20:15. The option is documented and ready for source publication.813 owns actual host adoption and below-ring status; no new status UI is added to the kit. Source59573b8's rendering policy remains unchanged.
+
 ### 19:40 source ready for combined consumer verification
 
 The shared-kit product patch is implemented. Every kit draw now uses the dedicated `AeroBeat Menu UI` layer exposed as `kit.uiLayer`, inserted after the final World sublayer on the existing camera. All materials are premultiplied, do not write depth and have zero polygon bias. Ordinary parts still test scene depth; declarative overlays/corners skip it and preserve that state through lazy theme material allocation. Parent/part/submesh painter groups have unique stable orders in flat and XR, with complete backgrounds before children and outgoing groups before incoming peers. Native projection, hit planes, input and mesh dimensions remain unchanged. Disposal removes only the kit layer and its camera membership.813 owns the required foreground wrist/controller routing and host Demo overlay declaration.
