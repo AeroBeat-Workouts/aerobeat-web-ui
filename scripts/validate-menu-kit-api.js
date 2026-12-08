@@ -1775,8 +1775,135 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     assert.equal(hostTarget.disabled, false, 'Disposal closes modal and restores host-owned input');
     hostTarget.onSelect('ray'); assert.equal(hostSelections, 2);
     kit.dispose(); lastModal.close(); assert.equal(closed, 2);
+
+    // Derrick10:53: the Up/Down pair belongs below the entire allocated list,
+    // never on its sides or above it. Observe actual native part geometry.
+    const listUploadStart = uploads.length;
+    for (const [profile, metrics] of Object.entries(api.SIZE_PROFILES)) {
+      const listKit = api.createKit(menu, pc, { profile: profile.toLowerCase() });
+      try {
+        for (const count of [1, 3, 5]) {
+          const x = 377, y = 241;
+          const paging = controls.arrowScrollList({ kit: listKit }, {
+            name: `bottom-pair-${profile}-${count}`, x, y, w: 312, rows, visibleRows: count,
+          });
+          const [up, down] = paging.arrows;
+          const geometry = () => paging.parts.map(part => [part.root, part.target, part.x, part.y, part.w, part.h]);
+          const original = geometry();
+          const assertBottomPair = () => {
+            const rowBottom = Math.max(...paging.rows.map(part => part.y + part.h / 2));
+            assert.equal(up.y, down.y, `${profile}: one horizontal pair`);
+            assert.equal((up.x + down.x) / 2, x, `${profile}: pair centred under list`);
+            assert.equal(down.x - down.w / 2 - (up.x + up.w / 2), metrics.TARGET_GAP);
+            for (const arrow of paging.arrows) {
+              assert.equal(arrow.y - arrow.h / 2 - rowBottom, metrics.TARGET_GAP, `${profile}: below final row`);
+              assert.ok(arrow.w >= metrics.TARGET_MIN && arrow.h >= metrics.TARGET_MIN);
+              assert.ok(Math.abs(arrow.x - x) + arrow.w / 2 <= 312 / 2, `${profile}: not beside list`);
+            }
+          };
+          assertBottomPair();
+          paging.move(1); assertBottomPair(); assert.deepEqual(geometry(), original);
+          paging.update({ rows: rows.slice(0, 1) });
+          assertBottomPair(); assert.deepEqual(geometry(), original, 'Sparse rows do not move native controls');
+          assert.ok(paging.arrows.every(part => part.target.disabled));
+          paging.update({ disabled: true }); assertBottomPair();
+        }
+      } finally { listKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    // The older missing-owner fixture deliberately deletes `gone` from items;
+    // check this new profile loop's textures, not that artificial orphan.
+    assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');
   } finally { kit?.dispose(); globalThis.document = originalDocument; api.bindMenuTheme(normalTheme); api.setTheme('frutiger-aqua'); }
 }
 console.log('Reusable controls native geometry/state/modal/input/theme/disposal regressions passed (source-only).');
 // END reusable-controls regression (1sc).
+// Filter glyphs (k45): public canvas commands only, not rendered consumer acceptance.
+{
+  const previous = api.TEXT_BOX.current;
+  const kinds = ['genre', 'artist', 'creator', 'tag', 'time', 'cloud'];
+  const stateKeys = ['fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'globalAlpha'];
+  function recordGlyph(kind, cx, cy, u, ink) {
+    const commands = [], fills = [], strokes = [], stack = [];
+    const paint = { ...g, fillStyle: 'caller-fill', strokeStyle: 'caller-stroke', lineWidth: 17,
+      lineCap: 'square', lineJoin: 'bevel', globalAlpha: .4,
+      save() { stack.push(stateKeys.map(key => this[key])); },
+      restore() { assert.ok(stack.length, 'Balanced canvas restore'); const values = stack.pop(); stateKeys.forEach((key, i) => { this[key] = values[i]; }); },
+      beginPath() { commands.push(['beginPath']); }, closePath() { commands.push(['closePath']); },
+      moveTo(...values) { commands.push(['moveTo', ...values]); },
+      lineTo(...values) { commands.push(['lineTo', ...values]); },
+      arc(...values) { commands.push(['arc', ...values]); },
+      ellipse(...values) { commands.push(['ellipse', ...values]); },
+      roundRect(...values) { commands.push(['roundRect', ...values]); },
+      quadraticCurveTo(...values) { commands.push(['quadraticCurveTo', ...values]); },
+      fill() { fills.push(this.fillStyle); commands.push(['fill']); },
+      stroke() { strokes.push([this.strokeStyle, this.lineWidth, this.lineCap, this.lineJoin]); commands.push(['stroke']); },
+      fillText() { assert.fail('Filter glyphs must not embed text labels'); },
+      translate() { assert.fail('Filter geometry uses supplied centre directly'); },
+      rotate() { assert.fail('Filter glyphs do not change the caller transform'); },
+      scale() { assert.fail('Filter glyphs do not change the caller transform'); } };
+    const state = stateKeys.map(key => paint[key]);
+    api.glyph(paint, kind, cx, cy, u, ink);
+    assert.deepEqual(stateKeys.map(key => paint[key]), state, `${kind}: caller canvas state restored`);
+    assert.equal(stack.length, 0, `${kind}: save/restore balanced`);
+    // Normalise actual coordinates, preserving radii/angles and all paint operations.
+    const shape = commands.map(([op, ...values]) => [op, ...values.map((value, i) => {
+      assert.ok(Number.isFinite(value), `${kind}: finite geometry`);
+      const coordinate = op === 'quadraticCurveTo' || i < 2;
+      return Math.round((coordinate ? (value - (i % 2 ? cy : cx)) / u : value) * 1e9) / 1e9;
+    })]);
+    return { commands, shape, fills, strokes };
+  }
+  try {
+    for (const metrics of Object.values(api.SIZE_PROFILES)) {
+      api.TEXT_BOX.current = { metrics };
+      for (const u of [3, metrics.ICON / 2]) {
+        const signatures = new Set();
+        const fallback = recordGlyph('unknown-filter', 137, 241, u, '#345678');
+        assert.equal(fallback.commands.length, 0);
+        for (const kind of kinds) {
+          const actual = recordGlyph(kind, 137, 241, u, '#345678');
+          assert.ok(actual.fills.length + actual.strokes.length > 0, `${metrics.id}/${kind}: paints, not fallback`);
+          assert.notDeepEqual(actual.shape, fallback.shape);
+          assert.deepEqual(actual.shape, recordGlyph(kind, 0, 0, u, '#345678').shape,
+            `${metrics.id}/${kind}: all geometry follows translated centre`);
+          assert.ok(actual.fills.every(color => color === '#345678'), `${kind}: requested fill ink`);
+          assert.ok(actual.strokes.length > 0, `${kind}: outlined geometry`);
+          for (const [color, width, cap, join] of actual.strokes) {
+            assert.equal(color, '#345678');
+            assert.equal(width, api.strokeWidth(u * (kind === 'artist' ? .18 : .22), metrics));
+            assert.equal(cap, 'round'); assert.equal(join, 'round');
+          }
+          const defaults = recordGlyph(kind, 137, 241, u);
+          assert.ok(defaults.fills.every(color => color === api.C.ink));
+          assert.ok(defaults.strokes.every(([color]) => color === api.C.ink));
+          // Shape landmarks protect familiar note/mic/pencil/tag/clock/cloud art.
+          const ops = actual.commands.map(([op]) => op);
+          if (kind === 'genre') {
+            assert.ok(ops.includes('ellipse')); assert.equal(actual.fills.length, 1);
+            assert.ok(actual.shape.some(row => row[0] === 'lineTo' && row[1] === .12 && row[2] === -.95), 'Note has an upright stem');
+          } else if (kind === 'artist') {
+            assert.deepEqual(actual, recordGlyph('mic', 137, 241, u, '#345678'), 'Artist reuses unchanged microphone painter');
+            assert.ok(ops.includes('roundRect') && ops.includes('arc'));
+          } else if (kind === 'creator') {
+            assert.equal(actual.strokes.length, 2);
+            assert.ok(actual.shape.some(row => row[0] === 'moveTo' && row[1] === -.85 && row[2] === .9), 'Pencil has a pointed nib');
+          } else if (kind === 'tag') {
+            assert.equal(ops.filter(op => op === 'lineTo').length, 5);
+            assert.ok(actual.shape.some(row => row[0] === 'arc' && row[1] === -.5 && row[2] === -.4), 'Price tag has a punched hole');
+          } else if (kind === 'time') {
+            assert.deepEqual(actual.commands.find(([op]) => op === 'arc'), ['arc', 137, 241, u * .95, 0, Math.PI * 2]);
+            assert.equal(ops.filter(op => op === 'lineTo').length, 2, 'Clock has two hands');
+          } else {
+            assert.equal(ops.filter(op => op === 'quadraticCurveTo').length, 6, 'Cloud has a rounded lobe outline');
+            assert.ok(ops.includes('closePath')); assert.equal(actual.fills.length, 0);
+          }
+          signatures.add(JSON.stringify(actual.shape));
+        }
+        assert.equal(signatures.size, kinds.length, `${metrics.id}/${u}: all six shapes are distinct`);
+      }
+    }
+  } finally { api.TEXT_BOX.current = previous; }
+}
+console.log('Six filter glyphs pass shape/ink/profile-floor/translation/state regressions (source-only).');
 if (originalPath2D === undefined) delete globalThis.Path2D; else globalThis.Path2D = originalPath2D;

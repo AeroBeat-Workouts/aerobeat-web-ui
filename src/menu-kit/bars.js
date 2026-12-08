@@ -52,6 +52,9 @@ export function disableTarget(menu, it, disabled) {
   if (disabled && it.target) { it.target.hover = false; it.target.arm = 0; }
   return changed;
 }
+/** Caller-positioned directional control. Vertical list Up/Down controls belong
+ * together as a centred pair beneath the list, never beside or above it.
+ */
 export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect, { size = 18 } = {}) {
   const m = metricsFor(kit), targetSize = Math.max(m.TARGET_MIN, size * 2 + strokeWidth(2.5, m)), scale = size / 18;
   const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: targetSize, h: targetSize, depth: 1.8, disabled,

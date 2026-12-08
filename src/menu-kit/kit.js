@@ -172,8 +172,28 @@ export function glyph(g, kind, cx, cy, u, ink = C.ink) {
   else if (kind === 'flow') { g.lineWidth = strokeWidth(u * 0.26, TEXT_BOX.current?.metrics); g.beginPath(); g.moveTo(cx - u, cy + u * 0.5); g.bezierCurveTo(cx - u * 0.3, cy - u * 1.2, cx + u * 0.3, cy + u * 1.2, cx + u, cy - u * 0.5); g.stroke(); }
   else if (kind === 'boxing') { rr(g, cx - u * 0.75, cy - u * 0.9, u * 1.5, u * 1.3, u * 0.55); g.fill(); rr(g, cx - u * 0.5, cy + u * 0.45, u * 1.0, u * 0.5, u * 0.12); g.fill(); }
   else if (kind === 'friends') { for (const [dx, k] of [[-0.45, 0.8], [0.5, 1]]) { g.beginPath(); g.arc(cx + dx * u, cy - u * 0.35, u * 0.32 * k, 0, 7); g.fill(); g.beginPath(); g.arc(cx + dx * u, cy + u * 0.85, u * 0.62 * k, Math.PI * 1.1, Math.PI * 1.9); g.closePath(); g.fill(); } }
-  else if (kind === 'mic') { rr(g, cx - u * 0.35, cy - u, u * 0.7, u * 1.3, u * 0.35); g.fill(); g.lineWidth = strokeWidth(u * 0.18, TEXT_BOX.current?.metrics); g.beginPath(); g.arc(cx, cy - u * 0.05, u * 0.65, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke(); line(0, 0.6, 0, 1.0); line(-0.4, 1.0, 0.4, 1.0); }
-  else if (kind === 'plus' || kind === 'create') {
+  else if (kind === 'mic' || kind === 'artist') { rr(g, cx - u * 0.35, cy - u, u * 0.7, u * 1.3, u * 0.35); g.fill(); g.lineWidth = strokeWidth(u * 0.18, TEXT_BOX.current?.metrics); g.beginPath(); g.arc(cx, cy - u * 0.05, u * 0.65, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke(); line(0, 0.6, 0, 1.0); line(-0.4, 1.0, 0.4, 1.0); }
+  else if (kind === 'genre') {
+    g.beginPath(); g.ellipse(cx - u * 0.3, cy + u * 0.6, u * 0.48, u * 0.32, -0.3, 0, Math.PI * 2); g.fill();
+    line(0.12, 0.55, 0.12, -0.95, 0.8, -0.6, 0.8, -0.15);
+  } else if (kind === 'creator') {
+    line(-0.85, 0.9, -0.65, 0.25, 0.5, -0.9, 0.95, -0.45, -0.2, 0.7, -0.85, 0.9);
+    line(0.25, -0.65, 0.7, -0.2);
+  } else if (kind === 'tag') {
+    line(-0.95, -0.85, 0.05, -0.85, 0.95, 0.05, 0.05, 0.95, -0.95, -0.05, -0.95, -0.85);
+    g.beginPath(); g.arc(cx - u * 0.5, cy - u * 0.4, u * 0.13, 0, Math.PI * 2); g.fill();
+  } else if (kind === 'time') {
+    g.beginPath(); g.arc(cx, cy, u * 0.95, 0, Math.PI * 2); g.stroke();
+    line(0, -0.55, 0, 0, 0.45, 0.25);
+  } else if (kind === 'cloud') {
+    g.beginPath(); g.moveTo(cx - u * 0.55, cy + u * 0.65); g.lineTo(cx + u * 0.55, cy + u * 0.65);
+    g.quadraticCurveTo(cx + u * 1.2, cy + u * 0.65, cx + u * 1.05, cy);
+    g.quadraticCurveTo(cx + u * 0.95, cy - u * 0.45, cx + u * 0.5, cy - u * 0.35);
+    g.quadraticCurveTo(cx + u * 0.25, cy - u * 1.15, cx - u * 0.4, cy - u * 0.65);
+    g.quadraticCurveTo(cx - u * 0.65, cy - u * 0.45, cx - u * 0.65, cy - u * 0.15);
+    g.quadraticCurveTo(cx - u * 1.2, cy - u * 0.15, cx - u * 1.05, cy + u * 0.35);
+    g.quadraticCurveTo(cx - u * 0.95, cy + u * 0.65, cx - u * 0.55, cy + u * 0.65); g.closePath(); g.stroke();
+  } else if (kind === 'plus' || kind === 'create') {
     g.lineWidth = strokeWidth(u * 2.6 / 12, TEXT_BOX.current?.metrics);
     if (kind === 'create') { g.beginPath(); g.arc(cx, cy, u, 0, Math.PI * 2); g.stroke(); }
     g.beginPath(); g.moveTo(cx - u / 2, cy); g.lineTo(cx + u / 2, cy);

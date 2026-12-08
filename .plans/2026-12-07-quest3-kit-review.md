@@ -2,6 +2,22 @@
 
 ## Current decision and next check
 
+### Dec8 10:53 ET — approved filter glyphs and bottom-only list controls
+
+C4 confirms the next bounded slice: add public `genre`, `artist`, `creator`, `tag`, `time` and `cloud` glyphs in the existing theme-ink/stroke style. Provider is approved now, not hypothetical. Hosts own icon-only filter buttons and hover names. Use familiar music-note/microphone/pencil/tag/clock/cloud shapes; do not alter supplied art or add a loader.
+
+- `aerobeat-web-ui-k45`: one bounded glyph coder owns `kit.js` and the glyph section in the existing API test. Preserve every older glyph, exact fullscreen bytes, canvas state and profile stroke floors.
+- `aerobeat-web-ui-vip`: Lead92 owns bottom-pair regression and docs. Source inspection shows `arrowScrollList` already centres both arrows below the last row; `scrollViewport` creates none and `homeV2Chevron` is caller-positioned. Protect this existing geometry and document that every caller puts the pair beneath the list, never above or beside it. No new placement wrapper.
+- Parent integrates the disjoint test edits, existing affected API/runtime/JSDoc/import checks and genuine public library build, then publishes one additive runtime pin for813's existing serialized Spark review. No consumer edits or duplicate browser. Previous3893 remains the published runtime until this slice is ready; the10:36 consumer bundle is still only interim.
+- Diagnosis: no misplaced shared automatic arrows found, so no speculative production-position change. Unknown: actual host placements and final art/input rendering;813 owns those observed checks. Regression observes native part centres/edges at all three profiles, paging/update boundaries and stable targets. This catches future side/top placement without changing paging behavior.
+- Docs and fidelity: amend README/helper guidance and the existing approved design revision for this explicit delta. Amend the existing scroll acceptance row and add only the filter-glyph outcome; all prior required outcomes and hardware/human/fidelity gates remain.
+
+**11:05 integrated validation:** coder `cf6a32de-87e5-4237-9c0c-57ab051a7d66` was verified running11:00; its result is collected and parent-read. Six familiar glyphs use existing ink/profile strokes; Artist reuses the unchanged mic branch. Existing API tests now observe distinct/non-fallback art, default/custom ink, translated coordinates, all three profiles/native and tiny sizes, semantic landmarks and complete canvas-state restoration. Parent's list regression observes nine native geometries (three profiles × one/three/five allocated rows), bottom/centre/gap/target invariants, paging/sparse updates and stable roots/targets. No production placement change was needed.
+
+The first parent test failed only at a newly overbroad texture-cleanup assertion: it included the older fixture's deliberately orphaned `gone` item (manually deleted from the kit registry). Diagnostic counts isolated that old upload, not a new product leak. The new check now covers exactly the new profile-loop uploads and passes; all older cleanup assertions remain. No production fallback or disposal change. Full existing API/runtime/JSDoc/import/whitespace PASS11:05; genuine public library22 modules/134ms PASS. README/helper comments and approved fidelity revision updated. One additive runtime pin is being published; source/library proof is not UI/physical acceptance.
+
+**Next check:** publish the coherent six-file batch, then813's attributed final filter/list screenshots and native interactions alongside the existing scope. No live worker/job/browser/server/claim remains. Reuse memory's confirmed single-kit decision; repo/C4 authority remains primary.
+
 ### Dec8 09:11 ET — binding tooltip, fullscreen art and nav-label refinement
 
 Derrick's feedback via C4/Layouts813 supersedes the fixed header-below workaround. All shared hover tips, including Premium, must stay inside the viewport, preferring above and automatically choosing below/left/right when needed. Use the supplied white fullscreen SVG byte-identically for the flat mode utility and public fullscreen glyph. Make default bottom labels approximately the per-profile header username size, preserving font floors and measured fitting. Host activity/reaction/kudos changes belong to813, not this repo.
@@ -320,7 +336,7 @@ ui_fidelity:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
     files: [design/menu-layouts/index.html]
     approved: 2026-12-08
-    revision: quest3-review-1222-plus-dec8-0911
+    revision: quest3-review-1222-plus-dec8-1053
   viewports:
     desktop: {width: 1440, height: 900}
     mobile: {width: 390, height: 844}
@@ -333,7 +349,7 @@ ui_fidelity:
   human_gate: actual adopted mock and Quest review before claiming acceptance
 ```
 
-The Dec8 09:11 binding is the next approved design delta: viewport-contained/default-above shared tips including Premium, the exact supplied white fullscreen SVG and per-profile header-size bottom labels. The older reviewed screenshots intentionally predate these changes; there is no replacement approved PNG or new fidelity gate. Existing structural review and artifact deferral remain.
+The Dec8 09:11 and10:53 bindings are approved design deltas: viewport-contained/default-above shared tips including Premium, the exact supplied white fullscreen SVG, per-profile header-size bottom labels, six filter glyphs including Provider's cloud and every vertical list arrow pair beneath its list. C4 explicitly confirmed all six glyphs and Provider at10:57 ET. The older reviewed screenshots intentionally predate these changes; there is no replacement approved PNG or new fidelity gate. Existing structural review and artifact deferral remain.
 
 The Dec7 binding review is the approved design delta over earlier Home-v2 screenshots. The old mock's incorrect gap, stick figure, floating controls and universal VR sizes are not new goldens. 813 confirmed12:33 the reviewed baseline is branch menu-layouts commit e3811dd1, bundle index-DfEhOdWM.js, built against UI ddc1c03; current source is design/menu-layouts/index.html in assembly-menu-layouts. Build from its repo with node design/menu-layouts/build.mjs; existing tools/e2e.mjs --home-v2-only drives the actual consumer. There is no new approved golden; the live reviewed page is the before image and Derrick's notes are the spec. The direction-plan reference applies only to V6. Do not assert pixel parity against the intentionally superseded before. The existing Home-v2 live-review artifact deferral remains in force unless C4 changes it; capture actual built screenshots and focused geometry/token/behavior results here, with residuals and source/local-built/Quest gaps explicit. V6 retains its separate existing fidelity contract.
 

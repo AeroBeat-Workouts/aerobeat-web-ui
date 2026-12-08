@@ -149,8 +149,9 @@ export function progressBar({ kit }, { name = 'progress', x = 800, y = 500, w = 
   } };
 }
 
-/** Fixed native row slots with Up/Down paging, as in Create's side lists.
- * y is the first row centre. Paging changes copy/state in place; no duplicate scrolling tween.
+/** Fixed native row slots with a centred Up/Down pair beneath the list.
+ * y is the first row centre. Both arrows stay below the final allocated row,
+ * never beside or above the list. Paging changes copy/state in place; no duplicate scrolling tween.
  */
 export function arrowScrollList({ kit }, { name = 'list', x = 800, y = 350, w = 312,
   rows = [], visibleRows = 3, offset = 0, selected, disabled = false, labelSize, onSelect, onMove } = {}) {
