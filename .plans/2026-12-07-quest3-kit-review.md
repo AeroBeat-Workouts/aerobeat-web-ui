@@ -2,6 +2,18 @@
 
 ## Current decision and next check
 
+### Dec8 03:01 ET — adopted SDK passes rim checks; consumer reflow remains
+
+**Decision:** The published SDK correction now has a genuine local-browser result. Reuse that existing full run; no separate focused gap run is needed. SDK source remains `ca7a72e19c1200b1d165112d221787836d14db58`. No product-code changes were made in this checkpoint.
+
+**Actual result:** Parent read `../.review/home-v2-round3-20261204/local-layout/e2e.log` at02:53–02:55 ET: **7160 passed, 8 failed**.813 confirmed at03:01 that this was the ca7-adopted build. The worker subsequently overwrote the file for its next run; the result recorded here describes the observed run, not whatever that path contains later. All10 VR projected-rim/layout cases and their scroll rules passed, as did the flat layout matrix. Country's panel was `[800,490.919726402292,1560,926.5917495808508]`, versus the old1128px height. Its keyboard and Done stayed inside the24px inner edge; typing and selecting AE passed. Normal fault injection detected both depth-write and duplicate-order faults (`n:[1,1]`) and restored clean state. This supersedes the earlier normal-hook failure for this execution only.
+
+**Eight failures remain:** Seven are onboarding/U13 overlaps: Multiplayer Options, parent email, pending, expired, declined, approved and teen parent email. The eighth is Avatar's orb/rocket icons outside the frame.813 owns these consumer fixes and the final consumer pin/captures. The shared `onboardingPanel` reads live `kit.layout`; standalone `onboardingGeometry(menu)` remains nominal unless given projection. Body anchors must use the same live bounds as the panel. The consumer's new `liveOnboardingGeometry` helper addresses that split. Do not change the SDK header, shrink fonts/targets or weaken the overlap checks to hide it.
+
+**Mesh coverage stays pending:** This run reports135 flat states over59 screens plus11 named cases, and122 VR states. The normal fault-injection check passes, but `style-audit.mjs` still filters hidden items before material/layer checks.813 has removal of that filter queued. These positives therefore do not yet meet the original ALL-mesh requirement or constitute physical-Quest acceptance.
+
+**Resume:** Review the eight-case consumer reflow fixes, actual hidden/normal regression result, final consumer pin and captures. Native owner Lead92 retains all40 required rows; relevant keys are `menu-readable-desktop-visible-bar-gaps` and `menu-uniform-ui-render-order`, still pending with partial evidence. No owned worker/process/browser is running. Four review Beads remain open. C4 owns manual, hardware and integration approval. Later plan-only commits are not new SDK pins.
+
 ### Dec8 01:40 ET — SDK ready; actual check waiting for the shared browser
 
 **Decision:** The SDK correction is ready. Acceptance still needs the actual corrected-build measurements. No product-code or build changes were made in this checkpoint.
