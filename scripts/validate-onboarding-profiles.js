@@ -2,7 +2,7 @@
 // Source contracts only: real browser/art/Quest review belongs to the integrator.
 import assert from 'node:assert/strict';
 import { bindMenuTheme } from '../src/menu-kit/theme-bindings.js';
-import { SIZE_PROFILES, menuLayout, strokeWidth, DRAW_CONTEXT } from '../src/menu-kit/metrics.js';
+import { SIZE_PROFILES, menuLayout, strokeWidth, DRAW_CONTEXT, PANEL_FRAME_OUTSET } from '../src/menu-kit/metrics.js';
 import { onboardingGeometry, buildOnboarding, calibrationPanel, onboardingChoice, readyPanel } from '../src/menu-kit/onboarding-shell.js';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -90,7 +90,7 @@ try {
     assert.equal(geo.bottom - (geo.navY + geo.footerH / 2), 24);
     assert.equal(geo.panelH, geo.centre.bottom - geo.centre.top);
     assert.equal(geo.panelY, geo.centre.y);
-    assert.equal(geo.trackerY + geo.headerH / 2 + geo.gap, geo.centre.top);
+    assert.equal(geo.trackerY + geo.headerH / 2 + geo.gap + 2 * PANEL_FRAME_OUTSET, geo.centre.top);
     const fonts = [], strokes = [], paths = [], parts = [];
     const context = new Proxy({
       measureText(value) { return { width: value.length * 8 }; },

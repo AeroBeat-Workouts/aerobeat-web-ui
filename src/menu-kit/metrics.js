@@ -1,12 +1,14 @@
 // @ts-check
 // Public design-pixel profiles. Only VR uses the headset legibility scale.
 export const STROKE_MIN = 2;
+// Native panel frames extend beyond their authored canvas bounds on each edge.
+export const PANEL_FRAME_OUTSET = 12;
 /** Scoped by the kit's synchronous draw callback; also used for overflow checks. */
 export const DRAW_CONTEXT = { current: null };
 export const VR_UI_SCALE = Object.freeze({ width: 1.5, height: 1.5, sideYawDegrees: 16 });
 export const SIZE_PROFILES = Object.freeze({
-  MOBILE: Object.freeze({ id: 'mobile', TEXT_MIN: 22, BODY: 28, H3: 28, H2: 34, H1: 42, TARGET_MIN: 75, TARGET_HAND: 80, TARGET_GAP: 16, STROKE_MIN: 2, ICON: 40 }),
-  DESKTOP: Object.freeze({ id: 'desktop', TEXT_MIN: 14, BODY: 20, H3: 22, H2: 26, H1: 32, TARGET_MIN: 44, TARGET_HAND: 48, TARGET_GAP: 12, STROKE_MIN: 2, ICON: 32 }),
+  MOBILE: Object.freeze({ id: 'mobile', TEXT_MIN: 22, BODY: 28, H3: 28, H2: 34, H1: 44, TARGET_MIN: 75, TARGET_HAND: 80, TARGET_GAP: 16, STROKE_MIN: 2, ICON: 40 }),
+  DESKTOP: Object.freeze({ id: 'desktop', TEXT_MIN: 18, BODY: 24, H3: 28, H2: 32, H1: 40, TARGET_MIN: 56, TARGET_HAND: 64, TARGET_GAP: 16, STROKE_MIN: 2, ICON: 36 }),
   VR: Object.freeze({ id: 'vr', TEXT_MIN: 25, BODY: 38, H3: 40, H2: 45, H1: 55, TARGET_MIN: 75, TARGET_HAND: 94, TARGET_GAP: 25, STROKE_MIN: 4, ICON: 48 }),
 });
 /** @param {string} [profile] */
@@ -47,8 +49,10 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport } = {}) 
   const left = 800 - width / 2, top = 500 - height / 2;
   const headerY = top + inset + headerH / 2;
   const footerY = top + height - inset - footerH / 2;
-  const centreTop = headerY + headerH / 2 + gap;
-  const centreBottom = footerY - footerH / 2 - gap;
+  // Reserve both adjacent native frame outsets so TARGET_GAP is visible space,
+  // not a nominal face gap that the two 12px rims consume.
+  const centreTop = headerY + headerH / 2 + gap + 2 * PANEL_FRAME_OUTSET;
+  const centreBottom = footerY - footerH / 2 - gap - 2 * PANEL_FRAME_OUTSET;
   const panelW = metrics.id === 'mobile' ? 600 : 760 + (vr ? width - 1600 : 0);
   return { profile: metrics.id, metrics, width, height, left, right: left + width,
     top, bottom: top + height, inset, gap, headerY, headerH, footerY, footerH,

@@ -17,12 +17,6 @@ function sync(it, disabled) {
     if (it.target.disabled) { it.target.hover = false; it.target.arm = 0; }
   }
 }
-function overlay(part) {
-  // A live theme can introduce new frame materials before calling draw again.
-  for (const material of part.mats ?? []) if (material.depthTest || material.depthWrite) {
-    material.depthTest = false; material.depthWrite = false; material.update();
-  }
-}
 function plate(kit, options) {
   const it = kit.add({ kind: 'plate', noMat: true, depth: 1.69, ...options });
   sync(it, options.disabled);
@@ -52,12 +46,12 @@ export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
   const width = Math.max(TARGET_MIN + PAD * 2, w);
   const h = PAD * 2 + rows.length * TARGET_MIN + Math.max(0, rows.length - 1) * TARGET_GAP;
   let open = true;
-  const panel = kit.add({ kind: 'panel', name, x, y, w: width, h, depth: 1.3, order: 480,
-    draw: (g, W, H, part) => { overlay(part); fillPanel(g, W, H); } });
+  const panel = kit.add({ kind: 'panel', name, x, y, w: width, h, depth: 1.3, order: 480, overlay: true,
+    draw: (g, W, H) => fillPanel(g, W, H) });
   const parts = [panel, ...rows.map((row, i) => plate(kit, {
     name: `${name}-${row.key}`, x, y: y - h / 2 + PAD + TARGET_MIN / 2 + i * (TARGET_MIN + TARGET_GAP),
-    w: width - PAD * 2, h: TARGET_MIN, depth: 1.25, order: 490,
-    draw: (g, W, H, part) => { overlay(part); rowPaint(g, W, H, { ...row, selected: row.key === selected, labelSize }, metrics); },
+    w: width - PAD * 2, h: TARGET_MIN, depth: 1.25, order: 490, panel, overlay: true,
+    draw: (g, W, H) => rowPaint(g, W, H, { ...row, selected: row.key === selected, labelSize }, metrics),
     onSelect: () => { if (!open) return; close(); onSelect?.(row.key); },
   }))];
   let unregister = () => {};

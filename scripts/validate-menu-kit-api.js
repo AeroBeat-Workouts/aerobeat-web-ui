@@ -30,11 +30,11 @@ assert.equal(pkg.exports['.'], './src/index.js');
 assert.equal(pkg.exports['./menu-kit'], './src/menu-kit/index.js');
 assert.deepEqual(Object.fromEntries(['TEXT_MIN', 'BODY', 'H3', 'H2', 'H1', 'TARGET_MIN', 'TARGET_HAND', 'TARGET_GAP']
   .map(name => [name, api[name]])), {
-  TEXT_MIN: 14, BODY: 20, H3: 22, H2: 26, H1: 32, TARGET_MIN: 44, TARGET_HAND: 48, TARGET_GAP: 12,
+  TEXT_MIN: 18, BODY: 24, H3: 28, H2: 32, H1: 40, TARGET_MIN: 56, TARGET_HAND: 64, TARGET_GAP: 16,
 }, 'Standalone defaults use DESKTOP, not the headset scale');
 assert.deepEqual(api.SIZE_PROFILES, {
-  MOBILE: { id: 'mobile', TEXT_MIN: 22, BODY: 28, H3: 28, H2: 34, H1: 42, TARGET_MIN: 75, TARGET_HAND: 80, TARGET_GAP: 16, STROKE_MIN: 2, ICON: 40 },
-  DESKTOP: { id: 'desktop', TEXT_MIN: 14, BODY: 20, H3: 22, H2: 26, H1: 32, TARGET_MIN: 44, TARGET_HAND: 48, TARGET_GAP: 12, STROKE_MIN: 2, ICON: 32 },
+  MOBILE: { id: 'mobile', TEXT_MIN: 22, BODY: 28, H3: 28, H2: 34, H1: 44, TARGET_MIN: 75, TARGET_HAND: 80, TARGET_GAP: 16, STROKE_MIN: 2, ICON: 40 },
+  DESKTOP: { id: 'desktop', TEXT_MIN: 18, BODY: 24, H3: 28, H2: 32, H1: 40, TARGET_MIN: 56, TARGET_HAND: 64, TARGET_GAP: 16, STROKE_MIN: 2, ICON: 36 },
   VR: { id: 'vr', TEXT_MIN: 25, BODY: 38, H3: 40, H2: 45, H1: 55, TARGET_MIN: 75, TARGET_HAND: 94, TARGET_GAP: 25, STROKE_MIN: 4, ICON: 48 },
 });
 assert.equal(Object.isFrozen(api.SIZE_PROFILES), true);
@@ -46,8 +46,15 @@ for (const profile of Object.values(api.SIZE_PROFILES)) {
   assert.equal(layout.headerY - layout.headerH / 2 - layout.top, 24);
   assert.equal(layout.bottom - layout.footerY - layout.footerH / 2, 24);
   assert.equal(layout.headerH, 102); assert.equal(layout.footerH, 124);
-  assert.equal(layout.centre.top, layout.headerY + 51 + profile.TARGET_GAP);
-  assert.equal(layout.centre.bottom, layout.footerY - 62 - profile.TARGET_GAP);
+  assert.equal(layout.gap, profile.TARGET_GAP);
+  const outset = api.PANEL_FRAME_OUTSET;
+  assert.equal(outset, 12);
+  assert.equal(layout.centre.top - outset - (layout.headerY + 51 + outset), profile.TARGET_GAP,
+    `${profile.id} header and centre native frame envelopes retain a visible profile gap`);
+  assert.equal(layout.footerY - 62 - outset - (layout.centre.bottom + outset), profile.TARGET_GAP,
+    `${profile.id} centre and footer native frame envelopes retain the same visible gap`);
+  assert.equal(layout.centre.h, layout.height - 2 * layout.inset - layout.headerH - layout.footerH - 2 * profile.TARGET_GAP - 4 * outset,
+    `${profile.id} centre reserves actual panel rims and one visible gap beside each bar`);
 }
 assert.equal(api.STROKE_MIN, 2);
 assert.equal(api.strokeWidth(7, api.SIZE_PROFILES.VR), 7);
@@ -77,8 +84,8 @@ assert.equal(api.setPalette('missing'), false);
 assert.equal(api.palette.name, 'dark');
 assert.equal(api.COVER_SCRIM.alpha, 0.75);
 assert.deepEqual(api.NARROW, { breakpoint: 0.6, width: 600, inner: 24, x: 800,
-  headerY: 75, headerH: 102, sectionY: 194, sectionH: 104, panelY: 549, panelH: 574,
-  top: 262, bottom: 836, footerY: 914, footerH: 124 });
+  headerY: 75, headerH: 102, sectionY: 218, sectionH: 104, panelY: 549, panelH: 526,
+  top: 286, bottom: 812, footerY: 914, footerH: 124 });
 assert.equal(Object.isFrozen(api.NARROW), true);
 assert.equal(api.narrowFramedScreens instanceof Set, true);
 assert.equal(Object.isFrozen(api.COVER_SCRIM), true);
@@ -483,7 +490,21 @@ class UnitMaterial {
   update() {}
   destroy() { this.destroyed++; }
 }
-const pc = { Entity: UnitEntity, Vec3: UnitVec3, ShaderMaterial: UnitMaterial,
+let nextUnitLayer = 1;
+class UnitLayer {
+  constructor(options = {}) { Object.assign(this, options); this.id = nextUnitLayer++; }
+}
+// Explicit engine-service adapters: production must not silently skip UI layering.
+function unitLayerRuntime(runtime) {
+  const worldLayer = new UnitLayer({ name: 'World' });
+  const layers = { layerList: [worldLayer, worldLayer],
+    insert(layer, index) { this.layerList.splice(index, 0, layer, layer); },
+    remove(layer) { this.layerList = this.layerList.filter(value => value !== layer); } };
+  Object.assign(runtime.context, { worldLayer, camera: { camera: { layers: [worldLayer.id] } } });
+  runtime.app.scene = { layers };
+  return runtime;
+}
+const pc = { Entity: UnitEntity, Vec3: UnitVec3, ShaderMaterial: UnitMaterial, Layer: UnitLayer, SORTMODE_MANUAL: 1,
   Color: class { fromString(hex) {
     [this.r, this.g, this.b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return this;
   } }, BLEND_PREMULTIPLIED: 'premultiplied' };
@@ -505,12 +526,13 @@ try {
   root.findByName = () => ({ render: { meshInstances: [{ material: { getParameter() { return { data: environment }; } } }] } });
   const runtime = { hands: { targets: [] }, context: { quad: mesh(), mesh: {}, pxAt: () => .001,
     worldAt: (x, y, z) => new UnitVec3(x, y, z),
-    addRender(entity, geometry, material, order) {
-      entity.render = { meshInstances: [{ mesh: geometry, material }] }; renders.push({ entity, geometry, order });
+    addRender(entity, geometry, material, order, layer) {
+      assert.ok(layer instanceof UnitLayer);
+      entity.render = { layers: [layer.id], meshInstances: [{ mesh: geometry, material, drawOrder: order }] }; renders.push({ entity, geometry, order });
     }, texture(canvas) { const tex = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; textures.push(tex); return tex; } },
     app: { root, on(type, fn) { listeners.set(type, fn); }, off(type, fn) { assert.equal(listeners.get(type), fn); listeners.delete(type); } },
     addTarget(name, entity, options) { const target = { name, entity, ...options, arm: 0 }; this.hands.targets.push(target); return target; } };
-  liveKit = api.createKit(runtime, pc, { isMotionPaused: () => paused, isReducedMotion: () => reduced,
+  liveKit = api.createKit(unitLayerRuntime(runtime), pc, { isMotionPaused: () => paused, isReducedMotion: () => reduced,
     getEnvironmentTexture: () => environment });
   const selections = [];
   const dimensions = [[760, 650], [360, 650], [760, 102], [760, 124], [600, 650]];
@@ -988,7 +1010,7 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
       [{ size: 40, minSize: 25, max: 81.25 }, 25, false, true],
       [{ size: 40, minSize: 30, max: 90 }, 30, true, false],
       [{ size: 40, minSize: 10, max: 70 }, 21, false, true],
-      [{ size: 12, max: 130 }, 14, false, true],
+      [{ size: 12, max: 130 }, 18, false, true],
     ]) {
       ink.length = 0; const previousFont = paint.font;
       const result = api.fitText(paint, 'Label', 20, 50, { ...options, weight: 500, font: 'Fit Test Font', color: '#123456' });
@@ -1040,11 +1062,14 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
     root.findByName = () => ({ render: { meshInstances: [{ material: { getParameter() { return { data: null }; } } }] } });
     const runtime = { hands: { targets: [] }, context: { quad: mesh(), mesh: {}, pxAt: () => .001,
       worldAt: (x, y, z) => new UnitVec3(x, y, z),
-      addRender(entity, geometry, material) { entity.render = { meshInstances: [{ mesh: geometry, material }] }; },
+      addRender(entity, geometry, material, order, layer) {
+        assert.ok(layer instanceof UnitLayer);
+        entity.render = { layers: [layer.id], meshInstances: [{ mesh: geometry, material, drawOrder: order }] };
+      },
       texture(canvas) { const value = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; uploads.push(value); return value; } },
       app: { root, on(type, fn) { updates.set(type, fn); }, off(type) { updates.delete(type); } },
       addTarget(name, entity, options) { const value = { name, entity, ...options }; this.hands.targets.push(value); return value; } };
-    primitiveKit = api.createKit(runtime, pc);
+    primitiveKit = api.createKit(unitLayerRuntime(runtime), pc);
     let protectedCalls = 0, upgraded;
     const locked = primitiveKit.add({ kind: 'plate', x: 800, y: 500, w: 150, h: 100, locked: true, onSelect() { protectedCalls++; } });
     locked.show = locked.want = 1; primitiveKit.onUpgrade = part => { upgraded = part; };
@@ -1170,13 +1195,16 @@ console.log('Bar sizing draw options, default targets, account inset and utility
     root.findByName = () => ({ render: { meshInstances: [{ material: { getParameter() { return { data: null }; } } }] } });
     const runtime = { xr: { active: true }, hands: { targets: [] },
       context: { quad: mesh(), mesh: {}, pxAt: () => .001, worldAt: (x, y, z) => new UnitVec3(x, y, z),
-        addRender(entity, geometry, material) { entity.render = { meshInstances: [{ mesh: geometry, material }] }; },
+        addRender(entity, geometry, material, order, layer) {
+        assert.ok(layer instanceof UnitLayer);
+        entity.render = { layers: [layer.id], meshInstances: [{ mesh: geometry, material, drawOrder: order }] };
+      },
         texture(canvas) { const value = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; uploads.push(value); return value; } },
       app: { root, on(type, fn) { events.add(fn); }, off(type, fn) { events.delete(fn); } },
       addTarget(name, entity, options) { const target = { name, entity, ...options, arm: 0 }; this.hands.targets.push(target); return target; } };
     // Deliberately use an unscaled VR area for the constrained More lifecycle
     // journey. The normal1.5x area must expose all seven destinations below.
-    native = api.createKit(runtime, pc, { vrScale: { width: 1, height: 1 } });
+    native = api.createKit(unitLayerRuntime(runtime), pc, { vrScale: { width: 1, height: 1 } });
     const tick = () => { for (let i = 0; i < 5; i++) for (const fn of [...events]) fn(.1); };
     // Synthetic dispatcher honors native disabled flags instead of bypassing the input registry.
     const select = part => { if (!part.target.disabled) part.target.onSelect('ray'); };
@@ -1318,7 +1346,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
   root.findByName = () => ({ render: { meshInstances: [{ material: { getParameter() { return { data: null }; } } }] } });
   const menu = { xr: { active: false }, hands: { targets: [] },
     context: { quad: mesh(), mesh: {}, pxAt: () => .001, worldAt: (x, y, z) => new UnitVec3(x, y, z),
-      addRender(entity, geometry, material) { entity.render = { meshInstances: [{ mesh: geometry, material }] }; },
+      addRender(entity, geometry, material, order, layer) {
+        assert.ok(layer instanceof UnitLayer);
+        entity.render = { layers: [layer.id], meshInstances: [{ mesh: geometry, material, drawOrder: order }] };
+      },
       texture(canvas) { const tex = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; uploads.push(tex); return tex; } },
     app: { root, on(event, fn) { updates.add(fn); }, off(event, fn) { updates.delete(fn); } },
     addTarget(name, entity, options) { const target = { name, entity, ...options, arm: .7, hover: true }; this.hands.targets.push(target); return target; } };
@@ -1329,7 +1360,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       sphereMesh: mesh, torusMesh: mesh, roundedBox(_builder, ...dimensions) { return { mesh: Object.assign(mesh(), { dimensions }) }; } });
     // This constrained-copy/target journey explicitly exercises the headset profile.
     // DESKTOP/MOBILE defaults remain covered by the profile, switcher and footer cases.
-    api.setTheme('frutiger-aqua'); api.setPalette('dark'); kit = api.createKit(menu, pc, { profile: 'vr' });
+    api.setTheme('frutiger-aqua'); api.setPalette('dark'); kit = api.createKit(unitLayerRuntime(menu), pc, { profile: 'vr' });
     const ctx = { kit, menu }, select = part => { part.show = part.want = 1; part.target.onSelect('ray'); };
     const underneath = name => kit.add({ kind: 'plate', name, x: 200, y: 200, w: 75, h: 75, noMat: true, onSelect() {} });
     const active = underneath('under-active'), disabled = underneath('under-disabled'), hidden = underneath('under-hidden');

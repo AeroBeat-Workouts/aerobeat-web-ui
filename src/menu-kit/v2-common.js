@@ -48,7 +48,7 @@ export function hoverTip(kit, part, textOrFunction, opts = {}) {
   if (!tips) {
     tips = { entries: new Map(), alpha: 0, text: '', source: null };
     tips.part = kit.add({ kind: 'plate', name: 'v2-tooltip', x: 800, y: 500, w: 360, h: 2 * TEXT_MIN * 1.3 + 24,
-      depth: 1.1, order: 500, noMat: true, keep: true, hidden: true, panel: false,
+      depth: 1.1, order: 500, noMat: true, keep: true, hidden: true, panel: false, overlay: true,
       draw: (g, W, H) => {
         rr(g, 0, 0, W, H, 16); g.fillStyle = palette.tooltipFill; g.fill();
         const stroke = strokeWidth(2, metrics);

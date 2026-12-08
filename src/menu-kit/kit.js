@@ -5,7 +5,7 @@ import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, 
 import { SOFT, palette } from './palette.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
 import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
-import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT } from './metrics.js';
+import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT, PANEL_FRAME_OUTSET } from './metrics.js';
 import { drawCalibrationIcon } from './calibration-art.js';
 
 export { C, FONT, SOFT };
@@ -209,6 +209,15 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   layout(); // Validate explicit options before acquiring resources.
   const webcam = () => !menu.xr?.active && menu.hands.tracking === true;
   const ctx = menu.context;
+  // Same camera (including XR), separate painter domain; retain the world's depth.
+  const layers = menu.app.scene.layers, camera = ctx.camera.camera;
+  const worldIndex = layers.layerList.lastIndexOf(ctx.worldLayer);
+  if (worldIndex < 0) throw new Error('Menu kit requires the runtime World layer');
+  const uiLayer = new pc.Layer({ name: 'AeroBeat Menu UI',
+    opaqueSortMode: pc.SORTMODE_MANUAL, transparentSortMode: pc.SORTMODE_MANUAL,
+    clearColorBuffer: false, clearDepthBuffer: false, clearStencilBuffer: false });
+  layers.insert(uiLayer, worldIndex + 1);
+  camera.layers = [...camera.layers, uiLayer.id];
   const skyMat = menu.app.root.findByName('sky').render.meshInstances[0].material;
   const SKY = skyMat.getParameter('uSky')?.data, SKY_LO = skyMat.getParameter('uSkyLo')?.data;
   // Pin shared meshes so destroying individual parts never frees their geometry.
@@ -220,16 +229,17 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   const torusCache = new Map();
   const torus = (R, r) => { const k = R + ',' + r; if (!torusCache.has(k)) torusCache.set(k, keep(torusMesh(ctx.mesh, R, r, 96, 22))); return torusCache.get(k); };
 
-  function material(name, fs, { depthWrite = false, cull = pc.CULLFACE_NONE, params = {} } = {}) {
+  function material(name, fs, { cull = pc.CULLFACE_NONE, params = {} } = {}) {
     const m = new pc.ShaderMaterial({ uniqueName: 'ml-' + name, vertexGLSL: VS, fragmentGLSL: fs,
       attributes: { aPosition: pc.SEMANTIC_POSITION, aNormal: pc.SEMANTIC_NORMAL, aUv0: pc.SEMANTIC_TEXCOORD0 } });
-    m.blendType = pc.BLEND_PREMULTIPLIED; m.depthTest = true; m.depthWrite = depthWrite; m.cull = cull;
+    m.blendType = pc.BLEND_PREMULTIPLIED; m.depthTest = true; m.depthWrite = false; m.cull = cull;
+    m.depthBias = 0; m.slopeDepthBias = 0;
     for (const [k, v] of Object.entries({ uWob: 0, uAlpha: 1, uSink: 1000, uFloor: -100, uSky: SKY, uSkyLo: SKY_LO, ...params })) m.setParameter(k, v);
     m.update(); return m;
   }
-  const glass = (base, mode = 1, extra = {}) => material('glass', FS_GLASS_TINT, { depthWrite: true, cull: pc.CULLFACE_BACK,
+  const glass = (base, mode = 1, extra = {}) => material('glass', FS_GLASS_TINT, { cull: pc.CULLFACE_BACK,
     params: { uTint: [1, 1, 1], uTube: 1, uBand: 1, uProg: 0, uHead: 0, uHover: 0, uFlash: 0, uMode: mode, uRefl: 0, uBase: base, uPx: 0.001, ...extra } });
-  const texMat = (tex) => material('tex', FS_TEX, { depthWrite: true, params: { uTex: tex, uSink: 1 } });
+  const texMat = (tex) => material('tex', FS_TEX, { params: { uTex: tex, uSink: 1 } });
   const items = new Set();
   const disposeCallbacks = new Set();
   let disposed = false;
@@ -243,39 +253,64 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     for (const instance of entity.render.meshInstances) instance.material = mat;
   };
   function partRender(it, entity, geometry, mat, order) {
-    ctx.addRender(entity, geometry, mat, order);
+    ctx.addRender(entity, geometry, mat, order, uiLayer);
     for (const instance of entity.render.meshInstances) it.renders.push({ instance, order });
   }
   function panelRendering(it) {
-    const panel = it.panelProjected ? it.containingPanel : null;
-    const child = panel && panel !== it;
-    // Manual transparent sorting: finish the panel (including its shell) before its ink.
-    const afterPanel = child ? Math.max(...panel.renders.map(({ instance }) => instance.drawOrder)) + 1 : 0;
-    const shift = child ? Math.max(0, afterPanel - Math.min(...it.renders.map(({ order }) => order))) : 0;
-    for (const { instance, order } of it.renders) instance.drawOrder = order + shift;
+    const depthTest = !Boolean(it.overlay || it.corner);
     for (const m of it.mats) {
-      // PlayCanvas maps these to polygonOffset(slope, units). Negative is toward the
-      // camera under its normal LESS_EQUAL depth test; geometry/hit bounds do not move.
-      const bias = child && m.depthTest && (m === it.nativePlateMat || m === it.framedPlateMat) ? -2 : 0;
-      const slope = bias ? -1 : 0;
-      let changed = m.depthBias !== bias || m.slopeDepthBias !== slope;
-      m.depthBias = bias; m.slopeDepthBias = slope;
-      // Transparent native glass has a front face ahead of the canvas. It must not
-      // write an occluder over the coplanar ink. Keep world depth testing and opaque
-      // themed rims; never override an explicit corner/modal overlay's depth policy.
-      if (it.glassMats.includes(m) && m.depthTest) {
-        const write = !panel;
-        changed ||= m.depthWrite !== write;
-        m.depthWrite = write;
-      }
+      const changed = m.depthTest !== depthTest || m.depthWrite || m.depthBias !== 0 || m.slopeDepthBias !== 0;
+      m.depthTest = depthTest; m.depthWrite = false;
+      m.depthBias = 0; m.slopeDepthBias = 0;
       if (changed) m.update();
     }
+  }
+  const authoredOrder = it => it.order ?? (it.kind === 'panel' || it.kind === 'plate' ? 150 : 160);
+  const compareParts = (a, b) => authoredOrder(a) - authoredOrder(b) || a.renderSequence - b.renderSequence;
+  // Rendering ownership uses authored coordinates in flat AND XR. Projection/hits
+  // still use panelFor below. Nested panels on the same plane belong to their
+  // background; a nearer modal panel remains a separate, higher-priority group.
+  function renderParent(it) {
+    if (it.panel === false) return null;
+    const explicit = it.panel ?? (it.removing ? it.renderParent : null);
+    if (explicit !== it && explicit?.kind === 'panel' && items.has(explicit)) return explicit;
+    const containing = [...items].filter(panel => panel !== it && panel.kind === 'panel'
+      && panel.renderSequence < it.renderSequence && panel.removing === it.removing
+      && authoredOrder(panel) <= authoredOrder(it)
+      && (it.kind !== 'panel' || (authoredOrder(panel) === authoredOrder(it)
+        && (panel.depth ?? 1.75) === (it.depth ?? 1.75))) && contains(panel, it))
+      .sort((a, b) => area(a) - area(b) || b.renderSequence - a.renderSequence)[0];
+    if (containing) return containing;
+    const revealed = it.revealPanel;
+    return revealed !== it && revealed?.kind === 'panel' && items.has(revealed)
+      && authoredOrder(revealed) <= authoredOrder(it) ? revealed : null;
+  }
+  function sortParts() {
+    const children = new Map(), roots = [];
+    for (const it of items) {
+      const owner = renderParent(it);
+      it.renderParent = owner;
+      if (!owner) roots.push(it);
+      else { if (!children.has(owner)) children.set(owner, []); children.get(owner).push(it); }
+    }
+    let order = 0;
+    const seen = new Set();
+    const draw = it => {
+      if (seen.has(it)) return;
+      seen.add(it);
+      // Keep each native face/glass pair together (corner glass before ink).
+      for (const row of [...it.renders].sort((a, b) => a.order - b.order)) row.instance.drawOrder = order++;
+      for (const child of (children.get(it) ?? []).sort(compareParts)) draw(child);
+    };
+    for (const it of roots.sort(compareParts)) draw(it);
+    // An invalid cyclic explicit owner must not drop meshes from the sequence.
+    for (const it of [...items].sort(compareParts)) draw(it);
   }
   function reskinPart(it) {
     const framed = !!(theme.active && theme.border && it.frameEntity);
     if (framed && !it.frameMat) {
-      it.frameMat = material('theme-frame', FRAME, { depthWrite: true, params: { uSink: 1 } });
-      it.framedPlateMat = material('theme-face', FACE, { depthWrite: true, params: { uSink: 1 } });
+      it.frameMat = material('theme-frame', FRAME, { params: { uSink: 1 } });
+      it.framedPlateMat = material('theme-face', FACE, { params: { uSink: 1 } });
       it.mats.push(it.frameMat, it.framedPlateMat);
     }
     it.framed = framed;
@@ -356,6 +391,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
    * @param {(it: object) => void} [o.onSelect] Makes the part a target.
    * @param {boolean} [o.locked] Completed selection shows the Premium prompt.
    * @param {boolean} [o.corner] Prominent white pill action.
+   * @param {boolean} [o.overlay] Foreground UI ignores world depth, including future reskins.
    * @param {boolean} [o.accent]
    * @param {number} [o.depth] Metres from the eye, default 1.75.
    * @param {object} [o.panel] Explicit containing panel (including controls outside its bounds).
@@ -370,7 +406,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     if (disposed) throw new Error('Cannot add parts to a disposed menu kit');
     // Native mesh geometry is the hit region; leave informational parts unchanged.
     if (o.onSelect) o = { ...o, w: Math.max(metrics().TARGET_MIN, o.w), h: Math.max(metrics().TARGET_MIN, o.h ?? o.w) };
-    const it = { ...o, key: o.name ?? null, id: `${o.name ?? 'ml-' + o.kind}#${nextId++}`, show: 0, want: 1, hoverAmt: 0, armSm: 0, flash: 0, mats: [], glassMats: [], renders: [], texs: [], alive: true };
+    const it = { ...o, renderSequence: nextId, key: o.name ?? null, id: `${o.name ?? 'ml-' + o.kind}#${nextId++}`, show: 0, want: 1, hoverAmt: 0, armSm: 0, flash: 0, mats: [], glassMats: [], renders: [], texs: [], alive: true };
     const depth = o.depth ?? 1.75, px = ctx.pxAt(depth);
     it.px = px;
     const root = new pc.Entity(it.id); menu.app.root.addChild(root);
@@ -385,12 +421,10 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     it.plateSize = [plateW, plateH];
     const plate = new pc.Entity('plate'); inner.addChild(plate);
     it.plateMat = texMat(null); it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
-    // Protect corner icon/type from shell glare without moving its projection plane.
-    if (o.corner) { it.plateMat.depthTest = false; it.plateMat.depthWrite = false; it.plateMat.update(); }
     partRender(it, plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
     plate.setLocalScale(plateW, plateH, 1); it.plate = plate;
     if (o.kind === 'panel' || o.kind === 'pill') {
-      const pad = o.kind === 'panel' ? 12 : 6, r = o.kind === 'panel' ? 12 : Math.min((h + 2 * pad) / 2, (w + 2 * pad) / 2), hz = o.kind === 'panel' ? 12 : r;
+      const pad = o.kind === 'panel' ? PANEL_FRAME_OUTSET : 6, r = o.kind === 'panel' ? 12 : Math.min((h + 2 * pad) / 2, (w + 2 * pad) / 2), hz = o.kind === 'panel' ? 12 : r;
       const gm = glass(o.kind === 'panel' ? 0.05 : 0.06, 1); it.glassMats.push(gm); it.mats.push(gm);
       const slab = new pc.Entity('slab'); inner.addChild(slab);
       if (o.kind === 'panel') { it.frameEntity = slab; it.nativeFrameMat = gm; }
@@ -447,7 +481,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       it.frameMat?.setParameter('uFace', it.tex);
       if (old) old.destroy();
     };
-    it.set = (patch) => { Object.assign(it, patch); it.redraw(); };
+    it.set = (patch) => { Object.assign(it, patch); panelRendering(it); it.redraw(); sortParts(); };
     reskinPart(it);
     it.redraw();
     if (o.onSelect) {
@@ -463,7 +497,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
         },
       });
     }
-    root.enabled = false; items.add(it); placeOnPanel(it); return it;
+    root.enabled = false; items.add(it); placeOnPanel(it); sortParts(); return it;
   }
 
   /** Default white mat, icon, label and sub-line, plus a crown if locked. */
@@ -534,19 +568,18 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     const right = it.x < 1100;
     const w = 400, h = 224, x = Math.max(w / 2 + 60, Math.min(1600 - w / 2 - 60, right ? it.x + (it.w / 2) + w / 2 + 10 : it.x - it.w / 2 - w / 2 - 10));
     const y = Math.max(h / 2 + 60, Math.min(1000 - h / 2 - 60, it.y));
-    const dim = add({ kind: 'plate', x: 800, y: 500, w: 9600, h: 6000, canvasScale: 0.0625, depth: 1, order: 400, noMat: true, name: 'premium-dim',
+    const dim = add({ kind: 'plate', x: 800, y: 500, w: 9600, h: 6000, canvasScale: 0.0625, depth: 1, order: 400, noMat: true, overlay: true, name: 'premium-dim',
       draw: (g, W, H) => { g.fillStyle = 'rgba(0,15,30,0.48)'; g.fillRect(0, 0, W, H); } });
-    const panel = add({ kind: 'panel', x, y, w, h, depth: (it.depth ?? 1.75) - 0.05, order: 410, name: 'premium-tip',
+    const panel = add({ kind: 'panel', x, y, w, h, depth: (it.depth ?? 1.75) - 0.05, order: 410, overlay: true, name: 'premium-tip',
       draw: (g) => {
         crown(g, 38, 52, 16);
         wrapLines(g, 'Part of AeroBeat Premium', w - 96, { size: TEXT_MIN, weight: 700 })
           .forEach((line, i) => T(g, line, 70, 59 + i * 32, { size: TEXT_MIN, max: w - 96 }));
       } });
-    const close = add({ kind: 'bubble', panel, x: x + w / 2 + 6, y: y - h / 2 - 6, w: 56, depth: (it.depth ?? 1.75) - 0.09, order: 430, icon: 'close', name: 'premium-close',
+    const close = add({ kind: 'bubble', panel, x: x + w / 2 + 6, y: y - h / 2 - 6, w: 56, depth: (it.depth ?? 1.75) - 0.09, order: 430, icon: 'close', overlay: true, name: 'premium-close',
       onSelect: () => hideTip() });
-    const btn = add({ kind: 'pill', x, y: y + 55, w: 200, h: 52, depth: (it.depth ?? 1.75) - 0.08, order: 420, accent: true, label: 'Upgrade', name: 'premium-upgrade',
+    const btn = add({ kind: 'pill', x, y: y + 55, w: 200, h: 52, depth: (it.depth ?? 1.75) - 0.08, order: 420, accent: true, label: 'Upgrade', overlay: true, name: 'premium-upgrade',
       onSelect: () => { hideTip(); onUpgrade(it); } });
-    for (const p of [dim, panel, btn, close]) for (const m of p.mats) { m.depthTest = false; m.depthWrite = false; m.update(); }
     for (const p of [dim, panel, btn, close]) p.revealPanel = panel;
     tip = { of: it, parts: [dim, panel, btn, close] };
     tip.muted = menu.hands.targets.filter((t) => !t.disabled && t.name !== it.id && t.name !== btn.id && t.name !== close.id);
@@ -628,6 +661,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
         m.setParameter('uFlash', it.flash);
       }
     }
+    sortParts();
   }
   const updateHandler = (dt) => update(Math.min(0.1, dt));
   menu.app.on('update', updateHandler);
@@ -656,7 +690,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   globalThis.__mlTextBounds = textBounds;
 
   return {
-    ctx, pc, menu, add, remove, items, hideTip, showTip, textBounds,
+    ctx, pc, menu, uiLayer, add, remove, items, hideTip, showTip, textBounds,
     get profile() { return metrics().id; },
     get metrics() { return metrics(); },
     get layout() { return layout(); },
@@ -672,6 +706,8 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       disposeCallbacks.clear();
       hideTip();
       for (const it of [...items]) destroy(it);
+      camera.layers = camera.layers.filter(id => id !== uiLayer.id);
+      layers.remove(uiLayer);
       ctx.quad.decRefCount(); // Borrowed runtime geometry is not ours to destroy.
       for (const mesh of new Set([SPHERE, ...boxCache.values(), ...torusCache.values()])) {
         mesh.decRefCount(); if (mesh.refCount < 1) mesh.destroy();
