@@ -1108,7 +1108,7 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
     for (const scale of [undefined, 1.4, 2]) for (const on of [false, true]) for (const locked of [false, true]) {
       rects.length = arcs.length = 0; api.toggle(paint, 13, 17, on, { scale, locked });
       const s = scale ?? 1;
-      assert.deepEqual(rects, [[13, 17, 54 * s, 30 * s, 15 * s]], 'Toggle dimensions need no caller transform');
+      assert.deepEqual(rects[0], [13, 17, 54 * s, 30 * s, 15 * s], 'Toggle outer dimensions need no caller transform');
       assert.deepEqual(arcs, [[13 + (on ? 39 : 15) * s, 17 + 15 * s, 12 * s, 0, 7]]);
       assert.equal(paint.lineWidth, Math.max(api.STROKE_MIN, 1.2 * s));
     }
@@ -1153,6 +1153,25 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
     for (const row of api.themeList()) for (const mode of ['light', 'dark']) {
       api.setTheme(row.id); api.setPalette(mode);
       assert.ok(contrast(api.palette.error, api.palette.panelFill) >= 4.5, `${row.id}/${mode}: error contrasts with actual semantic surface`);
+      // g10: actual public paint commands, not a parallel toggle implementation.
+      for (const scale of [0.05, 1, 1.6]) for (const [on, locked] of [[false, false], [false, true], [true, true], [true, false]]) {
+        rects.length = arcs.length = fills.length = strokes.length = 0;
+        api.toggle(paint, 10, 20, on, { locked, scale });
+        const outlined = !on || locked, label = `${row.id}/${mode}/${scale}/${on}/${locked}`;
+        assert.deepEqual(rects[0], [10, 20, 54 * scale, 30 * scale, 15 * scale], `${label}: unchanged track geometry`);
+        assert.deepEqual(arcs[0], [10 + (on ? 39 : 15) * scale, 20 + 15 * scale, 12 * scale, 0, 7], `${label}: unchanged thumb`);
+        assert.deepEqual(fills, [locked ? 'rgba(11,69,102,0.12)' : on ? api.C.lagoon : 'rgba(11,69,102,0.18)', '#fff'], `${label}: unchanged fills`);
+        assert.equal(rects.length, outlined ? 2 : 1, `${label}: only off/locked tracks acquire an outline`);
+        assert.equal(strokes.length, outlined ? 2 : 1, `${label}: unlocked ON paint stays unchanged`);
+        assert.deepEqual(strokes.at(-1), ['rgba(11,69,102,0.4)', api.strokeWidth(1.2 * scale)], `${label}: unchanged thumb border`);
+        if (outlined) {
+          const [color, line] = strokes[0];
+          assert.equal(color, api.palette.mutedText, `${label}: existing theme-aware contrast token`);
+          assert.ok(line > 0 && line <= 30 * scale, `${label}: inset stays valid even for a tiny custom scale`);
+          assert.ok(contrast(color, api.palette.panelFill) >= 3, `${label}: visible track boundary >=3:1`);
+          assert.deepEqual(rects[1], [10 + line / 2, 20 + line / 2, 54 * scale - line, 30 * scale - line, 15 * scale - line / 2], `${label}: outline stays inside original bounds`);
+        }
+      }
     }
     api.setTheme('frutiger-aqua');
     for (const [mode, expected] of [['light', '#B3261E'], ['dark', '#FF9B91']]) {

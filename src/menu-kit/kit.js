@@ -108,6 +108,13 @@ export function coverRect(g, img, x, y, w, h, r = 14) {
 /** A two-tone toggle switch, drawn at 54×30 by default; scale sizes all ink proportionally. */
 export function toggle(g, x, y, on, { locked = false, scale = 1 } = {}) {
   rr(g, x, y, 54 * scale, 30 * scale, 15 * scale); g.fillStyle = locked ? 'rgba(11,69,102,0.12)' : on ? C.lagoon : 'rgba(11,69,102,0.18)'; g.fill();
+  if (!on || locked) {
+    // Fixed ink disappears on Aqua. Outline with a live palette token, inset so
+    // the original track bounds and unlocked ON paint stay unchanged.
+    const line = Math.min(30 * scale, strokeWidth(1.2 * scale, TEXT_BOX.current?.metrics));
+    rr(g, x + line / 2, y + line / 2, 54 * scale - line, 30 * scale - line, 15 * scale - line / 2);
+    g.strokeStyle = palette.mutedText; g.lineWidth = line; g.stroke();
+  }
   g.beginPath(); g.arc(x + (on ? 39 : 15) * scale, y + 15 * scale, 12 * scale, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = strokeWidth(1.2 * scale, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.4)'; g.stroke();
 }
 

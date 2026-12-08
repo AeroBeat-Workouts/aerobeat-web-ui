@@ -2,6 +2,30 @@
 
 ## Current decision and next check
 
+### Dec8 06:20 ET — corrected full retry passes; approved toggle contrast repair
+
+Parent read `local-overlap/e2e-final.log`: **7169 passed,0 failed**,136 crawled states/60 screens plus11 named states,122 IWER VR states including keyboards, real-click Premium-locked Switch theme, and normal depthWrite/duplicate-order faults1/1 with clean restoration. Hidden items are included before visibility gates drawn order. Tested consumer `dc4c66e071619d7e1d98d3da956ae1e9b22ebb08` is pushed/clean except unrelated `:memory:.ses`; its difference from d9d6 is test/shot tooling only. SDK remains ca7.813 confirmed the aborted runs were not intentional stops; a retry passed after overlapping or loaded-host attempts crashed. This association does not independently establish a browser/GPU root cause. Browser runs are now serialized.
+
+Uniformity has no reported critic blocker. Critic round1 found consumer layout/copy issues; final republish/captures follow round2. Two possible producer findings remain unconfirmed: VR header sublabel legibility (source uses VR minimum25, bar identity rebuild includes profile changes), and invisible ready Continue (SDK unconditionally adds `ob-ready-continue` in the right footer slot; consumer worker is tracing removal/hiding/occlusion). Do not change either speculatively. Current ca7 motion/physical/human limits remain; the corrected full walk is no longer missing.
+
+**Approved narrow amendment:** Coordinator434 approved off/locked toggle track outlines at06:20, using an existing palette colour with at least3:1 boundary contrast. Geometry, unlocked ON paint, callbacks and locks must stay unchanged. Bead `aerobeat-web-ui-g10` is owned/in progress and blocks bkw. Extend the existing primitive regression, then verify actual dark/light output with813, one browser at a time. No consumer workaround, new token, separate renderer or additional release gate.
+
+#### Toggle diagnosis before code changes
+
+- **Exact observed failure:** Critic round1 reports nearly invisible OFF tracks. Public `toggle()` paints `rgba(11,69,102,0.18)` on default Aqua `#0B4566`: identical RGB produces exactly1:1 contrast.
+- **Expected:** Off/locked tracks retain a visible boundary in dark/light mode; approved non-text contrast target is at least3:1.
+- **Execution path:** Consumer Multiplayer imports public `toggle`; row draw calls it; `kit.js:toggle` fills the track with fixed translucent ink and draws only the white thumb/its border. `themes.js` supplies the identical Aqua panel colour.
+- **Root cause:** The track has neither a contrasting fill nor its own outline. Alpha cannot distinguish identical colours.
+- **Alternatives:** Small projection or disabled opacity can further reduce visibility, but cannot explain away the exact default colour collision. Actual adopted dark/light pixels are still to be checked.
+- **Previous approaches:** No toggle fix attempted. Global layer/order repairs do not alter this canvas paint defect.
+- **Unknowns:** Actual dark/light adopted appearance after the fix;813 will capture it. Header and ready-action findings have separate investigations and are not attributed to this defect.
+- **Minimal reproduction:** Draw the public OFF toggle on an Aqua panel; the track disappears while the white thumb remains. Unlocked ON uses lagoon fill and does not have this exact collision.
+- **Verification:** Extend the existing recorded public-draw test across themes/modes and scales. Assert an off/locked contrasting outline, at least3:1 against actual palette surface, unchanged outer54×30 scaled bounds/thumb/fills, and no extra outline for unlocked ON. Run actual dark/light review after adoption.
+- **Smallest fix:** Stroke an inset track path using `palette.mutedText`, keeping original fill and outer bounds. Use the existing profile stroke floor. Do not alter thumb, interaction or material settings.
+- **Persistent record:** Problem: invisible off/locked track; symptom: near-invisible ring; cause: fixed ink equals Aqua surface; evidence: public draw and theme tokens; failed approaches: none; action: approved existing-token outline; test: existing primitive regression plus actual dark/light capture; files: kit.js/API regression; uncertainty: adopted pixels pending.
+
+**Repair and local checks,06:31 ET:** Added the inset off/locked outline with the existing live muted-text token. It stays inside the original track bounds, including tiny positive custom scales; unlocked ON draw commands, all fills and the thumb remain unchanged. The added public-draw regression first failed with missing outline (`1 !== 2`), then passed after the fix. The older dimensions check now checks the outer path; the new check independently asserts the additional inset path, palette contrast and unchanged ON/locked geometry. All themes/light-dark modes, three scales and four on/locked combinations pass the boundary-at-least3:1 test. API/control/More checks, runtime mesh-policy regressions, JSDoc, public imports, whitespace and the real20-module public Vite library build pass. These remain source/library-build results, not actual adopted pixels. README updated. Next hand off this producer commit to813 for actual dark/light review; g10 remains in progress until that check. No owned browser/server/job is started.
+
 ### Dec8 05:46 ET — correction: pinned full run aborted
 
 Parent read the tail of `e2e-d9d6.log`: after the1280×800 framing case it terminates with `browserContext.close: Target page, context or browser has been closed`, at `tools/e2e.mjs:4645`, with no final counts or corrected VR/reskin/fault-control result. Browser logs contain SharedImage errors, but they do not establish the cause. The05:22 assessment that this file was still in progress was wrong; line count without the tail was insufficient.
