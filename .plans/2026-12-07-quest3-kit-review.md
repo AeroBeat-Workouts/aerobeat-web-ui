@@ -2,9 +2,26 @@
 
 ## Current decision and next check
 
+### 22:10 actual rendering checks; final consumer verification open
+
+**Decision:** Source implementation is complete at `9308892303adde013959a488415a6121177681e7`. No further SDK defect is demonstrated. The four review Beads (bkw/cwi/jdp/xep) remain open for adopted-build verification. Do not edit source or repeat green suites without a new failure.
+
+**Tested build:** The after-captures used this SDK with consumer base `0c3a5bbb` and the host cursor/overlay patch. Layouts813 corrected its mistaken59573b8 label after a byte-identical rebuild. Lead92 read `../.review/flicker/site-after/BUILD-INFO.txt`. The host patch is now in the main tree with other uncommitted batch work. The21:58 main build is recorded in `../.review/flicker/site-main/BUILD-INFO.txt`, bundle `index-5XZfa_NS.js`; a final committed consumer pin is still pending.
+
+**Actual checks reviewed:**
+- Flat motion previously made Settings rows vanish and tore header/footer ink. The inspected after frame is clean, and813 reports all14 rows remain visible. Settings/header/navigation minimum-to-maximum bright-pixel ratios improve from .176/.142/.151 to .959/.827/.917 (1.0 means no variation within a run).
+- `meshwalk-after-flat.json` and `meshwalk-after-vr.json` cover Home and Settings:67/34 and69/36 mesh records respectively. All four snapshots have no duplicate visible orders, material/layer violations or child-before-parent draws. They use World → Menu UI → Menu Cursor on the same camera. This is not every registered screen.
+- The reviewed cursor comparison crops show cursors above UI in flat and VR. The world-box comparison preserves ordinary scene occlusion when depth testing is enabled. No second camera or Quest cost claim is involved.
+- In `probe-panels.json`, sampled header/Settings/navigation interiors have zero noise and missing pixels at12 poses in both main-tree and before VR builds. Lead92 also reviewed the raw probe JSON and comparison image. Whole-frame differences are not missing-UI counts. This ran in desktop WebXR emulation (IWER Quest3), not on a physical headset.
+- Earlier930 flat stills show readable type, bar gaps, supplied calibration art and the host status below the ring.813 confirms `caption:false` replaced its local suppression hook. VR page width, fonts and targets still need consumer verification.
+
+**Next check:**813 confirmed22:08 that the existing normal E2E state crawl is gaining the same mesh assertion for reachable screens, scroll, More/modals, keyboard, reskin and transitions. Review that result and the final consumer layout/input/calibration/gap packet, or fix a concrete SDK failure. No new framework or gate is added. Evidence is under `../.review/flicker/` and `../.review/home-v2-round3-20261204/after-9308892/`.
+
+Native acceptance is owned by `session-92c70166-d9d1-4bfd-bc39-71e66ccde096`. Rows `menu-uniform-ui-render-order` and `menu-readable-desktop-visible-bar-gaps` contain partial actual evidence and remain pending. All original required rows and the existing fidelity deferral are retained. Coordinator434 owns cross-repository, physical and human acceptance. No owned worker, browser or build job is active.
+
 ### 20:15 optional calibration caption (cwi)
 
-Layouts813 relayed Derrick's18:46 calibration change: the host now owns a large status below the ring and locally suppresses the old in-ring text. Add `calibrationPanel(ctx, {caption:false})` so that workaround can be removed. Default `caption:true` preserves existing callers. Only the two in-ring text draws are suppressed; supplied SVGs, ring dimensions/position, progress, lock transitions, celebration and native input remain unchanged. Parent implemented this small bounded API change directly in onboarding-shell and extended the existing three-profile onboarding checks for both default captions and hidden idle/locked captions with art/state/callback/geometry assertions. Focused onboarding/art/profile checks, full API/control/More lifecycle, exhaustive runtime mesh checks, JSDoc, actual20-module public Vite library build and whitespace PASS20:15. The option is documented and ready for source publication.813 owns actual host adoption and below-ring status; no new status UI is added to the kit. Source59573b8's rendering policy remains unchanged.
+Layouts813 relayed Derrick's18:46 calibration change: the host now owns a large status below the ring and locally suppresses the old in-ring text. Add `calibrationPanel(ctx, {caption:false})` so that workaround can be removed. Default `caption:true` preserves existing callers. Only the two in-ring text draws are suppressed; supplied SVGs, ring dimensions/position, progress, lock transitions, celebration and native input remain unchanged. Parent implemented this small bounded API change directly in onboarding-shell and extended the existing three-profile onboarding checks for both default captions and hidden idle/locked captions with art/state/callback/geometry assertions. Focused onboarding/art/profile checks, full API/control/More lifecycle, exhaustive runtime mesh checks, JSDoc, actual20-module public Vite library build and whitespace PASS20:15. The option is documented and was published in9308892 at20:15.813 owns actual host adoption and below-ring status; no new status UI is added to the kit. Source59573b8's rendering policy remains unchanged.
 
 ### 19:40 source ready for combined consumer verification
 
