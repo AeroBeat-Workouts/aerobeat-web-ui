@@ -2,6 +2,14 @@
 
 ## Current decision and next check
 
+### Dec8 05:02 ET — hidden flat walk verified; pinned cross-mode run active
+
+**Actual hidden flat result:** Parent read `local-overlap/meshwalk-crawl-hidden.log`:135 distinct states over59 screens,0 unexpanded, no legacy renderers, render policy clean on all135. The corrected source checks every `kit.items` mesh's material, layer and depth settings; visibility gates only drawn-order checks. Do not backdate the older `e2e-final2.log`7168/0 as corrected execution: that file completed04:02:39, before the walker change04:03:58.
+
+**Consumer pin and captures:**813 supplied `d9d6526174b678ade87dac284b65d33b6317688d`, bundle `index-D4nHrw45.js`, built with kit `1bce68d` (docs-only atop SDK ca7). Parent verified the Git object and inspected four current `critic-r1` anchors:137 Settings flat1600×1000 and VR1280×800,197 Home phone360×780,202 Search tablet768×1024. The sampled static frames have visible bar/centre separation and contained content. This is not a motion, physical legibility or pixel-fidelity verdict.
+
+**Next actual check:**813's full `../.review/home-v2-round3-20261204/e2e-d9d6.log` is running against the pin after capture. It includes the corrected flat crawl, real-click Premium-tip reskin and fault-control states, and VR meshes. Await those final lines and normal review; do not start a duplicate browser or unrelated suite. Native functional rows `menu-uniform-ui-render-order` and `menu-readable-desktop-visible-bar-gaps` now hold current local-built partial evidence (revision494436), including a real Settings capture. They remain pending; their kind is functional, not golden. All required scope, the existing live-review artifact deferral and C4's physical/manual/human gates remain unchanged. No new SDK runtime change is justified.
+
 ### Dec8 03:39 ET — consumer regression green; hidden-mesh coverage remains
 
 **Actual local-browser result:** The replacement `local-layout/e2e.log` completed with **7168 passed, 0 failed, exit0**. All eight consumer failures from the prior run are resolved. The normal fault-injection check again detected both faults (`n:[1,1]`) and restored clean state. The run reports136 flat states over60 screens plus11 named cases, and122 VR states.
