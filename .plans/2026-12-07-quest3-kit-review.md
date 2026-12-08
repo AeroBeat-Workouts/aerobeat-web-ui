@@ -2,6 +2,12 @@
 
 ## Current decision and next check
 
+### Dec8 05:46 ET — correction: pinned full run aborted
+
+Parent read the tail of `e2e-d9d6.log`: after the1280×800 framing case it terminates with `browserContext.close: Target page, context or browser has been closed`, at `tools/e2e.mjs:4645`, with no final counts or corrected VR/reskin/fault-control result. Browser logs contain SharedImage errors, but they do not establish the cause. The05:22 assessment that this file was still in progress was wrong; line count without the tail was insufficient.
+
+Asked813 whether this was an intentional browser stop or an already-retried failure, and which attempt to follow. Do not start a parallel browser or undo a deliberate stop. The corrected135-state hidden flat pass and static capture review remain valid within their scope; they do not rescue the aborted full attempt. Both native rows remain pending. Next obtain the permitted retry or focused matching result and normal review, not a new SDK edit without an observed producer defect.
+
 ### Dec8 05:02 ET — hidden flat walk verified; pinned cross-mode run active
 
 **Actual hidden flat result:** Parent read `local-overlap/meshwalk-crawl-hidden.log`:135 distinct states over59 screens,0 unexpanded, no legacy renderers, render policy clean on all135. The corrected source checks every `kit.items` mesh's material, layer and depth settings; visibility gates only drawn-order checks. Do not backdate the older `e2e-final2.log`7168/0 as corrected execution: that file completed04:02:39, before the walker change04:03:58.
