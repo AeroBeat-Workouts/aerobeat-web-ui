@@ -2,6 +2,16 @@
 
 ## Current decision and next check
 
+### Dec8 01:07 ET — published correction; old normal-run result reviewed
+
+**SDK source pin:** `ca7a72e19c1200b1d165112d221787836d14db58`, tree `6f20df66f0bd3f80d3f062e2f8d42b7b5586aec9`, pushed/main verified00:46 ET. This is the projection correction described below. Subsequent plan-only checkpoints do not change that SDK source pin or require a rebuild.
+
+**Actual normal-run result:** Parent read `../.review/home-v2-round3-20261204/local-overlap/e2e-mesh.log`: **7165 passed,9 failed**.813 confirmed01:06 ET that this is **pre-ca7**; Country still has the old1128px panel height. Eight failures are the known yawed-frame gap cases addressed by the new source. The ninth is a disabled `theme-switch` click;813 owns disposition and identifies a likely test account-state ordering problem because this action is correctly Premium-locked for free accounts. Do not weaken that product guard or attribute this old result to ca7. Current test source now uses `applyTheme` directly for the renderer reskin check; its corrected execution must be verified, not backdated.
+
+**Policy coverage:** The old actual packet reports122 VR states including the email/Country/Search keyboards,136 flat states over60 screens plus11 named cases, and a restored depth-write/duplicate-order negative control. These are positive but qualified: `style-audit.mjs` still drops hidden items before its material/layer checks.813 says the overlap worker has that existing predicate correction queued. Thus this does not yet meet the original ALL-mesh requirement, and the failed theme click limits the old reskin-path claim. Native acceptance remains pending; no new current-build pass.
+
+**Next concrete check:**813 has queued the existing ca7 projected-rim/rule-(b)/content-overflow check behind its layout worker's VR page-width correction. It covers Home/Search/Preview/Avatar/Theme in VR and flat, preserving the before logs. `local-layout/e2e.log` is presently empty while that run is in progress, not a passing result. Review the actual numbers/captures and final consumer pin, then resolve any demonstrated producer defect or report the precise consumer issue. Do not start a second browser, repeat green source suites or add a new framework. Source and documentation are coherent; no owned process or worker is running. Four review Beads stay open. All40 native required rows remain,0 current/13 ever; actual hardware/manual/integration approval remains with434.
+
 ### Dec8 00:45 — projection-aware source correction ready for consumer QA
 
 **Decision:** The bounded correction is implemented and reviewed. Live `kit.layout` now reserves a safe VR centre using the host's actual pixel/depth ratio and configured side yaw. Pages must reflow from those bounds; no font, target, bar or native mesh is scaled. Flat/zero-yaw layouts and all profile values are unchanged. Publish this coherent correction and send its exact SDK commit to813 for the existing actual projected-rim/content check. The old930 build's gap result remains FAIL until a corrected adopted build is measured.
