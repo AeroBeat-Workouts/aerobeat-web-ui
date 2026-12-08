@@ -2,6 +2,15 @@
 
 ## Current decision and next check
 
+### Dec8 08:54 ET — producer published; actual consumer review active
+
+- **Single runtime pin:** `8c93bfb4dac94c19b864c6288ae9dcbb97e4fdde`, published and verified against remote main at08:48. It contains all four binding refinements and the below-header tooltip placement fix. A later plan-only checkpoint does not require another SDK pin.
+- **Validation:** Existing API/runtime checks, all-descendant mesh/state/input/lifecycle checks, JSDoc/import/whitespace, and the actual20-module public library build pass. This is source/library proof, not an actual UI or headset pass.
+- **Actual review:** Layouts813 confirmed at08:50 that the pin is checked out and its Home worker is adopting columns and scrollViewport. Its existing serialized Spark lane will capture flat gap equality, scroll peeks and partial-input disabling, top tooltip placement, nav order, responsive/dark-light states and critic round2. No new actual result has arrived here.
+- **Live acceptance:** Owned by session `session-92c70166-d9d1-4bfd-bc39-71e66ccde096`, native revision532811, current SDK8c93. Preserve every original40 row and g10. Three newly required outcomes are `menu-flat-uniform-panel-column-gaps`, `menu-scroll-viewport-peek-fade`, `menu-top-nav-hover-labels`; existing `menu-footer-more-modal` is amended for the binding order. These four rows carry source-only partial evidence. Use the native tracker for live results; no duplicate matrix here.
+- **Beads/limits:** z4e/680/a68 remain in progress for actual review. VR equal-gap follow-up1tu is explicitly outside this pin. Existing child claim holders were preserved after refused reassignment; normal result notes succeeded. No force/reclaim, new camera, renderer, audit or extra proof gate.
+- **Exact resume:** Read813's actual screenshots, measurements and e2e/critic disposition. Fix any observed shared-kit defect, then update native evidence and report the milestone to434. Do not rerun unrelated green source checks or duplicate its browser work while waiting. No live owned job/browser/server/hardware claim; two coder results are collected. Preserve unrelated `:memory:.ses`, frozen17/V6, paused71 and all physical/manual/integration/human gates.
+
 ### Dec8 08:17 ET — binding desktop kit refinements
 
 Derrick's desktop feedback, relayed by C4/Layouts813, adds four shared-kit outcomes: (1) adjacent centre-panel outline gaps, including native rims, equal the visible gap to both bars; expose column positions/gutters through live kit.layout; (4) reusable clipped scroll content with a partial-row peek and gradient edge fade; (5) top account/utility tooltips: Personal Settings, Fullscreen (VR retains its label), Calibrate, Volume; (6) default bottom order Home, Search, Library, Lobby, Create, Recordings, Settings. Host-only playlist columns/tiles/hover cards and mobile Progress padding remain with813.
