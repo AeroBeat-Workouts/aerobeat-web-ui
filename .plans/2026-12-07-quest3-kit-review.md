@@ -2,6 +2,44 @@
 
 ## Current decision and next check
 
+### Dec8 00:45 — projection-aware source correction ready for consumer QA
+
+**Decision:** The bounded correction is implemented and reviewed. Live `kit.layout` now reserves a safe VR centre using the host's actual pixel/depth ratio and configured side yaw. Pages must reflow from those bounds; no font, target, bar or native mesh is scaled. Flat/zero-yaw layouts and all profile values are unchanged. Publish this coherent correction and send its exact SDK commit to813 for the existing actual projected-rim/content check. The old930 build's gap result remains FAIL until a corrected adopted build is measured.
+
+**Implementation:** Verified ordinary worker `2d1de713-4a79-4b8e-9f7f-5570efea57c5` changed only metrics, kit and the two existing validation scripts. Parent reviewed both production paths and the regression predicates and documented the live/nominal layout distinction in README. `menuLayout` accepts optional `projection: {pxPerDepth}`; `createKit` supplies `ctx.pxAt(1.75)/1.75`. The reserve conservatively bounds any contained panel up to the full centre width, including12px native slab/rim depth and both yaw signs. Narrower side panels can consequently leave more than the minimum gap. This is deliberate common safe-area reservation, not a new renderer or per-control transform. For example, default16-degree yaw gives centre heights989.27 at ratio.0005 and852.25 at ratio.001, versus nominal1128; actual content fitting must be checked by813.
+
+**Validation:** Worker reports all affected commands exit0: `npm run check:menu-kit`; `node scripts/validate-menu-kit-runtime.js`; `node scripts/validate-onboarding-profiles.js`; `node scripts/validate-text-entry-bounds.js`; `npm run check:jsdoc`; `npm run check:imports`; `git diff --check`. After final source refinements it repeated the affected API/runtime/JSDoc/diff checks successfully. The existing API test analytically reproduces the nominal yaw-gap failure and checks projected native-box corners across yaw8/16/24/−16, three host ratios, widths/heights and boundary positions. Runtime source fixtures verify the live context ratio, tuned options, fixed native target sizes and unchanged prior plane/input/render behavior. These are source-only checks. Parent's genuine public menu-kit Vite build transformed20 modules and exited0 in299ms; no browser/Quest claim follows from that build.
+
+**Next actual boundary:**813 owns its current browser and existing projected-rim/content/profile-floor checks on Theme, Avatar, Search, Home and Preview, plus flat and straight-panel controls. Review its actual result/captures and final consumer pin; if reflow exposes a host defect, report the precise case to its owner rather than shrinking below profile floors. The original all-mesh obligation, including hidden-material coverage correction and normal E2E result, stays open. No duplicate browser, broad rerun, new audit or framework. Worker finished; no owned background process. All four review Beads remain open. Native476525 retains all40 required rows:0 current,13 ever; only the demonstrated old-build gap row is now FAIL, not a claimed new-build pass.
+
+### Dec8 00:33 — repair projected VR side-panel clearance (xep)
+
+**Decision:** A new adopted-build failure reopens SDK implementation. Fix the VR layout's allowance for side-panel perspective growth. Keep flat layout, profile floors, bar geometry, native target sizes, common input and panel/control coplanarity unchanged. Layouts813 owns the actual browser and the existing gap measurement; do not start another browser. Source remains9308892 until the correction is validated and published.
+
+**Diagnostic report:**
+- **Observed failure:** Layouts813's actual `local-layout/e2e.log` reports `KIT GAP: VR side-panel yaw draws the frame rim within the kit gap of a bar`. Theme list rims have gaps −26/−24px; preview −12/−10px; Avatar −6/−5px. Flat rims remain about16px apart and straight VR centre panels25px. These are projected mesh-envelope measurements, not nominal item rectangles.
+- **Expected behavior:** Every centre panel's drawn rim must stay at least the profile gap from both bars, including yawed side panels. Existing host bounds already stay inside `kit.layout.centre`.
+- **Execution path:** `menuLayout` reserves the two12px native frame outsets. The host sizes panels from its centre bounds. `kit.placeOnPanel` rotates side panels16 degrees around their centres and gives attached controls the same plane. Host `worldAt` uses a perspective ray and `designProject` divides camera-space x/y by depth. The nearer vertical edge therefore magnifies and extends beyond its authored y bounds.
+- **Leading cause:** The layout reservation covers planar frame thickness but not yaw-induced perspective growth. Wider side panels place their near edge closer to the eye and grow more, matching the observed40–68px height excess. The native3D transform and correct host bounds cannot make a nominal rectangle equal its projected envelope.
+- **Alternatives:** A host rectangle error is contradicted by its passing containment checks. Frame-outset-only error is contradicted by clean flat/straight-panel gaps. A rounded-box envelope can slightly overestimate corner pixels, but cannot explain the large Theme overlap; the existing frame projection remains the conservative clearance boundary.
+- **Previous fix:** Reserving both12px rims fixed flat clearance. It did not account for perspective after yaw. Do not repeat that same constant-only correction.
+- **Unknown:** The smallest safe perspective reserve and its effect on consumer content fitting. Resolve using the actual host's pixel/depth scale and the existing projected-rim checks, not an arbitrary pixel allowance.
+- **Minimal reproduction:** Enter IWER VR; open Theme, Avatar or Search with full-height side panels. Compare their projected front-frame mesh bounds with header/footer rims. Flat and non-yawed centre panels are controls.
+- **Verification before acceptance:** Extend the existing source layout regression for yaw/width/height/zero-yaw cases. Then Layouts813 reruns its existing projected-rim and content/floor checks in the affected built mock, including Theme/Avatar/Search/Home/Preview. No new framework or broad audit.
+- **Recommended correction:** Reserve a conservative perspective-safe centre area using the live host's pixel/depth scale and configured yaw. This lets existing consumers reflow from `kit.layout` without scaling text/targets or moving individual controls off their panel. Keep the current no-yaw/flat bounds unchanged. Review the bounded implementation before publishing.
+
+```text
+Problem: VR side panels reach the bars despite correct logical bounds.
+Observed symptom: Theme rim gaps −26/−24px instead of at least25px.
+Root cause: Layout omits perspective magnification from yawed near edges.
+Evidence: Actual local-layout/e2e.log; metrics.js52–60; kit.js353–373; host worldAt/designProject.
+Failed approaches:12px rim reservation alone fixes flat, not yaw projection.
+Corrective action: Live projection-aware VR safe-area reservation; no font/target scaling.
+Verification test: Existing source layout regression plus actual projected-rim/content checks owned by813.
+Related files/components: menu-kit metrics/layout; kit context; existing API/runtime validation.
+Remaining uncertainty: Exact safe reserve and consumer reflow until measured on the adopted correction.
+```
+
 ### 22:10 actual rendering checks; final consumer verification open
 
 **Decision:** Source implementation is complete at `9308892303adde013959a488415a6121177681e7`. No further SDK defect is demonstrated. The four review Beads (bkw/cwi/jdp/xep) remain open for adopted-build verification. Do not edit source or repeat green suites without a new failure.

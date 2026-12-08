@@ -29,10 +29,12 @@ export function menuMetrics(menu = {}, requested) {
 /** Common layout in the existing centred 1600x1000 design coordinate space.
  * Both bars use the same edge inset. Only the centre gains VR area; bar heights
  * stay fixed. Consumers use centre bounds for panels and keyboard placement.
+ * projection.pxPerDepth is the host's live pxAt(depth)/depth (world units per
+ * design pixel per unit camera depth). Omit it for nominal standalone bounds.
  * @param {{xr?: {active?: boolean}}} [menu]
- * @param {{profile?: string, vrScale?: {width?: number, height?: number, sideYawDegrees?: number}, viewport?: {width: number, height: number}}} [options]
+ * @param {{profile?: string, vrScale?: {width?: number, height?: number, sideYawDegrees?: number}, viewport?: {width: number, height: number}, projection?: {pxPerDepth: number}}} [options]
  */
-export function menuLayout(menu = {}, { profile, vrScale = {}, viewport } = {}) {
+export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, projection } = {}) {
   const metrics = menuMetrics(menu, profile), vr = metrics.id === 'vr', mobile = metrics.id === 'mobile';
   const widthScale = vr ? vrScale.width ?? VR_UI_SCALE.width : 1;
   const heightScale = vr ? vrScale.height ?? VR_UI_SCALE.height : 1;
@@ -51,15 +53,39 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport } = {}) 
   const footerY = top + height - inset - footerH / 2;
   // Reserve both adjacent native frame outsets so TARGET_GAP is visible space,
   // not a nominal face gap that the two 12px rims consume.
-  const centreTop = headerY + headerH / 2 + gap + 2 * PANEL_FRAME_OUTSET;
-  const centreBottom = footerY - footerH / 2 - gap - 2 * PANEL_FRAME_OUTSET;
+  let centreTop = headerY + headerH / 2 + gap + 2 * PANEL_FRAME_OUTSET;
+  let centreBottom = footerY - footerH / 2 - gap - 2 * PANEL_FRAME_OUTSET;
   const panelW = metrics.id === 'mobile' ? 600 : 760 + (vr ? width - 1600 : 0);
+  const sideYawDegrees = vr ? vrScale.sideYawDegrees ?? VR_UI_SCALE.sideYawDegrees : 0;
+  if (!Number.isFinite(sideYawDegrees)) throw new RangeError('VR side yaw must be finite');
+  if (vr && sideYawDegrees !== 0 && projection) {
+    const q = projection.pxPerDepth, rim = PANEL_FRAME_OUTSET;
+    if (!Number.isFinite(q) || q <= 0) throw new RangeError('Menu projection scale must be positive and finite');
+    const angle = sideYawDegrees * Math.PI / 180;
+    // Any side panel contained in centre is at most panelW wide. Use that full
+    // width, not today's narrower consumer columns. Native slab half extents
+    // are (w/2+rim, h/2+rim, rim); rotation brings both x and z toward the eye.
+    const extent = (panelW / 2 + rim) * Math.abs(Math.sin(angle)) + rim * Math.abs(Math.cos(angle));
+    const near = 1 - q * extent, far = 1 + q * extent;
+    if (near <= 0) throw new RangeError('VR panel frame reaches the projection eye plane');
+    // Project the bars' inward-most slab bounds, including their +/-rim depth.
+    // Then invert perspective for the worst side-panel depth. Reserving a box
+    // envelope is conservative for the native rounded slab. No meshes, type or
+    // targets are scaled. Flat/zero-yaw and nominal standalone calls stay exact.
+    const headerEdge = headerY + headerH / 2 + rim - 500;
+    const footerEdge = footerY - footerH / 2 - rim - 500;
+    const safeTop = headerEdge / (1 + (headerEdge < 0 ? 1 : -1) * q * rim) + gap;
+    const safeBottom = footerEdge / (1 + (footerEdge > 0 ? 1 : -1) * q * rim) - gap;
+    centreTop = Math.max(centreTop, 500 + safeTop * (safeTop < 0 ? near : far) + rim);
+    centreBottom = Math.min(centreBottom, 500 + safeBottom * (safeBottom > 0 ? near : far) - rim);
+    if (centreBottom <= centreTop) throw new RangeError('VR projection leaves no safe centre area');
+  }
   return { profile: metrics.id, metrics, width, height, left, right: left + width,
     top, bottom: top + height, inset, gap, headerY, headerH, footerY, footerH,
     centre: { x: 800, y: (centreTop + centreBottom) / 2, w: panelW,
       h: centreBottom - centreTop, top: centreTop, bottom: centreBottom,
       left: 800 - panelW / 2, right: 800 + panelW / 2 },
-    sideYawDegrees: vr ? vrScale.sideYawDegrees ?? VR_UI_SCALE.sideYawDegrees : 0 };
+    sideYawDegrees };
 }
 /** Minimum physical design-pixel stroke, including the selected profile floor.
  * @param {number} [requested] @param {{STROKE_MIN?: number}} [metrics]

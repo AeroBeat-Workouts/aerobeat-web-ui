@@ -205,10 +205,13 @@ export function crownBadge(g, cx, cy, r) {
 export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => false, isReducedMotion, getEnvironmentTexture } = {}) {
   assertMenuThemeBound();
   const metrics = () => menuMetrics(menu, profile);
-  const layout = () => menuLayout(menu, { profile, vrScale });
+  const ctx = menu.context;
+  // worldAt/pxAt share the host's perspective camera-depth convention. The
+  // ratio is depth-independent, including panels at authored modal depths.
+  const layout = () => menuLayout(menu, { profile, vrScale,
+    projection: { pxPerDepth: ctx.pxAt(1.75) / 1.75 } });
   layout(); // Validate explicit options before acquiring resources.
   const webcam = () => !menu.xr?.active && menu.hands.tracking === true;
-  const ctx = menu.context;
   // Same camera (including XR), separate painter domain; retain the world's depth.
   const layers = menu.app.scene.layers, camera = ctx.camera.camera;
   const worldIndex = layers.layerList.lastIndexOf(ctx.worldLayer);

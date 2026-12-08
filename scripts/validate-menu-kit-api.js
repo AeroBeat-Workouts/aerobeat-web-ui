@@ -64,6 +64,63 @@ assert.deepEqual([vrLayout.width, vrLayout.height, vrLayout.centre.w, vrLayout.s
 assert.equal(api.menuLayout({}, { profile: 'desktop', vrScale: { width: 2, height: 2 } }).width, 1600);
 assert.equal(api.menuLayout({}, { profile: 'vr', vrScale: { width: 1, height: 1 } }).centre.w, 760);
 
+// Analytic perspective of native slab bounding corners, not a GPU renderer.
+// Rounded slabs lie inside these boxes; include both 12px rim and depth extents.
+function projectedSlabY(y, w, h, yaw, q) {
+  const values = [], a = yaw * Math.PI / 180, rim = api.PANEL_FRAME_OUTSET;
+  for (const x of [-w / 2 - rim, w / 2 + rim]) {
+    for (const dy of [-h / 2 - rim, h / 2 + rim]) {
+      for (const z of [-rim, rim]) {
+        const depth = 1 - q * (-x * Math.sin(a) + z * Math.cos(a));
+        values.push(500 + (y + dy - 500) / depth);
+      }
+    }
+  }
+  return { top: Math.min(...values), bottom: Math.max(...values) };
+}
+for (const vrScale of [{}, { width: 1, height: 1, sideYawDegrees: 8 },
+  { width: 1.8, height: 1.6, sideYawDegrees: 24 }, { width: 1.5, height: 2, sideYawDegrees: -16 }]) {
+  for (const q of [.0005, .001, .0012]) {
+    const options = { profile: 'vr', vrScale }, nominal = api.menuLayout({}, options);
+    const layout = api.menuLayout({}, { ...options, projection: { pxPerDepth: q } });
+    const header = projectedSlabY(layout.headerY, 760, layout.headerH, 0, q);
+    const footer = projectedSlabY(layout.footerY, 760, layout.footerH, 0, q);
+    // Full centre width is the conservative maximum. Smaller/shorter panels
+    // may sit at either centre boundary, and either side may yaw toward the eye.
+    for (const w of [300, layout.centre.w / 2, layout.centre.w]) {
+      for (const h of [layout.centre.h / 2, layout.centre.h]) {
+        for (const y of [layout.centre.top + h / 2, layout.centre.bottom - h / 2]) {
+          for (const yaw of [layout.sideYawDegrees, -layout.sideYawDegrees]) {
+            const panel = projectedSlabY(y, w, h, yaw, q);
+            assert.ok(panel.top - header.bottom >= layout.gap - 1e-9, 'Yawed native frame clears header by the profile gap');
+            assert.ok(footer.top - panel.bottom >= layout.gap - 1e-9, 'Yawed native frame clears footer by the profile gap');
+          }
+        }
+      }
+    }
+    assert.ok(layout.centre.h < nominal.centre.h, 'Reserve comes from centre reflow, not mesh scaling');
+    assert.equal(layout.metrics, api.SIZE_PROFILES.VR, 'All profile fonts, targets and gaps remain unchanged');
+    for (const key of ['width', 'height', 'headerY', 'headerH', 'footerY', 'footerH', 'inset', 'gap']) assert.equal(layout[key], nominal[key]);
+    assert.equal(layout.centre.w, nominal.centre.w);
+  }
+}
+for (const profile of ['mobile', 'desktop', 'vr']) {
+  const options = { profile, vrScale: { sideYawDegrees: 0 } };
+  assert.deepEqual(api.menuLayout({}, { ...options, projection: { pxPerDepth: .001 } }), api.menuLayout({}, options),
+    'Flat and zero-yaw layout remain byte-for-byte equivalent to nominal bounds');
+}
+for (const profile of ['mobile', 'desktop']) {
+  const options = { profile, vrScale: { width: 2, height: 2, sideYawDegrees: 24 } };
+  assert.deepEqual(api.menuLayout({}, { ...options, projection: { pxPerDepth: .001 } }), api.menuLayout({}, options),
+    'VR yaw/scale and projection never change flat layouts');
+}
+const nominalSide = projectedSlabY(vrLayout.centre.y, vrLayout.centre.w, vrLayout.centre.h, vrLayout.sideYawDegrees, .001);
+const nominalHeader = projectedSlabY(vrLayout.headerY, 760, vrLayout.headerH, 0, .001);
+assert.ok(nominalSide.top - nominalHeader.bottom < vrLayout.gap, 'Nominal bounds alone reproduce the yawed-envelope clearance defect');
+for (const pxPerDepth of [0, -1, NaN, Infinity]) assert.throws(() => api.menuLayout({}, { profile: 'vr', projection: { pxPerDepth } }), /projection scale/);
+assert.throws(() => api.menuLayout({}, { profile: 'vr', projection: { pxPerDepth: .01 } }), /eye plane/);
+assert.throws(() => api.menuLayout({}, { profile: 'vr', vrScale: { sideYawDegrees: NaN } }), /yaw/);
+
 assert.throws(() => api.createKit({}, {}), /not bound/);
 assert.throws(() => api.bindMenuTheme({}), /requires/);
 
