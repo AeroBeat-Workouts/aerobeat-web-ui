@@ -95,14 +95,20 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   hoverTip(kit, out[1], 'Personal Settings');
   utilities.forEach((utility, i) => {
     const x = 800 + W / 2 - INNER - m.TARGET_MIN / 2 - (utilities.length - 1 - i) * utilityStride;
-    const item = part(kit, `v2-utility-${utility.id}`, x, y, m.TARGET_MIN, m.TARGET_MIN, (g, w, h) => {
+    const item = part(kit, `v2-utility-${utility.id}`, x, y, m.TARGET_MIN, m.TARGET_MIN, (g, w, h, it) => {
+      if (utility.selected && !it.locked) {
+        const line = strokeWidth(2, m);
+        rr(g, line / 2, line / 2, w - line, h - line, 13);
+        g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke();
+      }
       if (utility.icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text, m.ICON);
       else glyph(g, utility.icon, w / 2, h / 2, m.ICON / 2, palette.text);
     }, utility.onSelect ? (part, input) => utility.onSelect?.(part, input) : undefined,
-    { kind: 'plate', noMat: true, depth: 1.8 });
+    { kind: 'plate', noMat: true, depth: 1.8, locked: Boolean(utility.locked) });
     out.push(item);
     // Read the live icon so persistent mode buttons retain their native VR copy.
     const tip = () => {
+      if (utility.icon === 'show-surroundings') return 'Show Surroundings';
       if (utility.icon === 'fullscreen') return 'Fullscreen';
       if (utility.icon === 'calibrate') return 'Calibrate';
       if (utility.icon === 'volume') return 'Volume';
@@ -199,7 +205,7 @@ export function bottom(ctx, narrow, options = {}) {
 }
 export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect, ...footerOptions } = {}) {
   const narrow = metricsFor(ctx.kit).id === 'mobile';
-  const liveUtilities = utilities.map(({ id, icon, onSelect, tip }) => ({ id, icon, onSelect, tip }));
+  const liveUtilities = utilities.map(({ id, icon, onSelect, tip, selected, locked }) => ({ id, icon, onSelect, tip, selected, locked }));
   const navigation = { ...footerOptions, items, selected, onSelect };
   const top = header(ctx, narrow, { account, utilities: liveUtilities }), footer = bottom(ctx, narrow, navigation);
   const bars = [...top, ...footer];
@@ -211,6 +217,12 @@ export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected,
         if (live) {
           if (Object.hasOwn(utility, 'icon')) live.icon = utility.icon;
           if (Object.hasOwn(utility, 'onSelect')) live.onSelect = utility.onSelect;
+          if (Object.hasOwn(utility, 'selected')) live.selected = utility.selected;
+          if (Object.hasOwn(utility, 'locked')) {
+            live.locked = utility.locked;
+            const part = top.find(item => item.key === `v2-utility-${live.id}`);
+            if (part) part.locked = Boolean(live.locked);
+          }
         }
       }
       for (const item of bars) if (item.alive && !item.removing) item.redraw();

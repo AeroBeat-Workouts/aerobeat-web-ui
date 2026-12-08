@@ -844,6 +844,64 @@ try {
   assert.equal(display.target, undefined); assert.equal(utility.icon, 'fullscreen');
   assert.equal(runtime.hands.targets.length, targetCount); assert.equal(liveKit.items.size, partCount);
   assert.deepEqual(liveBars.map(part => [part, part.root, part.target, part.x, part.y, part.w, part.h]), identity);
+  // Approved AR utility: host-owned on/off state and the existing native Pro-lock route.
+  const arActions = [], arStrokes = [], savedStroke = g.stroke;
+  g.stroke = path => { arStrokes.push([g.strokeStyle, g.lineWidth, path]); savedStroke.call(g, path); };
+  const arUtility = Object.freeze({ id: 'surroundings', icon: 'show-surroundings', selected: false, locked: false,
+    onSelect: (part, input) => arActions.push([part, input]) });
+  const arBars = api.buildHomeV2Bars({ kit: liveKit, menu: runtime }, { utilities: [arUtility,
+    { id: 'ar-locked', icon: 'show-surroundings', selected: true, locked: true,
+      onSelect() { throw new Error('Initial Pro-locked utility invoked its protected action'); } }] });
+  const surroundings = arBars.find(part => part.key === 'v2-utility-surroundings');
+  const initialLocked = arBars.find(part => part.key === 'v2-utility-ar-locked');
+  assert.equal(initialLocked.locked, true, 'Initial Pro entitlement reaches the native part before first paint');
+  assert.ok(initialLocked.target, 'Locked utilities retain their native upgrade target');
+  for (const part of arBars) part.show = part.want = 1;
+  const arIdentity = arBars.map(part => [part, part.root, part.target, part.x, part.y, part.w, part.h]);
+  const arTargets = runtime.hands.targets.length, arParts = liveKit.items.size;
+  const selectedStroke = (part = surroundings) => {
+    arStrokes.length = 0; part.redraw();
+    return arStrokes.some(([ink]) => ink === api.palette.highlight);
+  };
+  assert.equal(selectedStroke(initialLocked), false, 'Initial Pro-locked state also suppresses the on-state border');
+  assert.equal(selectedStroke(), false, 'OFF does not paint a selected border');
+  surroundings.target.onSelect('click');
+  assert.deepEqual(arActions, [[surroundings, 'click']], 'Unlocked action preserves native pointer origin');
+  assert.equal(selectedStroke(), false, 'Activation does not optimistically toggle host-owned state');
+  for (const selected of [true, false, true]) {
+    arBars.update({ utilities: [{ id: 'surroundings', selected }] });
+    assert.equal(selectedStroke(), selected, 'Persistent utility paints the current on/off border');
+  }
+  surroundings.target.onSelect('ray');
+  assert.deepEqual(arActions.at(-1), [surroundings, 'ray']);
+  for (const part of liveKit.items) if (part.target) part.target.hover = part.target.live = false;
+  surroundings.target.hover = surroundings.target.live = true;
+  textDraws.length = 0; tick(.1);
+  assert.ok(textDraws.some(([text]) => text === 'Show Surroundings'), 'Default hover uses the exact approved name');
+  surroundings.target.hover = surroundings.target.live = false;
+  arBars.update({ utilities: [{ id: 'surroundings', locked: true }] });
+  assert.equal(surroundings.locked, true);
+  assert.equal(selectedStroke(), false, 'Pro-locked state does not imply active renderer state');
+  shapeDraws.length = 0; surroundings.redraw();
+  assert.ok(shapeDraws.some(([kind, , , radius]) => kind === 'arc' && radius === Math.min(18, surroundings.h * .28)),
+    'Locked utility reuses the native crown badge');
+  surroundings.target.onSelect('ray');
+  assert.equal(arActions.length, 2, 'Locked native activation cannot invoke the protected AR action');
+  const arModal = [...liveKit.items].filter(part => part.name?.startsWith('premium-'));
+  assert.equal(arModal.length, 4, 'Locked utility reuses the existing Premium group');
+  const arUpgrade = arModal.find(part => part.name === 'premium-upgrade');
+  arUpgrade.show = 1; arUpgrade.target.onSelect('ray');
+  assert.equal(upgrades.at(-1), surroundings, 'Existing Upgrade route receives the locked utility');
+  tick(1);
+  arBars.update({ utilities: [{ id: 'surroundings', selected: false, locked: false }] });
+  assert.equal(surroundings.locked, false); assert.equal(selectedStroke(), false);
+  surroundings.target.onSelect('ray'); assert.equal(arActions.length, 3, 'Unlock restores the same protected target');
+  assert.equal(runtime.hands.targets.length, arTargets); assert.equal(liveKit.items.size, arParts);
+  assert.deepEqual(arBars.map(part => [part, part.root, part.target, part.x, part.y, part.w, part.h]), arIdentity);
+  assert.deepEqual([arUtility.selected, arUtility.locked], [false, false], 'Frozen host snapshots are not mutated');
+  g.stroke = savedStroke;
+  for (const part of arBars) liveKit.remove(part);
+  tick(1);
   const beforeSubtitle = textDraws.length;
   api.calibrationPanel({ kit: liveKit, state: { input: 'vr' } });
   const subtitle = textDraws.slice(beforeSubtitle).map(([text]) => text).join(' ');
@@ -1906,4 +1964,50 @@ console.log('Reusable controls native geometry/state/modal/input/theme/disposal 
   } finally { api.TEXT_BOX.current = previous; }
 }
 console.log('Six filter glyphs pass shape/ink/profile-floor/translation/state regressions (source-only).');
+// Supplied Show Surroundings art (4nl): synchronous source commands, not rendered acceptance.
+{
+  const svg = readFileSync(new URL('../src/menu-kit/assets/show-surroundings-icon.svg', import.meta.url));
+  assert.equal(svg.length, 260);
+  assert.equal(createHash('sha256').update(svg).digest('hex'), '05979aeebd6fab086d7e08ab04fe1fc1da0fd7362975525e1eba9bf0eaa90f26');
+  assert.equal(api.SHOW_SURROUNDINGS_ICON_SVG, svg.toString());
+  const paths = ['M6 51 25 20 44 51Z', 'M35 36 45 23 58 51H44Z'];
+  assert.deepEqual(api.SHOW_SURROUNDINGS_ICON_PATHS, paths);
+  assert.ok(Object.isFrozen(api.SHOW_SURROUNDINGS_ICON_PATHS));
+  const previous = api.TEXT_BOX.current;
+  const keys = ['fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'globalAlpha'];
+  try {
+    for (const metrics of Object.values(api.SIZE_PROFILES)) {
+      api.TEXT_BOX.current = { metrics };
+      for (const size of [6, metrics.ICON, 128]) {
+        for (const mode of ['painter', 'default-glyph', 'custom-ink-glyph']) {
+          const commands = [], moves = [], scales = [], stack = [];
+          const paint = { ...g, fillStyle: 'caller-fill', strokeStyle: 'caller-stroke', lineWidth: 17,
+            lineCap: 'square', lineJoin: 'bevel', globalAlpha: .4,
+            save() { stack.push(keys.map(key => this[key])); },
+            restore() { assert.ok(stack.length); const values = stack.pop(); keys.forEach((key, i) => { this[key] = values[i]; }); },
+            translate(...values) { moves.push(values); }, scale(...values) { scales.push(values); },
+            beginPath() { commands.push(['beginPath']); },
+            arc(...values) { commands.push(['arc', ...values]); },
+            fill(path) { commands.push(['fill', path?.data, this.fillStyle, this.globalAlpha]); },
+            stroke(path) { commands.push(['stroke', path?.data, this.strokeStyle, this.lineWidth, this.lineCap, this.lineJoin, this.globalAlpha]); } };
+          const state = keys.map(key => paint[key]), scale = size / 64;
+          if (mode === 'painter') api.drawShowSurroundingsIcon(paint, 137 - size / 2, 241 - size / 2, size);
+          else api.glyph(paint, 'show-surroundings', 137, 241, size / 2, mode === 'custom-ink-glyph' ? '#FF0000' : undefined);
+          assert.deepEqual(moves, [[137 - size / 2, 241 - size / 2]], 'Fits the supplied 64-square viewBox at the requested centre');
+          assert.deepEqual(scales, [[scale, scale]], 'Uniform scale preserves artwork proportions');
+          assert.deepEqual(commands, [
+            ...paths.flatMap(path => [
+              ['fill', path, '#FFFFFF', .4],
+              ['stroke', path, '#FFFFFF', api.strokeWidth(2.5 * scale, metrics) / scale, 'butt', 'round', .4],
+            ]),
+            ['beginPath'], ['arc', 47, 12, 4.5, 0, Math.PI * 2], ['fill', undefined, '#FFFFFF', .4],
+          ], 'Exact two filled/outlined white paths and unstroked white circle paint synchronously, ignoring theme ink');
+          assert.deepEqual(keys.map(key => paint[key]), state, 'Caller canvas state restored');
+          assert.equal(stack.length, 0, 'Painter and glyph save/restore balanced');
+        }
+      }
+    }
+  } finally { api.TEXT_BOX.current = previous; }
+}
+console.log('Show Surroundings exact SVG/paths/circle/white/fit/profile-floor/state regressions passed (source-only).');
 if (originalPath2D === undefined) delete globalThis.Path2D; else globalThis.Path2D = originalPath2D;

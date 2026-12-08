@@ -15,4 +15,5 @@ export * from './onboarding-shell.js';
 export * from './controls.js';
 export { CALIBRATION_SVG, CALIBRATION_PATHS, drawCalibrationArt, CALIBRATION_ICON_SVG, CALIBRATION_ICON_PATHS, drawCalibrationIcon } from './calibration-art.js';
 export { FULLSCREEN_ICON_SVG, FULLSCREEN_ICON_PATHS, drawFullscreenIcon } from './fullscreen-art.js';
+export { SHOW_SURROUNDINGS_ICON_SVG, SHOW_SURROUNDINGS_ICON_PATHS, drawShowSurroundingsIcon } from './surroundings-art.js';
 export * from './transition-signs.js';

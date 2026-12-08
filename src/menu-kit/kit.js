@@ -8,6 +8,7 @@ import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
 import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT, PANEL_FRAME_OUTSET } from './metrics.js';
 import { drawCalibrationIcon } from './calibration-art.js';
 import { drawFullscreenIcon } from './fullscreen-art.js';
+import { drawShowSurroundingsIcon } from './surroundings-art.js';
 import { fitTooltip } from './tooltip-placement.js';
 
 export { C, FONT, SOFT };
@@ -136,6 +137,8 @@ export function glyph(g, kind, cx, cy, u, ink = C.ink) {
     g.beginPath(); g.arc(cx + u * 0.05, cy, u * 0.5, -0.85, 0.85); g.stroke(); g.beginPath(); g.arc(cx + u * 0.05, cy, u * 0.95, -0.85, 0.85); g.stroke();
   } else if (kind === 'fullscreen') {
     drawFullscreenIcon(g, cx - u, cy - u, u * 2);
+  } else if (kind === 'show-surroundings') {
+    drawShowSurroundingsIcon(g, cx - u, cy - u, u * 2);
   } else if (kind === 'recenter') {
     const r = u * 0.88, t0 = -0.3 * Math.PI, t1 = 1.42 * Math.PI;
     g.beginPath(); g.arc(cx, cy, r, t0, t1); g.stroke();

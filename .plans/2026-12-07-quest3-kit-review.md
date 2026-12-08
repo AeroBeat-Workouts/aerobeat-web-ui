@@ -2,6 +2,22 @@
 
 ## Current decision and next check
 
+### Dec8 15:36 ET — approved Show Surroundings utility
+
+C4 relays Derrick's supplied `show-surroundings-icon.svg`:260 bytes, SHA256 `05979aeebd6fab086d7e08ab04fe1fc1da0fd7362975525e1eba9bf0eaa90f26`. Add byte-identical source art and public glyph `show-surroundings`, with the exact tooltip **Show Surroundings**.813 wires the button; C19 owns the AR renderer API. SDK work does not insert a button automatically, call renderer services or edit those owners' sources.
+
+- `aerobeat-web-ui-4nl`: bounded art coder owns asset, existing-style synchronous painter, public glyph/export and a disjoint art section in the existing API regression. Match authored white paths/circle, profile stroke floors and canvas restoration; no loader or new art framework.
+- `aerobeat-web-ui-dys`: Lead92 owns optional header-utility `selected` and `locked` state, using the existing selected outline and native crown/Premium lock route. Hosts provide authoritative state and callbacks; locked activation cannot toggle the renderer. Keep parts/targets stable across updates and preserve every prior utility/default.
+- Smallest path: existing header utilities already accept a glyph/action/tip; extend their existing update path rather than add an AR-specific wrapper. White authored art stays white in on/off states; the existing selection border indicates ON. Locked uses the kit's existing dim/crown/prompt, not a second entitlement mechanism.
+- Next acceptance check: exact raw/export SVG bytes/hash and synchronous white path/circle recording; actual native header off→on→off→locked→unlocked updates, Show Surroundings hover, blocked locked action/Premium route and stable hit roots. Run affected existing API/runtime/JSDoc/import checks and genuine public library build, publish one additive pin, then hand it to434/813. Source/numeric fixtures do not pass actual UI/AR acceptance.
+- Document the optional utility state and host ownership in README, bump the approved fidelity revision for this explicit art/control delta, and add only one meaningful Show Surroundings acceptance outcome to the native session92 tracker. Preserve every previous outcome/level and existing structural artifact deferral/human gates.
+
+**15:48 source validation complete.** Coder22f4f1b3 was verified at launch, collected15:42 and parent-read. Asset/export retain the exact260 bytes/hash;27 synchronous painter/glyph/profile/size cases pass. Parent's existing native API fixture passes initial locked state and off→on→off→locked→unlocked, exact hover copy, ordinary click/ray forwarding, no optimistic toggle, crown/Premium Upgrade route with no protected action, frozen host snapshot, stable parts/roots/targets/geometry and normal cleanup. Every prior assertion remains. Full API/runtime/JSDoc/import/whitespace checks passed15:44; final additive initial-lock test passed in the full API suite15:48. Genuine public Vite library built23 modules in80ms at15:43, after all product edits; subsequent changes were tests/docs only. No browser/UI/AR acceptance claimed.
+
+README documents host ownership and existing utility `selected`/`locked` patches. Native576927 preserves all46 prior rows/levels (including existing invalid scroll row) and adds only `menu-show-surroundings-utility`:47 required,0 current/13 ever. Next publish the coherent source and provide434/813 the exact new pin/API; then review813's attributed actual art/on/off/lock/hover/native results with C19's real renderer behavior. No second browser or new entitlement/art framework.
+
+Previous source8e15548 remains published until this slice is committed. Old consumer artifacts remain unqualified/interim; prior actual QA still awaits813. Scheduled dependency wait198 is canceled for this executable slice; same goal remains active.
+
 ### Dec8 10:53 ET — approved filter glyphs and bottom-only list controls
 
 C4 confirms the next bounded slice: add public `genre`, `artist`, `creator`, `tag`, `time` and `cloud` glyphs in the existing theme-ink/stroke style. Provider is approved now, not hypothetical. Hosts own icon-only filter buttons and hover names. Use familiar music-note/microphone/pencil/tag/clock/cloud shapes; do not alter supplied art or add a loader.
@@ -342,7 +358,7 @@ ui_fidelity:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
     files: [design/menu-layouts/index.html]
     approved: 2026-12-08
-    revision: quest3-review-1222-plus-dec8-1053
+    revision: quest3-review-1222-plus-dec8-1536
   viewports:
     desktop: {width: 1440, height: 900}
     mobile: {width: 390, height: 844}
@@ -350,10 +366,13 @@ ui_fidelity:
     - {state: shared-profile-bars-and-onboarding, tier: structural}
     - {state: shared-country-keyboard, tier: structural}
     - {state: webcam-hold-and-normal-click, tier: structural}
+    - {state: show-surroundings-off-on-pro-locked, tier: structural}
   real_app:
     build: existing public menu-kit Vite/browser path and Layouts813 approved mock consumer
   human_gate: actual adopted mock and Quest review before claiming acceptance
 ```
+
+The Dec8 15:36 binding adds the supplied `.incoming/derrick-svgs-20261207/show-surroundings-icon.svg` as explicit art truth (260 bytes/SHA25605979aee…90f26), exact Show Surroundings hover, host-owned on/off selection border and the existing Pro-lock treatment. C4 relays the approved addition; no replacement approved PNG is supplied. Existing structural artifact deferral/human gates apply, and actual art/state/fidelity review remains with813; source path/state recordings and the library build do not substitute for those artifacts.
 
 The Dec8 09:11 and10:53 bindings are approved design deltas: viewport-contained/default-above shared tips including Premium, the exact supplied white fullscreen SVG, per-profile header-size bottom labels, six filter glyphs including Provider's cloud and every vertical list arrow pair beneath its list. C4 explicitly confirmed all six glyphs and Provider at10:57 ET. The older reviewed screenshots intentionally predate these changes; there is no replacement approved PNG or new fidelity gate. Existing structural review and artifact deferral remain.
 
