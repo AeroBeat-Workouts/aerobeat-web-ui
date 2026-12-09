@@ -2,7 +2,7 @@
 // Native Preview body; the supplied host kit, services and persistent bars outlive it.
 import { part, text, fitText, FONT, wrapLines, rr, coverRect, rowBackground, palette, toggle,
   panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
-  homeV2Chevron, strokeWidth, lockBadgeLayout } from '../../menu-kit/index.js';
+  homeV2Chevron, strokeWidth, lockBadgeLayout, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 
 const TABS = [{ key: 'modifiers', label: 'Modifiers' }, { key: 'workout', label: 'Workout' }, { key: 'playlist', label: 'Playlist' }];
 const DIFFICULTIES = ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'];
@@ -20,6 +20,42 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
   const ui = { tab: model.initialPanel ?? 'workout', song: null, offsets: {} };
   const measure = document.createElement('canvas').getContext('2d');
   const modeDetail = s => s.modes.find(choice => choice.id === s.mode)?.detail ?? '';
+  function wholeLines(value, width, size, weight = 700) {
+    if (value == null || value === '') return [];
+    const lines = [];
+    for (const line of wrapLines(measure, value, width, { size, weight })) {
+      measure.font = `${weight} ${size}px ${FONT}`;
+      let chunk = '';
+      for (const char of Array.from(line)) {
+        if (chunk && measure.measureText(chunk + char).width > width) { lines.push(chunk); chunk = ''; }
+        chunk += char;
+      }
+      if (chunk) lines.push(chunk);
+    }
+    return lines;
+  }
+  function titleLayout(value, width, m) {
+    let size = m.H2;
+    measure.font = `700 ${size}px ${FONT}`;
+    while (size > m.TEXT_MIN && measure.measureText(value ?? '').width > width) {
+      size = Math.max(m.TEXT_MIN, size - 1); measure.font = `700 ${size}px ${FONT}`;
+    }
+    const lines = wholeLines(value, width, size);
+    return { size, lines, extra: Math.max(0, lines.length - 1) * size * 1.3 };
+  }
+  function editorHeading(song, width, m) {
+    const title = titleLayout(song.title, width, m), first = Math.max(24, title.size * .95);
+    const detail = wholeLines(song.unavailableReason ?? song.artist, width, m.TEXT_MIN, 400);
+    const detailFirst = Math.max(24 + m.TEXT_MIN + 10, first + title.extra + title.size * .3 + 12 + m.TEXT_MIN * .95);
+    const h = detail.length ? detailFirst + (detail.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3 + 8
+      : first + title.extra + title.size * .3 + 8;
+    return { ...title, first, detail, detailFirst, h };
+  }
+  function songLayout(song, width, m) {
+    const lines = wholeLines(`${song.overridden ? '• ' : ''}${song.title}`, width - 106, m.TEXT_MIN);
+    const extra = Math.max(0, lines.length - 1) * m.TEXT_MIN * 1.3;
+    return { lines, extra, h: Math.max(m.TARGET_MIN, m.TEXT_MIN * 3 + 28) + extra };
+  }
   function modeLayout(s, width, m) {
     const lines = modeDetail(s) ? wrapLines(measure, modeDetail(s), width, { size: m.TEXT_MIN, weight: 400 }) : [];
     const row = Math.max(m.TARGET_MIN, m.TEXT_MIN * 2 + 28);
@@ -60,8 +96,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set();
     const ctx = { kit, menu }, m = kit.metrics, L = kit.layout;
     const { TEXT_MIN, BODY, H2, TARGET_MIN, TARGET_GAP } = m;
-    const narrow = m.id === 'mobile', top = L.centre.top + (narrow ? 104 + TARGET_GAP : 0);
-    const bottom = L.centre.bottom, height = bottom - top, rowH = Math.max(TARGET_MIN, TEXT_MIN * 2 + 28);
+    const narrow = m.id === 'mobile', bottom = L.centre.bottom, rowH = Math.max(TARGET_MIN, TEXT_MIN * 2 + 28);
+    let top = L.centre.top, height = bottom - top;
     const slots = narrow ? [L.centre] : menu.xr.active
       ? [{ x: 220, w: 420 }, { x: 800, w: 620 }, { x: 1380, w: 420 }]
       : L.columns([420, 620, 420]);
@@ -89,8 +125,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         text(g, detail(), 24, 48 + TEXT_MIN + 10, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 48 });
       }), read);
     }
-    // Only the mode composite and structured progress need measured heights.
-    // Other rows retain their existing uniform allocation and paging stride.
+    // Composite headings, full titles and structured copy use measured heights;
+    // existing uniform rows retain their normal paging stride.
     function list(name, x, w, start, specs, itemH = rowH) {
       if (!specs.length) return;
       const inner = w - 48, arrowY = bottom - 24 - TARGET_MIN / 2;
@@ -106,20 +142,27 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       heights.forEach((h, i) => {
         // Long informational copy can span windows; native controls remain whole
         // whenever enabled by movingPart's actual viewport/full-target guard.
-        for (let at = tops[i]; at < tops[i] + h; at += Math.max(TARGET_MIN, viewport.h - TARGET_GAP)) {
+        for (let at = tops[i]; at < tops[i] + h; at += Math.max(TARGET_MIN, viewport.h - Math.max(TARGET_GAP, H2 * 1.3, BODY * 1.3))) {
           const next = Math.min(limit, at); if (next > stops[stops.length - 1]) stops.push(next);
         }
       });
       if (limit > stops[stops.length - 1]) stops.push(limit);
       const entries = specs.map((spec, i) => {
         const y = start + tops[i] + heights[i] / 2;
-        const group = (typeof spec === 'function' ? spec : spec.make)(x, y, inner, heights[i]);
+        const group = (typeof spec === 'function' ? spec : spec.make)(x, y, inner, heights[i], viewport);
         return group.map(it => {
           it.scrollViewports = [viewport];
           const binding = bindings.find(b => b.it === it); if (binding) binding.moving = true;
           return { it, binding, dx: it.x - x, dy: it.y - y, move: movingPart(ctx, it, viewport, moving) };
         });
       });
+      entries.forEach((group, i) => {
+        if (heights[i] <= viewport.h && group.every(entry => entry.dy === 0)) return;
+        for (const { it, dy } of group) if (it.target && it.h <= viewport.h) {
+          stops.push(Math.max(0, Math.min(limit, tops[i] + heights[i] / 2 + dy - viewport.h / 2)));
+        }
+      });
+      stops.splice(0, stops.length, ...[...new Set(stops)].sort((a, b) => a - b));
       const motion = scrollMotion(menu, ui.offsets[name] ?? 0, stops.length - 1, n => { ui.offsets[name] = n; }, (value, busy) => {
         const at = Math.floor(value), offset = at >= stops.length - 1 ? stops[stops.length - 1] : stops[at] + (stops[at + 1] - stops[at]) * (value - at);
         entries.forEach((group, i) => group.forEach(({ it, binding, dx, dy, move }) => {
@@ -235,8 +278,14 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           : simple('preview-progress', () => view.progress.label, () => view.progress.detail, null, () => progressValues(view.progress))]);
     }
     function editor(x, w) {
-      panel('preview-song-editor', x, w, () => song().title, () => song().unavailableReason ?? song().artist,
-        () => [song().title, song().artist, song().unavailableReason]);
+      bind(part(kit, 'preview-song-editor', x, (top + bottom) / 2, w, height), () => []);
+      const heading = { height: editorHeading(song(), w - 48, m).h, make: (x, y, W, H) => [
+        plate('preview-song-editor-header', x, y, W, H, (g) => {
+          const layout = editorHeading(song(), W, m);
+          layout.lines.forEach((line, i) => text(g, line, 0, layout.first + i * layout.size * 1.3, { size: layout.size }));
+          layout.detail.forEach((line, i) => text(g, line, 0, layout.detailFirst + i * TEXT_MIN * 1.3,
+            { size: TEXT_MIN, weight: 400, color: palette.mutedText }));
+        }, undefined, () => [song().title, song().artist, song().unavailableReason]) ] };
       const id = songId;
       const playSkip = (x, y, W, H) => [false, true].map((skip, i) => {
         const width = (W - TARGET_GAP) / 2;
@@ -246,64 +295,92 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         }, (p, input) => { if (!p.disabled) invoke(actions.setSongSkipped, id, skip, p, input); },
         () => [song().skipped, song().playEnabled], () => view.busy || !actions.setSongSkipped || (!skip && !song().playEnabled));
       });
-      list('preview-editor', x, w, top + 98, [playSkip,
+      const specs = [playSkip,
         setting('preview-song-difficulty', () => song().settings, actions.setSongDifficulty && ((value, p, input) => actions.setSongDifficulty(id, value, p, input))),
         setting('preview-song-charts', () => song().settings, actions.setSongCharts && ((value, p, input) => actions.setSongCharts(id, value, p, input)), true),
         simple('preview-song-reset', () => 'Use playlist settings', () => '', actions.usePlaylistSettings && ((p, input) => actions.usePlaylistSettings(id, p, input)),
           () => [song().overridden], () => view.busy || !actions.usePlaylistSettings),
         (x, y, W, H) => [plate('preview-song-close', x, y, W, H, (g, W, H) => { rowBackground(g, W, H); copy(g, 'Back to playlist', '', W, H); },
-          () => selectPresentation({ song: null }))]]);
+          () => selectPresentation({ song: null }))]];
+      const start = top + 24 + heading.height + TARGET_GAP;
+      // Ordinary headings stay fixed. Only a header that cannot leave one whole
+      // native control row above the normal arrows joins the existing scroll.
+      if (start + rowH <= bottom - 24 - TARGET_MIN - TARGET_GAP) {
+        heading.make(x, top + 24 + heading.height / 2, w - 48, heading.height);
+        list('preview-editor', x, w, start, specs);
+      } else list('preview-editor', x, w, top + 24, [heading, ...specs]);
     }
     function playlist(x, w) {
       if (songId) { editor(x, w); return; }
       const p = () => view.playlist;
       const inner = w - 48, titleMax = inner - TARGET_MIN - 16;
-      bind(part(kit, 'preview-playlist', x, (top + bottom) / 2, w, height, (g, W) => {
-        text(g, p().name, 24, 74, { size: H2, max: titleMax });
-        text(g, p().summary, 24, 104, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 48 });
-        text(g, `${p().unavailableSkippedCount} songs unavailable / skipped`, 24, 132,
-          { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 48 });
-      }), () => [p().name, p().summary, p().unavailableSkippedCount]);
-      const songH = Math.max(rowH, TEXT_MIN * 3 + 28), y = top + 146 + TARGET_MIN / 2;
-      plate('preview-cover', x - inner / 2 + TARGET_MIN / 2, y, TARGET_MIN, TARGET_MIN,
-        (g, W, H) => coverRect(g, p().artwork, 0, 0, W, H, 12), undefined, () => [p().artwork]);
-      const ctaW = inner - TARGET_MIN - TARGET_GAP;
-      const cta = plate('preview-workout-cta', x + inner / 2 - ctaW / 2, y, ctaW, TARGET_MIN, (g, W, H) => {
-        rr(g, 0, 0, W, H, H / 2); g.fillStyle = palette.cta; g.fill();
-        text(g, view.start.label, W / 2, H / 2 + BODY * .36, { size: BODY, align: 'center', color: palette.ctaText, max: W - 32 });
-      }, (part, input) => { if (!part.disabled) invoke(actions.start, p().id, part, input); },
-      () => [view.start.label, view.start.enabled, view.busy], () => view.busy || !view.start.enabled || !actions.start);
-      hoverTip(kit, cta, () => view.start.reason ?? view.start.label);
-      const bookmark = plate('preview-bookmark', x + inner / 2 - TARGET_MIN / 2, top + 61.5, TARGET_MIN, TARGET_MIN, (g, W, H) => {
-        const cx = W / 2, cy = H / 2;
-        g.beginPath(); g.moveTo(cx - 10, cy - 14); g.lineTo(cx + 10, cy - 14);
-        g.lineTo(cx + 10, cy + 14); g.lineTo(cx, cy + 6); g.lineTo(cx - 10, cy + 14); g.closePath();
-        g.lineJoin = 'round'; g.lineWidth = strokeWidth(2.5, m); g.strokeStyle = p().saved ? palette.highlight : palette.text; g.stroke();
-        if (p().saved) { g.fillStyle = palette.highlight; g.fill(); }
-      }, (part, input) => { if (!part.disabled) invoke(actions.setSaved, p().id, !p().saved, part, input); },
-      () => [p().saved], () => view.busy || !actions.setSaved);
-      hoverTip(kit, bookmark, () => p().saved ? 'Remove bookmark' : 'Bookmark', { width: 300, height: 76 });
-      const specs = p().songs.map((_, i) => (x, y, W, H) => {
-        const read = () => view.playlist.songs[i];
-        const it = plate(`preview-song-${read().id}`, x, y, W, H, (g, W, H) => {
-          const s = read(); rowBackground(g, W, H);
-          text(g, `${s.overridden ? '• ' : ''}${s.title}`, 16, TEXT_MIN + 6, { size: TEXT_MIN, max: W - 106 });
+      bind(part(kit, 'preview-playlist', x, (top + bottom) / 2, w, height), () => []);
+      const heading = () => titleLayout(p().name, titleMax, m);
+      const header = { height: 224 - TARGET_GAP + heading().extra, make: (x, y, W, H) => {
+        const base = y - H / 2;
+        const words = plate('preview-playlist-header', x, y, W, H, (g, W) => {
+          const layout = heading();
+          layout.lines.forEach((line, i) => text(g, line, 0, 50 + i * layout.size * 1.3, { size: layout.size }));
+          text(g, p().summary, 0, 80 + layout.extra, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W });
+          text(g, `${p().unavailableSkippedCount} songs unavailable / skipped`, 0, 108 + layout.extra,
+            { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W });
+        }, undefined, () => [p().name, p().summary, p().unavailableSkippedCount]);
+        const buttonY = base + 122 + TARGET_MIN / 2 + heading().extra;
+        const cover = plate('preview-cover', x - W / 2 + TARGET_MIN / 2, buttonY, TARGET_MIN, TARGET_MIN,
+          (g, W, H) => coverRect(g, p().artwork, 0, 0, W, H, 12), undefined, () => [p().artwork]);
+        const ctaW = W - TARGET_MIN - TARGET_GAP;
+        const cta = plate('preview-workout-cta', x + W / 2 - ctaW / 2, buttonY, ctaW, TARGET_MIN, (g, W, H) => {
+          rr(g, 0, 0, W, H, H / 2); g.fillStyle = palette.cta; g.fill();
+          text(g, view.start.label, W / 2, H / 2 + BODY * .36, { size: BODY, align: 'center', color: palette.ctaText, max: W - 32 });
+        }, (part, input) => { if (!part.disabled) invoke(actions.start, p().id, part, input); },
+        () => [view.start.label, view.start.enabled, view.busy], () => view.busy || !view.start.enabled || !actions.start);
+        hoverTip(kit, cta, () => view.start.reason ?? view.start.label);
+        const bookmark = plate('preview-bookmark', x + W / 2 - TARGET_MIN / 2, base + 37.5, TARGET_MIN, TARGET_MIN, (g, W, H) => {
+          const cx = W / 2, cy = H / 2;
+          g.beginPath(); g.moveTo(cx - 10, cy - 14); g.lineTo(cx + 10, cy - 14);
+          g.lineTo(cx + 10, cy + 14); g.lineTo(cx, cy + 6); g.lineTo(cx - 10, cy + 14); g.closePath();
+          g.lineJoin = 'round'; g.lineWidth = strokeWidth(2.5, m); g.strokeStyle = p().saved ? palette.highlight : palette.text; g.stroke();
+          if (p().saved) { g.fillStyle = palette.highlight; g.fill(); }
+        }, (part, input) => { if (!part.disabled) invoke(actions.setSaved, p().id, !p().saved, part, input); },
+        () => [p().saved], () => view.busy || !actions.setSaved);
+        hoverTip(kit, bookmark, () => p().saved ? 'Remove bookmark' : 'Bookmark', { width: 300, height: 76 });
+        return [words, cover, cta, bookmark];
+      } };
+      const specs = p().songs.map((s, i) => ({ height: songLayout(s, inner, m).h, make: (x, y, W, H, viewport) => {
+        const read = () => view.playlist.songs[i], split = H > viewport.h;
+        const select = part => { if (!dead && !removed && !part.disabled) selectPresentation({ song: read().id }); };
+        const it = plate(`preview-song-${read().id}${split ? '-copy' : ''}`, x, y, W, H, (g, W, H) => {
+          const s = read(), layout = songLayout(s, W, m); rowBackground(g, W, H);
+          layout.lines.forEach((line, j) => text(g, line, 16, TEXT_MIN + 6 + j * TEXT_MIN * 1.3, { size: TEXT_MIN }));
           text(g, s.length ?? '—', W - 16, TEXT_MIN + 6, { size: TEXT_MIN, align: 'right', max: 80 });
-          text(g, s.artist, 16, TEXT_MIN * 2 + 12, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 32 });
+          text(g, s.artist, 16, TEXT_MIN * 2 + 12 + layout.extra, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 32 });
           const source = s.source, logo = source.kind === 'provider' && source.logo;
           if (logo) coverRect(g, logo, 16, H - TEXT_MIN - 9, TEXT_MIN, TEXT_MIN, 0);
           text(g, source.kind === 'aerobeat' ? 'AeroBeat' : `${source.label}${source.mapper ? ` · ${source.mapper}` : ''}`,
             logo ? 24 + TEXT_MIN : 16, H - 10, { size: TEXT_MIN, max: W - (logo ? TEXT_MIN + 40 : 32), color: palette.mutedText });
-        }, (part) => { if (!part.disabled) selectPresentation({ song: read().id }); },
+        }, split ? undefined : select,
         () => { const s = read(); return [s.title, s.artist, s.length, s.skipped, s.overridden, ...Object.values(s.source)]; },
         () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
+        if (split) {
+          const target = plate(`preview-song-${read().id}`, x, y, W, TARGET_MIN, () => {}, select);
+          hoverTip(kit, target, 'Click to change'); return [it, target];
+        }
         hoverTip(kit, it, 'Click to change'); return [it];
-      });
-      list('preview-songs', x, w, top + 248, specs, songH);
+      } }));
+      const start = top + 24 + header.height + TARGET_GAP;
+      const minimumSongH = Math.max(TARGET_MIN, TEXT_MIN * 3 + 28);
+      if (start + minimumSongH <= bottom - 24 - TARGET_MIN - TARGET_GAP) {
+        header.make(x, top + 24 + header.height / 2, inner, header.height);
+        list('preview-songs', x, w, start, specs);
+      } else list('preview-songs', x, w, top + 24, [header, ...specs]);
     }
+    const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
     const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), '|', ...s.modifiers.map(c => c.id), '|', ...s.playlist.songs.map(c => c.id),
       '|', modeLayout(s, workoutInner, m).h, s.progress.kind === 'scores' ? 'scores' : 'copy',
-      s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH];
+      s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH,
+      '|', titleLayout(s.playlist.name, playlistInner - TARGET_MIN - 16, m).extra,
+      ...s.playlist.songs.map(c => songLayout(c, playlistInner, m).h),
+      songId && s.playlist.songs.some(c => c.id === songId) ? editorHeading(s.playlist.songs.find(c => c.id === songId), playlistInner, m).h : 0];
     const shape = structure(view);
     const tick = () => {
       if (dead) return;
@@ -317,7 +394,12 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       motions.clear(); moving.clear(); bindings.length = 0;
     }
     try {
-      panelSwitcher(ctx, { id: 'preview', tabs: TABS, selected: tab, onSelect: key => selectPresentation({ tab: key }) });
+      const switcher = panelSwitcher(ctx, { id: 'preview', tabs: TABS, selected: tab, onSelect: key => selectPresentation({ tab: key }) });
+      if (narrow) {
+        const section = switcher[0];
+        top = section.y + section.h / 2 + L.gap + 2 * PANEL_FRAME_OUTSET;
+        height = bottom - top;
+      }
       if (!narrow || tab === 'modifiers') modifiers(slots[0].x, slots[0].w);
       if (!narrow || tab === 'workout') workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w);
       if (!narrow || tab === 'playlist') playlist(narrow ? slots[0].x : slots[2].x, narrow ? slots[0].w : slots[2].w);

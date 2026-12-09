@@ -178,7 +178,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const firstLeft = arrowX[0] + TARGET_MIN / 2 + peek + 1;
       const right = arrowX[1] - TARGET_MIN / 2 - peek - 1;
       const cardH = two ? 170 : 120, authoredStep = two ? 290 : 210, viewW = right - firstLeft;
-      const minW = Math.max(cardH * 1.3, TEXT_MIN * 9), count = Math.max(1, Math.floor((viewW + CARD_GAP) / (minW + CARD_GAP)));
+      // Match native row rounding at subpixel capacity boundaries (four at 1920).
+      const minW = Math.max(cardH * 1.3, TEXT_MIN * 9), count = Math.max(1, Math.floor((viewW + CARD_GAP + 0.5) / (minW + CARD_GAP)));
       const cardW = (viewW - (count - 1) * CARD_GAP) / count, step = cardW + CARD_GAP;
       panel.columns = count;
       const floor = BAND_TOP + BAND_H - INNER, compact = !two && 270 + dy + 2 * authoredStep + cardH > floor, rowStep = compact ? 190 : authoredStep;
@@ -404,19 +405,30 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const right = Math.min(L.right, 800 + vx, panel.x + panel.w / 2) - INNER;
         const top = Math.max(L.top, 500 - vy, panel.y - panel.h / 2) + INNER;
         const bottom = Math.min(L.bottom, 500 + vy, panel.y + panel.h / 2) - INNER;
-        const m = cardMetrics(), fixed = m.pad * 2 + m.nameH + m.subH, maxRows = Math.max(2, Math.min(6, Math.floor((bottom - top - fixed) / m.rowH)));
+        const m = cardMetrics(), fixed = m.pad * 2 + m.nameH + m.subH, gap = TARGET_GAP;
         const p = src.readPlaylist(), width = Math.min(right - left, Math.max(360, BODY * 16));
-        if (card.source !== src || card.maxRows !== maxRows || card.data !== p || it.w !== width) {
-          card.source = src; card.maxRows = maxRows; card.data = p; card.lines = hoverLines(p, maxRows);
-          const w = width, h = fixed + (card.lines.rows.length + (card.lines.more ? 1 : 0)) * m.rowH;
-          it.w = w; it.h = h; it.plateSize = [w, h]; it.plate.setLocalScale(w, h, 1); it.redraw();
+        const side = src.x + src.w / 2 + gap + width <= right ? 1
+          : src.x - src.w / 2 - gap - width >= left ? -1 : 0;
+        const above = src.y - src.h / 2 - gap - top, below = bottom - src.y - src.h / 2 - gap;
+        // Fit detail rows to the chosen adjacent space, not the entire panel.
+        const room = side ? bottom - top : Math.max(above, below);
+        const minRows = Math.min(2, p.hover?.songs?.length ?? 0);
+        const maxRows = Math.max(0, Math.min(6, Math.floor((room - fixed) / m.rowH)));
+        if (room < fixed + minRows * m.rowH) src = null;
+        else {
+          if (card.source !== src || card.maxRows !== maxRows || card.data !== p || it.w !== width) {
+            card.source = src; card.maxRows = maxRows; card.data = p; card.lines = hoverLines(p, maxRows);
+            const w = width, h = fixed + (card.lines.rows.length + (card.lines.more ? 1 : 0)) * m.rowH;
+            it.w = w; it.h = h; it.plateSize = [w, h]; it.plate.setLocalScale(w, h, 1); it.redraw();
+          }
+          const w = it.w, h = it.h;
+          // Clamp only perpendicular to placement; never push the card over its source.
+          const x = side ? src.x + side * (src.w / 2 + gap + w / 2)
+            : Math.max(left + w / 2, Math.min(right - w / 2, src.x));
+          const y = side ? Math.max(top + h / 2, Math.min(bottom - h / 2, src.y))
+            : src.y + (below >= above ? 1 : -1) * (src.h / 2 + gap + h / 2);
+          it.x = x; it.y = y; it.base.copy(menu.context.worldAt(x, y, it.depth));
         }
-        const w = it.w, h = it.h, gap = TARGET_GAP;
-        let x = src.x + src.w / 2 + gap + w / 2, y = src.y;
-        if (x + w / 2 > right) x = src.x - src.w / 2 - gap - w / 2;
-        if (x - w / 2 < left) { x = src.x; y = src.y + src.h / 2 + gap + h / 2; if (y + h / 2 > bottom) y = src.y - src.h / 2 - gap - h / 2; }
-        x = Math.max(left + w / 2, Math.min(right - w / 2, x)); y = Math.max(top + h / 2, Math.min(bottom - h / 2, y));
-        it.x = x; it.y = y; it.base.copy(menu.context.worldAt(x, y, it.depth));
       }
       card.alpha = src ? Math.min(1, card.alpha + dt / 0.08) : Math.max(0, card.alpha - dt / 0.08);
       if (src && !dt) card.alpha = Math.max(card.alpha, 0.01);

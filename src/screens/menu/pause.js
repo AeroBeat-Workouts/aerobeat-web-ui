@@ -148,7 +148,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
         const valueX = left + geo.cellW - target - 25;
         plate(`pause-audio-${i}-value`, valueX, arrowY - geo.top - target / 2, 50, target, (g, W, H) => {
           const value = snapshot.channels[i].value;
-          if (value != null) fitText(g, value, W / 2, H / 2 + BODY * .36, { size: BODY, align: 'center', max: W });
+          if (value != null) fitText(g, value, W / 2, H / 2 + BODY * .36, { size: BODY, align: 'center', color: palette.text, max: W });
         }, () => [snapshot.channels[i].value]);
         for (const [action, direction, arrowX] of [['decreaseAudio', 'left', left + geo.cellW - target * 1.5 - 50],
           ['increaseAudio', 'right', left + geo.cellW - target / 2]]) {

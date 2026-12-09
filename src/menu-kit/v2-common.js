@@ -1,6 +1,6 @@
 // @ts-check
 // Shared menu artwork. No service calls or permission changes.
-import { T, rr, wrapLines } from './kit.js';
+import { T, FONT, rr, wrapLines } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { TEXT_MIN, menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 import { fitTooltip } from './tooltip-placement.js';
@@ -40,6 +40,22 @@ export function panelSwitcher({ kit, menu = kit.menu }, { id, tabs, selected, on
 
 const tooltips = new WeakMap();
 
+// The normal word wrapper can leave one long token wider than the tooltip.
+// This remains local to the existing tooltip's full-copy measurement path.
+function tooltipLines(g, value, width, size) {
+  const lines = [];
+  for (const line of wrapLines(g, value, width, { size, weight: 700 })) {
+    g.font = `700 ${size}px ${FONT}`;
+    let chunk = '';
+    for (const char of Array.from(line)) {
+      if (chunk && g.measureText(chunk + char).width > width) { lines.push(chunk); chunk = ''; }
+      chunk += char;
+    }
+    if (chunk) lines.push(chunk);
+  }
+  return lines;
+}
+
 /** Register hover text. One floating, non-interactive tooltip is reused per kit. */
 export function hoverTip(kit, part, textOrFunction, opts = {}) {
   const metrics = kit.metrics ?? menuMetrics(kit.menu), { TEXT_MIN } = metrics;
@@ -47,16 +63,17 @@ export function hoverTip(kit, part, textOrFunction, opts = {}) {
   if (!part.target) part.target = kit.menu.addTarget(part.id, part.root, { onSelect: () => {} });
   let tips = tooltips.get(kit);
   if (!tips) {
-    tips = { entries: new Map(), alpha: 0, text: '', source: null };
+    tips = { entries: new Map(), alpha: 0, text: '', source: null, lines: [], size: TEXT_MIN,
+      measure: document.createElement('canvas').getContext('2d') };
     tips.part = kit.add({ kind: 'plate', name: 'v2-tooltip', x: 800, y: 500, w: 360, h: 2 * TEXT_MIN * 1.3 + 24,
       depth: 1.1, order: 500, noMat: true, keep: true, hidden: true, panel: false, overlay: true,
       draw: (g, W, H) => {
         rr(g, 0, 0, W, H, 16); g.fillStyle = palette.tooltipFill; g.fill();
         const stroke = strokeWidth(2, metrics);
         rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 15); g.strokeStyle = palette.tooltipOutline; g.lineWidth = stroke; g.stroke();
-        const lines = wrapLines(g, tips.text, W - 48, { size: TEXT_MIN, weight: 700 }).slice(0, 2);
-        lines.forEach((line, i) => T(g, line, W / 2, H / 2 + TEXT_MIN * 0.36 + (i - (lines.length - 1) / 2) * TEXT_MIN * 1.3,
-          { size: TEXT_MIN, align: 'center', color: palette.tooltipText, max: W - 48 }));
+        const { lines, size } = tips;
+        lines.forEach((line, i) => T(g, line, W / 2, H / 2 + size * 0.36 + (i - (lines.length - 1) / 2) * size * 1.3,
+          { size, align: 'center', color: palette.tooltipText, max: W - 48 }));
       } });
     // The kit update runs first; the overlay then positions/fades independently.
     tooltips.set(kit, tips);
@@ -87,9 +104,13 @@ export function updateV2Common(kit, dt) {
   if (source) {
     const { opts } = registration;
     const value = String(typeof registration.text === 'function' ? registration.text(source) : registration.text);
-    const width = opts.width ?? 360, height = opts.height ?? (2 * TEXT_MIN * 1.3 + 24);
-    if (value !== tips.text || it.w !== width || it.h !== height) {
-      tips.text = value; it.w = width; it.h = height;
+    const width = opts.width ?? 360;
+    if (value !== tips.text || it.w !== width || tips.size !== TEXT_MIN) {
+      tips.lines = tooltipLines(tips.measure, value, width - 48, TEXT_MIN);
+    }
+    const height = Math.max(opts.height ?? (2 * TEXT_MIN * 1.3 + 24), tips.lines.length * TEXT_MIN * 1.3 + 24);
+    if (value !== tips.text || it.w !== width || it.h !== height || tips.size !== TEXT_MIN) {
+      tips.text = value; tips.size = TEXT_MIN; it.w = width; it.h = height;
       it.plateSize = [width, height]; it.plate.setLocalScale(width, height, 1); it.redraw();
     }
     const depth = Math.min(opts.depth ?? 1.1, (source.depth ?? 1.75) - 0.1);

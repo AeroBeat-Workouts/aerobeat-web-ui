@@ -237,7 +237,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
         text(g, fit(g, s.artist, max, TEXT_MIN, 400), 0, y2, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max });
         text(g, s.length, W, y1, { size: TEXT_MIN, weight: 400, align: 'right', max: lenW });
       }, actions.selectDetailItem ? (item, p, input) => invoke(actions.selectDetailItem, selected().id, item.id, p, input) : undefined,
-      item => !item || item.disabled || !actions.selectDetailItem, item => [item?.title, item?.artist, item?.length, item?.selected, item?.disabled]);
+      item => !item || item.disabled, item => [item?.title, item?.artist, item?.length, item?.selected, item?.disabled]);
       rows.rows.forEach((row, i) => hoverTip(kit, row, () => { const s = records()[i]; return s ? `${s.title} · ${s.artist}` : ''; }, { width: 420 }));
       lists.push({ paint() { for (const p of [bookmark, workout, desc]) p.hidden = !selected(); } });
     }

@@ -105,3 +105,16 @@ export { createCalibrationScreen } from './calibration.js';
 export { createDevicePrivacyScreen } from './device-privacy.js';
 /** @typedef {import('./age-notice-contracts.js').AgeNoticeModel} AgeNoticeModel */
 export { createAgeNoticeScreen } from './age-notice.js';
+/** @typedef {import('./parent-email-contracts.js').ParentEmailModel} ParentEmailModel */
+/** @typedef {import('./parent-email-contracts.js').ParentEmailActions} ParentEmailActions */
+/** @typedef {import('./parent-email-contracts.js').ParentEmailCapability} ParentEmailCapability */
+/** @typedef {import('./parent-email-contracts.js').ParentEmailControl} ParentEmailControl */
+export { createParentEmailScreen } from './parent-email.js';
+/** @typedef {import('./parent-consent-status-contracts.js').ParentConsentStatusModel} ParentConsentStatusModel */
+/** @typedef {import('./parent-consent-status-contracts.js').ParentConsentStatusActions} ParentConsentStatusActions */
+/** @typedef {import('./parent-consent-status-contracts.js').ParentConsentStatusAction} ParentConsentStatusAction */
+/** @typedef {import('./parent-consent-status-contracts.js').ParentConsentStatusIntent} ParentConsentStatusIntent */
+/** @typedef {import('./parent-consent-status-contracts.js').ParentConsentStatusParagraph} ParentConsentStatusParagraph */
+/** @typedef {import('./parent-consent-status-contracts.js').ParentConsentStatusControl} ParentConsentStatusControl */
+/** @typedef {import('./parent-consent-status-contracts.js').ParentConsentStatusRow} ParentConsentStatusRow */
+export { createParentConsentStatusScreen } from './parent-consent-status.js';

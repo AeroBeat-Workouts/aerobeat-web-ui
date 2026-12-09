@@ -2,8 +2,10 @@
 /**
  * Host-supplied milestones only; no defaults, progress or unlock grants.
  * selected is the linked/highlight display state, not an inferred achievement.
- * animate requests the existing kit flash when selected, initially or on a
- * false-to-true selected/animate transition. Identical updates do not replay it.
+ * animate requests a brief brightness pulse inside the selected card's rounded
+ * background, using the existing native kit flash phase/duration, initially or
+ * on a false-to-true selected/animate transition. Identical updates do not replay
+ * it. Cards stay flat; the pulse does not change badge/text ink or earned truth.
  * Cards are informational and have no selection action. Only earned === true
  * paints a check; absent/null is unknown, never inferred from highlight.
  * @typedef {Readonly<{id:string,title:string,detail:string,selected:boolean,animate:boolean,earned?:boolean|null}>} AchievementDisplay

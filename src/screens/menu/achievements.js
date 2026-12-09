@@ -39,13 +39,14 @@ export function createAchievementsScreen({ kit, menu = kit.menu }, { model, acti
     const prior = current; current = candidate; lastModel = next; prior?.remove();
   }
   function buildBody(initial) {
-    let snapshot = initial, dead = false, stopTick, back, motion;
+    let snapshot = initial, dead = false, stopTick, stopPulse, back, motion;
     const geo = geometry(snapshot), { m, L, c, w, inner, lines, top, pitch, h, scroll, limit } = geo;
     const before = new Set(kit.items), owned = [], cards = [], motions = new Set(), scrollParts = new Set();
     const viewport = { x: c.x - inner / 2, y: top, w: inner, h };
+    const pulsePhase = (row, card) => row.selected ? Math.ceil(Math.max(0, Math.min(1, card.flash || 0)) * 12) : 0;
     function gateBack() { if (back && disableTarget(menu, back, Boolean(snapshot.backDisabled || !actions.back))) back.redraw(); }
     function remove() {
-      if (dead) return; dead = true; stopTick?.();
+      if (dead) return; dead = true; stopTick?.(); stopPulse?.();
       for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
       motions.clear(); scrollParts.clear();
     }
@@ -55,9 +56,15 @@ export function createAchievementsScreen({ kit, menu = kit.menu }, { model, acti
         lines.forEach((line, i) => T(g, line, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: inner }));
       }, undefined, { v2Centre: true });
       snapshot.achievements.forEach((achievement, index) => {
-        const card = part(kit, `v2-achievement-${achievement.id}`, c.x, top + CARD_H / 2 + index * pitch, inner, CARD_H, (g, W, H) => {
+        let paintedPhase = 0;
+        const card = part(kit, `v2-achievement-${achievement.id}`, c.x, top + CARD_H / 2 + index * pitch, inner, CARD_H, (g, W, H, nativePart) => {
           const live = snapshot.achievements[index], selected = live.selected;
+          paintedPhase = pulsePhase(live, nativePart);
           rr(g, 0, 0, W, H, 18); g.fillStyle = palette.cardFill; g.fill();
+          if (paintedPhase) {
+            // Brighten only the existing rounded background, never the badge/text.
+            g.fillStyle = `rgba(255,255,255,${paintedPhase / 12 * 0.35})`; g.fill();
+          }
           g.beginPath(); g.arc(PAD + 34, H / 2, 34, 0, Math.PI * 2); g.fillStyle = selected ? C.sun : palette.badgeOff; g.fill();
           if (live.earned === true) {
             g.strokeStyle = C.ink; g.lineWidth = strokeWidth(4.5, m); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -68,10 +75,10 @@ export function createAchievementsScreen({ kit, menu = kit.menu }, { model, acti
           T(g, live.detail, x, 116, { size: m.id === 'mobile' ? Math.max(30, m.TEXT_MIN) : m.BODY, weight: 400, color: palette.text, max });
         }, undefined, { kind: 'plate', noMat: true, depth: 1.72 });
         card.achievementId = achievement.id; card.panel = panel;
-        if (shouldFlash(achievement, lastModel)) card.flash = 1;
+        if (shouldFlash(achievement, lastModel)) { card.flash = 1; card.redraw(); }
         const place = scroll ? movingPart(ctx, card, viewport, scrollParts) : null;
         if (scroll) card.scrollViewports = [viewport];
-        cards.push({ card, place });
+        cards.push({ card, place, paintedPhase: () => paintedPhase });
       });
       if (scroll) {
         motion = scrollMotion(menu, Math.min(offset, limit), limit, value => { offset = value; }, (value, busy) => {
@@ -89,6 +96,16 @@ export function createAchievementsScreen({ kit, menu = kit.menu }, { model, acti
         }, false, false, { labelSize: m.BODY });
         gateBack();
       }
+      // The kit already advanced native flash; observe it without another clock.
+      const repaintPulse = () => {
+        if (dead || removed) return;
+        cards.forEach(({ card, paintedPhase }, i) => {
+          if (card.alive && !card.removing && !card.hidden && card.show > 0.001
+            && pulsePhase(snapshot.achievements[i], card) !== paintedPhase()) card.redraw();
+        });
+      };
+      stopPulse = () => menu.app.off('update', repaintPulse);
+      menu.app.on('update', repaintPulse);
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
     } catch (error) {
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it);
@@ -98,10 +115,11 @@ export function createAchievementsScreen({ kit, menu = kit.menu }, { model, acti
       matches(next) { const shape = geometry(next).shape; return shape.length === geo.shape.length && shape.every((v, i) => v === geo.shape[i]); },
       update(next) {
         const prior = snapshot; snapshot = next;
-        cards.forEach(({ card }, i) => {
+        cards.forEach(({ card, paintedPhase }, i) => {
           const a = prior.achievements[i], b = next.achievements[i];
-          if (a.title !== b.title || a.detail !== b.detail || a.selected !== b.selected || (a.earned === true) !== (b.earned === true)) card.redraw();
           if (shouldFlash(b, prior)) card.flash = 1;
+          if (a.title !== b.title || a.detail !== b.detail || a.selected !== b.selected || (a.earned === true) !== (b.earned === true)
+            || pulsePhase(b, card) !== paintedPhase()) card.redraw();
         });
         gateBack(); lastModel = next;
       },

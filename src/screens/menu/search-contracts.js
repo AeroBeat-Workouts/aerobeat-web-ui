@@ -26,6 +26,8 @@
  * IDs, marking unsupported choices disabled. `summary`, `subtitle` and detail facts
  * are already formatted display copy; unknown truth stays unknown. Detail items are
  * songs in the mock; the real host may supply its existing selectable version rows.
+ * Without selectDetailItem they remain normal informational rows with hover only;
+ * supplied disabled flags still apply and no selection action is manufactured.
  * Optional paging exposes only the real host's existing Previous/Next controls.
  * `typing` is host truth for query focus/caret in both flat and XR modes. Flat typing
  * keeps ready results, scrolling and paging live; only actual XR typing suppresses

@@ -454,6 +454,8 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     if (o.onSelect) o = { ...o, w: Math.max(metrics().TARGET_MIN, o.w), h: Math.max(metrics().TARGET_MIN, o.h ?? o.w) };
     const it = { ...o, renderSequence: nextId, key: o.name ?? null, id: `${o.name ?? 'ml-' + o.kind}#${nextId++}`, show: 0, want: 1, hoverAmt: 0, armSm: 0, flash: 0, mats: [], glassMats: [], renders: [], texs: [], alive: true };
     const depth = o.depth ?? 1.75, px = ctx.pxAt(depth);
+    // Existing movers and camera fitting must use the actual rendered plane.
+    it.depth = depth;
     it.px = px;
     const root = new pc.Entity(it.id); menu.app.root.addChild(root);
     it.root = root; it.base = ctx.worldAt(o.x, o.y, depth);
