@@ -122,7 +122,12 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function panel(name, x, w, title, detail = () => '', read = () => []) {
       return bind(part(kit, name, x, (top + bottom) / 2, w, height, (g, W) => {
-        text(g, title(), 24, 48, { size: H2, max: W - 48 });
+        const label = title();
+        g.save();
+        g.font = `700 ${H2}px ${FONT}`; g.textBaseline = 'alphabetic';
+        const titleY = Math.max(48, 24 + g.measureText(label).actualBoundingBoxAscent);
+        g.restore();
+        text(g, label, 24, titleY, { size: H2, max: W - 48 });
         text(g, detail(), 24, 48 + TEXT_MIN + 10, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 48 });
       }), read);
     }

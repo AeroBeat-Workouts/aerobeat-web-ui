@@ -33,7 +33,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
     const small = Math.max(30, m.TEXT_MIN);
     const audioSize = s.channels.every(channel => widthOf(channel.label, small) <= audioLabelRoom) ? small : m.TEXT_MIN;
     const audioH = stackedAudio ? 32 + audioSize * 1.3 + m.TARGET_MIN : m.TARGET_MIN;
-    const exitTop = Math.min(550, h - INNER - m.TARGET_MIN), divider = exitTop - 13;
+    const exitTop = Math.min(550, h - INNER - m.TARGET_MIN), divider = exitTop - m.TARGET_GAP;
     const start = 25, contentEnd = audioTop + audioH;
     const scroll = contentEnd > divider, viewportH = Math.max(m.TARGET_MIN, divider - start - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0));
     const limit = Math.max(0, contentEnd - start - viewportH), stops = [0];

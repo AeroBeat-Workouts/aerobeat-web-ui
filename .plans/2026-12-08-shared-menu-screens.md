@@ -2,7 +2,31 @@
 
 **Date:** 2026-12-08
 
-## Current checkpoint — 12:22 ET, December 9
+## Current checkpoint — 12:46 ET, December 9
+
+**Pause and Preview spacing repairs passed and are ready to publish.** The genuine final public build327 passed after both final product writes:55 modules,253ms,622398 bytes. The same existing QA worker completed the full agreed256MiB native/JSDoc/import/cached-and-worktree-whitespace chain344, EXIT0. Checks stopped. Native Pause coverage includes all three profiles and all six reported mobile windows. Preview coverage uses explicit known high/low ascent values under the exact draw font and baseline; it is a source contract check, not browser-font acceptance. All old assertions, earned/flat rules,800ms behavior and full resource histories completed.
+
+Normal returns of14/2m3 to Lead92/in_progress were reported with readbacks. Parent reviewed the full bounded fixture delta:25 added lines,3 replaced lines. The existing Canvas measurement adapter gains only the standard ascent field; width math is unchanged, and all controlled settings restore after the focused cases. The older13px Pause assertion remains, with the live profile-gap assertion added. No product writes followed327, and no fixture writes followed344.
+
+Publish exactly four completed files: Pause, Preview, the existing native fixture, and this master. Verify origin, then send the exact supplier pin through normal813/434/467 intake. Actual14/2m3 stay open for real host retakes.9xo remains unresolved and untouched; no glyph-crossing fix or pass is claimed. All53 actual application outcomes and game-freeze conditions remain unchanged. Then continue future family integration; its nine files and memory remain excluded from this repair publication.
+
+## Prior checkpoint — 12:29 ET, December 9
+
+**Published and verified:** `8da439f7da97a1a6eefa60d93c0c0985f8342aa0` equals origin/main. Publication314 completed with exactly nine files,473 additions and63 deletions; future family files and memory were excluded. Final public267 and complete existing chain304 passed; checks stopped. Features12/13 closed normally, source-only; actual Theme bug11 remains open for host retake. Ledger319 pushed. Normal intake went to813(b361463a),434(f512c0c5),467/pico(5748f37e). Tracker824819 now names this build, preserving all53 rows/evidence levels/results:0 current passes,13 ever-proven. Actual application acceptance and game freeze are unchanged.
+
+**The next bounded repair has real code and a build.** Root claimed Pause bug14 normally and recorded its complete pre-edit diagnosis. The old divider's fixed13 makes the native pager-to-Exit target gap exactly13. At12:26:59, Root changed only `exitTop - 13` to `exitTop - m.TARGET_GAP`. Syntax/scoped whitespace and genuine affected public build320 passed:55 modules,164ms,622183 bytes, started12:27:21. This is source repair/build evidence, not an actual host retake. No other Root product edit is in progress.
+
+**Preview source is now complete.** The original coder9100 changed only the Modifiers/Workout title painter. It measures the title's actual glyph ascent in the same native Canvas, under the exact700 H2 font and alphabetic baseline, restores Canvas state, then uses `max(48, 24 + actualBoundingBoxAscent)`. It does not estimate ascent, shrink text, change roles, alter detail baselines/row positions, or touch contracts/Shuffle/targets. Final source write12:30:49.169485; owned syntax/scoped-whitespace checks passed. Normal2m3 return/readback was confirmed12:31:48. Parent reviewed the complete minimal Preview/Pause diff.
+
+Genuine final public build327 passed after BOTH final writes:55 modules,253ms,622398 bytes, started12:31:33.946808. This supersedes Pause-only320 for the next combined QA. Parent sent the same QA the final execute signal at12:33. It will normally claim2m3, retain14, complete the affected existing blocks and run the agreed chain once. The existing synthetic Canvas TextMetrics adapter currently provides width only, so the focused source test must supply an explicit known ascent before the new painter runs. That standard-API test setup and controlled high/low ascent expectations are not real-font evidence; no production approximation or test-threshold relaxation is authorized.
+
+9xo was never claimed or modified: its old log proves only partial union-of-draw-operations overlap, not glyph crossing, and has no per-operation boxes. The coder did not invent a visible correction. Exact future ink boxes remain host-owned. No further product writes or unchanged-build reruns are planned before the actual QA result.
+
+The same existing QA worker is preparing an affected native Pause gap regression in the existing fixture, using the live profile gap and native rectangles. It was instructed to claim14 normally, report preparation only, then END its turn so the later final-build message can start the next turn. No whole-chain rerun is authorized until the final Preview source and affected public build signal. Preserve every old assertion/resource history and256MiB cap; first new failure stops before a fix, pass stops checks. No new runner, adapter, auditor or acceptance gate.
+
+**Resume:** collect Preview's actual product-ready result and the QA preparation report. Verify normal claims/returns, review the bounded delta, build the final affected public entries, then signal the SAME QA for the focused Preview cases and the agreed chain. Keep old304 stopped. After a pass, publish only the completed repair slice; all actual bugs stay open for real host retakes. Future nine family files and memory remain protected.
+
+## Prior checkpoint — 12:22 ET, December 9
 
 **Theme and tracking passed the complete agreed source checks and are ready for publication.** This nine-file slice extends supplier base20407 with the unused Theme-arrow repair, optional Reactive theme control, and the same Calibration factory's loading/error/ready tracking view. Public build267 passed after all final product writes:55 modules,224ms,622173 bytes. The complete existing256MiB native/JSDoc/import/cached-and-worktree-whitespace chain304 passed EXIT0. All three profiles, old assertions and full resource histories completed. Checks stopped after this pass; no product changes followed it.
 
