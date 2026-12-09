@@ -27,7 +27,9 @@
  * are already formatted display copy; unknown truth stays unknown. Detail items are
  * songs in the mock; the real host may supply its existing selectable version rows.
  * Optional paging exposes only the real host's existing Previous/Next controls.
- * `typing` is host truth: XR typing replaces results with the existing host keyboard.
+ * `typing` is host truth for query focus/caret in both flat and XR modes. Flat typing
+ * keeps ready results, scrolling and paging live; only actual XR typing suppresses
+ * them for the existing host keyboard. Loading and supplied disabled guards still apply.
  *
  * Actions run synchronously on the native gesture stack with actual part/input.
  * IDs resolve in the host; no optimistic bookmark, selection, query or filter changes.

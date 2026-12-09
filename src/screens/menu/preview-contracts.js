@@ -12,8 +12,11 @@
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
  * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null}>} PreviewSong
  * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>}>} PreviewPlaylist
- * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean}>} PreviewTheme
- * @typedef {Readonly<{label:string,detail:string}>} PreviewProgress
+ * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,reason?:string|null}>} PreviewTheme
+ * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
+ * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
+ * @typedef {Readonly<{kind:'scores',last:PreviewScoreCell|null,best:PreviewScoreCell|null}>} PreviewProgressScores
+ * @typedef {PreviewProgressCopy|PreviewProgressScores} PreviewProgress
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
@@ -28,6 +31,13 @@
  * effective skipped state, including unavailable defaults, not the presenter.
  * Source is the resolved chart source, not the requested Charts preference.
  * Progress/start copy includes real guest/readiness/error/preparation truth.
+ * Legacy progress label/detail (with omitted kind or kind:'copy') is unchanged.
+ * kind:'scores' keeps supplied Last/Best cells in two columns; the host formats
+ * every label/value/detail, including accuracy and time. Null cells or fields
+ * omit unknown facts; no parsing, sample scores, clock or saved-state inference.
+ * Visible mode detail comes only from the choice matching the effective `mode`
+ * ID; missing choice/detail adds no guessed fallback. Theme reason is optional
+ * host hover copy, independent of enabled/locked/disabled and entitlement policy.
  * `busy` suppresses domain changes, never fabricates ready/play success.
  *
  * Every callback is optional, synchronous and receives the real native part/input.

@@ -181,9 +181,9 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
         const tw = text(g, item.summary, tx, 91, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: textW - 30 });
         if (item.providerLogo) g.drawImage(item.providerLogo, tx + tw + 8, 72, 22, 22);
       }, (item, p, input) => { invoke(actions.selectResult, item.id, p, input); if (narrow && !removed) switchPanel('detail'); },
-      item => !item || item.disabled || !actions.selectResult || snapshot.feed.status === 'loading' || snapshot.typing,
+      item => !item || item.disabled || !actions.selectResult || snapshot.feed.status === 'loading' || (menu.xr.active && snapshot.typing),
       item => [item?.name, item?.subtitle, item?.summary, item?.artwork, item?.providerLogo, item?.disabled, snapshot.selectedId],
-      () => Boolean(snapshot.typing || snapshot.feed.status === 'loading'));
+      () => Boolean((menu.xr.active && snapshot.typing) || snapshot.feed.status === 'loading'));
       lists.push({ paint() { empty.hidden = records().length > 0 || Boolean(menu.xr.active && snapshot.typing); } });
       if (snapshot.paging) {
         // Leave scrolling's centred Up/Down pair intact; existing remote page actions
@@ -194,7 +194,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
           bind(plate(`search-page-${key}`, x + delta * (inner / 2 - 60), y, 120, HIT, (g, W, H) => {
             text(g, delta < 0 ? snapshot.paging.previousLabel ?? 'Previous' : snapshot.paging.nextLabel ?? 'Next', W / 2, H / 2 + TEXT_MIN * 0.36, { size: TEXT_MIN, align: 'center', max: W - 12 });
           }, (p, input) => invoke(action, snapshot.paging.id, p, input)),
-          () => [snapshot.paging.previousLabel, snapshot.paging.nextLabel], () => inactive() || !action || snapshot.typing || snapshot.feed.status === 'loading' || !(delta < 0 ? snapshot.paging.canPrevious : snapshot.paging.canNext));
+          () => [snapshot.paging.previousLabel, snapshot.paging.nextLabel], () => inactive() || !action || (menu.xr.active && snapshot.typing) || snapshot.feed.status === 'loading' || !(delta < 0 ? snapshot.paging.canPrevious : snapshot.paging.canNext));
         }
       }
     }
