@@ -30,6 +30,26 @@ Values default to the existing 32-character limit; optional `label` and `maxLeng
 
 For email fields, call `requestQuery({ mode: 'email', label: 'Parent email', maxLength: 128, value, onChange, onSubmit, onCancel })`. Email mode adds native `@` and `.` world keys beside Done, each at least 75px with 25px gaps, and preserves literal `_`. Letter/digit/backspace behavior and the existing request lifecycle stay the same. Desktop uses an email input with an email input-mode hint and Done action; the default accessible label is `Email`. The host still owns format validation, consent and submission. Search and Handle do not gain punctuation keys or change their text semantics.
 
+## Native screen presenters (additive)
+
+`@aerobeat/web-ui/screens` exports `createHomeScreen` for the shared native Home body. It uses an already-created menu kit; it does not create a world, register Web Components, fetch content or start application services.
+
+```js
+import { createHomeScreen } from '@aerobeat/web-ui/screens';
+const screen = createHomeScreen({ kit, menu: kit.menu }, { model, actions });
+screen.reveal({ delay: 0.15 });
+screen.update(nextModel);
+screen.remove();
+```
+
+The host supplies read-only display records, stable IDs and already-decoded artwork, plus named intent callbacks. It owns fixtures or real services, routing, account/entitlement, calibration admission, XR/fullscreen actions and authoritative asynchronous outcomes. Unknown real statistics stay unknown, not fixture zeros. See `src/screens/menu/contracts.js` for the Home model/actions. The presenter owns only its body parts and presentation motion; `remove()` is idempotent and leaves the host kit and persistent shared bars alive. Candidate creation/reveal and failed-allocation cleanup stay on the normal host lifecycle. Call trusted gesture actions synchronously; do not defer XR entry through an asynchronous presenter wrapper.
+
+`HomeModel` and `HomeActions` are also available as JSDoc types from the public screens entry. The required model groups are `progress` (nullable goal/completed/level/points and weekday states), `rows` (stable row/card IDs and decoded artwork), `feed` (`ready`/`loading`/`empty`/`error`), and `friends`/`activity` (status, display copy and records; `unavailable` is also allowed). Host adapters supply truthful reaction counts/selection/enabled state, join availability and hover song display data. They do not pass stores or service objects.
+
+Optional named actions are `openPlaylist`, `openAchievement`, `joinFriend`, `openFriends`, `react` and `retry`; missing actions disable their affordances. Card/social actions receive stable IDs plus the actual native part/input. `selectPanel(panel)` and `selectCommunity(tab,part,input)` optionally report local presentation selection. The existing panel-switcher API supplies only its key. `initialPanel`/`initialCommunity` seed that local state on creation. Matching model updates repaint changed fields without replacing native parts; content topology or layout changes stage a replacement before removing the prior body.
+
+Hosts migrating Home must import this public export rather than copying its layout. The mock's normal build resolves the producer export; game review builds consume the latest **approved** producer pin through existing supplier staging. This is not automatic deployment or permission to bypass immutable release pins. Host adoption and visual acceptance are validated separately; this producer export does not imply those checks passed. Existing Web Component/default/menu-kit exports are unchanged.
+
 ## Canvas menu kit (additive)
 
 `@aerobeat/web-ui/menu-kit` exports the shared Home-v2 PlayCanvas/canvas-texture parts. The default export surface and native Web Component intent/privacy contracts are unchanged. This subpath does not register elements or start an application, scene, camera, input, calibration or account service.

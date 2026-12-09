@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
+import { createHomeScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -35,6 +36,8 @@ assert.ok(Object.isFrozen(api.FULLSCREEN_ICON_PATHS));
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 assert.equal(pkg.exports['.'], './src/index.js');
 assert.equal(pkg.exports['./menu-kit'], './src/menu-kit/index.js');
+assert.equal(pkg.exports['./screens'], './src/screens/menu/index.js');
+assert.equal(typeof createHomeScreen, 'function', 'Native Home is available through the public screens export');
 assert.deepEqual(Object.fromEntries(['TEXT_MIN', 'BODY', 'H3', 'H2', 'H1', 'TARGET_MIN', 'TARGET_HAND', 'TARGET_GAP']
   .map(name => [name, api[name]])), {
   TEXT_MIN: 18, BODY: 24, H3: 28, H2: 32, H1: 40, TARGET_MIN: 56, TARGET_HAND: 64, TARGET_GAP: 16,
@@ -1904,6 +1907,82 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { listKit.dispose(); }
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
+    // Shared Home runs through the actual public presenter and supplied native kit.
+    // These are model/action/lifetime checks, not rasterized or consumer acceptance.
+    const freezeHome = value => {
+      if (value && typeof value === 'object') { Object.values(value).forEach(freezeHome); Object.freeze(value); }
+      return value;
+    };
+    const homeCard = freezeHome({ id: 'supplied-playlist', name: 'Host Mix', artwork: null,
+      completed: null, disabled: false, hover: { summary: 'Host song summary', songs: [{ id: 'song', title: 'Host song', length: '3:00' }] } });
+    const homeModel = freezeHome({
+      progress: { goalDays: null, completedDays: null, level: null, points: null, days: [null, null, null, null, null, null, null] },
+      rows: [{ id: 'daily', label: 'Host daily', cards: [homeCard] }], feed: { status: 'ready' },
+      friends: { status: 'ready', title: 'Friends', detail: '', items: [{ id: 'friend', name: 'Host friend', status: 'In menu', online: true, joinLabel: 'Join', joinEnabled: true }] },
+      activity: { status: 'ready', title: 'Activity', detail: '', items: [{ id: 'event', name: 'Host friend', event: 'Finished playlist', playlist: homeCard, achievementId: null,
+        reactions: { heart: { count: 4, selected: false, enabled: true }, applause: { count: 2, selected: false, enabled: true }, fire: { count: 1, selected: false, enabled: true } } }] },
+      initialPanel: 'workouts', initialCommunity: 'friends',
+    });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const homeKit = api.createKit(menu, pc, { profile });
+      try {
+        const calls = [];
+        const actions = { openPlaylist: (...args) => calls.push(['playlist', ...args]),
+          joinFriend: (...args) => calls.push(['join', ...args]), react: (...args) => calls.push(['react', ...args]),
+          retry: (...args) => calls.push(['retry', ...args]) };
+        const persistent = homeKit.add({ kind: 'plate', name: 'host-persistent-chrome', x: 800, y: 40,
+          w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(homeKit, persistent, 'Host chrome tooltip');
+        const kitUpdates = updates.size; // Both kit tick and kit-owned shared tooltip survive the body.
+        ink.length = 0;
+        const firstHome = createHomeScreen({ kit: homeKit, menu }, { model: homeModel, actions });
+        assert.ok(firstHome.parts.length > 0);
+        for (const method of ['reveal', 'update', 'remove']) assert.equal(typeof firstHome[method], 'function');
+        assert.ok(!firstHome.parts.some(part => /top-bar|bottom-bar/.test(part.name)), 'Host owns persistent chrome');
+        assert.ok(firstHome.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite native body geometry`);
+        assert.ok(ink.some(row => row.value === homeCard.name), `${profile}: supplied caption is painted through the normal title strip`);
+        if (profile !== 'mobile') assert.ok(ink.some(row => row.value === '—'), 'Unknown real statistics are not fixture zeros');
+        const sameParts = firstHome.parts.slice();
+        firstHome.update(homeModel);
+        assert.deepEqual(firstHome.parts, sameParts, 'Unchanged snapshot preserves native parts/hold targets');
+        const card = firstHome.parts.find(part => part.name === 'v2-card-0-0');
+        assert.ok(card?.target, 'Canonical card keeps its native selection target');
+        card.show = card.want = 1; card.target.onSelect('pointer');
+        assert.deepEqual(calls.at(-1), ['playlist', homeCard.id, card, 'pointer'], 'Stable ID and native part/input reach the host synchronously');
+        const beforeUpdateCalls = calls.length;
+        for (const status of ['loading', 'empty', 'error']) {
+          firstHome.update({ ...homeModel, feed: { status, title: `Host ${status}`, detail: 'Host detail' } });
+          assert.ok(ink.some(row => row.value === `Host ${status}`), `${profile}: ${status} is supplied display state`);
+          assert.ok(!firstHome.parts.some(part => /^v2-card-/.test(part.name) && !part.removing), 'Non-ready feed has no active playlist target');
+          assert.equal(calls.length, beforeUpdateCalls, 'Rendering does not execute service actions');
+        }
+        const retryPart = firstHome.parts.find(part => part.name === 'v2-retry');
+        assert.ok(retryPart?.target); retryPart.show = retryPart.want = 1; retryPart.target.onSelect('pointer');
+        assert.deepEqual(calls.at(-1), ['retry', retryPart, 'pointer']);
+        assert.ok(!firstHome.parts.some(part => /^v2-card-/.test(part.name) && !part.removing), 'Retry waits for authoritative host update');
+        firstHome.update(homeModel);
+        const candidate = createHomeScreen({ kit: homeKit, menu }, { model: { ...homeModel, initialPanel: 'community', initialCommunity: 'activity' }, actions });
+        candidate.reveal({ delay: 0 });
+        const reaction = candidate.parts.find(part => part.name === 'v2-react-0-heart');
+        assert.ok(reaction?.target); reaction.show = reaction.want = 1; reaction.target.onSelect('ray');
+        assert.deepEqual(calls.at(-1), ['react', 'event', 'heart', reaction, 'ray']);
+        assert.deepEqual(homeModel.activity.items[0].reactions.heart, { count: 4, selected: false, enabled: true }, 'Reaction is an intent, never optimistic fixture mutation');
+        assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length,
+          'Staged screens use unique native target IDs on ONE host kit');
+        firstHome.remove(); firstHome.remove();
+        assert.ok(candidate.parts.every(part => part.alive && !part.removing), 'Removing previous screen leaves staged candidate alive');
+        const candidateParts = candidate.parts.slice();
+        candidate.remove(); candidate.remove();
+        assert.ok(candidateParts.every(part => part.removing || !part.alive));
+        assert.equal(persistent.alive, true); assert.ok(!persistent.removing, 'Screen removal leaves host chrome alive');
+        assert.equal(updates.size, kitUpdates, 'Screen-owned presentation tick is removed, host kit tick remains');
+        const removedCalls = calls.length;
+        card.target.onSelect('pointer');
+        assert.equal(calls.length, removedCalls, 'Removed native target cannot invoke a host service');
+      } finally { homeKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Home public model/input/update/staged-lifetime checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');
