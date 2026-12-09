@@ -1984,6 +1984,108 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Home public model/input/update/staged-lifetime checks passed (source-only).');
+    // Home0nx: actual public parts/canvas commands, not current-host or pixel proof.
+    {
+      const saved = { performance: globalThis.performance, width: globalThis.innerWidth, height: globalThis.innerHeight, camera: menu.context.camera, pxAt: menu.context.pxAt, xr: menu.xr.active, drawImage: draw.drawImage };
+      let now = 1000; globalThis.performance = { now: () => now }; draw.drawImage = () => {};
+      menu.context.camera = { ...saved.camera, camera: { ...saved.camera.camera, fov: 60 } }; menu.context.pxAt = () => .001;
+      const cards = Array.from({ length: 7 }, (_, i) => ({ ...homeCard, id: `overflow-${i}`, name: ['Short', 'Long supplied playlist', 'A very long supplied playlist title which must use measured ellipsis', 'Fourth playlist', 'Fifth playlist', 'Sixth playlist', 'Seventh playlist'][i], artwork: { width: 200, height: 120 }, completed: true }));
+      const overflowing = freezeHome({ ...homeModel, rows: Array.from({ length: 3 }, (_, i) => ({ id: `overflow-row-${i}`, label: `Host row ${i}`, cards })), friends: { ...homeModel.friends, items: Array.from({ length: 12 }, (_, i) => ({ ...homeModel.friends.items[0], id: `friend-${i}`, name: `Host friend ${i}` })) } });
+      const find = (s, name) => { const p = s.parts.find(it => it.name === name); assert.ok(p, name); return p; };
+      const select = p => { assert.ok(p.target, `Native target ${p.name}`); p.show = p.want = 1; p.target.onSelect('pointer'); };
+      const paint = p => {
+        const original = { arc: draw.arc, fillRect: draw.fillRect, drawImage: draw.drawImage }, record = { arcs: 0, strips: 0, images: 0 };
+        draw.arc = function (...args) { record.arcs++; return original.arc.apply(this, args); };
+        draw.fillRect = function (...args) { if (this.fillStyle === api.palette.cover.strip) record.strips++; return original.fillRect.apply(this, args); };
+        draw.drawImage = function (...args) { record.images++; return original.drawImage.apply(this, args); };
+        ink.length = 0; try { p.redraw(); return { ...record, ink: ink.slice() }; } finally { Object.assign(draw, original); }
+      };
+      try {
+        for (const profile of ['desktop', 'mobile', 'vr']) for (const view of [undefined, 'two-rows']) {
+          globalThis.innerWidth = profile === 'mobile' ? 390 : 1600; globalThis.innerHeight = profile === 'mobile' ? 844 : 1000; menu.xr.active = profile === 'vr';
+          const homeKit = api.createKit(menu, pc, { profile });
+          try {
+            const persistent = homeKit.add({ kind: 'plate', name: 'overflow-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} }); api.hoverTip(homeKit, persistent, 'Host chrome');
+            const baseline = updates.size, before = new Set(updates), calls = [], model = { ...overflowing, view };
+            const s = createHomeScreen({ kit: homeKit, menu }, { model, actions: { openPlaylist: (...args) => calls.push(args), joinFriend() {} } });
+            const tick = () => { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); };
+            const settle = () => { for (let i = 0; i < 8; i++) tick(); };
+            const expose = () => { for (const p of s.parts) { p.show = p.want = 1; if (p.target) p.target.hover = false; } };
+            const bounds = p => { const panel = p.hoverPanel, L = homeKit.layout, vy = menu.xr.active ? Infinity : Math.tan(Math.PI / 6) / menu.context.pxAt(1), vx = vy * innerWidth / innerHeight;
+              return { left: Math.max(L.left, 800 - vx, panel.x - panel.w / 2) + api.INNER, right: Math.min(L.right, 800 + vx, panel.x + panel.w / 2) - api.INNER, top: Math.max(L.top, 500 - vy, panel.y - panel.h / 2) + api.INNER, bottom: Math.min(L.bottom, 500 + vy, panel.y + panel.h / 2) - api.INNER }; };
+            const hoverAll = () => {
+              expose(); const available = s.parts.filter(p => (p.carousel || p.activityTile) && !p.hidden && !p.disabled);
+              assert.ok(available.length, `${profile}/${view}: available hover cards`);
+              for (const p of available) {
+                for (const t of menu.hands.targets) t.hover = false;
+                p.target.hover = p.target.live = true; tick(); const hover = find(s, 'v2-playlist-card'), b = bounds(p);
+                assert.ok(hover.x - hover.w / 2 >= b.left - .01 && hover.x + hover.w / 2 <= b.right + .01 && hover.y - hover.h / 2 >= b.top - .01 && hover.y + hover.h / 2 <= b.bottom + .01, `${profile}/${view}/${p.name}: hover ${JSON.stringify([hover.x, hover.y, hover.w, hover.h])} outside panel/camera ${JSON.stringify(b)}`);
+                const caption = paint(p), words = paint(hover).ink;
+                assert.ok(caption.ink.every(it => Number(it.font.match(/([\d.]+)px/)?.[1]) === homeKit.metrics.BODY), `${profile}: one live BODY caption size`);
+                if (p.readPlaylist().name === 'Long supplied playlist') assert.ok(words.some(it => it.value === p.readPlaylist().name), `${profile}: hover restores full supplied caption`);
+              }
+              for (const t of menu.hands.targets) t.hover = false; settle();
+            };
+            const checkCarousel = () => {
+              const panel = find(s, 'v2-workouts'), list = s.parts.filter(p => p.carousel && p.name.startsWith('v2-card-0-'));
+              if (view === undefined && profile !== 'mobile') { assert.equal(panel.w, homeKit.layout.columns([360, 760, 360])[1].w); assert.equal(panel.columns, profile === 'vr' ? 2 : 3); }
+              assert.ok(list.length >= 4); let partial = 0;
+              for (const p of list) {
+                assert.equal(p.peek - homeKit.metrics.TARGET_GAP, Math.max(api.INNER, homeKit.metrics.TARGET_GAP));
+                if (!p.hidden && p.peeking) { partial++; assert.ok(p.disabled && p.target.disabled); const r = paint(p); assert.equal(r.ink.length, 0, `${profile}: partial card has no caption`); assert.equal(r.strips, 0, `${profile}: partial card has no caption strip`); assert.equal(r.arcs, 0, `${profile}: partial card has no badge`); assert.equal(r.images, 1); const n = calls.length; select(p); assert.equal(calls.length, n); }
+                else if (!p.hidden) { const r = paint(p); assert.equal(r.ink.length, 1); assert.equal(Number(r.ink[0].font.match(/([\d.]+)px/)?.[1]), homeKit.metrics.BODY); if (p.readPlaylist().name.length > 40) assert.ok(r.ink[0].value.endsWith('…')); }
+              }
+              assert.ok(partial >= 1, `${profile}: visible artwork peek`);
+              const first = list[0], v = first.scrollViewports[0], prev = find(s, 'v2-row-prev-0'), next = find(s, 'v2-row-next-0');
+              assert.ok(v.x >= prev.x + prev.w / 2 && v.x + v.w <= next.x - next.w / 2, `${profile}: peeks do not overlap arrow touch bounds`);
+              for (const p of [prev, next]) assert.ok(p.w >= homeKit.metrics.TARGET_MIN && p.h >= homeKit.metrics.TARGET_MIN);
+              hoverAll();
+            };
+            expose(); checkCarousel();
+            const oldParts = s.parts.slice(), oldTargets = oldParts.map(p => p.target), row = model.rows[0];
+            s.update({ ...model, rows: [{ ...row, cards: row.cards.map((c, i) => i === 0 ? { ...c, name: 'Host updated title' } : c) }, ...model.rows.slice(1)] });
+            oldParts.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, oldTargets[i]); }); assert.equal(find(s, 'v2-card-0-0').readPlaylist().name, 'Host updated title');
+            for (const direction of ['next', 'prev']) {
+              const arrow = find(s, `v2-row-${direction}-0`); let moves = 0;
+              while (!arrow.disabled && moves++ < cards.length) { select(arrow); tick(); assert.ok(s.parts.filter(p => p.carousel && p.name.startsWith('v2-card-0-') && !p.hidden).every(p => p.disabled), 'Moving row tiles cannot select'); settle(); expose(); checkCarousel(); }
+              assert.ok(arrow.disabled, `${profile}: horizontal ${direction} endpoint`);
+            }
+            if (profile === 'mobile') { select(find(s, 'v2-tab-community')); expose(); }
+            const friends = s.parts.filter(p => /^v2-friend-friend-/.test(p.name)); assert.equal(friends.length, 12);
+            const checkFriends = () => {
+              const visible = friends.filter(p => !p.hidden); assert.ok(visible.length > 0 && visible.length < friends.length);
+              for (const p of visible) {
+                const v = p.inputViewports[0]; assert.equal(p.peek, 0); assert.deepEqual(p.scrollViewports, p.inputViewports);
+                assert.ok(p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01, `${profile}: whole settled Friends card ${p.name}`);
+                let fades = 0; const gradient = draw.createLinearGradient; draw.createLinearGradient = (...args) => { fades++; return gradient.apply(draw, args); };
+                try { p.redraw(); } finally { draw.createLinearGradient = gradient; } assert.equal(fades, 0, 'Whole settled Friends row does not fade');
+              }
+              const up = find(s, 'v2-friends-up'), down = find(s, 'v2-friends-down'), bottom = Math.max(...visible.map(p => p.y + p.h / 2));
+              assert.equal(up.y, down.y); assert.equal((up.x + down.x) / 2, find(s, 'v2-community').x); assert.ok(up.y - up.h / 2 - bottom >= homeKit.metrics.TARGET_GAP);
+            };
+            checkFriends();
+            for (const direction of ['down', 'up']) { const arrow = find(s, `v2-friends-${direction}`); let moves = 0; while (!arrow.disabled && moves++ < 12) { select(arrow); settle(); expose(); checkFriends(); } assert.ok(arrow.disabled); }
+            if (profile === 'mobile') { select(find(s, 'v2-tab-workouts')); expose(); checkCarousel(); }
+            const current = s.parts.slice(); s.remove(); s.remove(); assert.ok(current.every(p => p.removing || !p.alive)); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, baseline);
+          } finally { homeKit.dispose(); }
+          assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+        }
+        // Automatic layout/profile replacement still uses one kit and keeps chrome.
+        menu.xr.active = false; globalThis.innerWidth = 1600; globalThis.innerHeight = 1000;
+        const auto = api.createKit(menu, pc);
+        try {
+          const persistent = auto.add({ kind: 'plate', name: 'profile-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true });
+          const s = createHomeScreen({ kit: auto, menu }, { model: overflowing, actions: { openPlaylist() {} } }); s.reveal({ delay: 0 });
+          for (const profile of ['mobile', 'vr', 'desktop']) { const prior = s.parts.slice(); menu.xr.active = profile === 'vr'; globalThis.innerWidth = profile === 'mobile' ? 390 : 1600; globalThis.innerHeight = profile === 'mobile' ? 844 : 1000; s.update(overflowing); assert.equal(auto.metrics.id, profile); assert.ok(prior.every(p => p.removing || !p.alive)); assert.ok(s.parts.every(p => p.alive && !p.removing)); assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length); }
+          s.remove(); s.remove(); assert.ok(persistent.alive && !persistent.removing);
+        } finally { auto.dispose(); }
+      } finally {
+        globalThis.performance = saved.performance; if (saved.width === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = saved.width; if (saved.height === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = saved.height;
+        menu.context.camera = saved.camera; menu.context.pxAt = saved.pxAt; menu.xr.active = saved.xr; if (saved.drawImage === undefined) delete draw.drawImage; else draw.drawImage = saved.drawImage;
+      }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Home panel-bound hover/image-only peeks/BODY captions/whole Friends endpoints/profile-switch regressions passed (source-only).');
     // Library is a separate public body on that same native kit boundary, not a host/service clone.
     const libraryModel = freezeHome({ rows: [{ id: 'saved', label: 'Host library', cards: [homeCard] }],
       feed: { status: 'ready' }, view: 'three-rows' });
