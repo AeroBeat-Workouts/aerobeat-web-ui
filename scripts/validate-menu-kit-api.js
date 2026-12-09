@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -38,6 +38,7 @@ assert.equal(pkg.exports['.'], './src/index.js');
 assert.equal(pkg.exports['./menu-kit'], './src/menu-kit/index.js');
 assert.equal(pkg.exports['./screens'], './src/screens/menu/index.js');
 assert.equal(typeof createHomeScreen, 'function', 'Native Home is available through the public screens export');
+assert.equal(typeof createLibraryScreen, 'function', 'Native Library is available through the same public screens export');
 assert.deepEqual(Object.fromEntries(['TEXT_MIN', 'BODY', 'H3', 'H2', 'H1', 'TARGET_MIN', 'TARGET_HAND', 'TARGET_GAP']
   .map(name => [name, api[name]])), {
   TEXT_MIN: 18, BODY: 24, H3: 28, H2: 32, H1: 40, TARGET_MIN: 56, TARGET_HAND: 64, TARGET_GAP: 16,
@@ -1983,6 +1984,72 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Home public model/input/update/staged-lifetime checks passed (source-only).');
+    // Library is a separate public body on that same native kit boundary, not a host/service clone.
+    const libraryModel = freezeHome({ rows: [{ id: 'saved', label: 'Host library', cards: [homeCard] }],
+      feed: { status: 'ready' }, view: 'three-rows' });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const libraryKit = api.createKit(menu, pc, { profile });
+      try {
+        const calls = [], actions = { selectLibraryItem: (...args) => calls.push(['select', ...args]),
+          retry: (...args) => calls.push(['retry', ...args]) };
+        const persistent = libraryKit.add({ kind: 'plate', name: 'host-library-chrome', x: 800, y: 40,
+          w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(libraryKit, persistent, 'Host chrome tooltip');
+        const kitUpdates = updates.size;
+        ink.length = 0;
+        const firstLibrary = createLibraryScreen({ kit: libraryKit, menu }, { model: libraryModel, actions });
+        assert.ok(firstLibrary.parts.length > 0);
+        for (const method of ['reveal', 'update', 'remove']) assert.equal(typeof firstLibrary[method], 'function');
+        assert.ok(!firstLibrary.parts.some(part => /top-bar|bottom-bar/.test(part.name)), 'Library does not rebuild host chrome');
+        assert.ok(firstLibrary.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite Library geometry`);
+        assert.ok(ink.some(row => row.value === homeCard.name), `${profile}: supplied Library card caption`);
+        const originalParts = firstLibrary.parts.slice();
+        firstLibrary.update(libraryModel);
+        assert.deepEqual(firstLibrary.parts, originalParts, 'Unchanged Library snapshot retains native hold targets');
+        const card = firstLibrary.parts.find(part => part.name === 'v2-card-0-0');
+        assert.ok(card?.target, 'Library retains the authored native card target');
+        card.show = card.want = 1; card.target.onSelect('ray');
+        assert.deepEqual(calls.at(-1), ['select', homeCard.id, card, 'ray'], 'Library intent forwards actual stable ID/part/input synchronously');
+        const disabledModel = freezeHome({ ...libraryModel, rows: [{ ...libraryModel.rows[0], cards: [{ ...homeCard, name: 'New Mix', disabled: true }] }] });
+        ink.length = 0; firstLibrary.update(disabledModel);
+        assert.equal(firstLibrary.parts.find(part => part.name === card.name), card, 'Display/availability update does not replace a hold target');
+        assert.ok(ink.some(row => row.value === 'New Mix'), 'Changed supplied caption repaints');
+        const disabledCalls = calls.length;
+        card.show = card.want = 1; card.target.onSelect('ray');
+        assert.equal(calls.length, disabledCalls, 'Disabled Library entry cannot call host services');
+        firstLibrary.update(libraryModel);
+        firstLibrary.update({ ...libraryModel, rows: [], feed: { status: 'ready', title: 'No saved items', detail: 'Host empty data' } });
+        assert.ok(ink.some(row => row.value === 'No saved items'), 'An empty ready snapshot displays honest empty data');
+        assert.ok(!firstLibrary.parts.some(part => /^v2-card-/.test(part.name) && !part.removing));
+        const beforeStatusCalls = calls.length;
+        for (const status of ['loading', 'empty', 'unavailable', 'error']) {
+          firstLibrary.update({ ...libraryModel, feed: { status, title: `Host ${status}`, detail: 'Host detail' } });
+          assert.ok(ink.some(row => row.value === `Host ${status}`), `${profile}: Library ${status} copy is supplied`);
+          assert.ok(!firstLibrary.parts.some(part => /^v2-card-/.test(part.name) && !part.removing), 'Non-ready Library has no active card targets');
+          assert.equal(calls.length, beforeStatusCalls, 'Library rendering does not execute an action');
+        }
+        const retry = firstLibrary.parts.find(part => part.name === 'v2-retry');
+        assert.ok(retry?.target); retry.show = retry.want = 1; retry.target.onSelect('pointer');
+        assert.deepEqual(calls.at(-1), ['retry', retry, 'pointer']);
+        assert.ok(!firstLibrary.parts.some(part => /^v2-card-/.test(part.name) && !part.removing), 'Retry waits for authoritative host update');
+        firstLibrary.update(libraryModel);
+        const candidate = createLibraryScreen({ kit: libraryKit, menu }, { model: libraryModel, actions: {} });
+        candidate.reveal({ delay: 0 });
+        const inactive = candidate.parts.find(part => part.name === 'v2-card-0-0');
+        assert.ok(inactive && (!inactive.target || inactive.disabled || inactive.target.disabled), 'Missing selection action gates the Library affordance');
+        assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length, 'Staged Library targets remain unique on ONE kit');
+        firstLibrary.remove(); firstLibrary.remove();
+        assert.ok(candidate.parts.every(part => part.alive && !part.removing), 'Old Library cleanup leaves staged candidate alive');
+        const candidateParts = candidate.parts.slice(); candidate.remove(); candidate.remove();
+        assert.ok(candidateParts.every(part => part.removing || !part.alive));
+        assert.ok(persistent.alive && !persistent.removing, 'Library cleanup leaves persistent host chrome alive');
+        assert.equal(updates.size, kitUpdates, 'Only host kit/shared-helper ticks survive Library cleanup');
+        const removedCalls = calls.length; card.target.onSelect('pointer');
+        assert.equal(calls.length, removedCalls, 'Removed Library cannot invoke host action');
+      } finally { libraryKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Library public model/input/update/staged-lifetime checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');

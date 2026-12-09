@@ -32,7 +32,7 @@ For email fields, call `requestQuery({ mode: 'email', label: 'Parent email', max
 
 ## Native screen presenters (additive)
 
-`@aerobeat/web-ui/screens` exports `createHomeScreen` for the shared native Home body. It uses an already-created menu kit; it does not create a world, register Web Components, fetch content or start application services.
+`@aerobeat/web-ui/screens` exports `createHomeScreen` and `createLibraryScreen` for shared native screen bodies. They use an already-created menu kit; they do not create a world, register Web Components, fetch content or start application services.
 
 ```js
 import { createHomeScreen } from '@aerobeat/web-ui/screens';
@@ -48,7 +48,9 @@ The host supplies read-only display records, stable IDs and already-decoded artw
 
 Optional named actions are `openPlaylist`, `openAchievement`, `joinFriend`, `openFriends`, `react` and `retry`; missing actions disable their affordances. Card/social actions receive stable IDs plus the actual native part/input. `selectPanel(panel)` and `selectCommunity(tab,part,input)` optionally report local presentation selection. The existing panel-switcher API supplies only its key. `initialPanel`/`initialCommunity` seed that local state on creation. Matching model updates repaint changed fields without replacing native parts; content topology or layout changes stage a replacement before removing the prior body.
 
-Hosts migrating Home must import this public export rather than copying its layout. The mock's normal build resolves the producer export; game review builds consume the latest **approved** producer pin through existing supplier staging. This is not automatic deployment or permission to bypass immutable release pins. Host adoption and visual acceptance are validated separately; this producer export does not imply those checks passed. Existing Web Component/default/menu-kit exports are unchanged.
+`createLibraryScreen({kit,menu},{model,actions})` uses the same handle and ownership rules. Public JSDoc types `LibraryModel`/`LibraryActions` describe supplied rows/cards, feed status (`ready`, `loading`, `empty`, `error`, `unavailable`) and optional authored two-/three-row view. Empty ready data renders an empty state. Cards use decoded artwork and nullable completion/hover metadata; local scrolling never fetches content. `selectLibraryItem(id,part,input)` is the optional synchronous selection intent; `retry(part,input)` waits for a host snapshot instead of claiming success. The host resolves the ID to its original entry: a mock workout may open Preview, while real Library entries can be downloaded songs, removed-content cards or navigation. No universal playlist/playback promise or new game capability is implied. Missing callbacks and supplied disabled entries gate their controls. See `src/screens/menu/library-contracts.js` for the exact record shape.
+
+Hosts migrating Home or Library must import this public export rather than copying its layout. The mock's normal build resolves the producer export; game review builds consume the latest **approved** producer pin through existing supplier staging. This is not automatic deployment or permission to bypass immutable release pins. Host adoption and visual acceptance are validated separately; this producer export does not imply those checks passed. Existing Web Component/default/menu-kit exports are unchanged.
 
 ## Canvas menu kit (additive)
 
