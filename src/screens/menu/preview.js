@@ -57,6 +57,11 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     const extra = Math.max(0, lines.length - 1) * m.TEXT_MIN * 1.3;
     return { lines, extra, h: Math.max(m.TARGET_MIN, m.TEXT_MIN * 3 + 28) + extra };
   }
+  function modifierLayout(choice, width, m) {
+    const lines = wholeLines(choice.detail, width - 40, m.TEXT_MIN, 400);
+    const row = Math.max(m.TARGET_MIN, m.TEXT_MIN * 2 + 28);
+    return { lines, row, h: row + Math.max(0, lines.length - 1) * m.TEXT_MIN * 1.3 };
+  }
   function modeLayout(s, width, m) {
     const lines = modeDetail(s) ? wrapLines(measure, modeDetail(s), width, { size: m.TEXT_MIN, weight: 400 }) : [];
     const row = Math.max(m.TARGET_MIN, m.TEXT_MIN * 2 + 28);
@@ -212,18 +217,20 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     function modifiers(x, w) {
       panel('preview-modifiers', x, w, () => 'Modifiers');
       list('preview-modifiers', x, w, top + 98, view.modifiers.map((_, i) => {
-        const read = () => view.modifiers[i];
-        return (x, y, W, H) => {
+        const read = () => view.modifiers[i], layout = modifierLayout(read(), w - 48, m);
+        const make = (x, y, W, H) => {
           const it = plate(`preview-mod-${read().id}`, x, y, W, H, (g, W, H) => {
-            rowBackground(g, W, H); const c = read();
-            text(g, c.label, 20, H / 2 - 3, { size: TEXT_MIN, max: W - 114 });
-            text(g, c.detail ?? '', 20, H / 2 + TEXT_MIN + 5, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 40 });
+            rowBackground(g, W, H); const c = read(), copy = modifierLayout(c, W, m);
+            text(g, c.label, 20, copy.row / 2 - 3, { size: TEXT_MIN, max: W - 114 });
+            copy.lines.forEach((line, j) => text(g, line, 20, copy.row / 2 + TEXT_MIN + 5 + j * TEXT_MIN * 1.3,
+              { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 40 }));
             if (!c.locked) toggle(g, W - 74, 12, c.selected);
           }, (p, input) => { if (!p.disabled && !read().disabled) invoke(actions.selectModifier, read().id, p, input); },
           () => Object.values(read()), () => view.busy || !actions.selectModifier,
           () => [{ locked: read().locked, greyed: read().disabled, baseFade: read().disabled ? .5 : 1 }]);
           hoverTip(kit, it, () => read().reason ?? read().detail ?? read().label); return [it];
         };
+        return layout.h === rowH ? make : { height: layout.h, make };
       }));
     }
     function workout(x, w) {
@@ -402,6 +409,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
     const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), '|', ...s.modifiers.map(c => c.id), '|', ...s.playlist.songs.map(c => c.id),
+      '|', ...s.modifiers.map(c => modifierLayout(c, slots[0].w - 48, m).h),
       '|', modeLayout(s, workoutInner, m).h, s.progress.kind === 'scores' ? 'scores' : 'copy',
       s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH,
       '|', hasShuffle(s), titleLayout(s.playlist.name, playlistInner - TARGET_MIN - 16, m).extra,

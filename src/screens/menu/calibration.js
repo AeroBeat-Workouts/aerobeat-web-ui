@@ -110,7 +110,8 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       if (value === previousProgress) return;
       previousProgress = value;
       trackingRing.manualProg = true;
-      for (const material of trackingRing.glassMats) material.setParameter('uProg', value === null ? .22 : value);
+      trackingRing.progress = value === null ? .22 : value;
+      trackingRing.redraw();
       if (value !== null) { ringAngle = 0; trackingRing.inner.setLocalEulerAngles(0, 0, 0); }
     }
     function animateTracking(dt) {
@@ -168,8 +169,18 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
           moving(it, y + h / 2);
         }
         trackingCopy('guidance', geo.guidance, geo.guidanceTop, m.BODY, 400, () => [snapshot.tracking?.guidance]);
-        trackingRing = kit.add({ kind: 'ring', name: 'calibration-tracking-ring', x: geo.c.x, y: geo.top + geo.ringY,
-          w: geo.ringSize, h: geo.ringSize, depth: 1.75, manualProg: true, draw() {} });
+        trackingRing = kit.add({ kind: 'plate', noMat: true, name: 'calibration-tracking-ring', x: geo.c.x, y: geo.top + geo.ringY,
+          w: geo.ringSize, h: geo.ringSize, depth: 1.75, order: 160, canvasScale: 3, manualProg: true, progress: 0,
+          draw(g, W, H, it) {
+            const r = W / 2, tube = W * .068, start = -Math.PI / 2;
+            g.lineWidth = tube * 2; g.lineCap = 'butt';
+            g.beginPath(); g.arc(r, r, r - tube, 0, Math.PI * 2);
+            g.strokeStyle = palette.progressTrack; g.stroke();
+            if (it.progress > 0) {
+              g.beginPath(); g.arc(r, r, r - tube, start, start + Math.PI * 2 * it.progress);
+              g.strokeStyle = palette.highlight; g.stroke();
+            }
+          } });
         moving(trackingRing, geo.ringY);
         const feedSize = geo.ringSize * .7;
         const feed = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-tracking-feed', x: geo.c.x,
