@@ -291,7 +291,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
     }
     try {
       if (narrow) {
-        panelSwitcher(ctx, { id: 'search', selected: ui.panel, tabs: PANELS, onSelect: switchPanel });
+        panelSwitcher(ctx, { id: 'search', selected: ui.panel, tabs: PANELS, labelSize: BODY, onSelect: switchPanel });
         if (ui.panel === 'filters') filters(800, L.centre.w);
         else if (ui.panel === 'detail') detail(800, L.centre.w); else results(800, L.centre.w);
       } else {

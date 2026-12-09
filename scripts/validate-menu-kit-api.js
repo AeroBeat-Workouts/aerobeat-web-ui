@@ -2250,6 +2250,57 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       }
     }
     console.log('Shared Search/Preview public native model/staged-lifetime checks passed (source-only).');
+    // Search913: measured switcher role and maximum complete rows with native targets.
+    {
+      const saved = { width: globalThis.innerWidth, height: globalThis.innerHeight, performance: globalThis.performance, xr: menu.xr.active }; let now = 1000;
+      globalThis.performance = { now: () => now };
+      try {
+        for (const [profile, width, height] of [['desktop', 1600, 1000], ['mobile', 768, 1024], ['mobile', 900, 900], ['mobile', 1024, 768], ['mobile', 390, 844], ['vr', 1280, 800]]) {
+          globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = profile === 'vr';
+          const searchKit = api.createKit(menu, pc, { profile });
+          try {
+            const chrome = searchKit.add({ kind: 'plate', name: 'search-critic-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); api.hoverTip(searchKit, chrome, 'Host chrome'); const baseline = updates.size, before = new Set(updates), calls = []; let inputCleanups = 0;
+            const records = Array.from({ length: 14 }, (_, i) => ({ ...searchModel.results[0], id: `review-result:${i}`, name: `Supplied result ${i}` }));
+            const model = n => ({ ...searchModel, paging: null, results: records.slice(0, n), detail: null, selectedId: null, feed: { status: 'ready', summary: `${n} supplied results` } });
+            const actions = { selectResult: (...args) => calls.push(['result', ...args]), previousPage: (...args) => calls.push(['prev', ...args]), nextPage: (...args) => calls.push(['next', ...args]), requestQuery: (...args) => { calls.push(['query', ...args]); return () => { inputCleanups++; }; } };
+            const s = createSearchScreen({ kit: searchKit, menu }, { model: model(14), actions });
+            const find = name => { const p = s.parts.find(it => it.name === name); assert.ok(p, `${profile}/${width}x${height}: ${name}`); return p; };
+            const select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
+            const settle = () => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); } };
+            const capacity = (n, paging = false) => {
+              const m = searchKit.metrics, panel = find('search-results'), top = panel.y - panel.h / 2 + 24 + m.TARGET_MIN + m.TARGET_GAP, bottom = panel.y + panel.h / 2 - 24, room = bottom - top, pitch = 100 + m.TARGET_GAP;
+              const fits = n * pitch - m.TARGET_GAP + (paging ? m.TARGET_MIN + m.TARGET_GAP : 0) <= room + .5;
+              const expected = Math.max(1, fits ? n : Math.floor((room - m.TARGET_MIN + .5) / pitch));
+              const rows = s.parts.filter(p => p.scrollList === 'results'), visible = rows.filter(p => !p.hidden); assert.equal(rows.length, n); assert.equal(visible.length, Math.min(n, expected), `${profile}/${width}x${height}: maximum complete supplied result count`);
+              if (n) {
+                const v = rows[0].scrollViewports[0]; assert.ok(Math.abs(v.y - top) < .001); assert.equal(v.h, expected * pitch - m.TARGET_GAP);
+                for (const p of visible) assert.ok(p.y - 50 >= v.y - .01 && p.y + 50 <= v.y + v.h + .01, 'Only complete settled rows are interactive');
+                if (!fits) { assert.ok((expected + 1) * pitch - m.TARGET_GAP + m.TARGET_GAP + m.TARGET_MIN > room + .5, 'Another full row would violate arrow reservation'); assert.ok(v.y + v.h + m.TARGET_GAP + m.TARGET_MIN <= bottom + .5); }
+              }
+              const up = find('search-results-up'), down = find('search-results-down'); assert.equal(up.y, down.y);
+              for (const p of [up, down]) { assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); if (n > expected) { assert.ok(!p.hidden); assert.ok(p.y + p.h / 2 <= bottom + .5); } else assert.ok(p.hidden && p.target.disabled); }
+              assert.ok(up.x + up.w / 2 + m.TARGET_GAP <= down.x - down.w / 2 + .01, 'Full arrow targets retain their gap');
+              if (profile === 'mobile') for (const [key, label] of [['filters', 'Filters'], ['results', 'Results'], ['detail', 'Playlist']]) { const p = find(`search-tab-${key}`); ink.length = 0; p.redraw(); assert.equal(ink.length, 1); assert.equal(ink[0].value, label); assert.equal(Number(ink[0].font.match(/([\d.]+)px/)?.[1]), m.BODY); draw.font = ink[0].font; assert.ok(draw.measureText(label).width <= p.w - 18, 'BODY caption fits the actual public switcher'); }
+              return expected;
+            };
+            for (const n of [14, 3, 2, 1, 0]) { s.update(model(n)); capacity(n); if (!n) assert.equal(find('search-results-empty').hidden, false); }
+            s.update(model(14)); const rows = s.parts.filter(p => p.scrollList === 'results'), expected = capacity(14), retained = s.parts.slice(), targets = retained.map(p => p.target);
+            const published = { ...model(14), results: records.map((r, i) => i ? r : { ...r, name: 'Published supplied name' }) }; s.update(published);
+            retained.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, targets[i]); });
+            for (const direction of ['down', 'up']) { const arrow = find(`search-results-${direction}`); let moves = 0; while (!arrow.disabled && moves++ < 14) { select(arrow); assert.ok(rows.filter(p => !p.hidden).every(p => p.disabled)); settle(); capacity(14); } assert.ok(arrow.disabled); }
+            assert.equal(rows.filter(p => !p.hidden).length, expected);
+            select(rows[0]); assert.deepEqual(calls.at(-1), ['result', records[0].id, rows[0], 'ray']); if (profile === 'mobile') select(find('search-tab-results'));
+            const paging = { ...model(14), paging: { id: 'native-page:arbitrary', canPrevious: true, canNext: true, previousLabel: 'Host previous', nextLabel: 'Host next' } }; s.update(paging); capacity(14, true);
+            for (const [key, action] of [['prev', 'prev'], ['next', 'next']]) { const p = find(`search-page-${key}`); select(p); assert.deepEqual(calls.at(-1), [action, paging.paging.id, p, 'ray']); assert.ok(p.w >= searchKit.metrics.TARGET_MIN && p.h >= searchKit.metrics.TARGET_MIN); assert.ok(p.y + p.h / 2 <= find('search-results').y + find('search-results').h / 2 - 24 + .5); const near = find(`search-results-${key === 'prev' ? 'up' : 'down'}`); assert.ok(key === 'prev' ? p.x + p.w / 2 <= near.x - near.w / 2 : p.x - p.w / 2 >= near.x + near.w / 2, 'Remote page targets do not overlap local scroll arrows'); }
+            s.update({ ...paging, paging: { ...paging.paging, canPrevious: false, canNext: false } }); const n = calls.length; for (const key of ['prev', 'next']) { const p = find(`search-page-${key}`); assert.ok(p.disabled); select(p); } assert.equal(calls.length, n);
+            if (profile === 'mobile') select(find('search-tab-filters')); const field = find('search-field'); select(field); assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']); s.update({ ...paging, typing: true }); assert.equal(inputCleanups, 0);
+            s.remove(); s.remove(); assert.equal(inputCleanups, 1); const count = calls.length; select(field); assert.equal(calls.length, count); assert.ok(chrome.alive && !chrome.removing); assert.equal(updates.size, baseline);
+          } finally { searchKit.dispose(); }
+          assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+        }
+      } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; if (saved.width === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = saved.width; if (saved.height === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = saved.height; }
+    }
+    console.log('Search reviewed-viewports/max-whole-row/native-reserve/BODY-switcher/paging/retained-input checks passed (source-only).');
     const settingsModel = freezeHome({ entries: Array.from({ length: 18 }, (_, i) => ({ id: `host-setting-${i}`, label: i ? `Host setting ${i}` : 'Host Family', disabled: false, locked: false })) });
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const settingsKit = api.createKit(menu, pc, { profile });
@@ -2423,6 +2474,55 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Audio authoritative-guard/native-ID and Achievements flash-transition/overflow/staged-lifetime checks passed (source-only).');
+    // Achievementsibp: real native frame allocation and explicit earned display truth.
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const achievementKit = api.createKit(menu, pc, { profile });
+      try {
+        const chrome = achievementKit.add({ kind: 'plate', name: 'earned-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); const baseline = updates.size, calls = [];
+        const s = createAchievementsScreen({ kit: achievementKit, menu }, { model: achievementsModel, actions: { back: (...args) => calls.push(args) } });
+        const find = name => { const p = s.parts.find(it => it.name === name); assert.ok(p, `${profile}: ${name}`); return p; };
+        const panel = find('v2-achievements-panel'), card = find('v2-achievement-host-milestone'), back = find('back');
+        assert.equal(panel.kind, 'panel'); assert.ok(panel.frameEntity && panel.nativeFrameMat, 'Outer panel keeps native frame');
+        assert.equal(card.kind, 'plate'); assert.equal(card.noMat, true); assert.equal(card.depth, 1.72); assert.equal(card.panel, panel); assert.ok(!card.frameEntity && !card.nativeFrameMat && !card.target); assert.equal(card.glassMats.length, 0); assert.ok(!card.inner.children.some(p => p.name === 'slab'));
+        assert.deepEqual([card.x, card.w, card.h], [achievementKit.layout.centre.x, panel.w - 48, 150]);
+        const initial = s.parts.slice(), targets = initial.map(p => p.target); let redraws = 0; const redraw = card.redraw; card.redraw = (...args) => { redraws++; return redraw(...args); };
+        const checkPath = () => {
+          const moves = [], lines = [], move = draw.moveTo, line = draw.lineTo;
+          draw.moveTo = (...args) => { moves.push(args); return move.apply(draw, args); }; draw.lineTo = (...args) => { lines.push(args); return line.apply(draw, args); };
+          try { card.redraw(); } finally { draw.moveTo = move; draw.lineTo = line; }
+          return moves.some(p => p[0] === 42 && p[1] === 75) && lines.some(p => p[0] === 54 && p[1] === 88) && lines.some(p => p[0] === 76 && p[1] === 61);
+        };
+        for (const selected of [false, true]) {
+          let priorEarned = false; s.update({ ...achievementsModel, achievements: [{ ...achievementsModel.achievements[0], selected, earned: false }] });
+          for (const earned of [true, null, false, undefined, true, false, null, undefined]) {
+            const row = { ...achievementsModel.achievements[0], selected }; if (earned !== undefined) row.earned = earned;
+            card.flash = .25; redraws = 0; s.update(freezeHome({ ...achievementsModel, achievements: [row] }));
+            assert.equal(redraws, Number((earned === true) !== priorEarned), `${profile}: redraw only when painted earned state changes`); assert.equal(card.flash, .25, 'Earned-only updates do not replay flash'); assert.equal(checkPath(), earned === true, `${profile}: selected=${selected}, earned=${earned} check truth`);
+            initial.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, targets[i]); }); priorEarned = earned === true;
+          }
+        }
+        back.show = back.want = 1; back.target.onSelect('ray'); assert.deepEqual(calls.at(-1), [back, 'ray']); s.update({ ...achievementsModel, backDisabled: true }); const n = calls.length; back.target.onSelect('ray'); assert.equal(calls.length, n);
+        // Geometry/topology changes must stage a candidate, and roll back allocation failure.
+        const overflow = { ...achievementsModel, achievements: Array.from({ length: 10 }, (_, i) => ({ id: `earned-overflow:${i}`, title: `Supplied milestone ${i}`, detail: 'Supplied detail', selected: i % 2 === 0, animate: false, earned: i % 3 === 0 })) };
+        s.reveal({ delay: 0 }); const add = achievementKit.add, allocated = []; let count = 0;
+        achievementKit.add = spec => { if (++count === 4) throw new Error('Achievement allocation sentinel'); const p = add(spec); allocated.push(p); return p; };
+        try { assert.throws(() => s.update(overflow), /Achievement allocation sentinel/); } finally { achievementKit.add = add; }
+        initial.forEach((p, i) => { assert.equal(s.parts[i], p); assert.ok(p.alive && !p.removing); }); assert.ok(allocated.length && allocated.every(p => p.removing || !p.alive));
+        const reveal = achievementKit.reveal, remove = achievementKit.remove; let staged = false, retired = 0;
+        achievementKit.reveal = (parts, options) => { assert.ok(initial.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); };
+        achievementKit.remove = p => { if (initial.includes(p)) { assert.ok(staged); retired++; } return remove(p); };
+        try { s.update(overflow); } finally { achievementKit.reveal = reveal; achievementKit.remove = remove; }
+        assert.ok(staged); assert.equal(retired, initial.length);
+        const cards = s.parts.filter(p => p.achievementId), up = find('v2-achievements-up'), down = find('v2-achievements-down'); assert.equal(cards.length, 10); assert.ok(up.target && down.target);
+        const newPanel = find('v2-achievements-panel'); assert.ok(newPanel.frameEntity);
+        for (const p of cards) { assert.equal(p.kind, 'plate'); assert.equal(p.noMat, true); assert.ok(!p.target && !p.frameEntity); assert.equal(p.depth, 1.72); assert.equal(p.h, 150); assert.equal(p.w, newPanel.w - 48); }
+        const fresh = createAchievementsScreen({ kit: achievementKit, menu }, { model: achievementsModel, actions: {} }); fresh.reveal({ delay: 0 }); assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length);
+        const blockedBack = fresh.parts.find(p => p.name === 'back'); assert.ok(blockedBack.disabled && blockedBack.target.disabled);
+        s.remove(); s.remove(); const noCalls = calls.length; back.target.onSelect('ray'); assert.equal(calls.length, noCalls); assert.ok(fresh.parts.every(p => p.alive && !p.removing)); fresh.remove(); fresh.remove(); assert.ok(chrome.alive && !chrome.removing); assert.equal(updates.size, baseline);
+      } finally { achievementKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Achievements single-native-frame/strict-earned-not-selected/retained-redraw-no-flash/staged-rollback checks passed (source-only).');
     const themeModel = freezeHome({ themes: Array.from({ length: 13 }, (_, i) => ({ id: `host-theme-${i}`, label: `Host theme ${i}`, decodedCover: null, description: 'Host supplied preview copy', fallbackColors: ['#123456', '#789abc'], selected: i === 0, current: i === 12 })), switchDisabled: false, switchLocked: true, showBack: true });
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const themeKit = api.createKit(menu, pc, { profile });

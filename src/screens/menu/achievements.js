@@ -59,12 +59,14 @@ export function createAchievementsScreen({ kit, menu = kit.menu }, { model, acti
           const live = snapshot.achievements[index], selected = live.selected;
           rr(g, 0, 0, W, H, 18); g.fillStyle = palette.cardFill; g.fill();
           g.beginPath(); g.arc(PAD + 34, H / 2, 34, 0, Math.PI * 2); g.fillStyle = selected ? C.sun : palette.badgeOff; g.fill();
-          g.strokeStyle = C.ink; g.lineWidth = strokeWidth(4.5, m); g.lineCap = 'round'; g.lineJoin = 'round';
-          g.beginPath(); g.moveTo(PAD + 18, H / 2); g.lineTo(PAD + 30, H / 2 + 13); g.lineTo(PAD + 52, H / 2 - 14); g.stroke();
+          if (live.earned === true) {
+            g.strokeStyle = C.ink; g.lineWidth = strokeWidth(4.5, m); g.lineCap = 'round'; g.lineJoin = 'round';
+            g.beginPath(); g.moveTo(PAD + 18, H / 2); g.lineTo(PAD + 30, H / 2 + 13); g.lineTo(PAD + 52, H / 2 - 14); g.stroke();
+          }
           const x = PAD + 68 + PAD, max = W - x - PAD;
           T(g, live.title, x, 64, { size: m.H3, color: selected ? palette.highlight : palette.text, max });
           T(g, live.detail, x, 116, { size: m.id === 'mobile' ? Math.max(30, m.TEXT_MIN) : m.BODY, weight: 400, color: palette.text, max });
-        }, undefined, { depth: 1.72 });
+        }, undefined, { kind: 'plate', noMat: true, depth: 1.72 });
         card.achievementId = achievement.id; card.panel = panel;
         if (shouldFlash(achievement, lastModel)) card.flash = 1;
         const place = scroll ? movingPart(ctx, card, viewport, scrollParts) : null;
@@ -98,7 +100,7 @@ export function createAchievementsScreen({ kit, menu = kit.menu }, { model, acti
         const prior = snapshot; snapshot = next;
         cards.forEach(({ card }, i) => {
           const a = prior.achievements[i], b = next.achievements[i];
-          if (a.title !== b.title || a.detail !== b.detail || a.selected !== b.selected) card.redraw();
+          if (a.title !== b.title || a.detail !== b.detail || a.selected !== b.selected || (a.earned === true) !== (b.earned === true)) card.redraw();
           if (shouldFlash(b, prior)) card.flash = 1;
         });
         gateBack(); lastModel = next;
