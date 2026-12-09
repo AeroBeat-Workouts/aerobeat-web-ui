@@ -90,3 +90,11 @@ export { createPlayingScreen } from './playing.js';
 /** @typedef {import('./between-contracts.js').BetweenControl} BetweenControl */
 /** @typedef {import('./between-contracts.js').BetweenControls} BetweenControls */
 export { createBetweenScreen } from './between.js';
+/** @typedef {import('./workout-confirmation-contracts.js').WorkoutConfirmationModel} WorkoutConfirmationModel */
+/** @typedef {import('./workout-confirmation-contracts.js').WorkoutConfirmationActions} WorkoutConfirmationActions */
+/** @typedef {import('./workout-confirmation-contracts.js').WorkoutConfirmationControl} WorkoutConfirmationControl */
+export { createWorkoutConfirmationScreen } from './workout-confirmation.js';
+/** @typedef {import('./calibration-contracts.js').CalibrationModel} CalibrationModel */
+/** @typedef {import('./calibration-contracts.js').CalibrationActions} CalibrationActions */
+/** @typedef {import('./calibration-contracts.js').CalibrationNoticeAction} CalibrationNoticeAction */
+export { createCalibrationScreen } from './calibration.js';

@@ -1,0 +1,166 @@
+// @ts-check
+// Common calibration presentation. Actual sampling/readiness/policy stays with hosts.
+import { calibrationPanel, onboardingPanel, T, FONT, rr, palette, disableTarget,
+  movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
+
+const same = (a, b) => a.length === b.length && a.every((value, i) => value === b[i]);
+
+/**
+ * @param {{kit:object,menu?:object}} context Existing native runtime only.
+ * @param {{model:import('./calibration-contracts.js').CalibrationModel,actions:import('./calibration-contracts.js').CalibrationActions}} options
+ * @returns {{readonly parts:object[],reveal:Function,update:Function,remove:Function}}
+ */
+export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actions }) {
+  let current, removed = false, revealed = false, revealOptions, offset = 0;
+  const measure = document.createElement('canvas').getContext('2d');
+  // Word and token wrapping at named live role sizes, never tiny fallback text.
+  function wrap(value, width, size, weight = 400) {
+    if (value == null || value === '') return [];
+    measure.font = `${weight} ${size}px ${FONT}`;
+    const lines = []; let line = '';
+    for (const word of String(value).split(/\s+/)) {
+      if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
+      if (line) lines.push(line); line = '';
+      for (const char of Array.from(word)) {
+        if (line && measure.measureText(line + char).width > width) { lines.push(line); line = ''; }
+        line += char;
+      }
+    }
+    if (line) lines.push(line); return lines;
+  }
+  function geometry(s) {
+    const m = kit.metrics, c = kit.layout.centre, top = c.y - c.h / 2, inner = c.w - 80, gap = Math.max(25, m.TARGET_GAP);
+    const title = wrap(s.title, inner, m.H3, 700), subtitle = wrap(s.subtitle, inner, m.TEXT_MIN);
+    const titleExtra = Math.max(0, title.length - 1) * m.H3 * 1.25;
+    const subFirst = Math.max(100, 62 + titleExtra + m.H3 * .3 + m.TEXT_MIN);
+    const headerBottom = Math.max(24, title.length ? 62 + titleExtra + m.H3 * .3 : 24,
+      subtitle.length ? subFirst + (subtitle.length - 1) * m.TEXT_MIN * 1.28 + m.TEXT_MIN * .3 : 24);
+    const isCalibration = s.view === 'calibration';
+    const ringY = Math.max(c.h / 2 + 25, headerBottom + 10 + 200);
+    const status = wrap(isCalibration ? s.status : null, inner, m.H1, 700), statusH = Math.max(m.H1 * 1.5, status.length * m.H1 * 1.25 + m.H1 * .25);
+    const statusTop = ringY + 170 + 12;
+    const action = !isCalibration ? s.noticeAction : null, actionW = Math.min(inner, 420);
+    const actionLines = wrap(action?.label, actionW - 48, m.BODY, 700);
+    const actionH = Math.max(m.TARGET_MIN, actionLines.length * m.BODY * 1.25 + 24);
+    const actionY = action ? Math.min(560 - top, c.h - 24 - actionH / 2) : c.h;
+    const notice = wrap(isCalibration ? null : s.notice, inner, m.BODY, 700), noticeH = Math.max(140, notice.length * m.BODY * 1.3 + 24);
+    const noticeTop = Math.max(420 - top - noticeH / 2, headerBottom + gap);
+    const contentEnd = isCalibration ? statusTop + (status.length ? statusH : 0) : noticeTop + (notice.length ? noticeH : 0);
+    const room = Math.max(m.TARGET_MIN, (action ? actionY - actionH / 2 - gap : c.h - 24) - 24);
+    const scroll = contentEnd > 24 + room + .5, viewH = room - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0);
+    const limit = Math.max(0, contentEnd - 24 - viewH), stops = [0], stride = Math.max(m.TARGET_MIN, viewH - gap);
+    for (let at = stride; at < limit; at += stride) stops.push(at);
+    if (limit) stops.push(limit);
+    const shape = [s.view, action?.kind, ...Object.values(m), c.x, c.y, c.w, c.h, c.top, c.bottom,
+      headerBottom, ringY, statusTop, statusH, noticeTop, noticeH, actionY, actionH, viewH, contentEnd];
+    return { m, c, top, inner, gap, title, subtitle, subFirst, headerBottom, ringY, status, statusTop, statusH,
+      notice, noticeTop, noticeH, action, actionW, actionLines, actionY, actionH, scroll, viewH, stops, shape };
+  }
+  function install(next, geo = geometry(next)) {
+    const saved = offset; let candidate;
+    try { candidate = buildBody(next, geo); if (revealed) candidate.reveal(revealOptions); }
+    catch (error) { candidate?.remove(); offset = saved; throw error; }
+    const prior = current; current = candidate; prior?.remove();
+  }
+  function buildBody(initial, initialGeo) {
+    let snapshot = initial, geo = initialGeo, dead = false, calibration, panel, noticeAction, stopTick, body;
+    const owned = [], before = new Set(kit.items), bindings = [], movers = new Set(), motions = new Set(), moves = [];
+    const m = geo.m, ctx = { kit, menu };
+    const blocked = () => snapshot.busy !== false || snapshot.disabled !== false || snapshot.noticeAction?.available !== true
+      || snapshot.noticeAction?.disabled !== false || typeof actions[snapshot.noticeAction?.kind] !== 'function';
+    const bind = (it, read) => { bindings.push({ it, read, previous: read() }); return it; };
+    function textLines(g, lines, x, y, size, weight, align = 'left', muted = false, pitch = size * 1.25) {
+      lines.forEach((line, i) => T(g, line, x, y + i * pitch, { size, weight, align, color: muted ? palette.mutedText : palette.text }));
+    }
+    function remove() {
+      if (dead) return; dead = true; stopTick?.();
+      for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
+      movers.clear(); motions.clear(); bindings.length = 0;
+    }
+    try {
+      if (snapshot.view === 'calibration') {
+        calibration = calibrationPanel({ kit, state: { input: '' } }, { name: 'calibration-panel', title: '', subtitle: '', caption: false,
+          onCelebrated: () => {
+            if (!dead && !removed && current === body && snapshot.locked === true && calibration.ring.alive && !calibration.ring.removing)
+              actions.celebrationComplete?.(calibration.ring);
+          } });
+        panel = calibration.panel;
+      } else panel = onboardingPanel(kit, 'calibration-panel', null, { title: '', subtitle: '' });
+      const header = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-header', x: geo.c.x, y: geo.top + geo.headerBottom / 2,
+        w: geo.c.w, h: geo.headerBottom, depth: 1.7, draw: g => {
+          textLines(g, geo.title, 40, 62, m.H3, 700);
+          textLines(g, geo.subtitle, 40, geo.subFirst, m.TEXT_MIN, 400, 'left', true, m.TEXT_MIN * 1.28);
+        } }), () => [snapshot.title, snapshot.subtitle]);
+      const viewport = { x: geo.c.x - geo.c.w / 2 + 24, y: geo.top + 24, w: geo.c.w - 48, h: geo.viewH };
+      function moving(it, y, burst = false) {
+        it.panel = panel; it.scrollViewports = [viewport];
+        const move = movingPart(ctx, it, viewport, movers); moves.push({ it, y, move, burst });
+      }
+      moving(header, geo.headerBottom / 2);
+      if (calibration) {
+        moving(calibration.ring, geo.ringY); moving(calibration.burst, geo.ringY, true);
+        const status = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-status', x: geo.c.x,
+          y: geo.top + geo.statusTop + geo.statusH / 2, w: geo.inner, h: geo.statusH, depth: 1.7,
+          draw: (g, W, H) => textLines(g, geo.status, W / 2, (H - geo.status.length * m.H1 * 1.25) / 2 + m.H1,
+            m.H1, 700, 'center') }), () => [snapshot.status]);
+        moving(status, geo.statusTop + geo.statusH / 2);
+      } else {
+        const notice = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-notice', x: geo.c.x,
+          y: geo.top + geo.noticeTop + geo.noticeH / 2, w: geo.inner, h: geo.noticeH, depth: 1.7,
+          draw: (g, W, H) => textLines(g, geo.notice, W / 2, H / 2 + m.BODY * .36 - (geo.notice.length - 1) * m.BODY * .65,
+            m.BODY, 700, 'center', false, m.BODY * 1.3) }), () => [snapshot.notice]);
+        moving(notice, geo.noticeTop + geo.noticeH / 2);
+        if (geo.action) {
+          // Same native primary row art as canonical pageButton, without its
+          // callback wrapper dropping the real input. No alternate input service.
+          noticeAction = bind(kit.add({ kind: 'plate', noMat: true, name: `calibration-${geo.action.kind}`, label: geo.action.label,
+            x: geo.c.x, y: geo.top + geo.actionY, w: geo.actionW, h: geo.actionH, depth: 1.69,
+            draw: (g, W, H, it) => {
+              it.fade = it.disabled ? 1 / .45 : 1;
+              rr(g, 0, 0, W, H, 18); g.fillStyle = it.disabled ? palette.rowFill : palette.cta; g.fill();
+              const first = (H - geo.actionLines.length * m.BODY * 1.25) / 2 + m.BODY;
+              geo.actionLines.forEach((line, i) => T(g, line, W / 2, first + i * m.BODY * 1.25,
+                { size: m.BODY, weight: 700, align: 'center', color: it.disabled ? palette.mutedText : palette.ctaText }));
+            }, onSelect: (it, input) => {
+              if (dead || removed || !it.alive || it.removing || it.hidden || it.disabled || blocked()) return;
+              actions[snapshot.noticeAction.kind]?.(it, input);
+            } }), () => [snapshot.noticeAction.label, blocked()]);
+          noticeAction.panel = panel; disableTarget(menu, noticeAction, Boolean(blocked()));
+        }
+      }
+      const motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, (value, busy) => {
+        const at = Math.floor(value), last = geo.stops.length - 1;
+        const position = value >= last ? geo.stops[last] : geo.stops[at] + (geo.stops[at + 1] - geo.stops[at]) * (value - at);
+        for (const row of moves) row.move(geo.c.x, geo.top + row.y - position, busy,
+          row.burst && (snapshot.locked !== true || row.it.burst >= 1));
+      }, motions, panel);
+      if (geo.scroll) {
+        const pitch = m.TARGET_MIN + m.TARGET_GAP, y = geo.top + 24 + geo.viewH + m.TARGET_GAP + m.TARGET_MIN / 2;
+        motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `calibration-${direction}`, geo.c.x + (i ? 1 : -1) * pitch / 2, y, direction, false,
+          () => { if (!dead && !removed) motion.move(i ? 1 : -1); }));
+        motion.arrows.forEach(it => { it.panel = panel; movers.add(it); });
+      }
+      calibration?.setProgress(snapshot.progress); calibration?.setLocked(snapshot.locked === true);
+      motion.reset(offset);
+      for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
+      if (geo.scroll) stopTick = attachScrollTicker(menu, motions, movers);
+    } catch (error) {
+      for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it);
+      remove(); throw error;
+    }
+    body = { parts: owned, matches(nextGeo) { return same(geo.shape, nextGeo.shape); },
+      update(next, nextGeo) {
+        snapshot = next; geo = nextGeo;
+        calibration?.setProgress(snapshot.progress); calibration?.setLocked(snapshot.locked === true);
+        if (noticeAction) { disableTarget(menu, noticeAction, Boolean(blocked())); noticeAction.label = snapshot.noticeAction.label; }
+        for (const motion of motions) motion.paint();
+        for (const b of bindings) { const values = b.read(); if (!same(values, b.previous)) { b.previous = values; b.it.redraw(); } }
+      }, reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
+    return body;
+  }
+  install(model);
+  return { get parts() { return current.parts; },
+    reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
+    update(next) { if (!removed) { const geo = geometry(next); if (current.matches(geo)) current.update(next, geo); else install(next, geo); } },
+    remove() { if (!removed) { removed = true; current.remove(); } } };
+}
