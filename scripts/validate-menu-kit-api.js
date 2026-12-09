@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2284,6 +2284,43 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Friends seven-section/native-ID/restriction/keypad/authoritative-state/staged-lifetime checks passed (source-only).');
+    const audioModel = freezeHome({ music: { value: 6, ready: true, previousDisabled: false, nextDisabled: false }, sfx: { value: null, ready: false, previousDisabled: true, nextDisabled: true }, disabled: false, showBack: true });
+    const achievementsModel = freezeHome({ achievements: [{ id: 'host-milestone', title: 'Host milestone', detail: 'Host supplied detail', selected: true, animate: true }], showBack: true });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const utilityKit = api.createKit(menu, pc, { profile });
+      try {
+        const persistent = utilityKit.add({ kind: 'plate', name: 'host-utility-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(utilityKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
+        const audio = createAudioScreen({ kit: utilityKit, menu }, { model: audioModel, actions: { adjustVolume: (...args) => calls.push(args), back: (...args) => calls.push(['back', ...args]) } });
+        const choose = (screen, name) => { const p = screen.parts.find(part => part.name === name); assert.ok(p?.target, `${profile}: ${name}`); p.show = p.want = 1; return p; };
+        assert.equal(audio.parts.find(p => p.name === 'v2-audio-panel').w, profile === 'desktop' ? 760 : utilityKit.layout.centre.w);
+        const next = choose(audio, 'v2-audio-music-next'); next.target.onSelect('ray'); next.target.onSelect('ray'); assert.equal(calls.length, 2); assert.deepEqual(calls, [['music', 2, next, 'ray'], ['music', 2, next, 'ray']]);
+        assert.equal(audioModel.music.value, 6); const original = audio.parts.slice(); audio.update(audioModel); assert.deepEqual(audio.parts, original);
+        const unknown = choose(audio, 'v2-audio-sfx-next'); unknown.target.onSelect('ray'); assert.equal(calls.length, 2);
+        for (const patch of [{ ready: false }, { nextDisabled: true }, { value: null }]) { audio.update({ ...audioModel, music: { ...audioModel.music, ...patch } }); assert.equal(choose(audio, next.name), next); const n = calls.length; next.target.onSelect('ray'); assert.equal(calls.length, n); }
+        audio.update({ ...audioModel, disabled: true }); const guarded = calls.length; next.target.onSelect('ray'); assert.equal(calls.length, guarded);
+        audio.update(audioModel); const prev = choose(audio, 'v2-audio-music-prev'); prev.target.onSelect('ray'); assert.equal(calls.length, guarded + 1); assert.deepEqual(calls.at(-1), ['music', -2, prev, 'ray']);
+        const back = choose(audio, 'back'); back.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['back', back, 'ray']);
+        const audioCandidate = createAudioScreen({ kit: utilityKit, menu }, { model: audioModel, actions: {} }); audioCandidate.reveal({ delay: 0 });
+        assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length); audio.remove(); audio.remove();
+        const noAction = choose(audioCandidate, next.name); const n = calls.length; noAction.target.onSelect('ray'); assert.equal(calls.length, n); assert.ok(noAction.disabled || noAction.target.disabled);
+        audioCandidate.remove(); audioCandidate.remove(); assert.equal(updates.size, kitUpdates);
+        const achievements = createAchievementsScreen({ kit: utilityKit, menu }, { model: achievementsModel, actions: {} });
+        let card = achievements.parts.find(p => p.name === 'v2-achievement-host-milestone'); assert.ok(card && !card.target); assert.equal(card.flash, 1); card.flash = 0.25;
+        achievements.update(achievementsModel); assert.equal(achievements.parts.find(p => p.name === card.name), card); assert.equal(card.flash, 0.25);
+        const off = { ...achievementsModel, achievements: [{ ...achievementsModel.achievements[0], animate: false }] }; achievements.update(off); card.flash = 0.1; achievements.update(achievementsModel); assert.equal(card.flash, 1);
+        achievements.update({ ...achievementsModel, showBack: false }); card = achievements.parts.find(p => p.name === card.name); assert.notEqual(card.flash, 1, 'Retained event must not replay on structural rebuild');
+        const rows = Array.from({ length: 9 }, (_, i) => ({ id: `host-overflow-${i}`, title: `Host milestone ${i}`, detail: 'Host detail', selected: false, animate: false }));
+        achievements.update({ ...achievementsModel, achievements: rows });
+        const up = achievements.parts.find(p => p.name === 'v2-achievements-up'), down = achievements.parts.find(p => p.name === 'v2-achievements-down'); assert.ok(up?.target && down?.target); assert.equal(up.y, down.y); assert.ok(up.x < utilityKit.layout.centre.x && down.x > utilityKit.layout.centre.x);
+        assert.ok(achievements.parts.every(p => [p.x, p.y, p.w, p.h].every(Number.isFinite)));
+        const candidate = createAchievementsScreen({ kit: utilityKit, menu }, { model: achievementsModel, actions: {} }); candidate.reveal({ delay: 0 });
+        assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length); achievements.remove(); achievements.remove(); assert.ok(candidate.parts.every(p => p.alive && !p.removing));
+        candidate.remove(); candidate.remove(); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
+      } finally { utilityKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Audio authoritative-guard/native-ID and Achievements flash-transition/overflow/staged-lifetime checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');
