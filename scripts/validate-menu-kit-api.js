@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2435,6 +2435,100 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Weekly Goal three-profile/native-draft/save/back/unknown/gates/identity/body-bottom/staged-lifetime checks passed (source-only).');
+    const countryModel = freezeHome({ countries: Array.from({ length: 10 }, (_, i) => ({ id: `host-country-${i}`, label: i === 4 ? 'Host supplied unusually long country name spanning multiple words' : `Host Country ${i}`, selected: i === 5 })), query: 'Host query not matched locally', status: 'ready', typing: false });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const countryKit = api.createKit(menu, pc, { profile }), priorXr = menu.xr.active;
+      try {
+        menu.xr.active = false;
+        const persistent = countryKit.add({ kind: 'plate', name: 'host-country-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(countryKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
+        let opened = 0, cleaned = 0;
+        const actions = { chooseCountry: (...args) => calls.push(['choose', ...args]), requestQuery: (...args) => { calls.push(['query', ...args]); opened++; return () => { cleaned++; }; } };
+        const screen = createCountryScreen({ kit: countryKit, menu }, { model: countryModel, actions });
+        const find = (handle, name) => { const p = handle.parts.find(part => part.name === name); assert.ok(p, `${profile}: ${name}`); return p; };
+        const select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
+        const slots = screen.parts.filter(p => p.name.startsWith('country-row-')), field = find(screen, 'country-field');
+        const up = find(screen, 'country-up'), down = find(screen, 'country-down');
+        assert.ok(slots.length > 0 && slots.length <= 4); assert.ok(!screen.parts.some(p => /ob-next|ob-back|tracker|top-bar|bottom-bar/.test(p.name)));
+        assert.ok(slots.every(p => p.w === countryKit.layout.centre.w - 48 && p.h >= countryKit.metrics.TARGET_MIN));
+        let shown = slots.filter(p => !p.hidden);
+        assert.equal(shown[0].countryId, 'host-country-3', 'Initial presentation scroll reveals host selection without default-country lookup');
+        assert.ok(shown.some(p => p.countryId === 'host-country-5'));
+        assert.equal(up.hidden, false); assert.equal(down.hidden, false); assert.equal(up.y, down.y);
+        assert.equal((up.x + down.x) / 2, countryKit.layout.centre.x);
+        const lastBottom = Math.max(...shown.map(p => p.y + p.h / 2));
+        assert.equal(up.y - up.h / 2 - lastBottom, countryKit.metrics.TARGET_GAP, 'Arrows are beneath rows, not side columns');
+        assert.ok(up.y + up.h / 2 <= countryKit.layout.centre.bottom - 24 + 0.001);
+        assert.ok(shown.every(p => p.y - p.h / 2 >= countryKit.layout.centre.top && p.y + p.h / 2 <= up.y - up.h / 2));
+        let fades = 0; const gradient = draw.createLinearGradient;
+        draw.createLinearGradient = (...args) => { fades++; return gradient.apply(draw, args); };
+        try { shown[0].redraw(); shown.at(-1).redraw(); } finally { draw.createLinearGradient = gradient; }
+        assert.ok(fades >= 2, 'Overflow row artwork uses the genuine native edge-fade masks');
+        const original = screen.parts.slice(), targets = original.map(p => p.target), draws = new Map();
+        original.forEach(p => { const redraw = p.redraw; p.redraw = (...args) => { draws.set(p, (draws.get(p) ?? 0) + 1); return redraw(...args); }; });
+        screen.update(countryModel); assert.equal(draws.size, 0, 'Identical Country snapshot does not redraw');
+        const first = shown[0], firstId = first.countryId;
+        select(first); assert.equal(calls.length, 1); assert.deepEqual(calls.at(-1), ['choose', firstId, first, 'ray']);
+        assert.equal(countryModel.countries[5].selected, true); assert.equal(countryModel.countries[3].selected, false);
+        const published = freezeHome({ ...countryModel, countries: countryModel.countries.map(row => ({ ...row, selected: row.id === firstId })) });
+        screen.update(published); assert.ok(draws.get(first) >= 1); assert.ok(!draws.has(field), 'Selection publication only redraws affected rows');
+        original.forEach((p, i) => { assert.equal(screen.parts[i], p); assert.equal(p.target, targets[i]); });
+        select(down); assert.notEqual(first.countryId, firstId); const scrolledId = first.countryId;
+        select(first); assert.deepEqual(calls.at(-1), ['choose', scrolledId, first, 'ray'], 'Fixed native slot resolves its current supplied row ID');
+        select(field); assert.deepEqual(calls.at(-1), ['query', countryModel.query, field, 'ray']); assert.equal(opened, 1); assert.equal(cleaned, 0);
+        const filtered = freezeHome({ ...countryModel, countries: [{ id: 'not-a-locale-code', label: 'Host filtered label', selected: false }], query: 'host-filter' });
+        screen.update(filtered); assert.equal(cleaned, 0); assert.equal(find(screen, 'country-field'), field);
+        assert.equal(slots.filter(p => !p.hidden).length, 1); assert.equal(first.countryId, 'not-a-locale-code');
+        assert.ok(up.hidden && down.hidden && up.disabled && down.disabled, 'No overflow affordance when supplied results fit');
+        screen.update({ ...filtered, typing: true }); assert.equal(find(screen, 'country-field'), field); assert.ok(screen.parts.some(p => p.name.startsWith('country-row-') && !p.hidden), 'Flat typing keeps results');
+        ink.length = 0; field.redraw(); assert.ok(ink.some(item => item.value === 'host-filter'));
+        for (const status of ['unknown', 'empty', 'loading', 'error', 'unavailable']) {
+          ink.length = 0; screen.update({ ...filtered, countries: [], status, message: null });
+          const empty = find(screen, 'country-empty'); assert.ok(empty.hidden); assert.ok(!ink.some(item => /No results|United States/.test(String(item.value))));
+          screen.update({ ...filtered, countries: [], status, message: `Host ${status} copy` });
+          assert.ok(!empty.hidden); assert.ok(ink.some(item => item.value === `Host ${status} copy`));
+        }
+        screen.update(filtered); const count = calls.length;
+        for (const override of [{ status: 'loading' }, { disabled: true }, { countries: [{ ...filtered.countries[0], disabled: true }] }]) {
+          screen.update({ ...filtered, ...override }); select(first); assert.equal(calls.length, count, 'Readiness/global/per-row guards block intent');
+        }
+        screen.update({ ...filtered, queryDisabled: true }); select(field); assert.equal(calls.length, count);
+        screen.update({ ...filtered, disabled: true }); select(field); assert.equal(calls.length, count);
+        screen.update(filtered); screen.reveal({ delay: 0 });
+        const oldParts = screen.parts.slice(), reveal = countryKit.reveal, remove = countryKit.remove;
+        let staged = false, oldRemoved = 0;
+        countryKit.reveal = (parts, options) => { assert.ok(oldParts.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); };
+        countryKit.remove = p => { if (oldParts.includes(p)) { assert.ok(staged); oldRemoved++; } return remove(p); };
+        menu.xr.active = true;
+        try { screen.update({ ...filtered, typing: true }); } finally { countryKit.reveal = reveal; countryKit.remove = remove; }
+        assert.ok(staged); assert.equal(oldRemoved, oldParts.length); assert.equal(cleaned, 0, 'XR typing rebuild does not close host keyboard request');
+        assert.ok(!screen.parts.some(p => /country-row-|country-up|country-down/.test(p.name)));
+        const xrField = find(screen, 'country-field'); assert.ok(xrField.disabled && xrField.target.disabled); select(xrField); assert.equal(calls.length, count);
+        screen.update(filtered); const returnedField = find(screen, 'country-field'); select(returnedField);
+        assert.equal(opened, 2); assert.equal(cleaned, 1, 'Replacement request closes previous request exactly once');
+        const stable = screen.parts.slice(), add = countryKit.add, allocated = []; let allocation = 0;
+        countryKit.add = spec => { if (++allocation === 2) throw new Error('Country allocation sentinel'); const p = add(spec); allocated.push(p); return p; };
+        try { assert.throws(() => screen.update({ ...filtered, typing: true }), /Country allocation sentinel/); } finally { countryKit.add = add; }
+        stable.forEach((p, i) => { assert.equal(screen.parts[i], p); assert.ok(p.alive && !p.removing); });
+        assert.ok(allocated.length && allocated.every(p => p.removing || !p.alive), 'Failed candidate allocations roll back without retiring current body'); assert.equal(cleaned, 1);
+        const candidate = createCountryScreen({ kit: countryKit, menu }, { model: countryModel, actions: {} }); candidate.reveal({ delay: 0 });
+        assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length);
+        for (const p of candidate.parts.filter(p => p.target && (p.name === 'country-field' || p.name.startsWith('country-row-')))) { assert.ok(p.disabled && p.target.disabled); select(p); }
+        assert.equal(opened, 2); assert.equal(calls.length, count + 1, 'Missing callbacks cannot use another screen actions');
+        screen.remove(); screen.remove(); assert.equal(cleaned, 2); assert.ok(candidate.parts.every(p => p.alive && !p.removing));
+        select(returnedField); assert.equal(cleaned, 2); assert.equal(opened, 2, 'Removed field cannot reopen text entry');
+        candidate.remove(); candidate.remove();
+        // Opening can synchronously publish a structural body or remove the entire screen.
+        let synchronous, synchronousCleaned = 0;
+        synchronous = createCountryScreen({ kit: countryKit, menu }, { model: filtered, actions: { requestQuery() { synchronous.update({ ...filtered, typing: true }); return () => { synchronousCleaned++; }; } } });
+        select(find(synchronous, 'country-field')); assert.equal(synchronousCleaned, 0); synchronous.remove(); synchronous.remove(); assert.equal(synchronousCleaned, 1);
+        synchronous = createCountryScreen({ kit: countryKit, menu }, { model: filtered, actions: { requestQuery() { synchronous.remove(); return () => { synchronousCleaned++; }; } } });
+        select(find(synchronous, 'country-field')); assert.equal(synchronousCleaned, 2, 'Synchronous removal during request opening still collects returned cleanup'); synchronous.remove(); assert.equal(synchronousCleaned, 2);
+        assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
+      } finally { menu.xr.active = priorXr; countryKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Country supplied-ID/native-query/radio/overflow/guards/typing/input-cleanup/staged-rollback checks passed in three profiles (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');

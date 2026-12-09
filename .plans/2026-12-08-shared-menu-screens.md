@@ -163,7 +163,13 @@ Before coding each later slice, identify its exact current reference states/capt
 
 Live acceptance belongs to `session-92c70166-d9d1-4bfd-bc39-71e66ccde096`; do not duplicate its matrix here. Native revision596388 adds six pending reviewed outcomes after434 GO: `screens-shared-home`, `screens-shared-discovery-preview`, `screens-shared-social-settings`, `screens-shared-workout-transitions`, `screens-shared-onboarding`, `screens-shared-authoring-media`. All original47 rows/levels/invalids remain unchanged;53 required total, no current passes,13 ever-proven. At that addition the build was041; the producer handoff advances it to Home aa471a3 with partial library evidence only (no outcome promoted). Each new outcome requires actual applicable host screenshots/functional results and explicit unavailable-capability disposition, not producer-fixture-only proof. No planning-pass percentage or fabricated game pass; the approved additive scope reason is logged natively.
 
-## Country integration checkpoint (00:38)
+## Country source delivery (00:41)
+
+Country passes the focused native checks in desktop, mobile and VR. Parent read the added fixture cases2438–2531. The worker edited only the existing fixture and returned its claim; there are no owned worker jobs. Public build1200 remains valid (38 modules/62ms/267,629 bytes); no product change followed it. JSDoc/import/whitespace passed. Source, API/types, adoption docs and cases are ready for coherent publication, then48p closes.
+
+The native pass covers supplied arbitrary IDs and radio publication, initial selected-row visibility, actual row sizing/edge fades/bottom arrows and scrolling, empty/status copy and guards, stable targets, typing/body replacement, query cleanup under synchronous opening updates/removal, replacement requests and final disposal, reveal-before-remove ordering, partial candidate rollback, native target uniqueness and scoped cleanup. It does not establish actual host, visual, installed, signup or consent acceptance. Stop the agreed source checks; the next step is publication and normal host intake, not another audit.
+
+## Country integration checkpoint (00:38; historical, superseded above)
 
 Latest published runtime is Weekly Goal `0a0d6ae4141fe588718d37428afd739d5ab1bb71`. Origin1199 is exact and `u0g` is closed. The mock owner received `d56b1537`; Coordinator434 received `6f0b8a56`. All earlier Theme, utility and other producers are included. Native673729 remains53 required/0 current passes/13 ever proven; source checks are not actual host acceptance.
 
