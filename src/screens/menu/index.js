@@ -160,3 +160,8 @@ export { createSetupScreen } from './setup.js';
 /** @typedef {import('./music-rights-contracts.js').MusicRightsModel} MusicRightsModel */
 /** @typedef {import('./music-rights-contracts.js').MusicRightsActions} MusicRightsActions */
 export { createMusicRightsScreen } from './music-rights.js';
+/** @typedef {import('./camera-menu-controls-contracts.js').CameraMenuControlId} CameraMenuControlId */
+/** @typedef {import('./camera-menu-controls-contracts.js').CameraMenuControlOption} CameraMenuControlOption */
+/** @typedef {import('./camera-menu-controls-contracts.js').CameraMenuControlsModel} CameraMenuControlsModel */
+/** @typedef {import('./camera-menu-controls-contracts.js').CameraMenuControlsActions} CameraMenuControlsActions */
+export { createCameraMenuControlsScreen } from './camera-menu-controls.js';

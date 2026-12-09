@@ -60,7 +60,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       // Reserve one absent informational line too: loading -> ready, unknown ->
       // known and short framing updates retain the native feed/ring/parts.
       const copyH = label.length * m.BODY * 1.3 + (error.length + Math.max(1, framing.length)) * m.TEXT_MIN * 1.3 + 3 * m.TARGET_GAP;
-      const bottom = action && !inlineAction ? c.h - 24 - actionH - m.TARGET_GAP : c.h - 24;
+      const bottom = action && !inlineAction ? c.h - 24 - actionH - gap : c.h - 24;
       ringSize = Math.max(160, Math.min(340, inner, bottom - mediaTop - copyH));
       ringY = mediaTop + ringSize / 2;
       labelTop = mediaTop + ringSize + m.TARGET_GAP;
