@@ -98,3 +98,10 @@ export { createWorkoutConfirmationScreen } from './workout-confirmation.js';
 /** @typedef {import('./calibration-contracts.js').CalibrationActions} CalibrationActions */
 /** @typedef {import('./calibration-contracts.js').CalibrationNoticeAction} CalibrationNoticeAction */
 export { createCalibrationScreen } from './calibration.js';
+/** @typedef {import('./device-privacy-contracts.js').DevicePrivacyModel} DevicePrivacyModel */
+/** @typedef {import('./device-privacy-contracts.js').DevicePrivacyActions} DevicePrivacyActions */
+/** @typedef {import('./device-privacy-contracts.js').DevicePrivacyPreference} DevicePrivacyPreference */
+/** @typedef {import('./device-privacy-contracts.js').DevicePrivacyBack} DevicePrivacyBack */
+export { createDevicePrivacyScreen } from './device-privacy.js';
+/** @typedef {import('./age-notice-contracts.js').AgeNoticeModel} AgeNoticeModel */
+export { createAgeNoticeScreen } from './age-notice.js';
