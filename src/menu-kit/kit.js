@@ -543,7 +543,8 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
         onSelect: (input) => {
           if (!it.alive || it.show < 0.9 || it.want < 1 || it.disabled || it.hidden || it.removing) return;
           // The host owns hit testing and activation. Never synthesize a click here.
-          const origin = input === 'click' ? 'pointer' : input === 'ray' ? 'xr' : input === 'dwell' ? 'webcam' : input;
+          // Native mouse holds and camera wrists both emit dwell; only tracked wrists are webcam input.
+          const origin = input === 'click' ? 'pointer' : input === 'ray' ? 'xr' : input === 'dwell' && menu.hands.tracking === true ? 'webcam' : input;
           if (origin === 'webcam' && !webcam()) return;
           if (it.locked) { if (origin === 'pointer' || origin === 'xr') showTip(it); return; }
           if (origin === 'webcam' && webcam()) it.inner.setLocalScale(1.06, 1.06, 1);

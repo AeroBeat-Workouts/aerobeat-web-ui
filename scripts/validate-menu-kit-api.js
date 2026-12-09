@@ -801,35 +801,38 @@ try {
   api.setTheme('frutiger-aqua');
   assert.ok([...liveKit.items].every(it => it.plateMat === it.nativePlateMat && !it.framed));
 
-  // Actual shared wrapper, using Root's native origins: dwell, click (mouse/touch), ray (pressed controller).
-  const control = current[0]; control.show = 1; control.want = 1;
-  for (const input of ['dwell', 'click', 'ray']) control.target.onSelect(input);
-  assert.ok(selections.every(([part]) => part === control), 'Preserve the existing first part argument');
-  assert.deepEqual(selections.map(([, input]) => input), ['click', 'ray'], 'Pointer mode ignores webcam dwell and forwards explicit clicks/rays');
-  runtime.hands.tracking = true; control.target.onSelect('dwell');
-  assert.deepEqual(selections.map(([, input]) => input), ['click', 'ray', 'dwell'], 'Webcam alone forwards hold activation');
-  runtime.hands.tracking = false;
-  control.locked = true;
-  const beforePrompt = liveKit.items.size;
-  for (const input of ['dwell', undefined]) {
-    control.target.onSelect(input);
-    assert.equal(liveKit.items.size, beforePrompt, 'Passive or unknown origin must not open Premium');
-  }
-  const upgrades = []; liveKit.onUpgrade = part => upgrades.push(part);
-  for (const [device, input] of [['mouse', 'click'], ['touch', 'click'], ['controller', 'ray']]) {
-    control.target.onSelect(input);
-    const modal = [...liveKit.items].filter(it => it.name?.startsWith('premium-'));
-    assert.equal(modal.length, 4, `${device} opens the existing Premium prompt`);
-    assert.equal(current[1].target.disabled, true, 'Only an explicit prompt mutes other targets');
-    const upgrade = modal.find(it => it.name === 'premium-upgrade');
-    upgrade.show = 1; upgrade.target.onSelect(input);
-    assert.equal(upgrades.at(-1), control, 'Existing Upgrade callback receives the original locked part');
-    assert.equal(current[1].target.disabled, false, 'Closing Premium restores other targets');
-    tick(1); // Retire the existing modal through the kit's normal removal lifecycle.
-    assert.equal(liveKit.items.size, beforePrompt);
-  }
-  assert.equal(upgrades.length, 3);
-  assert.equal(selections.length, 3, 'Locked selections never invoke their protected action');
+  // Actual shared wrapper: BOTH native mouse and tracked wrists emit raw dwell.
+  const control = current[0]; control.show = 1; control.want = 1; let originPhase = 'mouse-dwell'; const upgrades = [];
+  try {
+    runtime.hands.tracking = false; runtime.xr = { active: false }; control.flash = 0; control.inner.setLocalScale(1, 1, 1); control.target.onSelect('dwell');
+    assert.equal(selections.length, 1, 'Native passive MOUSE dwell forwards ONCE'); assert.equal(selections[0][0], control); assert.equal(selections[0][1], 'dwell', 'Raw native input is not rewritten to click/pointer'); assert.equal(control.flash, 1, 'Accepted native mouse hold flashes actual part'); assert.deepEqual(control.inner.scale, [1, 1, 1], 'Mouse dwell gets NO webcam-only scale');
+    for (const input of ['click', 'ray']) { originPhase = input; control.flash = 0; control.target.onSelect(input); assert.equal(control.flash, 1); assert.deepEqual(control.inner.scale, [1, 1, 1]); }
+    assert.ok(selections.every(([part]) => part === control), 'Preserve the existing first part argument');
+    assert.deepEqual(selections.map(([, input]) => input), ['dwell', 'click', 'ray'], 'Mouse dwell and explicit clicks/rays retain their actual raw origins');
+    originPhase = 'tracked-camera-dwell'; runtime.hands.tracking = true; control.flash = 0; control.target.onSelect('dwell');
+    assert.equal(selections.length, 4); assert.equal(selections.at(-1)[0], control); assert.deepEqual(selections.map(([, input]) => input), ['dwell', 'click', 'ray', 'dwell'], 'Non-XR tracked webcam still forwards raw hold activation'); assert.equal(control.flash, 1); assert.deepEqual(control.inner.scale, [1.06, 1.06, 1], 'ONLY accepted tracked-camera dwell uses webcam scale');
+    originPhase = 'stale-camera-dwell-in-XR'; runtime.xr.active = true; control.flash = 0; control.inner.setLocalScale(1, 1, 1); control.target.onSelect('dwell'); assert.equal(selections.length, 4, 'XR rejects stale tracked-camera dwell'); assert.equal(control.flash, 0); assert.deepEqual(control.inner.scale, [1, 1, 1]); runtime.xr.active = false;
+    for (const tracking of [false, true]) { runtime.hands.tracking = tracking; for (const [field, value] of [['alive', false], ['show', .89], ['want', 0], ['disabled', true], ['hidden', true], ['removing', true]]) { originPhase = `${tracking ? 'camera' : 'mouse'}-dwell-guard-${field}`; const previous = control[field]; control[field] = value; control.flash = 0; control.inner.setLocalScale(1, 1, 1); control.target.onSelect('dwell'); assert.equal(selections.length, 4, `${originPhase}: actual native wrapper remains inert`); assert.equal(control.flash, 0); assert.deepEqual(control.inner.scale, [1, 1, 1]); control[field] = previous; } }
+    control.locked = true;
+    const beforePrompt = liveKit.items.size;
+    for (const tracking of [false, true]) { runtime.hands.tracking = tracking; for (const input of ['dwell', undefined]) { originPhase = `locked-${tracking ? 'camera' : 'mouse'}-${String(input)}`; control.flash = 0; control.inner.setLocalScale(1, 1, 1); control.target.onSelect(input); assert.equal(liveKit.items.size, beforePrompt, 'Passive or unknown origin must not open Premium'); assert.equal(selections.length, 4, 'Locked mouse/camera dwell or undefined never invokes protected callback'); assert.equal(control.flash, 0); assert.deepEqual(control.inner.scale, [1, 1, 1]); } }
+    runtime.hands.tracking = false;
+    liveKit.onUpgrade = part => upgrades.push(part);
+    for (const [device, input] of [['mouse', 'click'], ['touch', 'click'], ['controller', 'ray']]) {
+      originPhase = `explicit-locked-${device}-${input}`; runtime.xr.active = device === 'controller'; control.target.onSelect(input);
+      const modal = [...liveKit.items].filter(it => it.name?.startsWith('premium-'));
+      assert.equal(modal.length, 4, `${device} opens the existing Premium prompt`);
+      assert.equal(current[1].target.disabled, true, 'Only an explicit prompt mutes other targets');
+      const upgrade = modal.find(it => it.name === 'premium-upgrade');
+      upgrade.show = 1; upgrade.target.onSelect(input);
+      assert.equal(upgrades.at(-1), control, 'Existing Upgrade callback receives the original locked part');
+      assert.equal(current[1].target.disabled, false, 'Closing Premium restores other targets');
+      tick(1); // Retire the existing modal through the kit's normal removal lifecycle.
+      assert.equal(liveKit.items.size, beforePrompt);
+    }
+    runtime.xr.active = false; assert.equal(upgrades.length, 3);
+    assert.equal(selections.length, 4, 'Locked selections never invoke their protected action');
+  } catch (error) { console.error('Native origin24 FIRST failure', JSON.stringify({ phase: originPhase, profile: liveKit.metrics.id, tracking: runtime.hands.tracking, xr: runtime.xr?.active, part: { name: control.name, id: control.id, rect: [control.x - control.w / 2, control.y - control.h / 2, control.w, control.h], alive: control.alive, show: control.show, want: control.want, hidden: control.hidden, disabled: control.disabled, removing: control.removing, locked: control.locked, flash: control.flash, scale: control.inner.scale }, selections: selections.map(([p, input]) => [p.id, String(input)]), parts: liveKit.items.size })); throw error; }
   // Persistent bars retain actual shared-kit parts/targets while drawing current host copy.
   runtime.xr = { active: true };
   let accountLabel = 'Before', modeAction = null;
