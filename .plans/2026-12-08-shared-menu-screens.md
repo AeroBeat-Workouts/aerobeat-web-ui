@@ -2,7 +2,60 @@
 
 **Date:** 2026-12-08
 
-## Current checkpoint — 10:20 ET, December 9
+## Current checkpoint — 12:22 ET, December 9
+
+**Theme and tracking passed the complete agreed source checks and are ready for publication.** This nine-file slice extends supplier base20407 with the unused Theme-arrow repair, optional Reactive theme control, and the same Calibration factory's loading/error/ready tracking view. Public build267 passed after all final product writes:55 modules,224ms,622173 bytes. The complete existing256MiB native/JSDoc/import/cached-and-worktree-whitespace chain304 passed EXIT0. All three profiles, old assertions and full resource histories completed. Checks stopped after this pass; no product changes followed it.
+
+The original QA worker returned11/12/13 normally to Lead92/in_progress with readbacks. Parent reviewed the entire bounded fixture delta:49 added lines and one replaced line, the latter only adding the missing standard Canvas drawImage method. The two new test blocks retain all existing checks; their Euler observations use the already-existing real engine node. Earlier293/301 failures and their pre-edit diagnoses remain in13's notes. Neither was a demonstrated product defect. The final fixture write was12:18:53.056164.
+
+Publication includes exactly Theme's three files, Calibration's three files, README, this master and the existing fixture. The nine future family files and memory are excluded. Publish and verify the exact origin pin, then send it through the normal813/434/467 intake. No repeat of passed304 or unchanged267 is needed. Source feature12/13 may close source-only after publication; actual Theme bug11 remains open pending host retake.
+
+**Actual application acceptance is still open.** No real webcam cadence, browser media, font, visual-comparison, installed, human or physical result is implied by the source suite. All53 existing required outcomes and game-freeze conditions remain unchanged. Continue remains host chrome; soft framing never gates it.
+
+**Next bounded source repair:** actual consumer8db22963+kitd36f retake reported8183passes/23failures. Preserve those residuals: Pause's13px pager-to-Exit gap is newbug14 (its source divider hard-codes13 instead of the profile gap); Preview title-top padding22.995893<24 stays2m3; header/bookmark ink-union overlap3.6×32 stays9xo. The latter is not glyph crossing; the recorder's text-crossing rule did not fire. Next scheduled host run will supply exact ink boxes. These findings were recorded, not repaired or accepted in this slice. Diagnose and make the smallest focused repair after this publication; do not mix it into this passed snapshot. Achievements brightness retake stays host-owned. Future family integration follows separately.
+
+## Prior checkpoint — 12:00 ET, December 9
+
+**Both product changes are ready for combined QA.** Theme paging/Reactive theme and the final three-state Calibration tracking view are implemented. The existing public-entry build267 passed after every final product write:55 modules,224ms,622173 bytes, started11:57:30. This is the final build signal, superseding the earlier Theme-only242 and two-state camera256 checkpoints.
+
+Camera runtime's final write was11:52:35.996832; its contract was11:52:55.542006. The original coder returned13 normally to Lead92/in_progress with confirmed readback, two syntax checks and scoped whitespace check passing. Its new extraction record remained untracked, so only the parent's staged check will cover that record's actual whitespace. No further product writes are planned.
+
+The SAME existing QA worker owns11/12/13 after normal claim/readback. Its combined attempts293 and301 stopped at two newly exposed fixture omissions, not a demonstrated product failure. All three Theme profiles passed both attempts. Camera construction/full-source image identity, five-argument contain drawing and feed upload passed301. Later Camera cases and the overall chain are still unproven.
+
+Parent inspected the exact failures before authorizing any change.293 lacked the standard drawImage method in the existing synthetic Canvas2D adapter; adding that one method allowed the Camera constructor/image assertions to pass.301's new angle assertion called an accessor absent from the existing Entity wrapper. Its setter already forwards to the existing real engine GraphNode. Parent authorized only the four NEW test reads to use that existing node getter, preserving every numeric expectation. The same worker received that disposition at12:18 and will run the agreed chain once. No product/API changes or repeat of the unchanged267 build are needed. First new failure still stops before a fix; a pass stops checks.
+
+Eight completed non-fixture files are already staged; actual cached whitespace passed, including both new records. The fixture is staged only after QA returns. The nine future family files and memory remain excluded. There is no new runner, helper, auditor or acceptance gate.
+
+Continue stays in host chrome. Ready framing is informational only; the final camera view has no Continue button/action and never grants readiness or routes from progress/time.813 and467 have the exact contract and clarification.434 received ready-for-QA milestonecd0e16d8; next report is an actual failure or the passed, published pin. Current published version remains20407. All53 actual application/font/visual/installed/human/physical outcomes remain open.
+
+**Resume:** collect the existing QA's real first result. On failure, inspect its raw state/geometry before any edit. On pass, stop checks, review the bounded fixture additions, stage exactly nine completed files, verify whitespace, publish/verify origin and send the exact pin through normal host intake. Do not include future family sources or claim adoption from source checks.
+
+## Prior checkpoint — 11:52 ET, December 9
+
+The published supplier version is still `20407e7bc5e3994c4c22feb343e75dc29d2a2e36`. Shuffle is complete at source level; actual application acceptance is still open.
+
+- **Theme is implemented.** The unused-arrow repair and optional Reactive theme control are complete. The original coder returned tasks11/12 normally. Parent public-entry build242 passed after the final source writes:55 modules,402ms,615086 bytes. The existing QA worker now owns11/12 and is preparing focused tests in the existing fixture. No new Theme test pass or publication is claimed yet.
+- **Camera tracking is being refined.** The loading/error implementation was returned normally and built immediately: public build256 passed at11:49,55 modules,214ms,621298 bytes. This proves only that base implementation, not the later ready-state addition.
+- **The ready-state addition is approved.**434 confirmed Derrick's11:34 refinement at11:46. The same coder has reclaimed13 and written the contract first: tracking.state also accepts ready, with optional framing:{inFrame:boolean|null,label:string|null}. This is soft information only. It must never gate Continue. Continue stays in the existing host chrome's bottom-right Next; there is no new body button or continue callback. The host skips this view when already ready on entry. No pose overlay is added before readiness.
+- **The next check is concrete.** Collect the final three-state camera source and normal return. Build the actual public entries after those final writes, then signal the existing QA worker to finish the affected Theme/Calibration cases and run the agreed256MiB chain. Stop after a pass; diagnose a real failure before editing. Do not claim the two-state build proves the ready-state extension.
+
+Actual owners were read back at11:52: tasks11/12 are Lead92-NativeFixtureQA/in_progress;13 is Lead92-TrackingCalibration/in_progress. QA owns only the existing fixture; the camera coder owns only its runtime, contract and extraction record. Parent owns README/master/public build/integration. Early exact contracts and the host-chrome clarification were sent to813;467 received the same single-factory contract and pending-pin status at message590aa1e9. Its actual integration/freeze conditions are unchanged.
+
+The nine future family files and memory remain protected and unexported. All53 existing acceptance outcomes retain their evidence requirements; current-build passes remain0, ever-proven13. No source fixture result substitutes for actual host, font, visual comparison, installed, human or physical acceptance.
+
+## Prior checkpoint — 11:33 ET, December 9
+
+Shuffle is PUBLISHED at exact origin20407e7bc5e3994c4c22feb343e75dc29d2a2e36 (source216 collected EXIT0): seven files,168 additions/six deletions, no future files or memory staged. Genuine final public161 passed after both product writes. SAME whole QA207 passed the complete256MiB native/JSDoc/import/whitespace chain at11:14, including all three Shuffle profiles and glyph tests, old resource/earned/800ms/finaltextureonce assertions. Two NEW fixture assumptions were corrected after actual193/201/204 diagnosis; no producer workaround, cap increase or old assertion removal. Checks stopped. Root reviewed the actual52-add-only fixture patch. Source9 closed normally after QA return/readback; ledger226 collected EXIT0 and Dolt push completed. Normal813/434 intake fcef8b42/563f6c6a carries the exact pin/API; host order/readiness stays authoritative.
+
+Two approved, independent source slices are active next. Original Theme coder6df68a8e owns only Theme/runtime-contract/record and claims11/12 normally. Exact early contract is optional reactive:{value:boolean|null,enabled:boolean|null}|null plus setReactive(next,part,input); HOST initializes/stores ON, unknown is not Off. A measured native catalog-foot row reserves its own height/gap; preview/art/CTA stay untouched. Source geometry confirms1280's old limit0 arrows extended13 native pixels beyond the face, not a rerun of the historical38.5×34.3 projected overlap.434 explicitly approved Theme placement at11:14; Settings stays link-only.
+
+434 explicitly confirmed Derrick's11:13 webcam view at11:26. New13 is a distinct tracking view in the SAME Calibration factory, assigned existing2c0aa6a6: HOST supplies live feed/progress/error/retry and owns loading/MediaPipe/permission/routing. Producer owns display only; progress/time never grants readiness, locked or calibration celebration. Contracts-first/early exact media/frame/ownership API and atomic runtime follow in only its three files. Neither slice has a new public build or whole-QA pass yet.
+
+Future Parent Approved7, Child Options8 and Parent Dashboard10 source is complete, normally returned and UNEXPORTED in nine protected files; syntax-only proof, not public/native acceptance. Root review/public integration/build/SAME QA remains. Remaining family/confirm/input-camera-rights and Create/Recordings disposition remain open. Supplier source is not adoption.
+
+Tracker810657 names current20407:53 required/0 current/13 ever proven; row definitions/levels/results and every host/font/token-diff-residual/fidelity/installed/human/physical gate are unchanged. Eight earlier actual repair bugs and11 remain open for real retakes; Back empty-bound capture errors are not proof of miscentering. Game014P0 republish/affected installed checks/explicit434 release,041265/4nl/dys/bkw/V6/paused71/frozen17 remain unchanged. Next executable point: collect the two active producers' early/final signals, exercise the actual affected public build promptly, then reuse the stopped existing QA only for affected changes. Do not rerun207 unchanged or create another runner/auditor/gate.
+
+## Prior checkpoint — 10:20 ET, December 9
 
 The 25-file source package is PUBLISHED as d36f834124e066dd3791456b9875b0f4ffaba72b. Source push136 collected EXIT0 and exact origin was verified. Normal813 intake06e4c001 and434 milestone1d4eb2e0 were sent. Parent Email/Status source tasks .5/.6 closed normally after owner readback; ledger140 collected EXIT0. Eight actual repair bugs remain open for host retakes. Acceptance tracker795241 now names this build:53 required,0 current passes,13 ever proven; no row definition, level or old result changed.
 

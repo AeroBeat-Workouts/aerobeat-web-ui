@@ -2,7 +2,7 @@
 // Canonical Theme list/preview body. Catalog, policy and actual theme changes are host-owned.
 import { part, button, disableTarget, movingPart, scrollMotion, attachScrollTicker,
   panelSwitcher, NARROW, homeV2Chevron, T, FONT, palette, rr, clipped,
-  coverRect, wrapLines, strokeWidth } from '../../menu-kit/index.js';
+  coverRect, wrapLines, strokeWidth, rowBackground, toggle } from '../../menu-kit/index.js';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
@@ -18,13 +18,15 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     const top = narrow ? c.top + NARROW.sectionH + barGap : c.top, bottom = c.bottom;
     const list = { x: narrow ? c.x : c.x - 290, w: narrow ? c.w : 760 };
     const preview = { x: narrow ? c.x : c.x + 390, w: narrow ? c.w : 560 };
+    const reactive = s.reactive != null;
+    const catalogBottom = bottom - PAD - (reactive ? m.TARGET_MIN + m.TARGET_GAP : 0);
     const rowH = Math.max(142, m.TARGET_MIN), pitch = rowH + m.TARGET_GAP;
-    const rowTop = top + PAD + m.TARGET_MIN + m.TARGET_GAP, room = bottom - PAD - rowTop;
+    const rowTop = top + PAD + m.TARGET_MIN + m.TARGET_GAP, room = catalogBottom - rowTop;
     const count = s.themes.length;
     const visible = count * pitch - m.TARGET_GAP <= room + 0.5 ? count
       : Math.max(1, Math.floor((room - m.TARGET_MIN + 0.5) / pitch));
-    return { m, L, c, narrow, top, bottom, list, preview, rowH, pitch, rowTop, visible, limit: Math.max(0, count - visible),
-      shape: [m.id, ...Object.values(m), L.left, L.footerY, c.x, c.w, top, bottom, narrow ? tab : '', Boolean(s.showBack), ...s.themes.map(t => t.id)] };
+    return { m, L, c, narrow, top, bottom, list, preview, reactive, rowH, pitch, rowTop, visible, limit: Math.max(0, count - visible),
+      shape: [m.id, ...Object.values(m), L.left, L.footerY, c.x, c.w, top, bottom, narrow ? tab : '', reactive, Boolean(s.showBack), ...s.themes.map(t => t.id)] };
   }
   function install(next) {
     const saved = offset; let candidate;
@@ -38,11 +40,13 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     try { install(latest); } catch (error) { tab = prior; throw error; }
   }
   function buildBody(initial) {
-    let snapshot = initial, dead = false, stopTick, motion, previewPanel, switchPart, back;
-    const geo = geometry(snapshot), { m, L, c, narrow, top, bottom, list, preview, rowH, pitch, rowTop, visible, limit } = geo;
+    let snapshot = initial, dead = false, stopTick, motion, previewPanel, switchPart, reactivePart, back;
+    const geo = geometry(snapshot), { m, L, c, narrow, top, bottom, list, preview, reactive, rowH, pitch, rowTop, visible, limit } = geo;
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set();
     const chosen = () => snapshot.themes.find(t => t.selected);
     const browseBlocked = entry => Boolean(snapshot.disabled || entry.disabled || !actions.selectTheme);
+    const reactiveBlocked = () => snapshot.disabled || typeof snapshot.reactive?.value !== 'boolean'
+      || snapshot.reactive.enabled !== true || typeof actions.setReactive !== 'function';
     const switchBlocked = () => {
       const entry = chosen();
       return !entry || entry.current || entry.disabled || snapshot.disabled || snapshot.switchDisabled !== false
@@ -71,6 +75,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     }
     function refresh() {
       motion?.paint();
+      if (reactivePart) disableTarget(menu, reactivePart, Boolean(reactiveBlocked()));
       if (switchPart) {
         const entry = chosen(), currentTheme = Boolean(entry?.current);
         switchPart.locked = Boolean(entry && !currentTheme && !snapshot.switchRestriction && snapshot.switchLocked === true);
@@ -120,12 +125,28 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
           bindings.push({ it, index, place: movingPart(ctx, it, viewport, moving) });
         });
         motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paintRows, motions, owner);
-        const arrowY = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2;
-        const dx = Math.max(55, (m.TARGET_MIN + m.TARGET_GAP) / 2);
-        motion.arrows = ['up', 'down'].map((direction, i) => {
-          const it = homeV2Chevron(ctx, `theme-${direction}`, list.x + (i ? dx : -dx), arrowY, direction, false, () => { if (!dead && !removed) motion.move(i ? 1 : -1); });
-          it.panel = owner; moving.add(it); return it;
-        });
+        if (limit > 0) {
+          const arrowY = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2;
+          const dx = Math.max(55, (m.TARGET_MIN + m.TARGET_GAP) / 2);
+          motion.arrows = ['up', 'down'].map((direction, i) => {
+            const it = homeV2Chevron(ctx, `theme-${direction}`, list.x + (i ? dx : -dx), arrowY, direction, false, () => { if (!dead && !removed) motion.move(i ? 1 : -1); });
+            it.panel = owner; moving.add(it); return it;
+          });
+        }
+        if (reactive) {
+          reactivePart = part(kit, 'theme-reactive', list.x, bottom - PAD - m.TARGET_MIN / 2, inner, m.TARGET_MIN, (g, W, H) => {
+            rowBackground(g, W, H);
+            const scale = 1.4, value = snapshot.reactive?.value, switchW = 54 * scale;
+            T(g, 'Reactive theme', PAD, H / 2 + m.BODY * 0.36, { size: m.BODY, color: palette.text, max: W - PAD * 2 - switchW - m.TARGET_GAP });
+            if (typeof value === 'boolean') toggle(g, W - PAD - switchW, H / 2 - 15 * scale, value, { scale });
+            else T(g, '—', W - PAD - switchW / 2, H / 2 + m.TEXT_MIN * 0.36, { size: m.TEXT_MIN, align: 'center', color: palette.mutedText });
+          }, (nativePart, input) => {
+            if (!dead && !removed && nativePart.alive && !nativePart.removing && !nativePart.hidden && !nativePart.disabled && !reactiveBlocked()) {
+              actions.setReactive?.(!snapshot.reactive.value, nativePart, input);
+            }
+          }, { kind: 'plate', noMat: true, depth: 1.7 });
+          reactivePart.panel = owner;
+        }
       }
       if (!narrow || tab === 'preview') {
         const inner = preview.w - PAD * 2, artH = Math.min(300, Math.round(inner * 9 / 16));
@@ -173,7 +194,8 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         const old = prior.themes.find(t => t.selected), nextSelected = chosen();
         const previewChanged = old?.id !== nextSelected?.id || old?.label !== nextSelected?.label || old?.decodedCover !== nextSelected?.decodedCover || old?.fallbackColors !== nextSelected?.fallbackColors || old?.description !== nextSelected?.description || prior.switchRestriction !== next.switchRestriction;
         const switchChanged = old?.id !== nextSelected?.id || old?.current !== nextSelected?.current || old?.disabled !== nextSelected?.disabled || prior.disabled !== next.disabled || prior.switchDisabled !== next.switchDisabled || prior.switchLocked !== next.switchLocked || prior.switchRestriction !== next.switchRestriction;
-        refresh(); if (previewChanged) previewPanel?.redraw(); if (switchChanged) switchPart?.redraw();
+        const reactiveChanged = prior.reactive?.value !== next.reactive?.value || prior.reactive?.enabled !== next.reactive?.enabled || prior.disabled !== next.disabled;
+        refresh(); if (previewChanged) previewPanel?.redraw(); if (switchChanged) switchPart?.redraw(); if (reactiveChanged) reactivePart?.redraw();
       },
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
