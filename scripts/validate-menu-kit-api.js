@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2529,6 +2529,114 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Country supplied-ID/native-query/radio/overflow/guards/typing/input-cleanup/staged-rollback checks passed in three profiles (source-only).');
+    const birthdayModel = freezeHome({ mode: 'signup', month: { label: 'Host Moon', ready: true, previousDisabled: false, nextDisabled: false }, year: { label: 'Era Q', ready: true, previousDisabled: false, nextDisabled: false, decreaseTenDisabled: false, increaseTenDisabled: false }, day: { label: 'Day Z', ready: true, previousDisabled: false, nextDisabled: false }, disabled: false, saveDisabled: false, showBack: true, backDisabled: false });
+    const birthdayUnknownFailures = [];
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const birthdayKit = api.createKit(menu, pc, { profile });
+      try {
+        const persistent = birthdayKit.add({ kind: 'plate', name: 'host-birthday-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(birthdayKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
+        const actions = Object.fromEntries(['adjustMonth', 'adjustYear', 'adjustDay', 'editSave', 'back'].map(name => [name, (...args) => calls.push([name, ...args])]));
+        const screen = createBirthdayScreen({ kit: birthdayKit, menu }, { model: birthdayModel, actions });
+        const find = (handle, name) => { const p = handle.parts.find(it => it.name === name); assert.ok(p, `${profile}: ${name}`); return p; };
+        const select = (p, input = 'ray') => { assert.ok(p.target, `${profile}: native ${p.name}`); p.show = p.want = 1; p.target.onSelect(input); };
+        const steps = [['month-prev', 'adjustMonth', -1], ['month-next', 'adjustMonth', 1], ['year-prev', 'adjustYear', -1], ['year-next', 'adjustYear', 1], ['year-dec', 'adjustYear', -10], ['year-inc', 'adjustYear', 10], ['day-prev', 'adjustDay', -1], ['day-next', 'adjustDay', 1]];
+        const checkGeometry = (handle, edit) => {
+          const c = birthdayKit.layout.centre, m = birthdayKit.metrics, inner = c.w - 48, base = c.top + (edit ? 2 : 0), limit = c.bottom - 24 - m.TARGET_MIN / 2;
+          const pitch = Math.max(m.TARGET_MIN + m.TARGET_GAP, Math.min(100, (limit - base - 120) / 4.68));
+          const rows = profile === 'mobile' ? { month: base + 120, year: base + 120 + pitch, ten: base + 120 + pitch * 2, day: base + 120 + pitch * 3, actions: Math.min(base + 588, limit) } : { month: base + 132, year: base + 232, ten: base + 232, day: base + 332, actions: Math.min(base + 547, limit) };
+          const panel = find(handle, edit ? 'heading' : 'ob-panel'); assert.equal(panel.w, c.w); assert.equal(panel.x, c.x);
+          ink.length = 0; panel.redraw(); assert.ok(ink.some(it => it.value === "When's your birthday?"));
+          const chev = 130 + m.TARGET_GAP + m.TARGET_MIN / 2, tenW = profile === 'mobile' ? 150 : inner / 2 - chev - m.TARGET_MIN / 2 - m.TARGET_GAP - 4;
+          const tenX = profile === 'mobile' ? inner / 2 - tenW / 2 : chev + m.TARGET_MIN / 2 + m.TARGET_GAP + tenW / 2;
+          for (const key of ['month', 'year', 'day']) {
+            const value = find(handle, key); assert.equal(value.w, 260); assert.equal(value.x, c.x); assert.equal(value.y, rows[key]);
+            for (const [suffix, direction] of [['prev', -1], ['next', 1]]) { const p = find(handle, `${key}-${suffix}`); assert.equal(p.x, c.x + direction * chev); assert.equal(p.y, rows[key]); }
+          }
+          for (const [name, direction] of [['year-dec', -1], ['year-inc', 1]]) { const p = find(handle, name); assert.equal(p.w, tenW); assert.equal(p.x, c.x + direction * tenX); assert.equal(p.y, rows.ten); }
+          for (const p of handle.parts.filter(it => it.target)) assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN, `${profile}: ${p.name} target floor`);
+          if (edit) { const save = find(handle, 'age-save'); assert.equal(save.x, c.x); assert.equal(save.y, rows.actions); assert.equal(save.w, (inner - m.TARGET_GAP) / 2); }
+        };
+        assert.equal(screen.parts.length, 12, 'Signup owns only panel, three values and eight steppers');
+        assert.ok(!screen.parts.some(p => /save|back|next$|tracker/.test(p.name) && !/^(month|year|day)-next$/.test(p.name)));
+        checkGeometry(screen, false);
+        const initial = screen.parts.slice(), targets = initial.map(p => p.target), draws = new Map();
+        initial.forEach(p => { const redraw = p.redraw; p.redraw = (...args) => { draws.set(p, (draws.get(p) ?? 0) + 1); return redraw(...args); }; });
+        screen.update(birthdayModel); assert.equal(draws.size, 0);
+        for (const [name, action, delta] of steps) { const p = find(screen, name); select(p); assert.equal(calls.at(-1)[0], action); assert.equal(calls.at(-1)[1], delta); assert.equal(calls.at(-1)[2], p); assert.equal(calls.at(-1)[3], 'ray'); }
+        select(find(screen, 'month-next')); assert.equal(draws.size, 0, 'No local stepping or date clamp');
+        for (const key of ['month', 'year', 'day']) { ink.length = 0; find(screen, key).redraw(); assert.ok(ink.some(it => it.value === birthdayModel[key].label)); }
+        draws.clear(); const published = freezeHome({ ...birthdayModel, month: { ...birthdayModel.month, label: 'Published Moon' }, year: { ...birthdayModel.year, increaseTenDisabled: true } });
+        screen.update(published); assert.equal(draws.size, 2); assert.equal(draws.get(find(screen, 'month')), 1); assert.equal(draws.get(find(screen, 'year-inc')), 1);
+        initial.forEach((p, i) => { assert.equal(screen.parts[i], p); assert.equal(p.target, targets[i]); });
+        screen.reveal({ delay: 0 }); const reveal = birthdayKit.reveal, remove = birthdayKit.remove; let staged = false, removedOld = 0;
+        birthdayKit.reveal = (parts, options) => { assert.ok(initial.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); };
+        birthdayKit.remove = p => { if (initial.includes(p)) { assert.ok(staged); removedOld++; } return remove(p); };
+        const editModel = freezeHome({ ...birthdayModel, mode: 'edit' });
+        try { screen.update(editModel); } finally { birthdayKit.reveal = reveal; birthdayKit.remove = remove; }
+        assert.ok(staged); assert.equal(removedOld, initial.length); assert.equal(screen.parts.length, 14); checkGeometry(screen, true);
+        const staleCount = calls.length; select(initial.find(p => p.name === 'month-next')); assert.equal(calls.length, staleCount, 'Retired target cannot call host');
+        const save = find(screen, 'age-save'), back = find(screen, 'back');
+        assert.equal(back.x, birthdayKit.layout.left + 220); assert.equal(back.y, birthdayKit.layout.footerY);
+        select(save, 'click'); select(save, 'click'); select(back, 'ray');
+        assert.equal(calls.at(-3)[0], 'editSave'); assert.equal(calls.at(-3)[1], save); assert.equal(calls.at(-3)[2], 'click');
+        assert.equal(calls.at(-2)[1], save); assert.equal(calls.at(-1)[0], 'back'); assert.equal(calls.at(-1)[1], back); assert.equal(calls.at(-1)[2], 'ray');
+        const editParts = screen.parts.slice(), editDraws = new Map();
+        editParts.forEach(p => { const redraw = p.redraw; p.redraw = (...args) => { editDraws.set(p, (editDraws.get(p) ?? 0) + 1); return redraw(...args); }; });
+        screen.update(editModel); assert.equal(editDraws.size, 0);
+        for (const key of ['month', 'year', 'day']) {
+          screen.update(editModel); editDraws.clear(); ink.length = 0;
+          screen.update({ ...editModel, [key]: { ...editModel[key], ready: false } });
+          assert.equal(editDraws.get(find(screen, key)), 1, 'Readiness-only publication repaints the affected value');
+          assert.ok(ink.some(it => it.value === '—'), 'Automatic redraw paints unknown without manual invalidation');
+          for (const other of ['month', 'year', 'day'].filter(other => other !== key)) assert.equal(editDraws.has(find(screen, other)), false);
+        }
+        screen.update(editModel); editDraws.clear();
+        screen.update({ ...editModel, saveDisabled: true }); assert.equal(editDraws.size, 1); assert.ok(editDraws.has(save)); assert.ok(save.disabled); assert.equal(back.disabled, false);
+        let count = calls.length; select(save); assert.equal(calls.length, count);
+        screen.update({ ...editModel, backDisabled: true }); assert.ok(back.disabled); assert.equal(save.disabled, false); select(back); assert.equal(calls.length, count);
+        for (const key of ['month', 'year', 'day']) {
+          for (const override of [{ label: null }, { label: '' }, { ready: false }]) {
+            ink.length = 0; screen.update({ ...editModel, [key]: { ...editModel[key], ...override } });
+            const value = find(screen, key); ink.length = 0; value.redraw();
+            if (!ink.some(it => it.value === '—')) birthdayUnknownFailures.push(`${profile}/${key}/${Object.keys(override)[0]}`);
+            const controls = steps.filter(([, action]) => action === `adjust${key[0].toUpperCase()}${key.slice(1)}`);
+            for (const [name] of controls) { const p = find(screen, name); assert.ok(p.disabled && p.target.disabled); select(p); }
+            assert.ok(save.disabled && save.target.disabled); select(save); assert.equal(calls.length, count);
+          }
+          for (const [flag, name] of [['previousDisabled', `${key}-prev`], ['nextDisabled', `${key}-next`], ...(key === 'year' ? [['decreaseTenDisabled', 'year-dec'], ['increaseTenDisabled', 'year-inc']] : [])]) {
+            screen.update({ ...editModel, [key]: { ...editModel[key], [flag]: true } });
+            assert.ok(find(screen, name).disabled); assert.equal(screen.parts.filter(p => p.target && p.disabled).length, 1); select(find(screen, name)); assert.equal(calls.length, count);
+          }
+        }
+        screen.update({ ...editModel, disabled: true });
+        for (const p of screen.parts.filter(p => p.target)) { assert.ok(p.disabled && p.target.disabled); select(p); } assert.equal(calls.length, count);
+        screen.update(editModel); const stable = screen.parts.slice(), add = birthdayKit.add, allocated = []; let allocation = 0;
+        birthdayKit.add = spec => { if (++allocation === 4) throw new Error('Birthday allocation sentinel'); const p = add(spec); allocated.push(p); return p; };
+        try { assert.throws(() => screen.update(birthdayModel), /Birthday allocation sentinel/); } finally { birthdayKit.add = add; }
+        stable.forEach((p, i) => { assert.equal(screen.parts[i], p); assert.ok(p.alive && !p.removing); }); assert.ok(allocated.length && allocated.every(p => p.removing || !p.alive));
+        const candidate = createBirthdayScreen({ kit: birthdayKit, menu }, { model: editModel, actions: {} }); candidate.reveal({ delay: 0 });
+        assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length);
+        for (const p of candidate.parts.filter(p => p.target)) { assert.ok(p.disabled && p.target.disabled); select(p); } assert.equal(calls.length, count);
+        screen.update({ ...editModel, showBack: false }); assert.ok(!screen.parts.some(p => p.name === 'back')); checkGeometry(screen, true);
+        const removedSave = find(screen, 'age-save'); screen.remove(); screen.remove(); select(removedSave); assert.equal(calls.length, count); assert.ok(candidate.parts.every(p => p.alive && !p.removing)); candidate.remove(); candidate.remove();
+        const greetingModel = freezeHome({ dateLabel: 'Host supplied special date' }), hello = createBirthdayHelloScreen({ kit: birthdayKit, menu }, { model: greetingModel, actions: {} });
+        assert.deepEqual(hello.parts.map(p => p.name), ['ob-panel', 'birthday-cake', 'birthday-hello-text']); assert.ok(hello.parts.every(p => !p.target));
+        const c = birthdayKit.layout.centre, m = birthdayKit.metrics, cake = find(hello, 'birthday-cake'), words = find(hello, 'birthday-hello-text');
+        assert.equal(hello.parts[0].w, c.w); assert.equal(words.w, c.w - 48); assert.equal(cake.w, Math.min(Math.round(m.H1 * 5.8), c.h * .48)); assert.equal(cake.x, c.x);
+        ink.length = 0; words.redraw(); assert.deepEqual(ink.map(it => it.value), ['Happy Birthday!', greetingModel.dateLabel]);
+        const helloParts = hello.parts.slice(), helloDraws = new Map(); helloParts.forEach(p => { const redraw = p.redraw; p.redraw = (...args) => { helloDraws.set(p, (helloDraws.get(p) ?? 0) + 1); return redraw(...args); }; });
+        hello.update(greetingModel); assert.equal(helloDraws.size, 0);
+        for (const dateLabel of ['Published host date', null, '']) { helloDraws.clear(); ink.length = 0; hello.update(freezeHome({ dateLabel })); assert.equal(helloDraws.size, 1); assert.equal(helloDraws.get(words), 1); assert.deepEqual(ink.map(it => it.value), dateLabel ? ['Happy Birthday!', dateLabel] : ['Happy Birthday!']); helloParts.forEach((p, i) => assert.equal(hello.parts[i], p)); }
+        hello.reveal({ delay: 0 });
+        const otherHello = createBirthdayHelloScreen({ kit: birthdayKit, menu }, { model: { dateLabel: null }, actions: {} }); otherHello.reveal({ delay: 0 });
+        hello.remove(); hello.remove(); assert.ok(otherHello.parts.every(p => p.alive && !p.removing)); otherHello.remove(); otherHello.remove();
+        assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
+      } finally { birthdayKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    assert.deepEqual(birthdayUnknownFailures, [], 'Null/empty/not-ready birthday values must paint unknown');
+    console.log('Shared Birthday picker/edit/greeting native geometry/intents/guards/publication/staged-rollback/cleanup checks passed in three profiles (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');

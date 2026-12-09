@@ -1,0 +1,107 @@
+// @ts-check
+// Native birthday picker: formatted values and every date outcome stay host-owned.
+import { part, onboardingPanel, homeV2Chevron, disableTarget, T, FONT, rr, palette } from '../../menu-kit/index.js';
+
+/**
+ * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
+ * @param {{model:import('./birthday-contracts.js').BirthdayModel,actions:import('./birthday-contracts.js').BirthdayActions}} options
+ * @returns {{readonly parts:object[],reveal:Function,update:Function,remove:Function}}
+ */
+export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions }) {
+  let current, removed = false, revealed = false, revealOptions;
+  const TITLE = "When's your birthday?", PAD = 24, VALUE_W = 260, measure = document.createElement('canvas').getContext('2d');
+  function fit(label, room, sizes) { return sizes.find(size => { measure.font = `700 ${size}px ${FONT}`; return measure.measureText(label).width <= room; }) ?? sizes.at(-1); }
+  function geometry(s) {
+    const m = kit.metrics, L = kit.layout, c = L.centre, inner = c.w - 48, edit = s.mode === 'edit', narrow = m.id === 'mobile';
+    const base = edit ? Math.max(c.top, c.top + 96 - 94) : c.top, limit = c.bottom - PAD - m.TARGET_MIN / 2;
+    const pitch = Math.max(m.TARGET_MIN + m.TARGET_GAP, Math.min(100, (limit - base - 120) / 4.68));
+    const rows = narrow ? { month: base + 120, year: base + 120 + pitch, ten: base + 120 + pitch * 2, day: base + 120 + pitch * 3, actions: Math.min(base + 588, limit) }
+      : { month: base + 132, year: base + 232, ten: base + 232, day: base + 332, actions: Math.min(base + 547, limit) };
+    const chev = VALUE_W / 2 + m.TARGET_GAP + m.TARGET_MIN / 2;
+    const tenW = narrow ? 150 : inner / 2 - chev - m.TARGET_MIN / 2 - m.TARGET_GAP - 4;
+    const ten = narrow ? inner / 2 - tenW / 2 : chev + m.TARGET_MIN / 2 + m.TARGET_GAP + tenW / 2;
+    return { m, L, c, inner, edit, rows, chev, tenW, ten,
+      shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.bottom, c.w, c.h, L.left, L.footerY, edit, edit && Boolean(s.showBack)] };
+  }
+  function install(next) {
+    let candidate;
+    try { candidate = buildBody(next); if (revealed) candidate.reveal(revealOptions); }
+    catch (error) { candidate?.remove(); throw error; }
+    const prior = current; current = candidate; prior?.remove();
+  }
+  function buildBody(initial) {
+    let snapshot = initial, dead = false;
+    const geo = geometry(snapshot), { m, L, c, inner, edit, rows, chev, tenW, ten } = geo;
+    const before = new Set(kit.items), owned = [], values = [], gates = [];
+    const known = value => value.label != null && value.label !== '' && value.ready === true;
+    const displayValue = value => known(value) ? value.label : '—';
+    const actionFor = key => key === 'month' ? actions.adjustMonth : key === 'year' ? actions.adjustYear : actions.adjustDay;
+    const blocked = (key, delta) => {
+      const value = snapshot[key];
+      const flag = delta === -10 ? value.decreaseTenDisabled : delta === 10 ? value.increaseTenDisabled : delta < 0 ? value.previousDisabled : value.nextDisabled;
+      return Boolean(snapshot.disabled || !known(value) || !actionFor(key) || flag);
+    };
+    const saveBlocked = () => Boolean(snapshot.disabled || snapshot.saveDisabled || !actions.editSave || !['month', 'year', 'day'].every(key => known(snapshot[key])));
+    function gate(it, test) { gates.push({ it, test }); if (disableTarget(menu, it, test())) it.redraw(); return it; }
+    function invoke(key, delta, nativePart, input) { if (!dead && !removed && !nativePart.disabled && !blocked(key, delta)) actionFor(key)?.(delta, nativePart, input); }
+    function remove() { if (dead) return; dead = true; for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); } }
+    const plate = (name, x, y, w, draw, onSelect, depth = 1.7) => kit.add({ kind: 'plate', noMat: true, name, x, y, w, h: m.TARGET_MIN, depth, draw, onSelect });
+    try {
+      const panel = edit ? part(kit, 'heading', c.x, c.y, c.w, c.h, (g) => T(g, TITLE, PAD, 66, { size: fit(TITLE, inner, [m.H2, m.H3]), color: palette.text, max: inner }), undefined, { v2Centre: true })
+        : onboardingPanel(kit, 'ob-panel', null, { title: TITLE });
+      for (const key of ['month', 'year', 'day']) {
+        const value = plate(key, c.x, rows[key], VALUE_W, (g, W, H) => {
+          rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
+          T(g, displayValue(snapshot[key]), W / 2, H / 2 + 13, { size: m.BODY, align: 'center', color: palette.text, max: W - 24 });
+        });
+        value.panel = panel; values.push({ key, it: value });
+        for (const delta of [-1, 1]) {
+          const it = homeV2Chevron({ kit, menu }, `${key}-${delta < 0 ? 'prev' : 'next'}`, c.x + delta * chev, rows[key], delta < 0 ? 'left' : 'right', blocked(key, delta), (nativePart, input) => invoke(key, delta, nativePart, input));
+          it.panel = panel; gate(it, () => blocked(key, delta));
+        }
+      }
+      for (const delta of [-10, 10]) {
+        const label = delta < 0 ? '−10' : '+10', size = fit(label, tenW - 16, [m.BODY, m.TEXT_MIN]);
+        const it = plate(delta < 0 ? 'year-dec' : 'year-inc', c.x + Math.sign(delta) * ten, rows.ten, tenW, (g, W, H, item) => {
+          rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
+          T(g, label, W / 2, H / 2 + size * 0.36, { size, align: 'center', color: item.disabled ? palette.disabled : palette.text, max: W - 16 });
+        }, (nativePart, input) => invoke('year', delta, nativePart, input), 1.69);
+        it.panel = panel; gate(it, () => blocked('year', delta));
+      }
+      if (edit) {
+        // Match the native onboarding primary artwork but keep the kit's actual
+        // input argument (onboardingButton intentionally exposes only its part).
+        const rgb = color => { const value = color.trim(); if (value.startsWith('#')) { const hex = value.length === 4 ? value.slice(1).split('').map(x => x + x).join('') : value.slice(1, 7); return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)); } return (value.match(/[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map(Number); };
+        const lum = color => rgb(color).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+        const save = plate('age-save', c.x, rows.actions, (inner - m.TARGET_GAP) / 2, (g, W, H, item) => {
+          item.fade = item.disabled ? 1 / 0.45 : 1;
+          const cta = rgb(palette.cta), panel = rgb(palette.panelFill), fill = item.disabled ? `rgb(${cta.map((v, i) => Math.round((v + panel[i]) / 2)).join(',')})` : palette.cta;
+          rr(g, 0, 0, W, H, Math.min(H / 2, 20)); g.fillStyle = fill; g.fill();
+          const ink = item.disabled && contrast(palette.text, fill) > contrast(palette.ctaText, fill) ? palette.text : palette.ctaText;
+          let size = m.BODY;
+          measure.font = `700 ${size}px ${FONT}`; while (size > m.TEXT_MIN && measure.measureText('Save').width > W - 24) { size--; measure.font = `700 ${size}px ${FONT}`; }
+          T(g, 'Save', W / 2, H / 2 + size * 0.36, { size, align: 'center', color: ink, max: W - 24 });
+        }, (nativePart, input) => { if (!dead && !removed && !nativePart.disabled && !saveBlocked()) actions.editSave?.(nativePart, input); }, 1.69);
+        save.panel = panel; gate(save, saveBlocked);
+        if (snapshot.showBack) {
+          const back = plate('back', L.left + 220, L.footerY, 240, (g, W, H, item) => {
+            item.fade = item.disabled ? 1 / 0.45 : 1; rr(g, 0, 0, W, H, 18); g.fillStyle = palette.rowFill; g.fill();
+            const size = fit('Back', W - 40, [m.BODY, m.TEXT_MIN]); T(g, 'Back', W / 2, H / 2 + size * 0.36, { size, align: 'center', color: item.disabled ? palette.mutedText : palette.text, max: W - 24 });
+          }, (nativePart, input) => { if (!dead && !removed && !nativePart.disabled && !snapshot.disabled && !snapshot.backDisabled) actions.back?.(nativePart, input); }, 1.69);
+          gate(back, () => Boolean(snapshot.disabled || snapshot.backDisabled || !actions.back));
+        }
+      }
+      for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
+    } catch (error) { for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it); remove(); throw error; }
+    return { parts: owned,
+      matches(next) { const shape = geometry(next).shape; return shape.length === geo.shape.length && shape.every((v, i) => v === geo.shape[i]); },
+      update(next) { const prior = snapshot; snapshot = next; for (const { key, it } of values) if (displayValue(prior[key]) !== displayValue(next[key])) it.redraw(); for (const { it, test } of gates) if (disableTarget(menu, it, test())) it.redraw(); },
+      reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
+  }
+  install(model);
+  return { get parts() { return current.parts; },
+    reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
+    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); } },
+    remove() { if (!removed) { removed = true; current.remove(); } } };
+}

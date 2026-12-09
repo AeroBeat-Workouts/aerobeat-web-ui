@@ -42,3 +42,9 @@ export { createWeeklyGoalScreen } from './weekly-goal.js';
 /** @typedef {import('./country-contracts.js').CountryModel} CountryModel */
 /** @typedef {import('./country-contracts.js').CountryActions} CountryActions */
 export { createCountryScreen } from './country.js';
+/** @typedef {import('./birthday-contracts.js').BirthdayModel} BirthdayModel */
+/** @typedef {import('./birthday-contracts.js').BirthdayActions} BirthdayActions */
+export { createBirthdayScreen } from './birthday.js';
+/** @typedef {import('./birthday-hello-contracts.js').BirthdayHelloModel} BirthdayHelloModel */
+/** @typedef {import('./birthday-hello-contracts.js').BirthdayHelloActions} BirthdayHelloActions */
+export { createBirthdayHelloScreen } from './birthday-hello.js';
