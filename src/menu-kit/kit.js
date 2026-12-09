@@ -166,6 +166,12 @@ export function glyph(g, kind, cx, cy, u, ink = C.ink) {
   else if (kind === 'restart') { g.lineWidth = strokeWidth(u * 0.22, TEXT_BOX.current?.metrics); g.beginPath(); g.arc(cx, cy, u * 0.85, -0.3 * Math.PI, 1.5 * Math.PI); g.stroke(); line(0.25, -1.2, 0.5, -0.7, 0.0, -0.55); }
   else if (kind === 'quit') { g.lineWidth = strokeWidth(u * 0.22, TEXT_BOX.current?.metrics); rr(g, cx - u * 0.9, cy - u, u * 1.1, u * 2, u * 0.2); g.stroke(); line(0.0, 0, 1.0, 0); line(0.65, -0.35, 1.0, 0, 0.65, 0.35); }
   else if (kind === 'skip') { g.beginPath(); g.moveTo(cx - u * 0.9, cy - u * 0.8); g.lineTo(cx + u * 0.4, cy); g.lineTo(cx - u * 0.9, cy + u * 0.8); g.closePath(); g.fill(); rr(g, cx + u * 0.5, cy - u * 0.8, u * 0.32, u * 1.6, u * 0.1); g.fill(); }
+  else if (kind === 'shuffle') {
+    line(-1, -.65, -.5, -.65, .5, .65, 1, .65);
+    line(-1, .65, -.5, .65, .5, -.65, 1, -.65);
+    line(.6, -1, 1, -.65, .6, -.3);
+    line(.6, .3, 1, .65, .6, 1);
+  }
   else if (kind === 'options') { g.lineWidth = strokeWidth(u * 0.2, TEXT_BOX.current?.metrics); for (const [y, k] of [[-0.6, -0.3], [0, 0.4], [0.6, -0.1]]) { line(-1, y, 1, y); g.beginPath(); g.arc(cx + k * u, cy + y * u, u * 0.22, 0, 7); g.fillStyle = C.cloud; g.fill(); g.stroke(); } }
   else if (kind === 'link') { g.lineWidth = strokeWidth(u * 0.22, TEXT_BOX.current?.metrics); rr(g, cx - u * 1.0, cy - u * 0.4, u * 1.1, u * 0.8, u * 0.4); g.stroke(); rr(g, cx - u * 0.1, cy - u * 0.4, u * 1.1, u * 0.8, u * 0.4); g.stroke(); }
   else if (kind === 'browser') { g.lineWidth = strokeWidth(u * 0.2, TEXT_BOX.current?.metrics); rr(g, cx - u, cy - u * 0.8, u * 2, u * 1.6, u * 0.2); g.stroke(); line(-1, -0.35, 1, -0.35); }

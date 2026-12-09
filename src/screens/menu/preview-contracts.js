@@ -11,7 +11,7 @@
  * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean}>} PreviewSettings
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
  * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null}>} PreviewSong
- * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>}>} PreviewPlaylist
+ * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>}>} PreviewPlaylist
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
  * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
@@ -39,6 +39,13 @@
  * ID; missing choice/detail adds no guessed fallback. Theme reason is optional
  * host hover copy, independent of enabled/locked/disabled and entitlement policy.
  * `busy` suppresses domain changes, never fabricates ready/play success.
+ * Optional playlist.shuffled is a supplied display fact: only true is pressed.
+ * Shuffle appears when its callback exists or a non-null shuffled fact is given;
+ * omitting both preserves legacy geometry. Missing callback/busy disables it.
+ * songs always preserves HOST order; shuffle is intent only, never randomization
+ * or an optimistic state change. Host resets order on Preview reopening and
+ * carries current order/overrides into gameplay. Settings/order/shuffled updates
+ * never invent loading, a timeout, readiness changes or Workout disablement.
  *
  * Every callback is optional, synchronous and receives the real native part/input.
  * Missing callbacks disable their domain affordance. No optimistic domain edits;
@@ -55,6 +62,7 @@
  * setUseTheme?:(enabled:boolean,part:object,input:unknown)=>void,
  * setSaved?:(playlistId:string,saved:boolean,part:object,input:unknown)=>void,
  * start?:(playlistId:string,part:object,input:unknown)=>void,
+ * shuffle?:(playlistId:string,part:object,input:unknown)=>void,
  * setSongSkipped?:(songId:string,skipped:boolean,part:object,input:unknown)=>void,
  * setSongDifficulty?:(songId:string,value:PreviewDifficulty,part:object,input:unknown)=>void,
  * setSongCharts?:(songId:string,value:PreviewCharts,part:object,input:unknown)=>void,

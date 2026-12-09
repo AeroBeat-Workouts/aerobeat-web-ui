@@ -1,6 +1,6 @@
 // @ts-check
 // Native Preview body; the supplied host kit, services and persistent bars outlive it.
-import { part, text, fitText, FONT, wrapLines, rr, coverRect, rowBackground, palette, toggle,
+import { part, text, fitText, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palette, toggle,
   panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
   homeV2Chevron, strokeWidth, lockBadgeLayout, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 
@@ -20,6 +20,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
   const ui = { tab: model.initialPanel ?? 'workout', song: null, offsets: {} };
   const measure = document.createElement('canvas').getContext('2d');
   const modeDetail = s => s.modes.find(choice => choice.id === s.mode)?.detail ?? '';
+  const hasShuffle = s => typeof actions.shuffle === 'function' || s.playlist.shuffled != null;
   function wholeLines(value, width, size, weight = 700) {
     if (value == null || value === '') return [];
     const lines = [];
@@ -316,7 +317,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const inner = w - 48, titleMax = inner - TARGET_MIN - 16;
       bind(part(kit, 'preview-playlist', x, (top + bottom) / 2, w, height), () => []);
       const heading = () => titleLayout(p().name, titleMax, m);
-      const header = { height: 224 - TARGET_GAP + heading().extra, make: (x, y, W, H) => {
+      const shuffleBand = hasShuffle(view) ? TARGET_MIN + TARGET_GAP : 0;
+      const header = { height: 224 - TARGET_GAP + heading().extra + shuffleBand, make: (x, y, W, H) => {
         const base = y - H / 2;
         const words = plate('preview-playlist-header', x, y, W, H, (g, W) => {
           const layout = heading();
@@ -344,7 +346,26 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         }, (part, input) => { if (!part.disabled) invoke(actions.setSaved, p().id, !p().saved, part, input); },
         () => [p().saved], () => view.busy || !actions.setSaved);
         hoverTip(kit, bookmark, () => p().saved ? 'Remove bookmark' : 'Bookmark', { width: 300, height: 76 });
-        return [words, cover, cta, bookmark];
+        const parts = [words, cover, cta, bookmark];
+        if (shuffleBand) {
+          const shuffle = plate('preview-shuffle', x + W / 2 - TARGET_MIN / 2, base + H - TARGET_MIN / 2,
+            TARGET_MIN, TARGET_MIN, (g, W, H) => {
+              rowBackground(g, W, H);
+              if (p().shuffled === true) {
+                const stroke = strokeWidth(2, m);
+                rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 14);
+                g.lineWidth = stroke; g.strokeStyle = palette.highlight; g.stroke();
+              }
+              glyph(g, 'shuffle', W / 2, H / 2, m.ICON / 2, '#fff');
+            }, (part, input) => {
+              if (!dead && !removed && part.alive && !part.removing && !part.hidden && !part.disabled)
+                invoke(actions.shuffle, p().id, part, input);
+            }, () => [p().shuffled === true], () => view.busy || typeof actions.shuffle !== 'function');
+          shuffle.label = 'Shuffle Playlist';
+          hoverTip(kit, shuffle, 'Shuffle Playlist');
+          parts.push(shuffle);
+        }
+        return parts;
       } };
       const specs = p().songs.map((s, i) => ({ height: songLayout(s, inner, m).h, make: (x, y, W, H, viewport) => {
         const read = () => view.playlist.songs[i], split = H > viewport.h;
@@ -378,7 +399,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), '|', ...s.modifiers.map(c => c.id), '|', ...s.playlist.songs.map(c => c.id),
       '|', modeLayout(s, workoutInner, m).h, s.progress.kind === 'scores' ? 'scores' : 'copy',
       s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH,
-      '|', titleLayout(s.playlist.name, playlistInner - TARGET_MIN - 16, m).extra,
+      '|', hasShuffle(s), titleLayout(s.playlist.name, playlistInner - TARGET_MIN - 16, m).extra,
       ...s.playlist.songs.map(c => songLayout(c, playlistInner, m).h),
       songId && s.playlist.songs.some(c => c.id === songId) ? editorHeading(s.playlist.songs.find(c => c.id === songId), playlistInner, m).h : 0];
     const shape = structure(view);
