@@ -118,3 +118,21 @@ export { createParentEmailScreen } from './parent-email.js';
 /** @typedef {import('./parent-consent-status-contracts.js').ParentConsentStatusControl} ParentConsentStatusControl */
 /** @typedef {import('./parent-consent-status-contracts.js').ParentConsentStatusRow} ParentConsentStatusRow */
 export { createParentConsentStatusScreen } from './parent-consent-status.js';
+/** @typedef {import('./parent-approved-contracts.js').ParentApprovedModel} ParentApprovedModel */
+/** @typedef {import('./parent-approved-contracts.js').ParentApprovedParagraph} ParentApprovedParagraph */
+export { createParentApprovedScreen } from './parent-approved.js';
+/** @typedef {import('./child-options-contracts.js').ChildOptionsModel} ChildOptionsModel */
+/** @typedef {import('./child-options-contracts.js').ChildOptionsActions} ChildOptionsActions */
+/** @typedef {import('./child-options-contracts.js').ChildOptionRow} ChildOptionRow */
+export { createChildOptionsScreen } from './child-options.js';
+/** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardModel} ParentDashboardModel */
+/** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardActions} ParentDashboardActions */
+/** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardTone} ParentDashboardTone */
+/** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardCopy} ParentDashboardCopy */
+/** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardFact} ParentDashboardFact */
+/** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardControl} ParentDashboardControl */
+/** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardPermission} ParentDashboardPermission */
+/** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardChild} ParentDashboardChild */
+/** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardFeatures} ParentDashboardFeatures */
+/** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardData} ParentDashboardData */
+export { createParentDashboardScreen } from './parent-dashboard.js';
