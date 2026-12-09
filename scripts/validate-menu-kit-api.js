@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2321,6 +2321,37 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Audio authoritative-guard/native-ID and Achievements flash-transition/overflow/staged-lifetime checks passed (source-only).');
+    const themeModel = freezeHome({ themes: Array.from({ length: 13 }, (_, i) => ({ id: `host-theme-${i}`, label: `Host theme ${i}`, decodedCover: null, description: 'Host supplied preview copy', fallbackColors: ['#123456', '#789abc'], selected: i === 0, current: i === 12 })), switchDisabled: false, switchLocked: true, showBack: true });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const themeKit = api.createKit(menu, pc, { profile });
+      try {
+        const persistent = themeKit.add({ kind: 'plate', name: 'host-theme-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(themeKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
+        const theme = createThemeScreen({ kit: themeKit, menu }, { model: themeModel, actions: { selectTheme: (...args) => calls.push(['browse', ...args]), switchTheme: (...args) => calls.push(['switch', ...args]), back: (...args) => calls.push(['back', ...args]) } });
+        const choose = (screen, name) => { const p = screen.parts.find(part => part.name === name); assert.ok(p?.target, `${profile}: ${name}`); p.show = p.want = 1; return p; };
+        assert.equal(theme.parts.filter(p => p.name.startsWith('theme-row-')).length, 13, 'Host catalog must not be filtered or truncated inside presenter');
+        const row = choose(theme, 'theme-row-host-theme-0'); assert.equal(Boolean(row.locked), false, 'Browse is free even when Switch is Pro-locked'); row.target.onSelect('ray'); assert.equal(calls.length, 1); assert.deepEqual(calls[0], ['browse', 'host-theme-0', row, 'ray']);
+        const preview = theme.parts.find(p => p.name === 'theme-preview'); assert.ok(preview); assert.equal(preview.w, profile === 'mobile' ? themeKit.layout.centre.w : 560);
+        const switchPart = choose(theme, 'theme-switch'); assert.equal(switchPart.locked, true); switchPart.target.onSelect('dwell'); assert.equal(calls.length, 1, 'Locked Switch cannot apply a theme');
+        const unlocked = { ...themeModel, switchLocked: false }; theme.update(unlocked); assert.equal(choose(theme, 'theme-switch'), switchPart);
+        switchPart.target.onSelect('ray'); switchPart.target.onSelect('ray'); assert.equal(calls.length, 3); assert.deepEqual(calls.at(-1), ['switch', 'host-theme-0', switchPart, 'ray']); assert.equal(themeModel.themes[0].current, false);
+        for (const patch of [{ switchDisabled: true }, { switchRestriction: 'Playlist theme cannot be overridden' }, { disabled: true }, { themes: themeModel.themes.map(t => ({ ...t, current: t.selected })) }, { themes: themeModel.themes.map(t => ({ ...t, selected: false })) }]) { theme.update({ ...unlocked, ...patch }); const n = calls.length; switchPart.target.onSelect('ray'); assert.equal(calls.length, n); assert.ok(switchPart.disabled || switchPart.target.disabled); }
+        theme.update({ ...unlocked, switchRestriction: 'Host restriction' }); assert.equal(Boolean(switchPart.locked), false, 'A supplied restriction is not Premium');
+        theme.update(unlocked); const original = theme.parts.slice(); theme.update(unlocked); assert.deepEqual(theme.parts, original); assert.equal(choose(theme, 'theme-switch'), switchPart);
+        if (profile === 'mobile') choose(theme, 'theme-tab-list').target.onSelect('ray');
+        const up = choose(theme, 'theme-up'), down = choose(theme, 'theme-down'), panel = theme.parts.find(p => p.name === 'theme-list');
+        assert.equal(panel.w, profile === 'mobile' ? themeKit.layout.centre.w : 760); assert.equal((up.x + down.x) / 2, panel.x); assert.equal(up.y, down.y);
+        const last = choose(theme, 'theme-row-host-theme-12'); assert.ok(last.disabled || last.target.disabled, 'Off-viewport rows cannot receive input');
+        const back = choose(theme, 'back'); back.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['back', back, 'ray']);
+        assert.ok(theme.parts.every(p => [p.x, p.y, p.w, p.h].every(Number.isFinite)));
+        const candidate = createThemeScreen({ kit: themeKit, menu }, { model: themeModel, actions: {} }); candidate.reveal({ delay: 0 }); assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length);
+        theme.remove(); theme.remove(); assert.ok(candidate.parts.every(p => p.alive && !p.removing)); const disabled = choose(candidate, 'theme-row-host-theme-0'); assert.ok(disabled.disabled || disabled.target.disabled); candidate.remove(); candidate.remove(); assert.equal(updates.size, kitUpdates);
+        const swap = createThemeSwapScreen({ kit: themeKit, menu }, { model: { title: 'Host theme', subtitle: 'Host-managed transition' }, actions: {} }); const note = swap.parts[0]; assert.equal(note.name, 'theme-swap-note'); assert.equal(note.w, profile === 'desktop' ? 760 : themeKit.layout.centre.w); assert.ok(swap.parts.every(p => !p.target));
+        swap.update({ title: 'New host title', subtitle: 'Actual host phase' }); assert.equal(swap.parts[0], note); swap.reveal({ delay: 0 }); swap.remove(); swap.remove(); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
+      } finally { themeKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Theme free-browse/separate-Pro-Switch/host-guards/list-preview/mobile-tabs/overflow and pure Swap-note checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');

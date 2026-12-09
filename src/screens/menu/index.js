@@ -30,3 +30,9 @@ export { createAudioScreen } from './audio.js';
 /** @typedef {import('./achievements-contracts.js').AchievementsModel} AchievementsModel */
 /** @typedef {import('./achievements-contracts.js').AchievementsActions} AchievementsActions */
 export { createAchievementsScreen } from './achievements.js';
+/** @typedef {import('./theme-contracts.js').ThemeModel} ThemeModel */
+/** @typedef {import('./theme-contracts.js').ThemeActions} ThemeActions */
+export { createThemeScreen } from './theme.js';
+/** @typedef {import('./theme-swap-contracts.js').ThemeSwapModel} ThemeSwapModel */
+/** @typedef {import('./theme-swap-contracts.js').ThemeSwapActions} ThemeSwapActions */
+export { createThemeSwapScreen } from './theme-swap.js';
