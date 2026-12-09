@@ -8,7 +8,10 @@
 /** @typedef {import('./search-contracts.js').SearchActions} SearchActions */
 /** @typedef {import('./preview-contracts.js').PreviewModel} PreviewModel */
 /** @typedef {import('./preview-contracts.js').PreviewActions} PreviewActions */
+/** @typedef {import('./settings-contracts.js').SettingsModel} SettingsModel */
+/** @typedef {import('./settings-contracts.js').SettingsActions} SettingsActions */
 export { createHomeScreen } from './home.js';
 export { createLibraryScreen } from './library.js';
 export { createSearchScreen } from './search.js';
 export { createPreviewScreen } from './preview.js';
+export { createSettingsScreen } from './settings.js';

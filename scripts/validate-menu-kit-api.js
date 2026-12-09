@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2148,6 +2148,37 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       }
     }
     console.log('Shared Search/Preview public native model/staged-lifetime checks passed (source-only).');
+    const settingsModel = freezeHome({ entries: Array.from({ length: 18 }, (_, i) => ({ id: `host-setting-${i}`, label: i ? `Host setting ${i}` : 'Host Family', disabled: false, locked: false })) });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const settingsKit = api.createKit(menu, pc, { profile });
+      try {
+        const persistent = settingsKit.add({ kind: 'plate', name: 'host-settings-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(settingsKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
+        const screen = createSettingsScreen({ kit: settingsKit, menu }, { model: settingsModel, actions: { selectSetting: (...args) => calls.push(args) } });
+        assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite Settings geometry`);
+        assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)));
+        const row = screen.parts.find(part => part.name === 'v2-settings-host-setting-0');
+        assert.ok(row?.target); row.show = row.want = 1; row.target.onSelect('ray');
+        assert.deepEqual(calls.at(-1), ['host-setting-0', row, 'ray'], 'Settings forwards supplied ID/native part/input synchronously');
+        const original = screen.parts.slice(); screen.update(settingsModel); assert.deepEqual(screen.parts, original);
+        ink.length = 0;
+        screen.update({ ...settingsModel, entries: settingsModel.entries.map((entry, i) => i ? entry : { ...entry, label: 'Host changed', disabled: true }) });
+        assert.equal(screen.parts.find(part => part.name === row.name), row, 'Settings copy/disabled update retains native target');
+        assert.ok(ink.some(item => item.value === 'Host changed'));
+        const before = calls.length; row.target.onSelect('ray'); assert.equal(calls.length, before, 'Disabled setting does not reach host');
+        const up = screen.parts.find(part => part.name === 'v2-settings-up'), down = screen.parts.find(part => part.name === 'v2-settings-down');
+        assert.ok(up && down); assert.equal(up.y, down.y); assert.ok(up.x < 800 && down.x > 800, 'Settings chevrons retain centered bottom pair');
+        const candidate = createSettingsScreen({ kit: settingsKit, menu }, { model: settingsModel, actions: {} }); candidate.reveal({ delay: 0 });
+        assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length);
+        screen.remove(); screen.remove(); assert.ok(candidate.parts.every(part => part.alive && !part.removing));
+        const disabled = candidate.parts.find(part => part.name === row.name);
+        assert.ok(!disabled.target || disabled.disabled || disabled.target.disabled, 'Missing Settings callback gates native target');
+        candidate.remove(); candidate.remove();
+        assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates, 'Settings owned motion tick is removed');
+      } finally { settingsKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Settings supplied-ID/update/disabled/bottom-chevrons/staged-lifetime checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');
