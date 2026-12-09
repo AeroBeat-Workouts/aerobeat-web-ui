@@ -48,3 +48,6 @@ export { createBirthdayScreen } from './birthday.js';
 /** @typedef {import('./birthday-hello-contracts.js').BirthdayHelloModel} BirthdayHelloModel */
 /** @typedef {import('./birthday-hello-contracts.js').BirthdayHelloActions} BirthdayHelloActions */
 export { createBirthdayHelloScreen } from './birthday-hello.js';
+/** @typedef {import('./handle-contracts.js').HandleModel} HandleModel */
+/** @typedef {import('./handle-contracts.js').HandleActions} HandleActions */
+export { createHandleScreen } from './handle.js';

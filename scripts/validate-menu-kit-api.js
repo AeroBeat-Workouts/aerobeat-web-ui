@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2637,6 +2637,111 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     }
     assert.deepEqual(birthdayUnknownFailures, [], 'Null/empty/not-ready birthday values must paint unknown');
     console.log('Shared Birthday picker/edit/greeting native geometry/intents/guards/publication/staged-rollback/cleanup checks passed in three profiles (source-only).');
+    const handleModel = freezeHome({ name: 'Host Name_Ω', suffix: '@Z9', subtitle: 'Host instructions', placeholder: 'Host placeholder', typing: false, status: { label: 'Host status', tone: 'normal' }, suggestions: Array.from({ length: 4 }, (_, i) => ({ id: `arbitrary-id:${i}`, label: `Host ${i}` })), capabilities: { textEntry: true, keyboard: true, speech: true } });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const handleKit = api.createKit(menu, pc, { profile }), priorXR = menu.xr.active;
+      try {
+        menu.xr.active = false;
+        const persistent = handleKit.add({ kind: 'plate', name: 'host-handle-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(handleKit, persistent, 'Host chrome'); const kitUpdates = updates.size, calls = []; let opened = 0, cleaned = 0;
+        const actions = { chooseSuggestion: (...args) => calls.push(['choose', ...args]), requestEntry: (...args) => { calls.push(['entry', ...args]); opened++; return () => { cleaned++; }; } };
+        const screen = createHandleScreen({ kit: handleKit, menu }, { model: handleModel, actions });
+        const find = (s, name) => { const p = s.parts.find(it => it.name === name); assert.ok(p, `${profile}: ${name}`); return p; };
+        const select = (p, input = 'ray') => { assert.ok(p.target, `${profile}: target ${p.name}`); p.show = p.want = 1; p.target.onSelect(input); };
+        const geometry = (s, vr) => {
+          const c = handleKit.layout.centre, m = handleKit.metrics, inner = c.w - 48, half = (inner - m.TARGET_GAP) / 2, FH = m.TARGET_MIN + 5, pitch = m.TARGET_MIN + m.TARGET_GAP;
+          const bottomY = c.bottom - 24 - m.TARGET_MIN / 2, roomy = c.top + 547 <= bottomY && c.top + 347 + pitch + m.TARGET_MIN / 2 + m.TARGET_GAP <= c.top + 547 - m.TARGET_MIN / 2;
+          const fieldY = roomy ? c.top + 205 : c.top + 130 + FH / 2, statusY = roomy ? c.top + 272 : fieldY + FH / 2 + 24, sugY = roomy ? c.top + 347 : statusY + 20 + m.TARGET_GAP + m.TARGET_MIN / 2;
+          const actionsY = roomy ? c.top + 547 : Math.min(bottomY, sugY + pitch + m.TARGET_MIN + m.TARGET_GAP);
+          assert.equal(s.parts.length, vr ? 9 : 8); assert.equal(find(s, 'ob-panel').w, c.w);
+          const field = find(s, 'handle-field'), status = find(s, 'handle-status'); assert.deepEqual([field.x, field.y, field.w, field.h], [c.x, fieldY, inner, FH]); assert.deepEqual([status.x, status.y, status.w, status.h], [c.x, statusY, inner, 40]);
+          for (let i = 0; i < 4; i++) { const p = find(s, `suggest-${i}`); assert.deepEqual([p.x, p.y, p.w, p.h], [c.x + (i % 2 ? 1 : -1) * (half + m.TARGET_GAP) / 2, sugY + Math.floor(i / 2) * pitch, half, m.TARGET_MIN]); }
+          const mic = find(s, 'handle-mic'); assert.deepEqual([mic.x, mic.y, mic.w], [vr ? c.x + inner / 2 - half / 2 : c.x, actionsY, half]);
+          if (vr) { const keyboard = find(s, 'handle-system-keyboard'); assert.deepEqual([keyboard.x, keyboard.y, keyboard.w], [c.x - inner / 2 + half / 2, actionsY, half]); assert.ok(field.disabled); }
+          else assert.ok(!s.parts.some(p => p.name === 'handle-system-keyboard'));
+          assert.ok(s.parts.filter(p => p.target).every(p => p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN));
+          assert.ok(!s.parts.some(p => /save|back|next|tracker|burst|mock|ceremony/.test(p.name)));
+          return roomy;
+        };
+        geometry(screen, false);
+        const panel = find(screen, 'ob-panel'), field = find(screen, 'handle-field'), status = find(screen, 'handle-status'), mic = find(screen, 'handle-mic'), slots = Array.from({ length: 4 }, (_, i) => find(screen, `suggest-${i}`));
+        ink.length = 0; for (const p of screen.parts) p.redraw();
+        for (const value of ['Pick a handle', handleModel.name, handleModel.suffix, handleModel.subtitle, handleModel.status.label, ...handleModel.suggestions.map(s => s.label)]) assert.ok(ink.some(it => it.value === value), `${profile}: supplied ${value}`);
+        assert.ok(!ink.some(it => /4821|tidal_fox|glass_kite|3–16/.test(String(it.value))));
+        select(slots[2], 'click'); assert.equal(calls.at(-1)[0], 'choose'); assert.equal(calls.at(-1)[1], handleModel.suggestions[2].id); assert.equal(calls.at(-1)[2], slots[2]); assert.equal(calls.at(-1)[3], 'click');
+        select(field); assert.equal(calls.at(-1)[1], handleModel.name); assert.equal(calls.at(-1)[2], 'text'); assert.equal(calls.at(-1)[3], field); assert.equal(calls.at(-1)[4], 'ray');
+        select(mic, 'click'); assert.equal(cleaned, 1); assert.equal(calls.at(-1)[2], 'speech'); assert.equal(calls.at(-1)[3], mic); assert.equal(calls.at(-1)[4], 'click');
+        const original = screen.parts.slice(), targets = original.map(p => p.target), draws = new Map();
+        original.forEach(p => { const redraw = p.redraw; p.redraw = (...args) => { draws.set(p, (draws.get(p) ?? 0) + 1); return redraw(...args); }; });
+        screen.update(handleModel); assert.equal(draws.size, 0);
+        for (const [patch, affected] of [[{ name: 'Bad rude spaced value beyond sixteen characters_Ω' }, field], [{ suffix: '!T' }, field], [{ typing: true }, field], [{ status: { label: 'Host error', tone: 'error' } }, status], [{ subtitle: 'New host instructions' }, panel], [{ name: '', placeholder: 'Supplied empty prompt' }, field]]) {
+          screen.update(handleModel); draws.clear(); ink.length = 0; screen.update(freezeHome({ ...handleModel, ...patch })); assert.equal(draws.size, 1); assert.equal(draws.get(affected), 1);
+          if (patch.name) { select(field); assert.equal(calls.at(-1)[1], patch.name, 'Input value is not normalized, truncated or moderated'); }
+          if (patch.name === '') assert.ok(ink.some(it => it.value === patch.placeholder));
+          original.forEach((p, i) => { assert.equal(screen.parts[i], p); assert.equal(p.target, targets[i]); });
+        }
+        screen.update(handleModel); draws.clear(); const reordered = { ...handleModel, suggestions: [handleModel.suggestions[3], handleModel.suggestions[1]] };
+        screen.update(reordered); assert.equal(draws.size, 3); assert.equal(slots[0].suggestionId, handleModel.suggestions[3].id); select(slots[0]); assert.equal(calls.at(-1)[1], handleModel.suggestions[3].id);
+        for (const p of slots.slice(2)) { assert.ok(p.hidden && p.disabled && p.target.disabled); const n = calls.length; select(p); assert.equal(calls.length, n); }
+        screen.update({ ...handleModel, status: null }); assert.ok(status.hidden); assert.equal(cleaned, opened - 1, 'Publications and suggestion updates retain input');
+        for (const [patch, names] of [[{ disabled: true }, ['handle-field', 'handle-mic', ...slots.map(p => p.name)]], [{ fieldDisabled: true }, ['handle-field']], [{ speechDisabled: true }, ['handle-mic']], [{ capabilities: { ...handleModel.capabilities, textEntry: false } }, ['handle-field']], [{ capabilities: { ...handleModel.capabilities, speech: false } }, ['handle-mic']], [{ suggestions: handleModel.suggestions.map(s => ({ ...s, disabled: true })) }, slots.map(p => p.name)]]) {
+          screen.update({ ...handleModel, ...patch }); const n = calls.length; for (const name of names) { const p = find(screen, name); assert.ok(p.disabled && p.target.disabled); select(p); } assert.equal(calls.length, n);
+        }
+        screen.update(handleModel); screen.reveal({ delay: 0 }); const oldParts = screen.parts.slice(), reveal = handleKit.reveal, remove = handleKit.remove; let staged = false, oldRemoved = 0;
+        handleKit.reveal = (parts, options) => { assert.ok(oldParts.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); };
+        handleKit.remove = p => { if (oldParts.includes(p)) { assert.ok(staged); oldRemoved++; } return remove(p); };
+        menu.xr.active = true;
+        try { screen.update(handleModel); } finally { handleKit.reveal = reveal; handleKit.remove = remove; }
+        assert.ok(staged); assert.equal(oldRemoved, oldParts.length); geometry(screen, true); assert.equal(cleaned, opened - 1);
+        let n = calls.length; select(field); assert.equal(calls.length, n, 'Replaced native field is inert');
+        const keyboard = find(screen, 'handle-system-keyboard'); select(keyboard); assert.equal(calls.at(-1)[2], 'keyboard'); assert.equal(calls.at(-1)[3], keyboard); assert.equal(cleaned, opened - 1);
+        for (const patch of [{ keyboardDisabled: true }, { capabilities: { ...handleModel.capabilities, keyboard: false } }, { disabled: true }]) { screen.update({ ...handleModel, ...patch }); n = calls.length; assert.ok(keyboard.disabled); select(keyboard); assert.equal(calls.length, n); }
+        menu.xr.active = false; screen.update({ ...handleModel, demoVR: true }); geometry(screen, true); screen.update(handleModel); geometry(screen, false); assert.equal(cleaned, opened - 1);
+        const stable = screen.parts.slice(), add = handleKit.add, allocated = []; let allocation = 0;
+        handleKit.add = spec => { if (++allocation === 4) throw new Error('Handle allocation sentinel'); const p = add(spec); allocated.push(p); return p; };
+        try { assert.throws(() => screen.update({ ...handleModel, demoVR: true }), /Handle allocation sentinel/); } finally { handleKit.add = add; }
+        stable.forEach((p, i) => { assert.equal(screen.parts[i], p); assert.ok(p.alive && !p.removing); }); assert.ok(allocated.length && allocated.every(p => p.removing || !p.alive)); assert.equal(cleaned, opened - 1);
+        const candidate = createHandleScreen({ kit: handleKit, menu }, { model: { ...handleModel, demoVR: true }, actions: {} }); candidate.reveal({ delay: 0 });
+        assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length); n = calls.length;
+        for (const p of candidate.parts.filter(p => p.target)) { assert.ok(p.disabled && p.target.disabled); select(p); } assert.equal(calls.length, n);
+        const stale = find(screen, 'handle-field'); screen.remove(); screen.remove(); assert.equal(cleaned, opened); select(stale); assert.equal(calls.length, n); assert.ok(candidate.parts.every(p => p.alive && !p.removing)); candidate.remove(); candidate.remove();
+        // Actual callbacks exercise synchronous host publication/removal/new requests,
+        // including reentrancy from cleanup of the previous request.
+        for (const phase of ['opening', 'cleanup']) for (const effect of ['publish', 'remove', 'newer']) {
+          let sync, requests = 0, cleanups = 0, triggered = false; const events = [];
+          const react = () => {
+            triggered = true;
+            if (effect === 'publish') sync.update({ ...handleModel, demoVR: true, name: 'Published name' });
+            else if (effect === 'remove') sync.remove();
+            else select(find(sync, 'handle-mic'));
+          };
+          sync = createHandleScreen({ kit: handleKit, menu }, { model: handleModel, actions: { requestEntry(value, method) {
+            const id = ++requests; events.push(['open', id, method]); if (phase === 'opening' && !triggered) react();
+            return () => { cleanups++; events.push(['clean', id]); if (phase === 'cleanup' && !triggered) react(); };
+          } } });
+          select(find(sync, 'handle-field'));
+          if (phase === 'cleanup') select(find(sync, 'handle-mic'));
+          if (effect === 'remove') assert.equal(requests, 1, 'Removal while opening/closing prevents another request');
+          if (effect === 'newer') { assert.equal(requests, 2); assert.ok(events.some(e => e[0] === 'clean' && e[1] === 1)); }
+          if (effect === 'publish') { geometry(sync, true); assert.equal(cleanups, phase === 'opening' ? 0 : 1, 'Body replacement does not end active/new input'); }
+          sync.remove(); sync.remove(); assert.equal(cleanups, requests, `${profile}/${phase}/${effect}: every returned cleanup runs exactly once`);
+        }
+        assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
+      } finally { menu.xr.active = priorXR; handleKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    // Automatic profile selection changes on the same real kit at XR entry.
+    {
+      const priorXR = menu.xr.active; menu.xr.active = false; const autoKit = api.createKit(menu, pc); let cleaned = 0;
+      try {
+        const s = createHandleScreen({ kit: autoKit, menu }, { model: handleModel, actions: { requestEntry() { return () => { cleaned++; }; } } });
+        const field = s.parts.find(p => p.name === 'handle-field'); field.show = field.want = 1; field.target.onSelect('click');
+        const before = autoKit.metrics.id; menu.xr.active = true; s.update(handleModel); assert.equal(autoKit.metrics.id, 'vr'); assert.notEqual(before, 'vr'); assert.equal(cleaned, 0);
+        menu.xr.active = false; s.update({ ...handleModel, suggestions: [] }); assert.ok(s.parts.filter(p => p.name.startsWith('suggest-')).every(p => p.hidden && p.disabled)); assert.equal(cleaned, 0); s.remove(); s.remove(); assert.equal(cleaned, 1);
+      } finally { menu.xr.active = priorXR; autoKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Handle supplied-data/three-profile/flat-XR-demoVR/native-input/targeted-publication/reentrant-cleanup/staged-rollback checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');
