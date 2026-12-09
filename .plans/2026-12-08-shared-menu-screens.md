@@ -163,7 +163,13 @@ Before coding each later slice, identify its exact current reference states/capt
 
 Live acceptance belongs to `session-92c70166-d9d1-4bfd-bc39-71e66ccde096`; do not duplicate its matrix here. Native revision596388 adds six pending reviewed outcomes after434 GO: `screens-shared-home`, `screens-shared-discovery-preview`, `screens-shared-social-settings`, `screens-shared-workout-transitions`, `screens-shared-onboarding`, `screens-shared-authoring-media`. All original47 rows/levels/invalids remain unchanged;53 required total, no current passes,13 ever-proven. At that addition the build was041; the producer handoff advances it to Home aa471a3 with partial library evidence only (no outcome promoted). Each new outcome requires actual applicable host screenshots/functional results and explicit unavailable-capability disposition, not producer-fixture-only proof. No planning-pass percentage or fabricated game pass; the approved additive scope reason is logged natively.
 
-## Weekly Goal integration checkpoint (00:18)
+## Weekly Goal source delivery (00:25)
+
+The existing native fixture now passes all three Weekly Goal profiles. Parent read the added cases and reuses genuine public build1196 (37 modules/104ms/255,946 bytes); no product code changed after that build. The focused QA worker changed only the existing fixture and returned its claim, with no jobs or further workers. Source, public API/types, adoption docs and native cases are ready for coherent publication; `u0g` closes after it. Actual host, visual, installed and capability acceptance remain pending.
+
+The cases cover seven choices/4+3 phone layout, supplied day/native part/input, frozen draft and Save intents, host publication and exact targeted redraws, null/invalid values and all readiness/callback gates, Save/Continue, source in-card centred/paired buttons, real staged reveal-before-remove ordering, native target uniqueness and scoped cleanup. The footer regression explicitly checks both action bottoms equal live card bottom minus24. All prior producer regressions, JSDoc/import/whitespace passed. Stop these agreed checks; do not commission another auditor or rebuild unchanged product code.
+
+## Weekly Goal integration checkpoint (00:18; historical, superseded by delivery above)
 
 Latest published runtime is Theme/Swap `bace9969354b0e64b5fb41d24dae15e5ee83435b`, exact origin1194 and source `own` closed/Dolt1195 passed.813 pin handoff `70869fdf`; Coordinator milestone `85691a44`. Native667231 remains53 required/0 current passes/13 ever proven, with partial producer evidence only.
 

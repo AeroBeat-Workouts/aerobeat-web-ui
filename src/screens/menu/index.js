@@ -36,3 +36,6 @@ export { createThemeScreen } from './theme.js';
 /** @typedef {import('./theme-swap-contracts.js').ThemeSwapModel} ThemeSwapModel */
 /** @typedef {import('./theme-swap-contracts.js').ThemeSwapActions} ThemeSwapActions */
 export { createThemeSwapScreen } from './theme-swap.js';
+/** @typedef {import('./weekly-goal-contracts.js').WeeklyGoalModel} WeeklyGoalModel */
+/** @typedef {import('./weekly-goal-contracts.js').WeeklyGoalActions} WeeklyGoalActions */
+export { createWeeklyGoalScreen } from './weekly-goal.js';

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2352,6 +2352,89 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Theme free-browse/separate-Pro-Switch/host-guards/list-preview/mobile-tabs/overflow and pure Swap-note checks passed (source-only).');
+    const goalModel = freezeHome({ selectedDays: 3, disabled: false, saveDisabled: false, saveLabel: 'Save', showBack: true, backDisabled: false });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const goalKit = api.createKit(menu, pc, { profile });
+      try {
+        const persistent = goalKit.add({ kind: 'plate', name: 'host-goal-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(goalKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
+        const actions = { chooseDays: (...args) => calls.push(['choose', ...args]), save: (...args) => calls.push(['save', ...args]), back: (...args) => calls.push(['back', ...args]) };
+        const screen = createWeeklyGoalScreen({ kit: goalKit, menu }, { model: goalModel, actions });
+        const choose = (handle, name) => { const p = handle.parts.find(part => part.name === name); assert.ok(p?.target, `${profile}: ${name}`); p.show = p.want = 1; return p; };
+        const panel = screen.parts.find(p => p.name === 'weekly-goal-panel'), summary = screen.parts.find(p => p.name === 'weekly-goal-summary');
+        const days = Array.from({ length: 7 }, (_, i) => choose(screen, `weekly-goal-${i + 1}`));
+        const save = choose(screen, 'weekly-goal-save'), back = choose(screen, 'weekly-goal-back');
+        assert.equal(panel.w, profile === 'desktop' ? 760 : goalKit.layout.centre.w);
+        assert.equal(screen.parts.length, 11, 'Only panel, summary, seven choices and paired actions');
+        assert.ok(screen.parts.every(p => [p.x, p.y, p.w, p.h].every(Number.isFinite)));
+        assert.ok(days.every(p => p.w >= Math.max(75, goalKit.metrics.TARGET_MIN) && p.h >= Math.max(75, goalKit.metrics.TARGET_MIN)));
+        const perRow = profile === 'mobile' ? 4 : 7;
+        for (let start = 0; start < 7; start += perRow) {
+          const row = days.slice(start, start + perRow);
+          assert.ok(row.every(p => p.y === row[0].y));
+          assert.ok(Math.abs((row[0].x + row.at(-1).x) / 2 - panel.x) < 0.001, 'Each choice row is centred');
+          row.slice(1).forEach((p, i) => assert.ok(Math.abs(p.x - p.w / 2 - row[i].x - row[i].w / 2 - goalKit.metrics.TARGET_GAP) < 0.001));
+        }
+        if (profile === 'mobile') assert.ok(days[4].y > days[0].y, 'Phone choices retain 4+3 topology');
+        assert.ok(back.x < panel.x && save.x > panel.x);
+        for (const p of [save, back]) {
+          assert.equal(p.y + p.h / 2, goalKit.layout.centre.bottom - 24, 'Goal actions belong to the body bottom, not outer chrome footer');
+          assert.ok(p.w >= Math.max(75, goalKit.metrics.TARGET_MIN) && p.h >= Math.max(75, goalKit.metrics.TARGET_MIN));
+        }
+        days[4].target.onSelect('ray'); assert.equal(calls.length, 1); assert.deepEqual(calls.at(-1), ['choose', 5, days[4], 'ray']);
+        assert.equal(goalModel.selectedDays, 3); assert.equal(days[2].accent, true); assert.equal(days[4].accent, false);
+        save.target.onSelect('ray'); save.target.onSelect('ray'); assert.equal(calls.length, 3);
+        assert.deepEqual(calls.at(-1), ['save', 3, save, 'ray'], 'Save waits for host draft publication; repeated Save is intent only');
+        back.target.onSelect('click'); assert.equal(calls.length, 4); assert.deepEqual(calls.at(-1), ['back', back, 'click']);
+        const original = screen.parts.slice(), targets = original.map(p => p.target), draws = new Map();
+        original.forEach(p => { const redraw = p.redraw; p.redraw = (...args) => { draws.set(p, (draws.get(p) ?? 0) + 1); return redraw(...args); }; });
+        screen.update(goalModel); assert.equal(draws.size, 0, 'Identical model update does not redraw');
+        const five = freezeHome({ ...goalModel, selectedDays: 5, saveLabel: 'Continue' });
+        ink.length = 0; screen.update(five);
+        original.forEach((p, i) => { assert.equal(screen.parts[i], p); assert.equal(p.target, targets[i]); });
+        assert.equal(draws.get(summary), 1); assert.equal(draws.get(days[2]), 1); assert.equal(draws.get(days[4]), 1); assert.equal(draws.get(save), 1); assert.equal(draws.size, 4, 'Only affected summary/choice/copy parts redraw');
+        assert.ok(ink.some(item => item.value === '5 of 7 days')); assert.ok(ink.some(item => item.value === 'Continue')); assert.equal(save.label, 'Continue');
+        save.target.onSelect('ray'); assert.equal(calls.length, 5); assert.deepEqual(calls.at(-1), ['save', 5, save, 'ray']);
+        for (const selectedDays of [null, 0, 8, 2.5, NaN]) {
+          ink.length = 0; screen.update(freezeHome({ ...goalModel, selectedDays }));
+          assert.equal(choose(screen, save.name), save); assert.ok(save.disabled && save.target.disabled);
+          assert.ok(days.every(p => !p.accent)); assert.ok(!ink.some(item => item.value === '3 of 7 days'));
+          if (selectedDays === null) assert.ok(ink.some(item => item.value === '— of 7 days'));
+          const n = calls.length; save.target.onSelect('ray'); assert.equal(calls.length, n, 'Invalid selection cannot Save');
+        }
+        screen.update({ ...goalModel, selectedDays: null }); days[0].target.onSelect('ray'); assert.equal(calls.at(-1)[1], 1, 'An unknown draft does not disable choosing a valid day');
+        screen.update({ ...goalModel, disabled: true });
+        const globalCount = calls.length;
+        for (const p of [...days, save, back]) { assert.ok(p.disabled && p.target.disabled); p.target.onSelect('ray'); }
+        assert.equal(calls.length, globalCount);
+        screen.update({ ...goalModel, saveDisabled: true }); assert.ok(save.disabled); assert.equal(back.disabled, false); assert.ok(days.every(p => !p.disabled));
+        save.target.onSelect('ray'); assert.equal(calls.length, globalCount);
+        screen.update({ ...goalModel, backDisabled: true }); assert.ok(back.disabled); assert.equal(save.disabled, false);
+        back.target.onSelect('ray'); assert.equal(calls.length, globalCount);
+        screen.update(goalModel); screen.reveal({ delay: 0 });
+        const oldParts = screen.parts.slice(), oldReveal = goalKit.reveal, oldRemove = goalKit.remove;
+        let candidateRevealed = false, removedOld = 0;
+        goalKit.reveal = (parts, options) => {
+          if (parts.some(p => p.name === 'weekly-goal-save' && !oldParts.includes(p))) {
+            assert.ok(oldParts.every(p => p.alive && !p.removing), 'Structural candidate reveals before prior removal'); candidateRevealed = true;
+          }
+          return oldReveal(parts, options);
+        };
+        goalKit.remove = p => { if (oldParts.includes(p)) { assert.equal(candidateRevealed, true); removedOld++; } return oldRemove(p); };
+        try { screen.update({ ...goalModel, showBack: false }); } finally { goalKit.reveal = oldReveal; goalKit.remove = oldRemove; }
+        assert.equal(candidateRevealed, true); assert.equal(removedOld, oldParts.length);
+        assert.ok(!screen.parts.some(p => p.name === 'weekly-goal-back'));
+        const centredSave = choose(screen, 'weekly-goal-save'); assert.equal(centredSave.x, goalKit.layout.centre.x); assert.equal(centredSave.y + centredSave.h / 2, goalKit.layout.centre.bottom - 24);
+        const candidate = createWeeklyGoalScreen({ kit: goalKit, menu }, { model: goalModel, actions: {} }); candidate.reveal({ delay: 0 });
+        assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length, 'Staged bodies share one kit without native-ID collision');
+        for (const p of candidate.parts.filter(p => p.target)) { assert.ok(p.disabled && p.target.disabled); p.show = p.want = 1; p.target.onSelect('ray'); }
+        assert.equal(calls.length, globalCount, 'Missing actions cannot invoke an old host callback');
+        screen.remove(); screen.remove(); assert.ok(candidate.parts.every(p => p.alive && !p.removing));
+        candidate.remove(); candidate.remove(); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
+      } finally { goalKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Weekly Goal three-profile/native-draft/save/back/unknown/gates/identity/body-bottom/staged-lifetime checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');
