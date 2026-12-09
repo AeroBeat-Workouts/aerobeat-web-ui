@@ -51,3 +51,6 @@ export { createBirthdayHelloScreen } from './birthday-hello.js';
 /** @typedef {import('./handle-contracts.js').HandleModel} HandleModel */
 /** @typedef {import('./handle-contracts.js').HandleActions} HandleActions */
 export { createHandleScreen } from './handle.js';
+/** @typedef {import('./avatar-contracts.js').AvatarModel} AvatarModel */
+/** @typedef {import('./avatar-contracts.js').AvatarActions} AvatarActions */
+export { createAvatarScreen } from './avatar.js';

@@ -20,8 +20,9 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
     const lines = wrapLines(measure, SUBTITLE, inner, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2);
     const top = c.top + (lines.length ? 130 + (lines.length - 1) * 32 : 96);
     const target = Math.max(75, m.TARGET_MIN), perRow = m.id === 'mobile' ? 4 : 7;
-    const cw = Math.max(target, (inner - m.TARGET_GAP * (perRow - 1)) / perRow), ch = Math.max(target, m.id === 'mobile' ? 90 : 110);
-    return { m, L, c, w, inner, lines, top, target, perRow, cw, ch,
+    const labelSize = Math.round((m.BODY + m.TEXT_MIN) / 2);
+    const cw = Math.max(target, (inner - m.TARGET_GAP * (perRow - 1)) / perRow), ch = Math.max(target, m.id === 'mobile' ? 90 : 110, m.H2 + labelSize + 24);
+    return { m, L, c, w, inner, lines, top, target, perRow, cw, ch, labelSize,
       shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.h, w, top, c.bottom, Boolean(s.showBack)] };
   }
   function install(next) {
@@ -32,7 +33,7 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
   }
   function buildBody(initial) {
     let snapshot = initial, dead = false, summary, save, back;
-    const geo = geometry(snapshot), { m, L, c, w, inner, lines, top, target, perRow, cw, ch } = geo;
+    const geo = geometry(snapshot), { m, L, c, w, inner, lines, top, target, perRow, cw, ch, labelSize } = geo;
     const before = new Set(kit.items), owned = [], choices = [];
     const chosen = () => validDays(snapshot.selectedDays) ? snapshot.selectedDays : null;
     const summaryText = () => `${chosen() ?? '—'} of 7 days`;
@@ -80,9 +81,11 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
             const on = chosen() === days;
             rr(g, 0, 0, W, H, 16); g.fillStyle = on ? palette.selectedFill : palette.rowFill; g.fill();
             if (on) { rr(g, 1.5, 1.5, W - 3, H - 3, 15); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, m); g.stroke(); }
-            T(g, String(days), W / 2, H / 2 + (on ? -2 : 6), { size: m.BODY, align: 'center', color: on ? palette.highlight : palette.text, max: W - 12 });
+            let numberSize = m.H2;
+            while (numberSize > m.TEXT_MIN && textWidth(String(days), numberSize) > W - 12) numberSize--;
+            T(g, String(days), W / 2, H / 2 + (on ? -2 : 6), { size: numberSize, align: 'center', color: on ? palette.highlight : palette.text, max: W - 12 });
             if (on) glyph(g, 'check', W / 2, H - 18, 8, palette.highlight);
-            else T(g, days === 1 ? 'day' : 'days', W / 2, H - 14, { size: m.TEXT_MIN, weight: 400, align: 'center', color: palette.mutedText, max: W - 8 });
+            else T(g, days === 1 ? 'day' : 'days', W / 2, H - 14, { size: labelSize, weight: 400, align: 'center', color: palette.mutedText, max: W - 8 });
           } });
         choice.panel = panel; disableTarget(menu, choice, chooseBlocked()); choices.push(choice);
       }

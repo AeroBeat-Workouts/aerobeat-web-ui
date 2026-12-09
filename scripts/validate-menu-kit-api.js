@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2250,6 +2250,64 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       }
     }
     console.log('Shared Search/Preview public native model/staged-lifetime checks passed (source-only).');
+    // Focused mxq/afd paint recording stays inside this existing synthetic native fixture.
+    const painted = it => {
+      const methods = ['save', 'restore', 'scale', 'translate', 'beginPath', 'arc', 'roundRect', 'moveTo', 'lineTo', 'fill', 'stroke'], saved = Object.fromEntries(methods.map(key => [key, draw[key]]));
+      const props = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'textAlign'], stack = [], shapes = [], artTransforms = []; let transform = [1, 1, 0, 0], path = [], canvasScale = true;
+      const point = (x, y) => [x * transform[0] + transform[2], y * transform[1] + transform[3]];
+      draw.save = () => stack.push({ transform: transform.slice(), props: props.map(key => draw[key]) });
+      draw.restore = () => { const s = stack.pop(); if (s) { transform = s.transform; props.forEach((key, i) => { draw[key] = s.props[i]; }); } };
+      draw.scale = (x, y) => { if (canvasScale) { canvasScale = false; return; } transform[0] *= x; transform[1] *= y; artTransforms.push(transform.slice()); };
+      draw.translate = (x, y) => { transform[2] += x * transform[0]; transform[3] += y * transform[1]; };
+      draw.beginPath = () => { path = []; }; draw.arc = (x, y, r) => path.push({ kind: 'arc', p: point(x, y), r: r * transform[0] });
+      draw.roundRect = (x, y, w, h) => path.push({ kind: 'rect', p: point(x, y), w: w * transform[0], h: h * transform[1] });
+      draw.moveTo = (x, y) => path.push({ kind: 'move', p: point(x, y) }); draw.lineTo = (x, y) => path.push({ kind: 'line', p: point(x, y) });
+      for (const op of ['fill', 'stroke']) draw[op] = () => shapes.push({ op, color: draw[`${op}Style`], stroke: draw.lineWidth * Math.abs(transform[0]), path: path.slice() });
+      ink.length = 0;
+      try { it.redraw(); return { shapes, artTransforms, text: ink.map(t => ({ ...t, size: Number(t.font.match(/([\d.]+)px/)?.[1]), width: t.value.length * Number(t.font.match(/([\d.]+)px/)?.[1]) * .5 })) }; }
+      finally { Object.assign(draw, saved); }
+    };
+    const actualBadge = (p, painting, metrics) => {
+      const disc = painting.shapes.find(s => s.op === 'stroke' && s.color === 'rgba(11,69,102,0.55)' && s.path.length === 1 && s.path[0].kind === 'arc'); assert.ok(disc, `${p.name}: actual white disc stroke`);
+      const { p: [cx, cy], r } = disc.path[0], b = api.lockBadgeLayout(p.w, p.h, metrics), extent = r + disc.stroke / 2;
+      assert.deepEqual([b.cx, b.cy, b.r, b.left, b.top, b.right, b.bottom], [cx, cy, r, cx - extent, cy - extent, cx + extent, cy + extent]);
+      const white = painting.shapes.find(s => s.op === 'fill' && s.color === '#fff' && s.path[0]?.kind === 'arc' && s.path[0].r === r); assert.ok(white);
+      const crown = painting.shapes.find(s => s.op === 'stroke' && s.color === C.ink && s.path.length === 7 && s.path[0].kind === 'move'); assert.ok(crown, `${p.name}: unchanged native crown path`);
+      assert.ok(crown.path.every(v => Math.hypot(v.p[0] - cx, v.p[1] - cy) + crown.stroke / 2 < extent)); return b;
+    };
+    const modeConstraints = [];
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const previewKit = api.createKit(menu, pc, { profile }), previousPerformance = globalThis.performance; let previewNow = 1000; globalThis.performance = { now: () => previewNow };
+      try {
+        const chrome = previewKit.add({ kind: 'plate', name: 'critic-preview-chrome', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(previewKit, chrome, 'Chrome'); const baseline = updates.size, previewBefore = new Set(updates), calls = [], upgrades = [];
+        previewKit.onUpgrade = (...args) => upgrades.push(args);
+        const upgrade = source => { const p = [...previewKit.items].find(p => p.name === 'premium-upgrade' && !p.removing); assert.ok(p?.target); p.show = p.want = 1; p.target.onSelect('ray'); assert.equal(upgrades.at(-1)[0], source); };
+        const modes = ['Flow', 'Boxing', 'Mixed'].map((label, i) => ({ id: `host-mode:${i}`, label, selected: !i, locked: Boolean(i), disabled: false }));
+        const source = { ...previewModel, modes, theme: { ...previewModel.theme, enabled: true, locked: true, name: 'Host theme' } };
+        const s = createPreviewScreen({ kit: previewKit, menu }, { model: source, actions: { selectMode: (...args) => calls.push(['mode', ...args]), setUseTheme: (...args) => calls.push(['theme', ...args]) } });
+        const pick = name => { const p = s.parts.find(it => it.name === name); assert.ok(p?.target); p.show = p.want = 1; return p; };
+        for (const mode of modes) {
+          const p = pick(`preview-mode-${mode.id}`), paint = painted(p), label = paint.text[0], m = previewKit.metrics, b = mode.locked ? actualBadge(p, paint, m) : null, right = b ? b.left - 12 : p.w - 12, available = right - 12;
+          assert.ok(label.size >= m.TEXT_MIN && label.size <= m.BODY); assert.ok(label.x - label.width / 2 >= 12 - .01 && label.x + label.width / 2 <= right + .01);
+          if (label.value !== mode.label || label.size !== m.BODY) modeConstraints.push({ profile, id: mode.id, label: mode.label, nativeWidth: p.w, available, painted: label.value, font: label.size, BODY: m.BODY, TEXT_MIN: m.TEXT_MIN, fullWidth: mode.label.length * label.size * .5 });
+          if (label.value === mode.label && label.size < m.BODY) assert.ok(mode.label.length * (label.size + 1) * .5 > available, 'Actual width, not a smaller requested role, causes fitting');
+          p.target.onSelect('ray'); if (mode.locked) { assert.equal(calls.length, 1); upgrade(p); } else assert.deepEqual(calls.at(-1), ['mode', mode.id, p, 'ray']);
+        }
+        const theme = pick('preview-theme');
+        if (theme.hidden || theme.disabled) { const arrow = pick('preview-workout-down'); arrow.target.onSelect('ray'); for (let i = 0; i < 8; i++) { previewNow += 50; for (const fn of updates) if (!previewBefore.has(fn)) fn(); } }
+        assert.ok(!theme.hidden && !theme.disabled, 'Scroll the real native Theme row into view before exercising its lock');
+        const paint = painted(theme), b = actualBadge(theme, paint, previewKit.metrics), track = paint.shapes.find(s => s.op === 'fill' && s.color === 'rgba(11,69,102,0.12)' && s.path[0]?.kind === 'rect'), thumb = paint.shapes.find(s => s.op === 'fill' && s.color === '#fff' && s.path[0]?.r === 12);
+        assert.ok(track && thumb); const box = track.path[0]; assert.deepEqual([box.w, box.h], [54, 30]); assert.equal(thumb.path[0].p[0], box.p[0] + 39, 'Locked ON remains ON, not a forced OFF'); assert.ok(box.p[0] + 54 + 12 <= b.left + .01);
+        for (const t of paint.text) assert.ok(t.x + t.width <= box.p[0] - 12 + .01, 'Actual painted theme copy clears the relocated native switch');
+        const n = calls.length; theme.target.onSelect('pointer'); assert.equal(calls.length, n); upgrade(theme); assert.equal(upgrades.length, 3); assert.equal(source.theme.enabled, true);
+        const retained = s.parts.slice(); s.update({ ...source, theme: { ...source.theme, locked: false } }); const unlocked = painted(theme), unlockedTrack = unlocked.shapes.find(s => s.op === 'fill' && s.path[0]?.kind === 'rect' && s.path[0].w === 54); assert.equal(unlockedTrack.path[0].p[0], theme.w - 74); theme.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['theme', false, theme, 'ray']);
+        s.update({ ...source, busy: true }); const busyCount = calls.length, premiumCount = upgrades.length; for (const p of [theme, pick('preview-mode-host-mode:0')]) p.target.onSelect('ray'); assert.equal(calls.length, busyCount); assert.equal(upgrades.length, premiumCount); retained.forEach((p, i) => assert.equal(s.parts[i], p));
+        s.remove(); s.remove(); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
+      } finally { previewKit.dispose(); globalThis.performance = previousPerformance; }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    if (modeConstraints.length) console.warn('Preview measured mode-size/full-label constraints (source-only; fit fallback is not all-BODY ink):', JSON.stringify(modeConstraints));
+    console.log('Preview actual badge/crown paint/locked-ON/native geometry and host/Premium/busy guards passed (source-only; constraints reported separately).');
     // Search913: measured switcher role and maximum complete rows with native targets.
     {
       const saved = { width: globalThis.innerWidth, height: globalThis.innerHeight, performance: globalThis.performance, xr: menu.xr.active }; let now = 1000;
@@ -2583,6 +2641,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.equal(p.y + p.h / 2, goalKit.layout.centre.bottom - 24, 'Goal actions belong to the body bottom, not outer chrome footer');
           assert.ok(p.w >= Math.max(75, goalKit.metrics.TARGET_MIN) && p.h >= Math.max(75, goalKit.metrics.TARGET_MIN));
         }
+        // d24: inspect the actual seven native painters, not just their requested roles.
+        screen.update({ ...goalModel, selectedDays: null });
+        const role = Math.round((goalKit.metrics.BODY + goalKit.metrics.TEXT_MIN) / 2);
+        assert.equal(role, { desktop: 21, mobile: 25, vr: 32 }[profile]);
+        for (const [i, p] of days.entries()) {
+          const unselected = painted(p).text, number = unselected.find(t => t.value === String(i + 1)), caption = unselected.find(t => t.value === (i ? 'days' : 'day'));
+          assert.ok(number && caption); assert.equal(caption.size, role); assert.equal(number.size, goalKit.metrics.H2); assert.ok(p.h >= goalKit.metrics.H2 + role + 24);
+          for (const t of [number, caption]) assert.ok(t.x - t.width / 2 >= 0 && t.x + t.width / 2 <= p.w && t.y - t.size * .72 >= 0 && t.y + t.size * .2 <= p.h, `${profile}: whole painted number/caption bounds`);
+          assert.ok(number.y + number.size * .2 < caption.y - caption.size * .72, 'Day number and caption ink stay separated');
+          screen.update({ ...goalModel, selectedDays: i + 1 }); const selected = painted(p).text; assert.equal(selected.length, 1); assert.equal(selected[0].value, String(i + 1)); assert.equal(selected[0].size, goalKit.metrics.H2); assert.equal(screen.parts.find(it => it.name === p.name), p); assert.equal(p.accent, true);
+          screen.update({ ...goalModel, selectedDays: null });
+        }
+        screen.update(goalModel);
         days[4].target.onSelect('ray'); assert.equal(calls.length, 1); assert.deepEqual(calls.at(-1), ['choose', 5, days[4], 'ray']);
         assert.equal(goalModel.selectedDays, 3); assert.equal(days[2].accent, true); assert.equal(days[4].accent, false);
         save.target.onSelect('ray'); save.target.onSelect('ray'); assert.equal(calls.length, 3);
@@ -2944,6 +3015,87 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Handle supplied-data/three-profile/flat-XR-demoVR/native-input/targeted-publication/reentrant-cleanup/staged-rollback checks passed (source-only).');
+    // l0a: full approved Avatar editor/ghost/profile, not the signup grid.
+    {
+      const saved = { performance: globalThis.performance, xr: menu.xr.active, radial: draw.createRadialGradient, bezier: draw.bezierCurveTo }; let now = 1000;
+      globalThis.performance = { now: () => now }; draw.createRadialGradient = () => ({ addColorStop() {} }); draw.bezierCurveTo = () => {};
+      const avatarModel = freezeHome({ models: [{ id: 'body:arbitrary-a', label: 'Body A', style: 'male', selected: true }, { id: 'body:arbitrary-b', label: 'Body B', style: 'female' }],
+        colours: ['suit:host', 'accent:host', 'glow:host'].map((id, i) => ({ id, label: `Colour ${i}`, options: [{ id: `${id}/mint`, label: 'Mint', color: '#32c9ac', selected: true }, { id: `${id}/plum`, label: 'Plum', color: '#9933aa' }] })),
+        sections: [{ id: 'host-free', label: 'Free', kind: 'free', icons: ['cat', 'dog', 'bolt', 'star', 'orb', 'diamond', 'leaf', 'flower'].map((art, i) => ({ id: `free:${i}`, label: `Free ${i}`, art, selected: !i })) },
+          { id: 'host-paid', label: 'Premium', kind: 'paid', note: 'Host access', icons: ['rocket', 'planet', 'wave', 'flame', 'heart', 'moon'].map((art, i) => ({ id: `paid:${i}`, label: `Paid ${i}`, art, locked: true })) },
+          { id: 'host-earned', label: 'Milestones', kind: 'achievements', icons: Array.from({ length: 12 }, (_, i) => ({ id: `milestone:${i}`, label: `Milestone ${i}`, detail: `Host requirement ${i}`, art: 'medal', badge: String(i + 1), ...(i % 3 === 2 ? {} : { earned: i % 3 === 0 }) })) }],
+        figure: { style: 'male', suit: '#0055aa', accent: '#33ccbb', glow: '#bb44dd' }, previewTime: 0, ghostTitle: 'Host preview', ghostCaption: 'Explicit decorative loop',
+        profile: { title: 'Public profile', name: 'Host Athlete', tier: 'Host tier', icon: { id: 'profile:arbitrary', label: 'Profile style', art: 'cat' }, glow: '#cc66ee', stats: [{ id: 'host-stat', label: 'Host statistic' }], activityTitle: 'Host activity', activity: [{ id: 'host-activity', title: 'Host workout', detail: 'Host date' }] } });
+      try {
+        for (const profile of ['desktop', 'mobile', 'vr']) {
+          menu.xr.active = profile === 'vr'; const avatarKit = api.createKit(menu, pc, { profile });
+          try {
+            const chrome = avatarKit.add({ kind: 'plate', name: 'avatar-host-chrome', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true, onSelect() {} }); api.hoverTip(avatarKit, chrome, 'Host chrome'); const baseline = updates.size, before = new Set(updates), calls = [], upgrades = []; avatarKit.onUpgrade = p => upgrades.push(p);
+            const actions = { chooseModel: (...args) => calls.push(['model', ...args]), chooseColour: (...args) => calls.push(['colour', ...args]), chooseIcon: (...args) => calls.push(['icon', ...args]) };
+            const s = createAvatarScreen({ kit: avatarKit, menu }, { model: avatarModel, actions }); let live = avatarModel;
+            const find = name => { const p = s.parts.find(it => it.name === name); assert.ok(p, `${profile}: ${name}`); return p; };
+            const select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
+            const settle = () => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); } };
+            const narrow = key => { if (profile === 'mobile') select(find(`avatar-tab-${key}`)); };
+            const figures = () => s.parts.filter(p => p.name.startsWith('avatar-fig-'));
+            assert.equal(s.parts.filter(p => ['avatar-edit', 'avatar-ghost', 'avatar-profile'].includes(p.name)).length, profile === 'mobile' ? 1 : 3);
+            const body = find('avatar-model-body:arbitrary-b'), colour = find('avatar-colour-0-1'); assert.equal(body.modelId, avatarModel.models[1].id); assert.equal(colour.colourGroupId, avatarModel.colours[0].id); assert.equal(colour.colourId, avatarModel.colours[0].options[1].id);
+            let uploaded = uploads.length; select(body); assert.deepEqual(calls.at(-1), ['model', 'body:arbitrary-b', body, 'ray']); select(colour); assert.deepEqual(calls.at(-1), ['colour', 'suit:host', 'suit:host/plum', colour, 'ray']); assert.equal(uploads.length, uploaded, 'Native selection requests no optimistic repaint');
+            const editParts = s.parts.slice(), editTargets = editParts.map(p => p.target); live = { ...live, models: live.models.map((row, i) => ({ ...row, selected: Boolean(i) })) }; s.update(freezeHome(live)); editParts.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, editTargets[i]); });
+            live = { ...live, disabled: true }; s.update(live); let n = calls.length; select(body); select(colour); assert.equal(calls.length, n); assert.ok(body.disabled && colour.disabled);
+            live = { ...live, disabled: false, models: live.models.map(row => ({ ...row, disabled: true })), colours: live.colours.map(group => ({ ...group, options: group.options.map(row => ({ ...row, disabled: true })) })) }; s.update(live); select(body); select(colour); assert.equal(calls.length, n);
+            live = avatarModel; s.update(live); narrow('ghost');
+            const figureParts = figures(); assert.ok(figureParts.length >= 14); assert.ok(figureParts.every(p => !p.target && !p.hidden));
+            const nativeParts = s.parts.slice(), nativeTargets = nativeParts.map(p => p.target), position = figureParts.map(p => [p.x, p.y]), redraws = new Map(); nativeParts.forEach(p => { const fn = p.redraw; p.redraw = (...args) => { redraws.set(p, (redraws.get(p) ?? 0) + 1); return fn(...args); }; });
+            for (const previewTime of [0, 1.25, 3.5, null, 7]) { uploaded = uploads.length; redraws.clear(); live = { ...live, previewTime }; s.update(live); assert.equal(redraws.size, 0); assert.equal(uploads.length, uploaded, 'Pose/time-only publication uploads ZERO textures'); nativeParts.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, nativeTargets[i]); }); assert.equal(figureParts.every(p => p.hidden), previewTime === null); }
+            assert.ok(figureParts.some((p, i) => p.x !== position[i][0] || p.y !== position[i][1]));
+            redraws.clear(); live = { ...live, figure: { ...live.figure, suit: '#772255', accent: '#ffee44', glow: '#44ccaa' } }; s.update(live); assert.ok(figureParts.every(p => redraws.has(p))); assert.ok([...redraws.keys()].every(p => figureParts.includes(p) || p.name === 'avatar-ghost'), 'Colour changes repaint only figure/ghost, not editor/profile');
+            narrow('profile'); ink.length = 0; find('avatar-profile').redraw(); assert.ok(ink.some(t => t.value === 'Host Athlete')); assert.ok(ink.some(t => t.value === 'Host statistic'));
+            live = { ...live, profile: { stats: [], activity: [] } }; s.update(live); const blank = painted(find('avatar-profile')).text; assert.ok(blank.every(t => t.value === ''), 'Unknown profile never invents identity/statistics/activity');
+            narrow('edit'); select(find('avatar-tab-icon')); assert.ok(!s.parts.some(p => p.modelId));
+            const up = find('avatar-icons-up'), down = find('avatar-icons-down'); assert.ok(up.target && down.target); assert.equal(up.y, down.y); assert.ok(up.x < down.x);
+            const entries = s.parts.filter(p => p.iconId), view = entries[0].scrollViewports[0]; for (const arrow of [up, down]) { assert.ok(arrow.w >= avatarKit.metrics.TARGET_MIN && arrow.h >= avatarKit.metrics.TARGET_MIN); assert.ok(arrow.y - arrow.h / 2 >= view.y + view.h + avatarKit.metrics.TARGET_GAP - .01 && arrow.y + arrow.h / 2 <= avatarKit.layout.centre.bottom - 24 + .01); }
+            const first = find('avatar-icon-free:0'); select(first); assert.deepEqual(calls.at(-1), ['icon', 'free:0', first, 'ray']); const stable = s.parts.slice(), stableTargets = stable.map(p => p.target); uploaded = uploads.length; select(first); assert.equal(uploads.length, uploaded);
+            const iconRedraws = new Set(); stable.forEach(p => { const fn = p.redraw; p.redraw = (...args) => { iconRedraws.add(p.name); return fn(...args); }; });
+            live = { ...live, sections: live.sections.map((section, si) => ({ ...section, icons: section.icons.map((row, i) => si ? row : { ...row, selected: i === 1 }) })) }; s.update(live); stable.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, stableTargets[i]); }); assert.deepEqual([...iconRedraws].sort(), ['avatar-icon-free:0', 'avatar-icon-free:1', 'avatar-sec-host-free'], 'Selection publication affects only changed icons and their bound section header');
+            // Canonical paid vector shapes fit a rounded envelope, not a corner AABB.
+            for (const row of live.sections[1].icons) {
+              const p = find(`avatar-icon-${row.id}`), paint = painted(p), b = actualBadge(p, paint, avatarKit.metrics); assert.equal(paint.artTransforms.length, 1);
+              const [sx, sy, cx, cy] = paint.artTransforms[0], artStroke = Math.max(...paint.shapes.filter(s => s.op === 'stroke' && s.color !== 'rgba(11,69,102,0.55)').map(s => s.stroke)), extent = 40 * sx + artStroke / 2;
+              assert.equal(sx, sy); assert.ok(p.w >= avatarKit.metrics.TARGET_MIN && p.h >= avatarKit.metrics.TARGET_MIN); assert.ok(Math.hypot(b.cx - cx, b.cy - cy) + .001 >= b.cx - b.left + extent, `${profile}/${row.art}: actual artwork transform/stroke disc clears actual badge`); assert.ok(cx - extent >= -.001 && cy + extent <= p.h + .001); assert.ok(b.left >= 0 && b.top >= 0 && b.right <= p.w && b.bottom <= p.h);
+            }
+            const reached = new Set(); let moves = 0;
+            while (true) {
+              for (const p of entries) {
+                const complete = p.x - p.w / 2 >= view.x - .01 && p.x + p.w / 2 <= view.x + view.w + .01 && p.y - p.h / 2 >= view.y - .01 && p.y + p.h / 2 <= view.y + view.h + .01;
+                if (!complete) { assert.ok(p.hidden || p.disabled); continue; } reached.add(p.iconId);
+                const row = live.sections.flatMap(s => s.icons).find(row => row.id === p.iconId), achievement = p.name.startsWith('avatar-ach-'); n = calls.length;
+                if (achievement && row.earned !== true) { assert.ok(p.disabled && p.target.disabled); select(p); assert.equal(calls.length, n); }
+                else if (row.locked) { select(p); assert.equal(calls.length, n); const premium = [...avatarKit.items].find(p => p.name === 'premium-upgrade' && !p.removing); assert.ok(premium?.target); select(premium); assert.equal(upgrades.at(-1), p); }
+                else { select(p); assert.deepEqual(calls.at(-1), ['icon', row.id, p, 'ray']); }
+              }
+              if (down.disabled) break; assert.ok(moves++ < 40); select(down); assert.ok(entries.filter(p => !p.hidden).every(p => p.disabled)); settle();
+            }
+            assert.equal(reached.size, entries.length, 'Native scroll reaches every supplied icon/earned row');
+            const perRowDisabled = find('avatar-ach-milestone:9'); live = { ...live, sections: live.sections.map(section => ({ ...section, icons: section.icons.map(row => row.id === 'milestone:9' ? { ...row, disabled: true } : row) })) }; s.update(live); n = calls.length; select(perRowDisabled); assert.equal(calls.length, n); assert.ok(perRowDisabled.disabled && perRowDisabled.target.disabled);
+            const earned = find('avatar-ach-milestone:9'); live = { ...live, sections: live.sections.map(section => ({ ...section, icons: section.icons.map(row => row.id === 'milestone:9' ? { ...row, earned: false, disabled: false } : row) })) }; s.update(live); assert.equal(find(earned.name), earned); n = calls.length; select(earned); assert.equal(calls.length, n); assert.ok(earned.disabled); live = { ...live, disabled: true }; s.update(live); assert.ok(entries.every(p => p.disabled));
+            // Both partial allocation and reveal failure leave the visible body/tickers intact.
+            live = { ...live, disabled: false }; s.update(live); s.reveal({ delay: 0 }); const old = s.parts.slice(), oldTicks = updates.size, next = { ...live, figure: { ...live.figure, style: 'female' } }, add = avatarKit.add; let allocations = [], count = 0;
+            avatarKit.add = spec => { if (++count === 5) throw new Error('Avatar allocation sentinel'); const p = add(spec); allocations.push(p); return p; };
+            try { assert.throws(() => s.update(next), /Avatar allocation sentinel/); } finally { avatarKit.add = add; } old.forEach((p, i) => { assert.equal(s.parts[i], p); assert.ok(p.alive && !p.removing); }); assert.ok(allocations.every(p => p.removing || !p.alive)); assert.equal(updates.size, oldTicks);
+            const reveal = avatarKit.reveal; allocations = []; avatarKit.add = spec => { const p = add(spec); allocations.push(p); return p; }; avatarKit.reveal = () => { throw new Error('Avatar reveal sentinel'); };
+            try { assert.throws(() => s.update(next), /Avatar reveal sentinel/); } finally { avatarKit.add = add; avatarKit.reveal = reveal; } assert.ok(allocations.length && allocations.every(p => p.removing || !p.alive)); old.forEach((p, i) => assert.equal(s.parts[i], p)); assert.equal(updates.size, oldTicks);
+            let candidateRevealed = false, retired = 0; const remove = avatarKit.remove; avatarKit.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); candidateRevealed = true; return reveal(parts, options); }; avatarKit.remove = p => { if (old.includes(p)) { assert.ok(candidateRevealed); retired++; } return remove(p); };
+            try { s.update(next); } finally { avatarKit.reveal = reveal; avatarKit.remove = remove; } assert.ok(candidateRevealed); assert.equal(retired, old.length); narrow('ghost'); assert.ok(find('avatar-fig-hair').alive, 'Supplied female style changes native figure topology');
+            const candidate = createAvatarScreen({ kit: avatarKit, menu }, { model: avatarModel, actions: {} }); candidate.reveal({ delay: 0 }); assert.ok(candidate.parts.filter(p => p.modelId || p.colourId || p.iconId).every(p => p.disabled && p.target.disabled)); select(candidate.parts.find(p => p.name === 'avatar-tab-icon')); assert.ok(candidate.parts.filter(p => p.iconId).every(p => p.disabled && p.target.disabled), 'Missing icon action blocks even supplied earned/Premium entries'); assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length);
+            s.remove(); s.remove(); n = calls.length; select(first); assert.equal(calls.length, n); assert.ok(candidate.parts.every(p => p.alive && !p.removing)); candidate.remove(); candidate.remove(); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
+            const empty = createAvatarScreen({ kit: avatarKit, menu }, { model: { models: [], colours: [], sections: [], figure: null, previewTime: null, profile: { stats: [], activity: [] } }, actions }); assert.ok(!empty.parts.some(p => p.modelId || p.colourId || p.iconId || p.name.startsWith('avatar-fig-'))); empty.remove(); assert.equal(updates.size, baseline);
+          } finally { avatarKit.dispose(); }
+          assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+        }
+      } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; if (saved.radial === undefined) delete draw.createRadialGradient; else draw.createRadialGradient = saved.radial; if (saved.bezier === undefined) delete draw.bezierCurveTo; else draw.bezierCurveTo = saved.bezier; }
+    }
+    console.log('Avatar approved three-view/native arbitrary-ID/earned-Premium/overflow/pose-zero-upload/retained-paint/staged-rollback/scoped-lifetime checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');

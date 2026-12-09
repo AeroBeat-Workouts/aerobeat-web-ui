@@ -1,8 +1,8 @@
 // @ts-check
 // Native Preview body; the supplied host kit, services and persistent bars outlive it.
-import { part, text, rr, coverRect, rowBackground, palette, toggle,
+import { part, text, fitText, rr, coverRect, rowBackground, palette, toggle,
   panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
-  homeV2Chevron, strokeWidth } from '../../menu-kit/index.js';
+  homeV2Chevron, strokeWidth, lockBadgeLayout } from '../../menu-kit/index.js';
 
 const TABS = [{ key: 'modifiers', label: 'Modifiers' }, { key: 'workout', label: 'Workout' }, { key: 'playlist', label: 'Playlist' }];
 const DIFFICULTIES = ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'];
@@ -136,7 +136,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         const read = () => view.modes[i], width = (W - TARGET_GAP * (view.modes.length - 1)) / view.modes.length;
         const it = plate(`preview-mode-${read().id}`, x - W / 2 + width / 2 + i * (width + TARGET_GAP), y, width, H, (g, W, H) => {
           const c = read(); rr(g, 0, 0, W, H, H / 2); g.fillStyle = c.selected ? palette.text : palette.rowFill; g.fill();
-          text(g, c.label, W / 2, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, align: 'center', color: c.selected ? palette.panelFill : palette.text, max: W - (c.locked ? 50 : 24) });
+          const right = c.locked ? lockBadgeLayout(W, H, m).left - 12 : W - 12;
+          fitText(g, c.label, (12 + right) / 2, H / 2 + BODY * .36, { size: BODY, align: 'center', color: c.selected ? palette.panelFill : palette.text, max: right - 12 });
         }, (p, input) => { if (!p.disabled) invoke(actions.selectMode, read().id, p, input); },
         () => Object.values(read()), () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }]);
         hoverTip(kit, it, () => read().reason ?? read().detail ?? read().label);
@@ -145,9 +146,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const theme = (x, y, W, H) => [plate('preview-theme', x, y, W, H, (g, W, H) => {
         rowBackground(g, W, H); const t = view.theme;
         g.save(); if (!t.enabled) g.filter = 'grayscale(1)'; coverRect(g, t.artwork, 16, 12, 88, H - 24, 10); g.restore();
-        text(g, 'Use Theme', 120, H / 2 - 3, { size: TEXT_MIN, max: W - 220 });
-        text(g, t.name, 120, H / 2 + TEXT_MIN + 5, { size: TEXT_MIN, weight: 400, max: W - 140 });
-        toggle(g, W - 74, 12, t.enabled);
+        const toggleX = t.locked ? lockBadgeLayout(W, H, m).left - 12 - 54 : W - 74;
+        text(g, 'Use Theme', 120, H / 2 - 3, { size: TEXT_MIN, max: t.locked ? toggleX - 12 - 120 : W - 220 });
+        text(g, t.name, 120, H / 2 + TEXT_MIN + 5, { size: TEXT_MIN, weight: 400, max: t.locked ? toggleX - 12 - 120 : W - 140 });
+        toggle(g, toggleX, 12, t.enabled, { locked: t.locked });
       }, (p, input) => { if (!p.disabled) invoke(actions.setUseTheme, !view.theme.enabled, p, input); },
       () => Object.values(view.theme), () => view.busy || view.theme.disabled || !actions.setUseTheme, () => [{ locked: view.theme.locked }])];
       list('preview-workout', x, w, top + 98, [modes,

@@ -224,6 +224,18 @@ export function crown(g, cx, cy, u) {
   g.fillStyle = '#FFC93C'; g.fill(); g.lineWidth = strokeWidth(u * 0.14, TEXT_BOX.current?.metrics); g.lineJoin = 'round'; g.strokeStyle = C.ink; g.stroke();
   g.restore();
 }
+/** Rectangular locked-part badge geometry; bounds include its white disc stroke.
+ * Omitted metrics use the current draw profile, or the normal desktop fallback.
+ * @param {number} w @param {number} h
+ * @param {{STROKE_MIN?: number}} [metrics]
+ */
+export function lockBadgeLayout(w, h, metrics) {
+  const inset = Math.min(22, h * 0.32) + 4;
+  const cx = w - inset, cy = inset, r = Math.min(18, h * 0.28);
+  const extent = r + strokeWidth(1.6, metrics) / 2;
+  return { cx, cy, r, left: cx - extent, top: cy - extent, right: cx + extent, bottom: cy + extent };
+}
+
 /** A crown badge: white disc with the crown, for the corner of a locked item. */
 export function crownBadge(g, cx, cy, r) {
   g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = strokeWidth(1.6, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.55)'; g.stroke();
@@ -590,7 +602,10 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       if (it.label) T(g, it.label, x0 + iw + gap, cy + size * 0.36, { size });
       if (it.sub) T(g, it.sub, w / 2, cy + size * 0.36 + pitch, { size: subSize, weight: 400, align: 'center', color: SOFT, max: w - 24 });
     }
-    if (it.locked) crownBadge(g, w - Math.min(22, h * 0.32) - 4, Math.min(22, h * 0.32) + 4, Math.min(18, h * 0.28));
+    if (it.locked) {
+      const { cx, cy, r } = lockBadgeLayout(w, h, metrics());
+      crownBadge(g, cx, cy, r);
+    }
   }
 
   let onUpgrade = () => {};
