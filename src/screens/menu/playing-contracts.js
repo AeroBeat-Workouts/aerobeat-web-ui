@@ -1,0 +1,30 @@
+// @ts-check
+/**
+ * Playing presentation only; hosts publish immutable, already-formatted facts.
+ * Null copy/art/progress stays unknown, never a mock score, clock or next song.
+ * @typedef {Readonly<{label:string|null,dots:ReadonlyArray<boolean|null>}>} PlayingDifficulty
+ * @typedef {Readonly<{label:string|null,visible:boolean,tone:'muted'|'text'|'highlight',opacity:number,scale:number}>} PlayingFeedback
+ * @typedef {Readonly<{
+ * playlistId:string|null,songId:string|null,playlist:string|null,title:string|null,
+ * artist:string|null,position:string|null,time:string|null,next:string|null,
+ * artwork:CanvasImageSource|null,progress:number|null,difficulty:PlayingDifficulty|null,
+ * scoreLabel:string|null,score:string|null,comboLabel:string|null,combo:string|null,
+ * feedback:PlayingFeedback|null,glance:Readonly<{panelOpacity:number,pauseOpacity:number}>,
+ * pause:Readonly<{label:string,enabled:boolean|null,disabled:boolean|null}>,
+ * busy:boolean|null,disabled:boolean|null
+ * }>} PlayingModel
+ *
+ * progress is a known normalized fraction, not elapsed seconds. Dot booleans are
+ * explicit display facts; null dots are not inferred as inactive. Feedback tone,
+ * visibility, opacity and scale come from the actual host, as do glance opacities.
+ * The presenter has no clock, feedback lifetime, hit sequence, tracking or glance policy.
+ * Unknown/non-finite progress paints no fill. Opacities clamp0–1; scale must be
+ * finite and positive (otherwise feedback is hidden). No domain values are derived.
+ * Pause requires both known IDs, enabled===true, disabled===false, busy===false,
+ * screen disabled===false and a callback. Missing/unknown capability fails closed.
+ * The native synchronous intent does not change local run/phase/navigation state.
+ * All actual world/notes/highway, V6 sign/cue policy/art lifecycle, scoring, audio,
+ * chart, preparation, server and persistence work remains with the host.
+ * @typedef {Readonly<{pause?:(playlistId:string,songId:string,part:object,input:unknown)=>void}>} PlayingActions
+ */
+export {};

@@ -75,3 +75,18 @@ export { createResultsScreen } from './results.js';
 /** @typedef {import('./pause-contracts.js').PauseControl} PauseControl */
 /** @typedef {import('./pause-contracts.js').PauseAudioChannel} PauseAudioChannel */
 export { createPauseScreen } from './pause.js';
+/** @typedef {import('./playing-contracts.js').PlayingModel} PlayingModel */
+/** @typedef {import('./playing-contracts.js').PlayingActions} PlayingActions */
+/** @typedef {import('./playing-contracts.js').PlayingDifficulty} PlayingDifficulty */
+/** @typedef {import('./playing-contracts.js').PlayingFeedback} PlayingFeedback */
+export { createPlayingScreen } from './playing.js';
+/** @typedef {import('./between-contracts.js').BetweenModel} BetweenModel */
+/** @typedef {import('./between-contracts.js').BetweenActions} BetweenActions */
+/** @typedef {import('./between-contracts.js').BetweenPhase} BetweenPhase */
+/** @typedef {import('./between-contracts.js').BetweenSong} BetweenSong */
+/** @typedef {import('./between-contracts.js').BetweenStatus} BetweenStatus */
+/** @typedef {import('./between-contracts.js').BetweenStat} BetweenStat */
+/** @typedef {import('./between-contracts.js').BetweenLastSong} BetweenLastSong */
+/** @typedef {import('./between-contracts.js').BetweenControl} BetweenControl */
+/** @typedef {import('./between-contracts.js').BetweenControls} BetweenControls */
+export { createBetweenScreen } from './between.js';

@@ -1,0 +1,40 @@
+// @ts-check
+/**
+ * Between BODY: immutable host display truth, not a loader/countdown/run service.
+ * All strings are already formatted. Null facts paint no substitute or level dots.
+ *
+ * @typedef {'loading'|'ready'|'error'} BetweenPhase
+ * @typedef {Readonly<{id:string,title:string|null,subtitle:string|null,artwork:CanvasImageSource|null}>} BetweenSong
+ * @typedef {Readonly<{label:string|null,percent:string|null,hint:string|null,progress:number|null}>} BetweenStatus
+ * @typedef {Readonly<{id:string,label:string|null,value:string|null,emphasis?:boolean}>} BetweenStat
+ * @typedef {Readonly<{heading:string|null,group:string|null,stats:ReadonlyArray<BetweenStat>}>} BetweenLastSong
+ * @typedef {Readonly<{label:string|null,enabled:boolean,disabled:boolean}>} BetweenControl
+ * @typedef {Readonly<{startNow?:BetweenControl|null,retry?:BetweenControl|null,skipSong?:BetweenControl|null,exitWorkout?:BetweenControl|null}>} BetweenControls
+ * @typedef {Readonly<{
+ * playlistId:string,song:BetweenSong,phase:BetweenPhase,heading:string|null,
+ * positionLabel:string|null,status:BetweenStatus,lastSong:BetweenLastSong|null,
+ * controls:BetweenControls,busy:boolean,disabled:boolean
+ * }>} BetweenModel
+ *
+ * positionLabel contains the host's formatted song-position/playlist line.
+ * song.subtitle contains the host's formatted artist/length line. No parsing,
+ * identity lookup, time/unit/locale formatting or concatenated policy lives here.
+ * status.progress is a known normalized [0,1] fraction or null; status.percent
+ * is independent formatted copy, never derived from progress. Unknown stat values
+ * never imply difficulty dots, scores, calories, streaks or sample progress.
+ *
+ * Phase selects only the source presentation/footer: loading/ready Exit+Start,
+ * error Retry+Skip+Exit. Explicit enabled=true, disabled=false, clear busy=false
+ * and top-level disabled=false plus an actual callback govern requests. Progress,
+ * percent and labels never imply readiness or permission. Missing facts gate.
+ * Hosts own loading, retries, automatic advance/countdown, confirmation/routes,
+ * run generation, audio/chart/scoring/server work and every actual outcome.
+ *
+ * @typedef {Readonly<{
+ * startNow?:(playlistId:string,songId:string,part:object,input:unknown)=>void,
+ * retry?:(playlistId:string,songId:string,part:object,input:unknown)=>void,
+ * skipSong?:(playlistId:string,songId:string,part:object,input:unknown)=>void,
+ * exitWorkout?:(playlistId:string,songId:string,part:object,input:unknown)=>void
+ * }>} BetweenActions
+ */
+export {};
