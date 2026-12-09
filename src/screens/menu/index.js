@@ -136,3 +136,27 @@ export { createChildOptionsScreen } from './child-options.js';
 /** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardFeatures} ParentDashboardFeatures */
 /** @typedef {import('./parent-dashboard-contracts.js').ParentDashboardData} ParentDashboardData */
 export { createParentDashboardScreen } from './parent-dashboard.js';
+/** @typedef {import('./family-contracts.js').FamilyModel} FamilyModel */
+/** @typedef {import('./family-contracts.js').FamilyActions} FamilyActions */
+/** @typedef {import('./family-contracts.js').FamilyTone} FamilyTone */
+/** @typedef {import('./family-contracts.js').FamilyChildRow} FamilyChildRow */
+/** @typedef {import('./family-contracts.js').FamilyParagraph} FamilyParagraph */
+/** @typedef {import('./family-contracts.js').FamilyControl} FamilyControl */
+export { createFamilyScreen } from './family.js';
+/** @typedef {import('./setup-contracts.js').SetupModel} SetupModel */
+/** @typedef {import('./setup-contracts.js').SetupActions} SetupActions */
+/** @typedef {import('./setup-contracts.js').SetupBase} SetupBase */
+/** @typedef {import('./setup-contracts.js').SetupInputChoice} SetupInputChoice */
+/** @typedef {import('./setup-contracts.js').SetupAccountAction} SetupAccountAction */
+/** @typedef {import('./setup-contracts.js').SetupInputModel} SetupInputModel */
+/** @typedef {import('./setup-contracts.js').SetupDisplayFrame} SetupDisplayFrame */
+/** @typedef {import('./setup-contracts.js').SetupFraming} SetupFraming */
+/** @typedef {import('./setup-contracts.js').SetupCameraAction} SetupCameraAction */
+/** @typedef {import('./setup-contracts.js').SetupCamera} SetupCamera */
+/** @typedef {import('./setup-contracts.js').SetupCameraModel} SetupCameraModel */
+/** @typedef {import('./setup-contracts.js').SetupVrEntry} SetupVrEntry */
+/** @typedef {import('./setup-contracts.js').SetupVrModel} SetupVrModel */
+export { createSetupScreen } from './setup.js';
+/** @typedef {import('./music-rights-contracts.js').MusicRightsModel} MusicRightsModel */
+/** @typedef {import('./music-rights-contracts.js').MusicRightsActions} MusicRightsActions */
+export { createMusicRightsScreen } from './music-rights.js';

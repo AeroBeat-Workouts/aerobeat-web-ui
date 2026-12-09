@@ -1,0 +1,307 @@
+// @ts-check
+// Existing setup bodies only. Media, authentication, XR and step chrome stay host-owned.
+import { onboardingPanel, T, FONT, rr, glyph, palette, strokeWidth, disableTarget,
+  movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
+
+const same = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
+
+/**
+ * @param {{kit:object,menu?:object}} context Existing native runtime.
+ * @param {{model:import('./setup-contracts.js').SetupModel,actions:import('./setup-contracts.js').SetupActions}} options
+ * @returns {{readonly parts:object[],reveal:Function,update:Function,remove:Function}}
+ */
+export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) {
+  let current, removed = false, revealed = false, revealOptions, offset = 0, installation = 0;
+  const measure = document.createElement('canvas').getContext('2d');
+  function wrap(value, width, size, weight = 400) {
+    if (value == null || value === '') return [];
+    measure.font = `${weight} ${size}px ${FONT}`;
+    const lines = []; let line = '';
+    for (const word of String(value).split(/\s+/)) {
+      if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
+      if (line) lines.push(line); line = '';
+      for (const char of Array.from(word)) {
+        if (line && measure.measureText(line + char).width > width) { lines.push(line); line = ''; }
+        line += char;
+      }
+    }
+    if (line) lines.push(line); return lines;
+  }
+  function geometry(s) {
+    const m = kit.metrics, c = kit.layout.centre, top = c.y - c.h / 2, inner = c.w - 48, gap = m.TARGET_GAP;
+    const title = wrap(s.title, c.w - 80, m.H3, 700), subtitle = wrap(s.subtitle, c.w - 80, m.TEXT_MIN);
+    const titleExtra = Math.max(0, title.length - 1) * m.H3 * 1.25;
+    const subY = Math.max(100, 62 + titleExtra + m.H3 * .3 + 12 + m.TEXT_MIN);
+    const headerH = Math.max(24, title.length ? 62 + titleExtra + m.H3 * .3 : 24,
+      subtitle.length ? subY + (subtitle.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3 : 24);
+    const nodes = [{ type: 'header', name: 'setup-header', x: c.x, y: headerH / 2, w: c.w, h: headerH, title, subtitle, subY }];
+    function card(name, action, value, w, baseH, index = 0) {
+      const label = wrap(value.label, w - 48, m.H3, 700), detail = wrap(value.detail, w - 48, m.TEXT_MIN);
+      const extra = Math.max(0, label.length - 1) * m.H3 * 1.25;
+      const detailY = 126 + extra;
+      const copyEnd = Math.max(label.length ? 92 + extra + m.H3 * .3 : 0,
+        detail.length ? detailY + (detail.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3 : 0);
+      return { type: 'card', name, action, id: value.id, index, label, detail, detailY,
+        w, h: Math.max(m.TARGET_MIN, baseH, (copyEnd + 8) / .62),
+        icon: action === 'selectInput' && value.kind === 'webcam' ? 'webcam' : 'headset' };
+    }
+    function button(name, action, value, w, baseH) {
+      let size = m.BODY, icon = action === 'camera' && value.kind === 'allowCamera' ? 'webcam' : null;
+      const fit = width => {
+        size = m.BODY; measure.font = `700 ${size}px ${FONT}`;
+        while (size > m.TEXT_MIN && measure.measureText(value.label ?? '').width > width) {
+          size = Math.max(m.TEXT_MIN, size - 1); measure.font = `700 ${size}px ${FONT}`;
+        }
+      };
+      fit(w - (icon ? 96 : 24));
+      if (icon && measure.measureText(value.label ?? '').width > w - 96) { icon = null; fit(w - 24); }
+      const lines = wrap(value.label, w - (icon ? 96 : 24), size, 700);
+      return { type: 'button', name, action, lines, size, icon, w,
+        h: Math.max(baseH, m.TARGET_MIN, lines.length * size * 1.3 + 24) };
+    }
+    let end = headerH;
+    if (s.view === 'input') {
+      const narrow = m.id === 'mobile', w = narrow ? inner : (inner - gap) / 2;
+      const cards = s.choices.map((value, i) => card(`setup-${value.id}`, 'selectInput', value, w,
+        narrow ? 230 : s.account ? 300 : 360, i));
+      const baseTop = narrow ? 340 - top : (s.account ? 560 - top : c.h / 2 + 99) - Math.max(0, ...cards.map(n => n.h)) / 2;
+      let y = Math.max(headerH + gap, baseTop);
+      for (let i = 0; i < cards.length; i += narrow ? 1 : 2) {
+        const group = cards.slice(i, i + (narrow ? 1 : 2)), h = Math.max(...group.map(n => n.h));
+        group.forEach((n, j) => { n.h = h; n.x = narrow ? c.x : c.x + (j - .5) * (w + gap); n.y = y + h / 2; nodes.push(n); });
+        end = y + h; y = end + gap;
+      }
+      if (s.account) {
+        const n = button('setup-account', 'account', s.account, Math.min(320, inner), 56);
+        n.x = c.x; n.y = Math.max(780 - top - n.h / 2, end + gap) + n.h / 2;
+        nodes.push(n); end = n.y + n.h / 2;
+      }
+    } else if (s.view === 'vr') {
+      if (s.entry) {
+        const n = card('enter-vr', 'enterVr', s.entry, Math.min(360, inner), 300);
+        n.x = c.x; n.y = Math.max(560 - top - n.h / 2, headerH + gap) + n.h / 2;
+        nodes.push(n); end = n.y + n.h / 2;
+      }
+    } else if (s.camera.state !== 'framing') {
+      const label = wrap(s.camera.label, inner - 40, m.BODY, 700), guidance = wrap(s.camera.guidance, inner - 40, m.TEXT_MIN);
+      const guidanceY = Math.max(198, 152 + Math.max(0, label.length - 1) * m.BODY * 1.3 + m.BODY * .3 + 12 + m.TEXT_MIN);
+      const h = Math.max(260, label.length ? 152 + (label.length - 1) * m.BODY * 1.3 + m.BODY * .3 + 24 : 0,
+        guidance.length ? guidanceY + (guidance.length - 1) * 32 + m.TEXT_MIN * .3 + 24 : 0);
+      const y = Math.max(480 - top - h / 2, headerH + gap);
+      nodes.push({ type: 'ask', name: 'camera-preview', x: c.x, y: y + h / 2, w: inner, h, label, guidance, guidanceY });
+      end = y + h;
+      if (s.camera.action) {
+        const n = button('setup-camera-action', 'camera', s.camera.action, Math.min(360, inner), 75);
+        n.x = c.x; n.y = Math.max(680 - top - n.h / 2, end + gap) + n.h / 2;
+        nodes.push(n); end = n.y + n.h / 2;
+      }
+      const status = wrap(s.camera.status, c.w - 112, m.TEXT_MIN);
+      if (status.length) {
+        const h = Math.max(86, 48 + (status.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3);
+        const y = Math.max(778 - top - h / 2, end + gap);
+        nodes.push({ type: 'cameraMessage', name: 'body-calibration-status', x: c.x, y: y + h / 2,
+          w: c.w - 80, h, lines: status });
+        end = y + h;
+      }
+    } else {
+      const w = Math.min(560, inner), guidance = wrap(s.camera.guidance, w - 40, m.TEXT_MIN);
+      const guidanceH = guidance.length * m.TEXT_MIN * 1.3;
+      const previewTop = Math.max(120, headerH + gap + (guidance.length ? guidanceH + gap : 0));
+      if (guidance.length) nodes.push({ type: 'guidance', name: 'setup-camera-guidance', x: c.x,
+        y: previewTop - gap - guidanceH / 2, w: w - 40, h: guidanceH, lines: guidance });
+      const status = wrap(s.camera.status, w - 40 - m.TEXT_MIN * 1.3, m.TEXT_MIN, 700);
+      const pillH = Math.round(m.TEXT_MIN * 1.8), statusExtra = Math.max(0, status.length - 1) * m.TEXT_MIN * 1.3;
+      const previewH = Math.max(170 + statusExtra, c.h - 24 - previewTop), imageH = previewH - 96 - statusExtra;
+      nodes.push({ type: 'frame', name: 'camera-preview', x: c.x, y: previewTop + 20 + imageH / 2, w: w - 40, h: imageH });
+      if (s.camera.framing) nodes.push({ type: 'guide', name: 'setup-camera-guide', x: c.x,
+        y: previewTop + 34 + (imageH - 28) / 2, w: Math.min(320, w - 40), h: imageH - 28 });
+      if (status.length) {
+        measure.font = `700 ${m.TEXT_MIN}px ${FONT}`;
+        const pillW = Math.min(w - 40, Math.max(...status.map(line => measure.measureText(line).width)) + m.TEXT_MIN * 1.3);
+        nodes.push({ type: 'status', name: 'setup-camera-status', x: c.x,
+          y: previewTop + previewH - 62 - statusExtra + (pillH + statusExtra) / 2,
+          w: w - 40, h: pillH + statusExtra, pillW, lines: status });
+      }
+      end = previewTop + previewH;
+    }
+    const scroll = end > c.h - 24 + .5, viewH = Math.max(m.TARGET_MIN, c.h - 48 - (scroll ? m.TARGET_MIN + gap : 0));
+    const limit = Math.max(0, end - 24 - viewH), stops = [0];
+    const stride = Math.max(m.TARGET_MIN, viewH - Math.max(gap, m.H3 * 1.3, m.BODY * 1.3));
+    for (let y = stride; y < limit; y += stride) stops.push(y);
+    if (limit) stops.push(limit);
+    for (const n of nodes) if (n.action) {
+      const centre = n.h > viewH ? n.y - n.h / 2 + m.TARGET_MIN / 2 : n.y;
+      stops.push(Math.max(0, Math.min(limit, centre - 24 - viewH / 2)));
+    }
+    stops.splice(0, stops.length, ...[...new Set(stops)].sort((a, b) => a - b));
+    const shape = JSON.stringify([s.view, ...Object.values(m), c.x, c.y, c.w, c.h, viewH,
+      ...nodes.map(n => [n.type, n.name, n.action, n.id, n.x, n.y, n.w, n.h])]);
+    return { m, c, top, nodes, scroll, viewH, stops, shape };
+  }
+  function install(next, geo = geometry(next)) {
+    const saved = offset, turn = ++installation; let candidate;
+    if (current && current.view !== next.view) offset = 0;
+    try { candidate = buildBody(next, geo); if (revealed) candidate.reveal(revealOptions); }
+    catch (error) { candidate?.remove(); if (turn === installation) offset = saved; throw error; }
+    if (removed || turn !== installation) { candidate.remove(); return; }
+    const prior = current; current = candidate; prior?.remove();
+  }
+  function buildBody(initial, initialGeo) {
+    let snapshot = initial, geo = initialGeo, dead = false, body, stopTick, panel, motion;
+    const owned = [], before = new Set(kit.items), bindings = [], moves = [], movers = new Set(), motions = new Set();
+    const m = geo.m, ctx = { kit, menu };
+    function capability(n) {
+      if (n.action === 'selectInput') return snapshot.view === 'input' ? snapshot.choices[n.index] : null;
+      if (n.action === 'account') return snapshot.view === 'input' ? snapshot.account : null;
+      if (n.action === 'camera') return snapshot.view === 'camera' ? snapshot.camera.action : null;
+      return snapshot.view === 'vr' ? snapshot.entry : null;
+    }
+    const actionName = n => n.action === 'account' || n.action === 'camera' ? capability(n)?.kind : n.action;
+    function blocked(n) {
+      const value = capability(n);
+      return snapshot.busy !== false || snapshot.disabled !== false || value?.available !== true || value?.disabled !== false
+        || typeof actions[actionName(n)] !== 'function'
+        || (n.action === 'selectInput' && (typeof value?.id !== 'string' || !value.id || value.id !== n.id))
+        || (n.action === 'camera' && (snapshot.view !== 'camera'
+          || (value?.kind === 'allowCamera' ? snapshot.camera.state !== 'permission' : snapshot.camera.state !== 'blocked')));
+    }
+    function live(it) {
+      return !dead && !removed && revealed && current === body && it?.alive && !it.removing && !it.hidden
+        && !it.disabled && it.show >= .9 && it.want >= 1 && !it.target?.disabled;
+    }
+    function invoke(n, it, input) {
+      if (!live(it) || motion?.busy || blocked(n)) return;
+      if (n.action === 'selectInput') actions.selectInput?.(capability(n).id, it, input);
+      else actions[actionName(n)]?.(it, input);
+    }
+    function lines(g, values, x, y, size, weight = 400, align = 'center', color = palette.text, pitch = size * 1.3) {
+      values.forEach((value, i) => T(g, value, x, y + i * pitch, { size, weight, align, color }));
+    }
+    function paint(g, W, H, n) {
+      if (n.type === 'header') {
+        lines(g, n.title, 40, 62, m.H3, 700, 'left', palette.text, m.H3 * 1.25);
+        lines(g, n.subtitle, 40, n.subY, m.TEXT_MIN, 400, 'left', palette.mutedText);
+      } else if (n.type === 'card') {
+        const selected = n.action === 'selectInput' && capability(n)?.selected === true;
+        rr(g, 0, 0, W, H, 20); g.fillStyle = selected ? palette.selectedFill : palette.rowFill; g.fill();
+        if (selected) { const stroke = strokeWidth(3, m); rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 19);
+          g.strokeStyle = palette.highlight; g.lineWidth = stroke; g.stroke(); }
+        glyph(g, n.icon, W / 2, H * .38, 34, selected ? palette.highlight : palette.text);
+        lines(g, n.label, W / 2, H * .38 + 92, m.H3, 700, 'center', palette.text, m.H3 * 1.25);
+        lines(g, n.detail, W / 2, H * .38 + n.detailY, m.TEXT_MIN, 400, 'center', palette.mutedText);
+      } else if (n.type === 'button') {
+        const primary = n.action === 'camera' && actionName(n) === 'allowCamera', disabled = blocked(n);
+        rr(g, 0, 0, W, H, Math.min(H / 2, 20));
+        g.fillStyle = primary ? (disabled ? palette.panelFill : palette.cta) : palette.rowFill; g.fill();
+        if (primary && disabled) { g.save(); g.globalAlpha *= .5; g.fillStyle = palette.cta; g.fill(); g.restore(); }
+        const ink = primary ? (disabled ? palette.text : palette.ctaText) : disabled ? palette.disabled : palette.text;
+        if (n.icon) glyph(g, n.icon, 34, H / 2, 10, ink);
+        lines(g, n.lines, W / 2 + (n.icon ? 14 : 0), (H - (n.lines.length - 1) * n.size * 1.3) / 2 + n.size * .36,
+          n.size, 700, 'center', ink);
+      } else if (n.type === 'ask') {
+        glyph(g, 'webcam', W / 2, 62, 40, palette.text);
+        lines(g, n.label, W / 2, 152, m.BODY, 700);
+        lines(g, n.guidance, W / 2, n.guidanceY, m.TEXT_MIN, 400, 'center', palette.mutedText, 32);
+      } else if (n.type === 'guidance') lines(g, n.lines, W / 2, m.TEXT_MIN, m.TEXT_MIN, 400, 'center', palette.mutedText);
+      else if (n.type === 'cameraMessage') lines(g, n.lines, W / 2, 24, m.TEXT_MIN);
+      else if (n.type === 'frame') {
+        rr(g, 0, 0, W, H, 18); g.fillStyle = '#3C5A6B'; g.fill();
+        const frame = snapshot.view === 'camera' ? snapshot.camera.frame : null;
+        if (frame?.source && Number.isFinite(frame.frameVersion) && frame.frameVersion >= 0
+          && Number.isFinite(frame.width) && Number.isFinite(frame.height) && frame.width > 0 && frame.height > 0) {
+          const scale = Math.min(W / frame.width, H / frame.height), w = frame.width * scale, h = frame.height * scale;
+          g.save(); rr(g, 0, 0, W, H, 18); g.clip();
+          g.drawImage(frame.source, (W - w) / 2, (H - h) / 2, w, h); g.restore();
+        } else glyph(g, 'webcam', W / 2, H / 2, 34, '#8FA9B8');
+      } else if (n.type === 'guide') {
+        const inFrame = snapshot.view === 'camera' ? snapshot.camera.framing?.inFrame : null, stroke = strokeWidth(3, m);
+        g.setLineDash([10, 8]); g.lineWidth = stroke;
+        g.strokeStyle = inFrame === true ? '#3FDDB0' : inFrame === false ? palette.highlight : '#8FA9B8';
+        rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 14); g.stroke(); g.setLineDash([]);
+      } else if (n.type === 'status') {
+        const inFrame = snapshot.view === 'camera' ? snapshot.camera.framing?.inFrame : null;
+        rr(g, (W - n.pillW) / 2, 0, n.pillW, H, Math.round(m.TEXT_MIN * 1.8) / 2);
+        g.fillStyle = inFrame === true ? '#BFF3E3' : inFrame === false ? palette.highlight : palette.rowFill; g.fill();
+        lines(g, n.lines, W / 2, Math.round(m.TEXT_MIN * 1.8) / 2 + m.TEXT_MIN * .36, m.TEXT_MIN, 700);
+      }
+    }
+    function values(n, hit = false) {
+      if (hit) return [blocked(n)];
+      if (n.type === 'header') return [...n.title, '|', ...n.subtitle];
+      if (n.type === 'card') return [...n.label, '|', ...n.detail, n.icon, capability(n)?.selected === true, blocked(n)];
+      if (n.type === 'button') return [...n.lines, n.size, n.icon, actionName(n), blocked(n)];
+      if (n.type === 'ask') return [...n.label, '|', ...n.guidance];
+      if (n.type === 'frame') { const f = snapshot.view === 'camera' ? snapshot.camera.frame : null; return [f?.source, f?.frameVersion, f?.width, f?.height]; }
+      if (n.type === 'guide') return [snapshot.view === 'camera' ? snapshot.camera.framing?.inFrame : null];
+      if (n.type === 'status') return [...n.lines, snapshot.view === 'camera' ? snapshot.camera.framing?.inFrame : null];
+      return [...n.lines];
+    }
+    function remove() {
+      if (dead) return; dead = true; stopTick?.();
+      for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
+      bindings.length = 0; moves.length = 0; movers.clear(); motions.clear();
+    }
+    try {
+      panel = onboardingPanel(kit, 'setup-panel', null, { title: '', subtitle: '' });
+      const viewport = { x: geo.c.x - geo.c.w / 2 + 24, y: geo.top + 24, w: geo.c.w - 48, h: geo.viewH };
+      function add(n, i, hit = false, split = false) {
+        const h = hit ? m.TARGET_MIN : n.h, y = hit ? n.y - n.h / 2 + h / 2 : n.y;
+        const it = kit.add({ kind: 'plate', noMat: true, name: `${n.name}${split && !hit ? '-copy' : ''}`,
+          x: n.x, y: geo.top + y, w: n.w, h,
+          depth: n.type === 'guide' ? 1.74 : ['frame', 'ask', 'status'].includes(n.type) ? 1.75 : n.type === 'button' ? 1.69 : 1.7,
+          label: n.action ? capability(n)?.label ?? undefined : undefined,
+          draw: hit ? () => {} : (g, W, H) => paint(g, W, H, geo.nodes[i]),
+          onSelect: n.action && (!split || hit) ? (part, input) => { if (part === it) invoke(geo.nodes[i], part, input); } : undefined });
+        it.panel = panel; it.scrollViewports = [viewport];
+        const move = movingPart(ctx, it, viewport, movers);
+        moves.push({ it, i, y, move });
+        bindings.push({ it, i, hit, previous: values(n, hit) });
+        return it;
+      }
+      geo.nodes.forEach((n, i) => {
+        const split = Boolean(n.action && n.h > geo.viewH);
+        add(n, i, false, split); if (split) add(n, i, true, true);
+      });
+      motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, (value, busy) => {
+        const at = Math.floor(value), last = geo.stops.length - 1;
+        const position = value >= last ? geo.stops[last] : geo.stops[at] + (geo.stops[at + 1] - geo.stops[at]) * (value - at);
+        for (const row of moves) {
+          row.move(geo.nodes[row.i].x, geo.top + row.y - position, busy);
+          const n = geo.nodes[row.i];
+          if (n.action && blocked(n)) disableTarget(menu, row.it, true);
+          if (n.type === 'button' && n.action === 'camera' && actionName(n) === 'allowCamera')
+            row.it.fade = row.it.disabled ? 1 / .45 : 1;
+        }
+      }, motions, panel);
+      if (geo.scroll) {
+        const y = geo.top + 24 + geo.viewH + m.TARGET_GAP + m.TARGET_MIN / 2, pitch = m.TARGET_MIN + m.TARGET_GAP;
+        motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `setup-${direction}`,
+          geo.c.x + (i ? 1 : -1) * pitch / 2, y, direction, false,
+          it => { if (live(it)) motion.move(i ? 1 : -1); }));
+        motion.arrows.forEach(it => { it.panel = panel; movers.add(it); });
+      }
+      motion.reset(offset);
+      for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
+      if (geo.scroll) stopTick = attachScrollTicker(menu, motions, movers);
+    } catch (error) {
+      for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it);
+      remove(); throw error;
+    }
+    body = { parts: owned, view: snapshot.view, matches(nextGeo) { return geo.shape === nextGeo.shape; },
+      update(next, nextGeo) {
+        snapshot = next; geo = nextGeo;
+        motion.paint();
+        for (const b of bindings) {
+          const n = geo.nodes[b.i], nextValues = values(n, b.hit);
+          if (n.action) b.it.label = capability(n)?.label ?? undefined;
+          if (!same(nextValues, b.previous)) { b.previous = nextValues; b.it.redraw(); }
+        }
+      }, reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
+    return body;
+  }
+  install(model);
+  return { get parts() { return current.parts; },
+    reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
+    update(next) { if (!removed) { const geo = geometry(next); if (current.matches(geo)) current.update(next, geo); else install(next, geo); } },
+    remove() { if (!removed) { removed = true; installation++; current.remove(); } } };
+}
