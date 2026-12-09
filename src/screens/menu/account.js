@@ -1,0 +1,228 @@
+// @ts-check
+// Canonical Account body. Only the host owns identity, services and shared bars.
+import { part, text, rr, glyph, crown, coverRect, palette, FONT, wrapLines,
+  strokeWidth, chevron, disableTarget, movingPart, scrollMotion, attachScrollTicker } from '../../menu-kit/index.js';
+
+const known = value => value == null ? '—' : String(value);
+const GUEST_NOTE = 'Signing in keeps your athlete score, streak and progress, and lets you add friends.';
+
+/**
+ * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
+ * @param {{model:import('./account-contracts.js').AccountModel,actions:import('./account-contracts.js').AccountActions}} options
+ * @returns {{readonly parts:object[],reveal:Function,update:Function,remove:Function}}
+ */
+export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }) {
+  let current, removed = false, revealed = false, revealOptions, offset = 0;
+  function install(next) {
+    const saved = offset;
+    let candidate;
+    try { candidate = buildBody(next); if (revealed) candidate.reveal(revealOptions); }
+    catch (error) { candidate?.remove(); offset = saved; throw error; }
+    const prior = current; current = candidate; prior?.remove();
+  }
+  function buildBody(initial) {
+    let snapshot = initial, dead = false, stopTick;
+    const before = new Set(kit.items), owned = [], bindings = [], gates = [], motions = new Set(), scrollParts = new Set();
+    const m = kit.metrics, L = kit.layout, centre = L.centre, narrow = m.id === 'mobile';
+    const { BODY, TEXT_MIN, H2, H3, TARGET_MIN, TARGET_GAP } = m;
+    const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2), PAD = 24, ctx = { kit, menu };
+    // Account is a full-band page, not Home's 760-wide middle column.
+    // Preserve authored desktop widths within the live flat frame's insets;
+    // MOBILE and VR retain their supplied centre/profile bounds.
+    const width = narrow || m.id === 'vr' ? centre.w
+      : Math.min(snapshot.signedIn ? 1300 : 760, L.width - 2 * L.inset);
+    const inner = width - PAD * 2, left = centre.x - inner / 2;
+    let measureCanvas;
+    const measure = () => measureCanvas ??= document.createElement('canvas').getContext('2d');
+    function textWidth(value, size, weight = 700) {
+      const g = measure(); g.font = `${weight} ${size}px ${FONT}`; return g.measureText(String(value)).width;
+    }
+    const wrap = (value, max, size, weight = 400) => wrapLines(measure(), value, max, { size, weight });
+    function fitSize(label, room) {
+      for (const size of [BODY, LABEL_SM, TEXT_MIN]) if (textWidth(label, size) <= room) return size;
+      return TEXT_MIN;
+    }
+    const tx = (g, value, x, y, options = {}) => text(g, value, x, y, { size: TEXT_MIN, ...options });
+    function bind(it, values) { bindings.push({ it, values, previous: values() }); return it; }
+    function gate(it, unavailable) {
+      gates.push({ it, unavailable });
+      return it;
+    }
+    function applyGates() {
+      for (const { it, unavailable } of gates) {
+        if (unavailable()) { disableTarget(menu, it, true); it.fade = it.baseFade ?? 1; }
+        else if (!it.scrollViewports) disableTarget(menu, it, false);
+      }
+    }
+    function invoke(fn, nativePart, input, id) {
+      if (dead || removed || nativePart.disabled) return;
+      if (id === undefined) fn?.(nativePart, input); else fn?.(id, nativePart, input);
+    }
+    function rowLayout(w, entry) {
+      const sub = entry.sub, value = entry.value;
+      const right = PAD + (entry.locked ? 44 : 0) + (value ? textWidth(value, TEXT_MIN, 400) + 16 + (value.endsWith('›') ? TEXT_MIN * 0.45 : 0) : 0);
+      const room = w - PAD - right, size = fitSize(entry.label, room);
+      const labels = textWidth(entry.label, size) <= room ? [entry.label] : wrap(entry.label, room, TEXT_MIN, 700);
+      const subs = sub ? wrap(sub, room, TEXT_MIN, 400) : [], lh = labels.length > 1 ? TEXT_MIN : size;
+      return { value, room, labels, subs, size: lh, h: Math.max(TARGET_MIN, Math.ceil(16 + labels.length * lh * 1.2 + subs.length * TEXT_MIN * 1.24 + 12)) };
+    }
+    function card(name, x, y, w, h, draw, select, fill = 'rowFill', locked = false) {
+      return kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.72, onSelect: select, locked,
+        draw: (g, W, H, it) => { rr(g, 0, 0, W, H, 16); g.fillStyle = palette[fill]; g.fill(); draw(g, W, H, it); } });
+    }
+    function pageButton(name, label, x, y, w, select, unavailable, primary = false) {
+      const it = kit.add({ kind: 'plate', noMat: true, name, label, x, y, w: Math.max(TARGET_MIN, w), h: TARGET_MIN, depth: 1.69,
+        onSelect: (p, input) => { if (!unavailable()) invoke(select, p, input); },
+        draw: (g, W, H, p) => {
+          const disabled = unavailable(), filled = primary && !disabled;
+          p.fade = disabled ? 1 / 0.45 : 1;
+          rr(g, 0, 0, W, H, 18); g.fillStyle = filled ? palette.cta : palette.rowFill; g.fill();
+          let size = BODY; while (size > TEXT_MIN && textWidth(label, size) > W - 40) size--;
+          tx(g, label, W / 2, H / 2 + size * 0.36, { size, align: 'center', color: filled ? palette.ctaText : disabled ? palette.mutedText : palette.text, max: W - 24 });
+        } });
+      gate(it, unavailable); return bind(it, () => [unavailable()]);
+    }
+    const subtitleLines = snapshot.signedIn ? [] : wrap('You are playing as a guest.', inner, TEXT_MIN).slice(0, 2);
+    const top = centre.top + (subtitleLines.length ? 130 + (subtitleLines.length - 1) * 32 : 96), bottom = centre.bottom - PAD;
+    // Same measured page/row/group geometry as the approved Account source.
+    const rowItem = index => ({ h: w => rowLayout(w, snapshot.rows[index]).h, make(x, y, w, h) {
+      const read = () => snapshot.rows[index];
+      const it = card(`account-${read().id}`, x, y, w, h, (g, W, H) => {
+        const entry = read(), r = rowLayout(W, entry);
+        let right = W - PAD - (entry.locked ? 44 : 0);
+        if (r.value) {
+          const more = r.value.endsWith('›'), words = more ? r.value.slice(0, -1).trimEnd() : r.value, u = TEXT_MIN * 0.45;
+          if (more) { glyph(g, 'next', right - u * 0.6, H / 2, u, palette.mutedText); right -= u * 1.6 + 10; }
+          if (words) tx(g, words, right, H / 2 + TEXT_MIN * 0.36, { weight: 400, color: palette.mutedText, align: 'right' });
+        }
+        let yy = (H - r.labels.length * r.size * 1.2 - r.subs.length * TEXT_MIN * 1.24) / 2;
+        r.labels.forEach(line => { tx(g, line, PAD, yy + r.size * 0.95, { size: r.size, max: r.room }); yy += r.size * 1.2; });
+        r.subs.forEach((line, i) => tx(g, line, PAD, yy + TEXT_MIN + i * TEXT_MIN * 1.24, { weight: 400, color: palette.mutedText, max: r.room }));
+      }, (p, input) => { const entry = read(); if (!entry.disabled && !entry.locked) invoke(actions.selectAccountItem, p, input, entry.id); }, 'rowFill', read().locked);
+      it.accountItemId = read().id;
+      gate(it, () => read().disabled || !actions.selectAccountItem);
+      return bind(it, () => { const entry = read(); it.locked = Boolean(entry.locked); return [entry.label, entry.sub, entry.value, entry.disabled, entry.locked]; });
+    } });
+    const accountCard = { h: () => 170, make: (x, y, w, h) => bind(card('account-card', x, y, w, h, (g, W) => {
+      const a = snapshot.account;
+      if (a.avatar) {
+        g.save(); g.beginPath(); g.arc(64, 64, 40, 0, Math.PI * 2); g.clip(); coverRect(g, a.avatar, 24, 24, 80, 80); g.restore();
+      } else {
+        g.beginPath(); g.arc(64, 64, 40, 0, 7); g.fillStyle = palette.avatarFill; g.fill();
+        tx(g, known(a.initial), 64, 78, { size: BODY, align: 'center', max: 60 });
+      }
+      tx(g, known(a.handle), 124, 52, { size: BODY, max: W - 148 });
+      tx(g, known(a.tierLabel), 124, 88, { weight: 400, color: palette.mutedText, max: W - 148 });
+      tx(g, `Friend code ${known(a.friendCode)}`, PAD, 128, { weight: 400, max: W - PAD * 2 });
+      tx(g, `Athlete score ${known(a.scoreLabel)}`, PAD, 158, { max: W - PAD * 2 });
+    }, undefined, 'cardFill'), () => { const a = snapshot.account; return [a.handle, a.initial, a.tierLabel, a.friendCode, a.scoreLabel, a.avatar]; }) };
+    const progress = { h: () => 330, make(x, y, w, h) {
+      const it = card('account-progress', x, y, w, h, (g, W) => {
+        const p = snapshot.progress;
+        tx(g, 'Your progress', PAD, 46, { size: BODY, max: W - PAD * 2 });
+        [`${known(p.dayStreak)}-day streak · ${known(p.weekStreak)}-week streak`, `${known(p.totalHours)} total hours`, `${known(p.weekMinutes)} min this week`]
+          .forEach((line, i) => tx(g, line, PAD, 88 + i * 34, { weight: 400, max: W - PAD * 2 }));
+        tx(g, 'Athlete score trend', PAD, 210, { max: W - PAD * 2 });
+        rr(g, PAD, 226, W - PAD * 2, 84, 12); g.fillStyle = palette.cardFill; g.fill();
+        if (p.trendsLocked) { crown(g, PAD + 34, 268, 14); tx(g, 'Premium trends', PAD + 62, 277, { max: W - PAD * 2 - 62 }); }
+        else if (p.trendPoints?.some(n => n != null && Number.isFinite(n))) {
+          g.beginPath(); let connected = false;
+          p.trendPoints.forEach((n, i) => {
+            if (n == null || !Number.isFinite(n)) { connected = false; return; }
+            const xx = PAD + 12 + i * (W - PAD * 2 - 24) / Math.max(1, p.trendPoints.length - 1), yy = 300 - Math.max(0, Math.min(1, n)) * 60;
+            if (connected) g.lineTo(xx, yy); else g.moveTo(xx, yy); connected = true;
+          });
+          g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, m); g.stroke();
+        } else tx(g, '—', W / 2, 277, { align: 'center', color: palette.mutedText });
+      }, (p, input) => { if (!snapshot.progress.disabled) invoke(actions.openProgress, p, input); });
+      gate(it, () => snapshot.progress.disabled || !actions.openProgress);
+      return bind(it, () => { const p = snapshot.progress; return [p.dayStreak, p.weekStreak, p.totalHours, p.weekMinutes, p.disabled, p.trendsLocked, ...(p.trendPoints ?? [])]; });
+    } };
+    const rows = snapshot.rows.map((_, i) => rowItem(i));
+    const columns = narrow ? [[accountCard, ...rows, progress]] : [[accountCard, progress], rows.slice(0, 4), rows.slice(4)];
+    const shape = s => {
+      const old = snapshot; snapshot = s;
+      try {
+        const cw = (inner - TARGET_GAP * 2) / 3;
+        return [s.signedIn, Boolean(s.showBack), ...s.rows.flatMap(entry => [entry.id, rowLayout(inner, entry).h, rowLayout(cw, entry).h])];
+      } finally { snapshot = old; }
+    };
+    const initialShape = shape(snapshot);
+    function groupList(items) {
+      const hs = items.map(it => it.h(inner)), tops = [];
+      const total = hs.reduce((a, h) => a + h, 0) + TARGET_GAP * (hs.length - 1);
+      let h = bottom - top;
+      const scroll = total > h + 0.5;
+      if (scroll) {
+        const available = h - TARGET_GAP - TARGET_MIN;
+        let used = 0;
+        for (const ih of hs) { const next = used + (used ? TARGET_GAP : 0) + ih; if (next > available + 0.5) break; used = next; }
+        h = Math.min(available, Math.max(Math.min(hs[0], available), used));
+      }
+      hs.reduce((at, ih) => { tops.push(at); return at + ih + TARGET_GAP; }, 0);
+      const parts = items.map((it, i) => it.make(centre.x, top + tops[i] + hs[i] / 2, inner, hs[i]));
+      if (!scroll) return;
+      let limit = 0; while (limit < items.length - 1 && total - tops[limit] > h + 0.5) limit++;
+      const viewport = { x: left, y: top, w: inner, h };
+      const places = parts.map(it => { it.scrollViewports = [viewport]; return movingPart(ctx, it, viewport, scrollParts); });
+      const pos = v => { const i = Math.floor(v); return i >= limit ? tops[limit] : tops[i] + (tops[i + 1] - tops[i]) * (v - i); };
+      const motion = scrollMotion(menu, 0, limit, n => { offset = n; }, (v, busy) => {
+        parts.forEach((it, i) => places[i](centre.x, top + tops[i] + hs[i] / 2 - pos(v), busy)); applyGates();
+      }, motions);
+      const y = top + h + TARGET_GAP + TARGET_MIN / 2;
+      motion.arrows = [chevron(ctx, 'account-list-up', centre.x - 55, y, 'up', false, () => motion.move(-1)),
+        chevron(ctx, 'account-list-down', centre.x + 55, y, 'down', false, () => motion.move(1))];
+      motion.arrows.forEach(it => scrollParts.add(it)); motion.reset(Math.min(limit, offset));
+    }
+    function remove() {
+      if (dead) return; dead = true; stopTick?.();
+      for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
+      motions.clear(); scrollParts.clear(); bindings.length = 0; gates.length = 0;
+    }
+    try {
+      part(kit, 'account-panel', centre.x, centre.y, width, centre.h, g => {
+        tx(g, 'Account', PAD, 66, { size: textWidth('Account', H2) <= inner ? H2 : H3, color: palette.text, max: inner });
+        subtitleLines.forEach((line, i) => tx(g, line, PAD, 106 + i * 32, { weight: 400, color: palette.mutedText, max: inner }));
+      }, undefined, { v2Centre: true });
+      if (!snapshot.signedIn) {
+        pageButton('account-signin', 'Sign in', centre.x, top + 24 + TARGET_MIN / 2, Math.min(inner, 420), actions.signIn, () => snapshot.signInDisabled || !actions.signIn, true);
+        const lines = wrap(GUEST_NOTE, inner - PAD * 2, BODY), h = 36 + lines.length * BODY * 1.32;
+        card('account-guest-note', centre.x, top + 24 + TARGET_MIN + 32 + h / 2, inner, h, g => {
+          lines.forEach((line, i) => tx(g, line, PAD, 18 + BODY * 0.95 + i * BODY * 1.32, { size: BODY, weight: 400, max: inner - PAD * 2 }));
+        });
+      } else {
+        const cw = (inner - TARGET_GAP * (columns.length - 1)) / columns.length;
+        const heights = columns.map(c => c.reduce((n, it) => n + it.h(cw), 0) + TARGET_GAP * (c.length - 1));
+        if (!narrow && Math.max(...heights) <= bottom - top + 0.5) {
+          columns.forEach((column, k) => { let y = top; column.forEach(it => { const h = it.h(cw); it.make(left + cw / 2 + k * (cw + TARGET_GAP), y + h / 2, cw, h); y += h + TARGET_GAP; }); });
+        } else groupList(columns.flat());
+      }
+      if (snapshot.showBack) pageButton('back', 'Back', L.left + 220, L.footerY, 240, actions.back, () => snapshot.backDisabled || !actions.back);
+      applyGates();
+      for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
+      if (motions.size) stopTick = attachScrollTicker(menu, motions, scrollParts);
+    } catch (error) {
+      for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it);
+      remove(); throw error;
+    }
+    return { parts: owned,
+      matches(next) {
+        const live = kit.layout, nextShape = shape(next);
+        return kit.metrics.id === m.id && live.width === L.width && live.height === L.height && live.centre.x === centre.x && live.centre.w === centre.w && live.centre.top === centre.top && live.centre.h === centre.h
+          && initialShape.length === nextShape.length && initialShape.every((v, i) => v === nextShape[i]);
+      },
+      update(next) {
+        snapshot = next;
+        for (const b of bindings) { const values = b.values(); if (values.length !== b.previous.length || values.some((v, i) => v !== b.previous[i])) { b.it.redraw(); b.previous = values; } }
+        for (const motion of motions) motion.paint(); applyGates();
+      },
+      reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
+  }
+  install(model);
+  return {
+    get parts() { return current.parts; },
+    reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
+    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); } },
+    remove() { if (!removed) { removed = true; current.remove(); } },
+  };
+}

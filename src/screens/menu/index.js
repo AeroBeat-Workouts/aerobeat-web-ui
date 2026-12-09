@@ -10,8 +10,14 @@
 /** @typedef {import('./preview-contracts.js').PreviewActions} PreviewActions */
 /** @typedef {import('./settings-contracts.js').SettingsModel} SettingsModel */
 /** @typedef {import('./settings-contracts.js').SettingsActions} SettingsActions */
+/** @typedef {import('./account-contracts.js').AccountModel} AccountModel */
+/** @typedef {import('./account-contracts.js').AccountActions} AccountActions */
 export { createHomeScreen } from './home.js';
 export { createLibraryScreen } from './library.js';
 export { createSearchScreen } from './search.js';
 export { createPreviewScreen } from './preview.js';
 export { createSettingsScreen } from './settings.js';
+/** @typedef {import('./account-privacy-contracts.js').AccountPrivacyModel} AccountPrivacyModel */
+/** @typedef {import('./account-privacy-contracts.js').AccountPrivacyActions} AccountPrivacyActions */
+export { createAccountScreen } from './account.js';
+export { createAccountPrivacyScreen } from './account-privacy.js';

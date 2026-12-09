@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2179,6 +2179,69 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Settings supplied-ID/update/disabled/bottom-chevrons/staged-lifetime checks passed (source-only).');
+    const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { dayStreak: null, weekStreak: null, totalHours: null, weekMinutes: null, trendPoints: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const accountKit = api.createKit(menu, pc, { profile });
+      try {
+        const persistent = accountKit.add({ kind: 'plate', name: 'host-account-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(accountKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
+        const actions = { selectAccountItem: (...args) => calls.push(['item', ...args]), signIn: (...args) => calls.push(['signin', ...args]), openProgress: (...args) => calls.push(['progress', ...args]), back: (...args) => calls.push(['back', ...args]) };
+        ink.length = 0;
+        const screen = createAccountScreen({ kit: accountKit, menu }, { model: accountModel, actions });
+        assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite Account geometry`);
+        assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)));
+        assert.equal(screen.parts.find(part => part.name === 'account-panel').w, profile === 'desktop' ? 1300 : accountKit.layout.centre.w, 'Account retains authored wide page, not Home centre-column cap');
+        assert.ok(!ink.some(item => /NaN|0-day streak|0 total hours|0 min this week/.test(item.value)), 'Unknown Account facts are not fabricated zero values');
+        const row = screen.parts.find(part => part.name === 'account-host-item-0');
+        assert.ok(row?.target); row.show = row.want = 1; row.target.onSelect('ray');
+        assert.deepEqual(calls.at(-1), ['item', 'host-item-0', row, 'ray']);
+        const original = screen.parts.slice(); screen.update(accountModel); assert.deepEqual(screen.parts, original);
+        screen.update({ ...accountModel, rows: accountModel.rows.map((entry, i) => i ? entry : { ...entry, label: 'Host changed', disabled: true }) });
+        assert.equal(screen.parts.find(part => part.name === row.name), row);
+        const before = calls.length; row.target.onSelect('ray'); assert.equal(calls.length, before, 'Disabled Account row does not invoke host');
+        const back = screen.parts.find(part => part.name === 'back'); back.show = back.want = 1; back.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['back', back, 'ray']);
+        screen.update({ ...accountModel, signedIn: false });
+        assert.equal(screen.parts.find(part => part.name === 'account-panel').w, profile === 'desktop' ? 760 : accountKit.layout.centre.w, 'Guest retains original card page');
+        const signin = screen.parts.find(part => part.name === 'account-signin'); assert.ok(signin?.target); signin.show = signin.want = 1; signin.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['signin', signin, 'ray']);
+        screen.update({ ...accountModel, signedIn: false, signInDisabled: true });
+        assert.equal(screen.parts.find(part => part.name === signin.name), signin); const after = calls.length; signin.target.onSelect('ray'); assert.equal(calls.length, after);
+        const candidate = createAccountScreen({ kit: accountKit, menu }, { model: accountModel, actions: {} }); candidate.reveal({ delay: 0 });
+        assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length);
+        screen.remove(); screen.remove(); assert.ok(candidate.parts.every(part => part.alive && !part.removing));
+        const disabled = candidate.parts.find(part => part.name === row.name); assert.ok(!disabled.target || disabled.disabled || disabled.target.disabled);
+        candidate.remove(); candidate.remove(); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
+      } finally { accountKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Account guest/supplied-ID/unknown-facts/update/disabled/staged-lifetime checks passed (source-only).');
+    const privacyModel = freezeHome({ preferences: Array.from({ length: 9 }, (_, i) => ({ id: `host-sharing-${i}`, label: `Sharing ${i}`, value: false, disabled: false, lockLabel: null })), showBack: true });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const privacyKit = api.createKit(menu, pc, { profile });
+      try {
+        const persistent = privacyKit.add({ kind: 'plate', name: 'host-privacy-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(privacyKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
+        const screen = createAccountPrivacyScreen({ kit: privacyKit, menu }, { model: privacyModel, actions: { setPreference: (...args) => calls.push(args), back() {} } });
+        assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)));
+        assert.equal(screen.parts.find(part => part.name === 'privacy-panel').w, profile === 'desktop' ? 1300 : privacyKit.layout.centre.w, 'Sharing Privacy retains authored full page');
+        const row = screen.parts.find(part => part.name === 'privacy-host-sharing-0'); row.show = row.want = 1;
+        row.target.onSelect('ray'); row.target.onSelect('ray');
+        assert.deepEqual(calls, [['host-sharing-0', true, row, 'ray'], ['host-sharing-0', true, row, 'ray']], 'Sharing preference intent is native and never optimistically toggles supplied truth');
+        const original = screen.parts.slice(); screen.update(privacyModel); assert.deepEqual(screen.parts, original);
+        const back = screen.parts.find(part => part.name === 'back'); assert.equal(back.x, privacyKit.layout.left + 220); assert.equal(back.y, privacyKit.layout.footerY);
+        ink.length = 0;
+        screen.update({ ...privacyModel, preferences: privacyModel.preferences.map((entry, i) => i ? entry : { ...entry, lockLabel: '18+' }) });
+        const restricted = screen.parts.find(part => part.name === row.name), before = calls.length;
+        assert.ok(ink.some(item => item.value === '18+')); assert.ok(!restricted.locked, 'Age restriction must never invoke Premium prompt');
+        restricted.show = restricted.want = 1; restricted.target.onSelect('ray'); assert.equal(calls.length, before);
+        const candidate = createAccountPrivacyScreen({ kit: privacyKit, menu }, { model: privacyModel, actions: {} }); candidate.reveal({ delay: 0 });
+        assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length);
+        screen.remove(); screen.remove(); assert.ok(candidate.parts.every(part => part.alive && !part.removing));
+        const disabled = candidate.parts.find(part => part.name === row.name); assert.ok(!disabled.target || disabled.disabled || disabled.target.disabled);
+        candidate.remove(); candidate.remove(); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
+      } finally { privacyKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Account Privacy authoritative-toggle/age-restriction/native-width/staged-lifetime checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');
