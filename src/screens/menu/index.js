@@ -65,3 +65,13 @@ export { createSafetyScreen } from './safety.js';
 /** @typedef {import('./data-contracts.js').DataEntry} DataEntry */
 /** @typedef {import('./data-contracts.js').DataParagraph} DataParagraph */
 export { createDataScreen } from './data.js';
+/** @typedef {import('./results-contracts.js').ResultsModel} ResultsModel */
+/** @typedef {import('./results-contracts.js').ResultsActions} ResultsActions */
+/** @typedef {import('./results-contracts.js').ResultsStat} ResultsStat */
+/** @typedef {import('./results-contracts.js').ResultsCapability} ResultsCapability */
+export { createResultsScreen } from './results.js';
+/** @typedef {import('./pause-contracts.js').PauseModel} PauseModel */
+/** @typedef {import('./pause-contracts.js').PauseActions} PauseActions */
+/** @typedef {import('./pause-contracts.js').PauseControl} PauseControl */
+/** @typedef {import('./pause-contracts.js').PauseAudioChannel} PauseAudioChannel */
+export { createPauseScreen } from './pause.js';
