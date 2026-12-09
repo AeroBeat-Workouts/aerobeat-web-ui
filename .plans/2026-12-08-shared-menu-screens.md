@@ -1,7 +1,7 @@
 # One shared implementation of native menu screens
 
 **Date:** 2026-12-08
-**Status:** Home, Library, Search, Preview, Settings, Account and account-sharing Privacy producers published. Friends is in progress under434's standing approval. Actual host integration and visual acceptance remain pending; game adoption stays frozen.
+**Status:** Home, Library, Search, Preview, Settings, Account and account-sharing Privacy producers published. Friends now passes the parent public-build and native checks and is ready for publication. Audio and Achievements are being extracted under434's standing approval. Actual host integration and visual acceptance remain pending; game adoption stays frozen.
 **Owner:** Lead92, reporting to `session-43415b9f-d800-4133-977e-393b093a76a8`
 **Bead:** `aerobeat-web-ui-xqm` (in progress)
 **Decision:** Move duplicated screen presentation into this package. Hosts supply display models and intent callbacks. Home first; preserve existing game services and release controls.
@@ -163,7 +163,25 @@ Before coding each later slice, identify its exact current reference states/capt
 
 Live acceptance belongs to `session-92c70166-d9d1-4bfd-bc39-71e66ccde096`; do not duplicate its matrix here. Native revision596388 adds six pending reviewed outcomes after434 GO: `screens-shared-home`, `screens-shared-discovery-preview`, `screens-shared-social-settings`, `screens-shared-workout-transitions`, `screens-shared-onboarding`, `screens-shared-authoring-media`. All original47 rows/levels/invalids remain unchanged;53 required total, no current passes,13 ever-proven. At that addition the build was041; the producer handoff advances it to Home aa471a3 with partial library evidence only (no outcome promoted). Each new outcome requires actual applicable host screenshots/functional results and explicit unavailable-capability disposition, not producer-fixture-only proof. No planning-pass percentage or fabricated game pass; the approved additive scope reason is logged natively.
 
-## Exact next step (23:18)
+## Friends delivery and next step (23:33)
+
+The Friends producer preserves all seven authored sections and the guest Sign in card. Native actions carry stable activity, reaction, request and person IDs plus the original part/input. The host supplies actual facts, privacy restrictions, decoded QR/avatar artwork, referral copy and code readiness. Keypad paging is local presentation state; typed values and all social outcomes remain host-owned. The focused coder has finished both files and returned the source task `npe` to Lead92.
+
+Parent job1180 passed: the existing native fixture exercises all seven sections on desktop/mobile/VR, actual callback IDs, repeated reaction intents without optimistic success, restriction gating without Premium, partial/full code entry and disabled Send, local keypad paging, desktop1300/guest760 widths, unchanged-model target identity, one-kit staged replacement and scoped cleanup. JSDoc, import and whitespace checks passed. The genuine public entry built32 modules in79ms,217,218 bytes. This is producer-boundary evidence, not actual host, visual or installed acceptance. The fixture-only mismatch described below was corrected without weakening the authored full-code input guard.
+
+Next: publish the coherent Friends slice and hand its pin/contracts to813 and434. Meanwhile coder `13830606-f014-40d7-8529-d2f11709393f` owns task `dbe`: only Audio and Achievements body/contract files. Parent should integrate their public entry/types/README and existing native fixture when the early contract arrives, then run the genuine public build. Preserve the current two Audio rows and achievement card art; real volume, persistence and milestone truth remain host-owned. Recalibration is separate; existing calibration/human gates and the game freeze are unchanged.
+
+Optional World-layer kit-part placement is filed separately as nonblocking `hhg`.813's gameplay sign fix needed no producer change; its reported7405/0 and flat/VR checks are host-owner reports, not an independent Lead92 acceptance result. Ledger1176 pushed after a foreground timeout. Do not expand the shared-screen scope for this optional API.
+
+## Friends fixture diagnosis (23:28)
+
+**Observed:** native1177 was killed with exit137 after the prior screen suites; instrumented1178/1179 exposed the actual failing expectation: `desktop add: expected native action; disabled=true`,5 callbacks versus6. The key was fully inside its viewport, so clipping was not the cause. The test supplied a full six-character `ABC234` code and then expected another character intent.
+
+**Expected/path/root cause:** the authored mock957 permits character entry only while code length is below6. Friends60 retains that guard. Full supplied value → key spec disabled → native input correctly gated → no host callback → incorrect fixture deep comparison. Source code is behaving correctly; the test confused partial entry with a send-ready full code. The initial kill may be secondary to formatting a large native-object assertion diff, but exit137 alone does not prove its memory cause. No product fix or gate weakening is warranted.
+
+**Alternatives/unknowns:** scroll clipping is contradicted by1179's measured in-viewport key bounds; missing callback is contradicted by the supplied enterCodeKey action; actual kill cause remains unmeasured. Only diagnostic logging/assertions were added—no prior speculative product fix. Minimal reproduction is pressing a key with a full supplied code. Corrective action: test key input with a five-character host value, then publish the complete host value/readiness before Send. Keep scalar callback-count assertions to expose failures without a large cyclic-object diff; remove temporary logs. Verify existing native three-profile seven-section suite plus genuine public build. Related components: Friends60 and native fixture2270; actual host/visual proof remains pending.
+
+## Historical checkpoint (23:18; superseded above)
 
 Continue Friends `npe` with coder `95df6440-2aae-4808-9c8f-03bbdfe11880`, owner only `friends.js`/`friends-contracts.js`. Exact contract arrived23:17; parent should now integrate public types/entry/README and existing native fixture while the body is implemented. Preserve all seven source sections (Activity, You, Code, Add, Requests, List, Referrals), supplied facts/IDs/QR handles/restrictions, native authoring keypad and host-owned outcomes. Do not omit Add/Requests/Referrals or invent referral benefits, reaction success or sample trend data. Source child/parent actual build and native checks precede coherent publication. Native637473 retains53 required/0 current/13 ever-proven; social-family producer evidence partial only. Actual813 normal adoption/build/input/capture/critic and old041 QA remain pending; game freeze unchanged. No owned browser/server/hardware claim. Protect`:memory:.ses`.
 

@@ -21,3 +21,6 @@ export { createSettingsScreen } from './settings.js';
 /** @typedef {import('./account-privacy-contracts.js').AccountPrivacyActions} AccountPrivacyActions */
 export { createAccountScreen } from './account.js';
 export { createAccountPrivacyScreen } from './account-privacy.js';
+/** @typedef {import('./friends-contracts.js').FriendsModel} FriendsModel */
+/** @typedef {import('./friends-contracts.js').FriendsActions} FriendsActions */
+export { createFriendsScreen } from './friends.js';

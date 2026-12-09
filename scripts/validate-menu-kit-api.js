@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2242,6 +2242,48 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Account Privacy authoritative-toggle/age-restriction/native-width/staged-lifetime checks passed (source-only).');
+    const friendsModel = freezeHome({ signedIn: true, section: 'activity', sections: ['activity', 'you', 'code', 'add', 'requests', 'list', 'referrals'].map(id => ({ id, label: id })), disabled: false, restriction: null, message: null, signInDisabled: false, summary: null,
+      activity: [{ id: 'host-activity', who: 'Host friend', what: 'Host workout', when: 'Host time', isYou: false, reactedBy: [], reactions: [{ id: 'host-reaction', emoji: '🔥', count: null, selected: false, disabled: false }] }], yourActivity: [],
+      progress: { dayStreak: null, weekStreak: null, weekMinutes: null, days: [null, null, null, null, null, null, null] }, code: { value: 'HOST-23', qr: null, disabled: false }, add: { value: 'ABC234', disabled: false, sendDisabled: false, findHandleVisible: true }, requests: [{ id: 'host-request', text: 'Host request', disabled: false }], friends: [{ id: 'host-person', handle: 'Host person', last: null, disabled: false }], referral: { title: 'Host referral title', body: 'Host referral detail' }, showBack: true });
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const friendsKit = api.createKit(menu, pc, { profile });
+      try {
+        const persistent = friendsKit.add({ kind: 'plate', name: 'host-friends-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+        api.hoverTip(friendsKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
+        const actions = Object.fromEntries(['guestSignIn', 'selectSection', 'react', 'invite', 'newCode', 'enterCodeKey', 'deleteCodeKey', 'sendRequest', 'findByHandle', 'acceptRequest', 'declineRequest', 'removeFriend', 'blockFriend', 'reportFriend', 'back'].map(key => [key, (...args) => calls.push([key, ...args])]));
+        const screen = createFriendsScreen({ kit: friendsKit, menu }, { model: friendsModel, actions });
+        const choose = name => { const p = screen.parts.find(part => part.name === name); assert.ok(p?.target, `${profile}: ${name}`); p.show = p.want = 1; return p; };
+        assert.equal(screen.parts.find(part => part.name === 'friends-panel').w, profile === 'desktop' ? 1300 : friendsKit.layout.centre.w);
+        const react = choose('react-host-activity-host-reaction'); react.target.onSelect('ray'); react.target.onSelect('ray');
+        assert.equal(calls.length, 2, `${profile}: reaction action; disabled=${react.disabled}`);
+        assert.deepEqual(calls.slice(-2), [['react', 'host-activity', 'host-reaction', react, 'ray'], ['react', 'host-activity', 'host-reaction', react, 'ray']], 'Friends reaction remains host intent, not optimistic success');
+        const original = screen.parts.slice(); screen.update(friendsModel); assert.deepEqual(screen.parts, original);
+        screen.update({ ...friendsModel, restriction: 'Host restricted' });
+        const restricted = choose(react.name), count = calls.length; restricted.target.onSelect('ray'); assert.equal(calls.length, count); assert.ok(!restricted.locked);
+        for (const [section, name, action, args] of [['requests', 'req-accept-host-request', 'acceptRequest', ['host-request']], ['list', 'friend-report-host-person', 'reportFriend', ['host-person']], ['code', 'friends-invite', 'invite', []], ['add', 'kp-2', 'enterCodeKey', ['2']]]) {
+          screen.update({ ...friendsModel, section, ...(section === 'add' ? { add: { ...friendsModel.add, value: 'ABC23', sendDisabled: true } } : {}) });
+          const p = choose(name); const n = calls.length; p.target.onSelect('ray');
+          assert.equal(calls.length, n + 1, `${profile} ${section}: expected native action; disabled=${p.disabled}`);
+          assert.deepEqual(calls.at(-1), [action, ...args, p, 'ray']);
+          assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)));
+        }
+        const page = choose('kp-page'); page.target.onSelect('ray'); assert.ok(screen.parts.some(part => part.name === 'kp-8'), 'Authored keypad paging is local UI and requires no host callback');
+        screen.update({ ...friendsModel, section: 'add' });
+        const send = choose('kp-send'), sentBefore = calls.length; send.target.onSelect('ray'); assert.equal(calls.length, sentBefore + 1); assert.deepEqual(calls.at(-1), ['sendRequest', 'ABC234', send, 'ray']);
+        screen.update({ ...friendsModel, section: 'add', add: { ...friendsModel.add, sendDisabled: true } });
+        const unavailable = choose('kp-send'), before = calls.length; unavailable.target.onSelect('ray'); assert.equal(calls.length, before);
+        for (const section of ['you', 'referrals']) { screen.update({ ...friendsModel, section }); assert.ok(screen.parts.some(part => part.name === (section === 'you' ? 'you-streaks' : 'friends-referrals'))); }
+        screen.update({ ...friendsModel, signedIn: false }); assert.equal(screen.parts.find(part => part.name === 'friends-panel').w, profile === 'desktop' ? 760 : friendsKit.layout.centre.w);
+        const signin = choose('friends-signin'); signin.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['guestSignIn', signin, 'ray']);
+        const candidate = createFriendsScreen({ kit: friendsKit, menu }, { model: friendsModel, actions: {} }); candidate.reveal({ delay: 0 });
+        assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length);
+        screen.remove(); screen.remove(); assert.ok(candidate.parts.every(part => part.alive && !part.removing));
+        const disabled = candidate.parts.find(part => part.name === react.name); assert.ok(!disabled.target || disabled.disabled || disabled.target.disabled);
+        candidate.remove(); candidate.remove(); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
+      } finally { friendsKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Shared Friends seven-section/native-ID/restriction/keypad/authoritative-state/staged-lifetime checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');
