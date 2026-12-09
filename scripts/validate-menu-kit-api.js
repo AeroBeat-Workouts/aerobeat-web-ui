@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2050,6 +2050,104 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Library public model/input/update/staged-lifetime checks passed (source-only).');
+    // Search/Preview reuse this real native kit/canvas boundary; still not consumer acceptance.
+    const searchModel = freezeHome({ query: 'Host query', typing: false, filters: Object.fromEntries(
+      ['genre', 'artist', 'creator', 'tag', 'time', 'source'].map(key => [key, { options: [{ id: `${key}-all`, label: key === 'source' ? 'All providers' : 'Any', selected: true }] }])),
+      results: [{ id: 'host-result', name: 'Host Mix', subtitle: 'Host artist', summary: '3 songs', artwork: null, providerLogo: null }],
+      selectedId: 'host-result', detail: { id: 'host-result', name: 'Host Mix', artwork: null, summary: '3 songs', creator: 'Host mapper', provider: 'BeatSaver', description: 'Supplied description', bookmarked: false,
+        items: [{ id: 'host-version', title: 'Host song', artist: 'Host artist', length: '3:00', selected: true }] },
+      feed: { status: 'ready', summary: '1 supplied result' }, initialPanel: 'results',
+      paging: { id: 'host-page', canPrevious: false, canNext: true } });
+    const previewModel = freezeHome({ playlist: { id: 'host-playlist', name: 'Host Mix', summary: '1 song', artwork: null, saved: false, unavailableSkippedCount: 0,
+      songs: [{ id: 'host-song', title: 'Host song', artist: 'Host artist', length: '3:00', source: { kind: 'provider', label: 'BeatSaver', mapper: 'Host mapper', logo: null },
+        settings: { difficulty: 3, charts: 'auto', chartsLocked: false }, skipped: false, overridden: false, playEnabled: true, unavailableReason: null }] },
+      modes: [{ id: 'flow', label: 'Flow', selected: true, locked: false, disabled: false }], mode: 'flow',
+      modifiers: [{ id: 'host-modifier', label: 'Host option', selected: false, locked: false, disabled: false }],
+      settings: { difficulty: 'auto', charts: 'auto', chartsLocked: false }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
+      progress: { label: 'Host progress', detail: 'Unknown score' }, start: { label: 'Start', enabled: true, reason: null }, busy: false, message: null, initialPanel: 'workout' });
+    for (const [label, create, model] of [['Search', createSearchScreen, searchModel], ['Preview', createPreviewScreen, previewModel]]) {
+      for (const profile of ['desktop', 'mobile', 'vr']) {
+        const screenKit = api.createKit(menu, pc, { profile });
+        try {
+          const persistent = screenKit.add({ kind: 'plate', name: `host-${label}-chrome`, x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
+          api.hoverTip(screenKit, persistent, 'Host chrome tooltip');
+          const kitUpdates = updates.size;
+          ink.length = 0;
+          const screen = create({ kit: screenKit, menu }, { model, actions: {} });
+          assert.ok(screen.parts.length, `${label}/${profile}: native body allocated`);
+          for (const method of ['reveal', 'update', 'remove']) assert.equal(typeof screen[method], 'function');
+          assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${label}/${profile}: finite body geometry`);
+          assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)), `${label}: host chrome is not copied`);
+          const initial = screen.parts.slice(); screen.update(model);
+          assert.deepEqual(screen.parts, initial, `${label}: identical model retains native targets`);
+          const calls = [], record = name => (...args) => calls.push([name, ...args]);
+          let inputCleanups = 0;
+          const actions = label === 'Search' ? { selectResult: record('select'), selectFilter: record('filter'), openResult: record('open'), toggleBookmark: record('bookmark'), nextPage: record('next'),
+            requestQuery: (...args) => { calls.push(['query', ...args]);
+              // Text-entry services can synchronously publish typing/results before returning cleanup.
+              candidate.update({ ...candidateModel, typing: true, results: [], selectedId: null, detail: null });
+              return () => { inputCleanups++; }; } }
+            : { setDifficulty: record('difficulty'), setCharts: record('charts'), start: record('start'), setSongSkipped: record('skip'), setSongDifficulty: record('song-difficulty'), setSongCharts: record('song-charts'), usePlaylistSettings: record('reset') };
+          const candidateModel = label === 'Preview' ? { ...model, initialPanel: 'playlist' } : model;
+          const candidate = create({ kit: screenKit, menu }, { model: candidateModel, actions }); candidate.reveal({ delay: 0 });
+          assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length, `${label}: unique staged ONE-kit targets`);
+          screen.remove(); screen.remove();
+          assert.ok(candidate.parts.every(part => part.alive && !part.removing), `${label}: prior remove leaves candidate alive`);
+          const choose = name => {
+            const part = candidate.parts.find(part => part.name === name && !part.removing);
+            assert.ok(part?.target, `${label}/${profile}: ${name} native target`);
+            part.show = part.want = 1; part.target.onSelect('ray'); return part;
+          };
+          if (label === 'Search') {
+            const result = choose('search-result-0');
+            assert.deepEqual(calls.at(-1), ['select', 'host-result', result, 'ray']);
+            // Narrow Search moves to Details after selection; real stable detail IDs still reach the host.
+            const bookmark = choose('search-bookmark');
+            assert.deepEqual(calls.at(-1), ['bookmark', 'host-result', bookmark, 'ray']);
+            assert.equal(searchModel.detail.bookmarked, false, 'Search never optimistically changes bookmark truth');
+            candidate.update({ ...candidateModel, detail: { ...searchModel.detail, bookmarkDisabled: true } });
+            const blocked = calls.length; choose('search-bookmark'); assert.equal(calls.length, blocked);
+            if (profile !== 'mobile') {
+              const field = choose('search-field'); assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']);
+              candidate.update({ ...candidateModel, query: 'New host query', typing: true, results: [], selectedId: null, detail: null });
+              assert.equal(inputCleanups, 0, 'Live Search results/topology updates must not close the host keyboard');
+              assert.ok(candidate.parts.find(part => part.name === 'search-tab-source'), 'Provider is an authored filter tab');
+            }
+          } else {
+            const bookmarkIcon = candidate.parts.find(part => part.name === 'preview-bookmark');
+            const cover = candidate.parts.find(part => part.name === 'preview-cover');
+            assert.equal(bookmarkIcon.w, screenKit.metrics.TARGET_MIN, 'Unchanged bookmark remains the authored title-row icon, not a new list row');
+            assert.equal(bookmarkIcon.h, screenKit.metrics.TARGET_MIN);
+            assert.ok(bookmarkIcon.y < cover.y, 'Bookmark retains its title-row position above pinned cover/CTA');
+            const start = choose('preview-workout-cta');
+            assert.equal(start.y, cover.y, 'Cover and Start retain the authored pinned row');
+            assert.deepEqual(calls.at(-1), ['start', 'host-playlist', start, 'ray'], 'Start is a real native intent, not playback success');
+            candidate.update({ ...candidateModel, start: { label: 'Preparing', enabled: false, reason: 'Host preparation' } });
+            const beforeStart = calls.length; choose('preview-workout-cta'); assert.equal(calls.length, beforeStart, 'Host readiness gates Start');
+            candidate.update(candidateModel);
+            assert.equal(candidate.parts.find(part => part.name === 'preview-workout-cta'), start, 'Readiness update retains the native Start target');
+            assert.ok(!ink.some(row => row.value.includes('follows your score')), 'Obsolete Auto subtext is absent');
+            const song = choose('preview-song-host-song');
+            assert.ok(song && candidate.parts.some(part => part.name === 'preview-song-editor'), 'Song row opens native editor');
+            const skip = choose('preview-song-skip'); assert.deepEqual(calls.at(-1), ['skip', 'host-song', true, skip, 'ray']);
+            assert.equal(previewModel.playlist.songs[0].skipped, false, 'Skip remains a host-authoritative intent');
+            const difficulty = choose('preview-song-difficulty'); assert.deepEqual(calls.at(-1), ['song-difficulty', 'host-song', 4, difficulty, 'ray']);
+            const charts = choose('preview-song-charts'); assert.deepEqual(calls.at(-1), ['song-charts', 'host-song', 'aerobeat', charts, 'ray']);
+            const locked = { ...candidateModel, mode: 'boxing', playlist: { ...previewModel.playlist, songs: [{ ...previewModel.playlist.songs[0], playEnabled: false, skipped: true, unavailableReason: 'Host unavailable', settings: { difficulty: 3, charts: 'aerobeat', chartsLocked: true } }] } };
+            candidate.update(locked);
+            const blocked = calls.length; choose('preview-song-play'); choose('preview-song-charts'); assert.equal(calls.length, blocked, 'Unavailable play/Boxing Charts never reaches services');
+            assert.ok(ink.some(row => row.value === 'Host unavailable'), 'Host unavailable reason is displayed');
+          }
+          const candidateParts = candidate.parts.slice(); candidate.remove(); candidate.remove();
+          if (label === 'Search' && profile !== 'mobile') assert.equal(inputCleanups, 1, 'Search owns silent host text-entry cleanup');
+          assert.ok(candidateParts.every(part => part.removing || !part.alive));
+          assert.ok(persistent.alive && !persistent.removing, `${label}: persistent chrome survives`);
+          assert.equal(updates.size, kitUpdates, `${label}: owned ticks are removed`);
+        } finally { screenKit.dispose(); }
+        assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+      }
+    }
+    console.log('Shared Search/Preview public native model/staged-lifetime checks passed (source-only).');
     // The older missing-owner fixture deliberately deletes `gone` from items;
     // check this new profile loop's textures, not that artificial orphan.
     assert.ok(uploads.slice(listUploadStart).every(texture => texture.destroyed === 1), 'Profile-list textures disposed once');

@@ -1,0 +1,54 @@
+// @ts-check
+/**
+ * Preview BODY only. Complete immutable snapshots, stable IDs and decoded images
+ * come from the host. It resolves exact chart/source/availability, effective mode,
+ * permissions, preparation, progress and athlete/playlist override persistence.
+ * No chart eligibility, ranking, fallback or playback service lives here.
+ *
+ * @typedef {'auto'|1|2|3|4|5} PreviewDifficulty
+ * @typedef {'auto'|'aerobeat'|'beatsaver'} PreviewCharts
+ * @typedef {Readonly<{id:string,label:string,selected:boolean,locked:boolean,disabled:boolean,detail?:string,reason?:string}>} PreviewChoice
+ * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean}>} PreviewSettings
+ * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
+ * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null}>} PreviewSong
+ * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>}>} PreviewPlaylist
+ * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean}>} PreviewTheme
+ * @typedef {Readonly<{label:string,detail:string}>} PreviewProgress
+ * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
+ * @typedef {Readonly<{
+ * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
+ * modifiers:ReadonlyArray<PreviewChoice>,settings:PreviewSettings,theme:PreviewTheme,
+ * progress:PreviewProgress,start:PreviewStart,busy:boolean,message:string|null,
+ * initialPanel?:'modifiers'|'workout'|'playlist'
+ * }>} PreviewModel
+ *
+ * Settings are already effective values; difficulty is FREE. `chartsLocked` is
+ * resolved by the host (Boxing always displays AeroBeat with its exact tooltip).
+ * `playEnabled` and `unavailableReason` are authoritative; the host supplies the
+ * effective skipped state, including unavailable defaults, not the presenter.
+ * Source is the resolved chart source, not the requested Charts preference.
+ * Progress/start copy includes real guest/readiness/error/preparation truth.
+ * `busy` suppresses domain changes, never fabricates ready/play success.
+ *
+ * Every callback is optional, synchronous and receives the real native part/input.
+ * Missing callbacks disable their domain affordance. No optimistic domain edits;
+ * a host action must return state through update(). Song editor and tab/scroll
+ * selection are ephemeral presentation state. Persistent chrome stays external.
+ * Modifier IDs resolve to the host's actual lane/hand/knee/options operation;
+ * selectModifier is not a generic action bus and carries no inferred toggle value.
+ *
+ * @typedef {Readonly<{
+ * selectMode?:(id:string,part:object,input:unknown)=>void,
+ * selectModifier?:(id:string,part:object,input:unknown)=>void,
+ * setDifficulty?:(value:PreviewDifficulty,part:object,input:unknown)=>void,
+ * setCharts?:(value:PreviewCharts,part:object,input:unknown)=>void,
+ * setUseTheme?:(enabled:boolean,part:object,input:unknown)=>void,
+ * setSaved?:(playlistId:string,saved:boolean,part:object,input:unknown)=>void,
+ * start?:(playlistId:string,part:object,input:unknown)=>void,
+ * setSongSkipped?:(songId:string,skipped:boolean,part:object,input:unknown)=>void,
+ * setSongDifficulty?:(songId:string,value:PreviewDifficulty,part:object,input:unknown)=>void,
+ * setSongCharts?:(songId:string,value:PreviewCharts,part:object,input:unknown)=>void,
+ * usePlaylistSettings?:(songId:string,part:object,input:unknown)=>void
+ * }>} PreviewActions
+ */
+export {};

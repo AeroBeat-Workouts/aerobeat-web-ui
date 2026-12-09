@@ -4,5 +4,11 @@
 /** @typedef {import('./contracts.js').HomeActions} HomeActions */
 /** @typedef {import('./library-contracts.js').LibraryModel} LibraryModel */
 /** @typedef {import('./library-contracts.js').LibraryActions} LibraryActions */
+/** @typedef {import('./search-contracts.js').SearchModel} SearchModel */
+/** @typedef {import('./search-contracts.js').SearchActions} SearchActions */
+/** @typedef {import('./preview-contracts.js').PreviewModel} PreviewModel */
+/** @typedef {import('./preview-contracts.js').PreviewActions} PreviewActions */
 export { createHomeScreen } from './home.js';
 export { createLibraryScreen } from './library.js';
+export { createSearchScreen } from './search.js';
+export { createPreviewScreen } from './preview.js';
