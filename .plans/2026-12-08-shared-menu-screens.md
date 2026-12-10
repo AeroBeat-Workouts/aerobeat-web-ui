@@ -36,6 +36,14 @@ Final coherent API + genuine public build79 EXIT0 after the last runtime write: 
 
 Old actual-host recovery is separate:813 recovered9352pass/29fail from earlier U13 plus Create/Recordings shots. Example text records come from the diagnostic's nominal font-size heuristic, while those presenters place text using measured actual ascent/descent. Actual native part/ink was not saved, so this remains a triage gap, not a justified layout patch or new33 pass. Preserve the raw result and old9xo failures. Actual-host scroll/controls input, screenshots and all reference/human/installed/physical gates remain pending with their existing owners.
 
+### 13:48 ET — producer33 published; normal-host QA is next
+
+Immutable supplier pin: `5f595debb7d2faeb60eb6e8ccc999b9f7ee0319d`. Publication85 EXIT0 verified exact origin/main;40 owned files shipped, only the three protected untracked files remain. Pin and final ABI were delivered to813,467 and434. Inbox acceptance is not adoption. Source tasks33.1/33.2 are closed; parent33 remains in progress for the real host result. Do not rerun unchanged passing producer checks or start a browser on Pico.
+
+Native acceptance revision1100268 now names the published supplier; all65 required rows and evidence levels are preserved, with0 current passes and14 historical ever-proven. Seven33 rows remain pending actual normal-host input/captures and applicable reference/token/diff/residual/structural/human disposition. Earlier installed, physical, performance and explicit release gates are unchanged.467 has the pin but no new game release permission.
+
+Resume from813's fresh normal-host adoption of this exact supplier: validate actual wheel/either-stick/desktop+Quest drag, yawed viewport edges, selection suppression, guards and cleanup; review affected candidate captures. Record the actual host build and supplier pin before any row promotion.34 is the separate observed Create/Recordings text-diagnostic triage: nominal font-size heuristics versus measured glyph ink, no actual part/ink saved in old U13. Root viewed190flat and its Catalog title is visibly whole, but that is not a complete no-clipping disposition.34 remains open for bounded actual-ink evidence during existing host QA; no speculative layout or gate change. Old9352/29 and9xo failures stay intact.
+
 ### Prior brand supplier checkpoint
 
 ### 09:14 ET — brand supplier published; affected normal-host adoption next
