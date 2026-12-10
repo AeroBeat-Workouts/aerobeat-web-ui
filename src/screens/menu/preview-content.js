@@ -17,8 +17,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   function sourcePaint(g, source, x, top, width) {
     const logo = source?.logo;
     if (logo) coverRect(g, logo, x, top, size, size, 0);
-    text(g, sourceText(source), x + (logo ? size + 8 : 0), top + size * .95,
-      { size, weight: 400, color: palette.mutedText, max: width - (logo ? size + 8 : 0) });
+    const reserve = logo ? size + 8 : 0;
+    paintLines(g, lines(sourceText(source), width - reserve), x + reserve, top, width - reserve, 400, palette.mutedText);
   }
   function frame(name, x, w, top, bottom) {
     return nativeFrame(name, x, (top + bottom) / 2, w, bottom - top);
@@ -141,7 +141,9 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   function rowLayout(record, width) {
     const art = target, textW = Math.max(1, width - art - gap - 32);
     const title = lines(`${record.overridden ? '• ' : ''}${record.title ?? ''}`, textW, 700);
-    return { art, textW, title, h: Math.max(target + 24, 24 + (title.length + 2) * pitch) };
+    const detail = lines([record.artist, record.length].filter(value => value != null && value !== '').join(' · '), textW);
+    const source = lines(sourceText(record.source), textW - (record.source?.logo ? size + 8 : 0));
+    return { art, textW, title, detail, h: Math.max(target + 24, 24 + (title.length + detail.length + source.length) * pitch) };
   }
   function songRow(index, width) {
     const read = () => playlistRecord().songs[index], layout = rowLayout(read(), width);
@@ -153,9 +155,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         rowBackground(g, W, H); coverRect(g, r.artwork, 16, 12, live.art, live.art, 12);
         paintLines(g, live.title, tx, 12, live.textW, 700);
         const at = 12 + live.title.length * pitch;
-        text(g, [r.artist, r.length].filter(value => value != null && value !== '').join(' · '), tx, at + size * .95,
-          { size, weight: 400, color: palette.mutedText, max: live.textW });
-        sourcePaint(g, r.source, tx, at + pitch, live.textW);
+        paintLines(g, live.detail, tx, at, live.textW, 400, palette.mutedText);
+        sourcePaint(g, r.source, tx, at + live.detail.length * pitch, live.textW);
       }, split ? undefined : select, () => { const r = read(); return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, ...sourceValues(r.source)]; },
       () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
       if (split) {

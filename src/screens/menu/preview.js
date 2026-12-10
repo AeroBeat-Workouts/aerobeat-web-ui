@@ -411,9 +411,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       '|', ...s.modifiers.map(c => c.kind), '|', ...s.playlist.songs.map(c => c.id),
       '|', ...s.modifiers.map(c => modifierLayout(c, slots[0].w - 48, m).h),
       '|', s.progress.kind === 'scores' ? 'scores' : 'copy',
-      s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH,
-      '|', ...content.playlistShape(s, playlistInner)];
+      s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH];
     const shape = structure(view);
+    let playlistShape = content.playlistShape(view, playlistInner);
     function refresh() {
       for (const scope of scopes) {
         if (scope.dead || scope.hidden) continue;
@@ -470,8 +470,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         if (!narrow || ui.tab === 'playlist') content.playlist(narrow ? slots[0].x : slots[2].x, narrow ? slots[0].w : slots[2].w, top, bottom);
       });
     }
-    function present(patch) {
-      const saved = { tab: ui.tab, song: ui.song, overlay: ui.overlay };
+    function present(patch, rebuildBase = false) {
+      const saved = { tab: ui.tab, song: ui.song, overlay: ui.overlay, offsets: { ...ui.offsets } };
       Object.assign(ui, patch);
       if (Object.hasOwn(patch, 'tab')) { ui.song = null; ui.overlay = null; }
       else if (Object.hasOwn(patch, 'song') && !Object.hasOwn(patch, 'overlay')) ui.overlay = null;
@@ -479,11 +479,13 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       if (!Object.hasOwn(patch, 'tab') && narrow && !ui.song && !ui.overlay && (saved.song || saved.overlay)) ui.tab = 'workout';
       let candidate = null;
       try {
-        if (ui.tab !== tab) { candidate = makeScope(); buildBase(candidate); if (revealed) kit.reveal(candidate.parts, revealOptions); }
-        renderOverlay();
+        if (ui.tab !== tab || (rebuildBase && (!narrow || ui.tab === 'playlist'))) { candidate = makeScope(); buildBase(candidate); if (revealed) kit.reveal(candidate.parts, revealOptions); }
+        if (!rebuildBase || !same(overlayShape, overlayStructure(view))) renderOverlay();
+        else refresh();
         if (candidate) {
           removeScope(baseScope); baseScope = candidate; tab = ui.tab; activeScope = baseScope;
           ({ bindings, motions, moving } = baseScope);
+          suspend(baseScope, narrow && !!overlayScope);
         }
       } catch (error) { removeScope(candidate); Object.assign(ui, saved); throw error; }
     }
@@ -520,7 +522,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       update(next) {
         const prior = view; view = next;
         try {
-          if (!same(overlayShape, overlayStructure(next))) renderOverlay();
+          const nextPlaylistShape = content.playlistShape(next, playlistInner);
+          if (!same(playlistShape, nextPlaylistShape)) { present({}, true); playlistShape = nextPlaylistShape; }
+          else if (!same(overlayShape, overlayStructure(next))) renderOverlay();
           else refresh();
         } catch (error) { view = prior; throw error; }
       },
