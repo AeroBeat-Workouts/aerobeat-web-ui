@@ -1,9 +1,13 @@
 # Disabled lane presses reach native selection effects
 
-**Status:** Source repair/checks complete at03:17 ET; actual new-pin confirmation pending. Diagnosis was completed before code at03:05 ET.
+**Status:** Pro actual repaired-lane checks pass on d064; guest/free locked-lane confirmation is pending. Source checks completed at03:17 ET. Diagnosis was completed before code at03:05 ET.
 **Owner:** Lead92 under assigned Coordinator434. Bead `aerobeat-web-ui-xqm.31`.
 **Scope:** Repair the existing approved disabled-lane requirement from28. Keep the exact “VR Only” hover, grey appearance and inert selection, including no flash or Premium prompt. No new visible design or acceptance gate.
 **Parent plan:** `.plans/2026-12-08-shared-menu-screens.md`. Its fidelity tiers, references and artifact/human obligations remain unchanged.
+
+## Repaired Pro boundary passes — 04:57 ET
+
+Root read local `e2e-r10/cmd.log`:3815/3835 now pass with flashmax0 over27frames, Premium:false, unchanged host facts and grey0.5/native-hoverable targets. Exact hovers3816/3836 pass. Final9315 is9296passed3failed, and all three remaining FAILs9137/9189/9190 are unchanged9xo part unions. No exit code is inferred.813 reports executed SDKd06489f4/bundle `index-C4bEzVYX.js`, consumer `e97b2218e4d95c592e7dcf2d0bd0a309d84ab389` (full commit Root-resolved). This is **Pro only**. Guest/free locked-lane webcam verification and Between READY VR capture are reported as running next, with no result yet.31 remains open; no new producer edit or repeated source check is warranted.
 
 ## Completed R9 intake — 03:38 ET
 

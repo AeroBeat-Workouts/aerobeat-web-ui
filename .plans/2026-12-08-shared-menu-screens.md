@@ -4,6 +4,12 @@
 
 ## Current checkpoint — actual disabled-lane flash defect, December 10
 
+### 04:57 ET — actual repaired Pro presses pass on d064; guest/ready checks pending
+
+R10 completed on SDKd06489f4 with **9296 passed,3 failed**. Root read the local `e2e-r10/cmd.log`: both real native webcam presses3815/3835 now have **flash maximum0 across27frames, Premium:false**, inert host facts and retained grey0.5/native-hoverable targets. Exact “VR Only” hovers3816/3836 still pass. The only three FAILs are the unchanged9xo part unions9137/9189/9190; they remain unwaived. No process exit code is inferred from the summary.
+
+813 reports bundle `index-C4bEzVYX.js`, committed as consumer `e97b2218e4d95c592e7dcf2d0bd0a309d84ab389`; Root resolved that full commit locally. This run covers **Pro only**, not the guest/free locked lanes.813 reports the guest/free webcam probe and Between READY VR capture are running next.31 stays open until its remaining actual locked-row confirmation arrives;30 retains the ready-state/fidelity follow-up. This is a real passing subcheck, not whole-family, reference/tier, installed or physical acceptance. Producer source checks remain stopped and no new patch is indicated.
+
 ### 03:38 ET — R9 final received; exact old runtime confirmed
 
 R9 completed with **9294 passed and5 failed**. Root independently read all five failure records and final line9315 in `.review/home-v2-round3-20261204/e2e-r9/cmd.log`, now copied locally. Two failures3815/3835 are the disabled-lane flash; three9137/9189/9190 are the unchanged9xo header/bookmark part unions. Hover3816/3836 and other modifiers3846 pass. The log does not supply a process exit code; none is inferred here.
