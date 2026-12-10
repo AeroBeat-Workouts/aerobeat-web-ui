@@ -1,9 +1,15 @@
 # Disabled lane presses reach native selection effects
 
-**Status:** Pro actual repaired-lane checks pass on d064; guest/free locked-lane confirmation is pending. Source checks completed at03:17 ET. Diagnosis was completed before code at03:05 ET.
+**Status:** Source repair and actual affected-boundary checks are complete on d064 for Pro, guest and free. Unrelated9xo, family/fidelity, installed and physical gates remain open. Source checks completed at03:17 ET; diagnosis was completed before code at03:05 ET.
 **Owner:** Lead92 under assigned Coordinator434. Bead `aerobeat-web-ui-xqm.31`.
 **Scope:** Repair the existing approved disabled-lane requirement from28. Keep the exact “VR Only” hover, grey appearance and inert selection, including no flash or Premium prompt. No new visible design or acceptance gate.
 **Parent plan:** `.plans/2026-12-08-shared-menu-screens.md`. Its fidelity tiers, references and artifact/human obligations remain unchanged.
+
+## All account boundaries pass — 05:11 ET
+
+Root read all13 PASS records in `../.review/home-v2-round3-20261204/lane-hover-probe-accounts/lane-probe.log`. Pro, guest and free each pass both native presses and exact VR-Only hovers. All six presses have flashmax0/Premium:false, inert host facts and grey0.5; guest/free rows are locked+disabled. Focused probes sampled9–10frames; Pro R10 separately sampled27frames. No page errors. Supplier remains d06489f4, bundle `index-C4bEzVYX.js`, consumer `e97b2218e4d95c592e7dcf2d0bd0a309d84ab389`.
+
+Preserve the first combined probe's9pass/4FAIL log.813 explains its expectation error: it required a drawn OFF switch even for locked guest/free rows that draw only a crown. The corrected probe requires `drawnSwitch:null` for locked rows and the same drawn-OFF state for unlocked Pro; other predicates are unchanged. No producer change occurred between these probes.31's bounded affected behavior can close; the three unrelated9xo part unions remain unwaived. Source checks stop after the existing passes. No new patch or runner is indicated.
 
 ## Repaired Pro boundary passes — 04:57 ET
 

@@ -3,6 +3,12 @@
 Date: 2026-12-09. Owner: Lead92-BetweenProducer. Bead: aerobeat-web-ui-gj0.
 Parent: `.plans/2026-12-08-shared-menu-screens.md`, next bounded owners05:44.
 
+## Actual READY fit intake — December10,05:11 ET
+
+Root viewed the actual1280×800 `../.review/home-v2-round3-20261204/lane-hover-between-probe/shots/291-home-v2-between-ready-vr.jpg`: Ready/100%, last-song row, all three stats and the whole Exit/Start-now footer are initially visible. The capture log reports flat+VR/no page errors;813 reports the Ready/100%/Start-now-live/Exit/no-Retry check passed. Consumer `6c02f52100716f6d4522aeb87a7e3290d055798c` (Root-resolved) uses SDKd06489f4/bundle `index-C4bEzVYX.js`. Earlier loading/error187/188 observations remain on19da, not relabelled as d064.
+
+This fills the missing READY capture, not whole-family, fidelity, installed or physical acceptance. Small/faint hint/stat text remains a readability observation in25.6; the source's BODY38 hint does not prove actual font/projection/contrast or Quest legibility.30/25.3 updated-reference registration and the existing token/diff/metric/residual/font-fallback-DPR/tier/human artifacts remain open. No further source edit or source-check repetition is indicated by this intake.
+
 ## C4-approved VR fit repair — December 10
 
 Owner: Lead92-BetweenFit. Bead: aerobeat-web-ui-xqm.29.1, normally claimed before code. C4 approved the bounded design delta at00:12 ET; the00:18:16 wait deadline has passed. Parent29 contains the complete before-code diagnosis and Root's actual187/188 VR image inspection; this coder does not claim to have viewed those images.

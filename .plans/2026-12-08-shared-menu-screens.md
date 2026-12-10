@@ -4,6 +4,16 @@
 
 ## Current checkpoint — actual disabled-lane flash defect, December 10
 
+### 05:11 ET — repaired account checks pass; Between READY footer is visible
+
+**31's affected behavior is verified on the actual d064 build.** Root read all13 passing checks in `../.review/home-v2-round3-20261204/lane-hover-probe-accounts/lane-probe.log`. Pro, guest and free each retain both exact VR-Only hovers at alpha1. All six real presses have flashmax0, Premium:false, unchanged host facts and grey0.5; guest/free rows are locked+disabled. Focused sampling covers9–10frames per press; R10 separately covers27frames for Pro. No page errors were reported. No further source test, product patch or duplicate probe is needed.
+
+The earlier combined probe's9pass/4FAIL result is preserved in `lane-hover-between-probe/lane-probe.log`.813 explains that it wrongly required a drawn OFF switch for every account: locked guest/free rows intentionally draw a crown and no switch. The corrected probe requires no switch for locked rows (`drawnSwitch:null`) and keeps the drawn-OFF requirement for unlocked Pro. Other conditions did not change. This resolves those four test-expectation failures without a product change; it does not waive the three unrelated9xo failures.
+
+Root viewed `lane-hover-between-probe/shots/291-home-v2-between-ready-vr.jpg` at1280×800: Ready/100%, last-song row, all three stats and the complete Exit/Start-now footer are initially visible. The capture log records flat+VR with no page errors.813 reports the Ready/100%/Start-now-live/Exit/no-Retry checkpoint passed. Capture consumer is `6c02f52100716f6d4522aeb87a7e3290d055798c`, still SDKd06489f4/`index-C4bEzVYX.js`. Earlier187/188 loading/error evidence remains honestly19da, not relabelled.
+
+The READY hint/stat labels look small/faint in this desktop VR capture, consistent with813's readability observation. This is filed in existing25.6, **not accepted as minor** or proven physically legible. Source hint uses VR BODY38; that is not a font/projection/contrast verdict.30/25.3 reference registration, token/parity/diff/metric/residual/font-fallback-DPR/tier/human obligations remain open, as do installed, physical and game-release gates.813 now reports the C4-approved consumer6c02f521 republish live at05:10 with the same `index-C4bEzVYX.js`,145states/253images including291. That publication is owner-reported, not independently fetched here, and is not a game release. Next owned work: coordinate existing30/25.3 reference registration and artifact/tier/human follow-up, including25.6 readability observations. These Beads already assign actual captures to813 and integration/human disposition to434/Derrick. No lane or READY probe remains pending; no speculative producer patch is indicated.
+
 ### 04:57 ET — actual repaired Pro presses pass on d064; guest/ready checks pending
 
 R10 completed on SDKd06489f4 with **9296 passed,3 failed**. Root read the local `e2e-r10/cmd.log`: both real native webcam presses3815/3835 now have **flash maximum0 across27frames, Premium:false**, inert host facts and retained grey0.5/native-hoverable targets. Exact “VR Only” hovers3816/3836 still pass. The only three FAILs are the unchanged9xo part unions9137/9189/9190; they remain unwaived. No process exit code is inferred from the summary.
