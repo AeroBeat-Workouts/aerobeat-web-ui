@@ -1,0 +1,18 @@
+part,text,family,weight,canvasPx,designSize,sizeRole,fill,alpha,paletteToken,familyPass,colourPass,sizePass,pass
+between-header,Up next,Aqua Sans,700,28,28,H3,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-header,Song 4 of 20 · Morning Mix,Aqua Sans,400,21,21,other,#b4c5cf,1,mutedText,True,True,True,True
+between-song,Cloud Steps,Aqua Sans,700,32,32,H2,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-song,Harbor Nine · 2:31,Aqua Sans,400,21,21,other,#b4c5cf,1,mutedText,True,True,True,True
+between-progress,Ready · starting in 5,Aqua Sans,700,24,24,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-progress,100%,Aqua Sans,700,24,24,BODY,#ffd978,1,highlight/cta/tooltipOutline,True,True,True,True
+between-progress,"Start now, or the song starts by itself.",Aqua Sans,400,18,18,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stats-heading,Last song: Glass Garden,Aqua Sans,700,18,18,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stats-heading,Workout,Aqua Sans,400,18,18,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A0,Minutes so far,Aqua Sans,400,18,18,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A0,9,Aqua Sans,700,24,24,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-stat-A1,Punches this song,Aqua Sans,400,18,18,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A1,246,Aqua Sans,700,24,24,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-stat-A2,Calories (estimate),Aqua Sans,400,18,18,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A2,77,Aqua Sans,700,24,24,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-exit,Exit workout,Aqua Sans,700,24,24,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-next,Start now,Aqua Sans,700,24,24,BODY,#0b4566,1,panelFill/ctaText/tooltipFill,True,True,True,True

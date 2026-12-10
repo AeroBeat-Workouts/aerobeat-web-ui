@@ -1,0 +1,20 @@
+part,text,family,weight,canvasPx,designSize,sizeRole,fill,alpha,paletteToken,familyPass,colourPass,sizePass,pass
+between-header,Up next,Aqua Sans,700,40,40,H3,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-header,Song 3 of 20 · Morning Mix,Aqua Sans,400,32,32,other,#b4c5cf,1,mutedText,True,True,True,True
+between-song,Glass Garden,Aqua Sans,700,45,45,H2,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-song,The Glass Kites · 3:44,Aqua Sans,400,32,32,other,#b4c5cf,1,mutedText,True,True,True,True
+between-progress,Couldn’t load the next song.,Aqua Sans,700,38,38,BODY,#ff9b91,1,error,True,True,True,True
+between-progress,45%,Aqua Sans,700,38,38,BODY,#b4c5cf,1,mutedText,True,True,True,True
+between-progress,"Check your connection, then try again or",Aqua Sans,400,38,38,BODY,#b4c5cf,1,mutedText,True,True,True,True
+between-progress,skip this song.,Aqua Sans,400,38,38,BODY,#b4c5cf,1,mutedText,True,True,True,True
+between-stats-heading,Last song: Blue Horizon,Aqua Sans,700,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stats-heading,Workout,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A0,Minutes so far,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A0,6,Aqua Sans,700,38,38,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-stat-A1,Punches this song,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A1,206,Aqua Sans,700,38,38,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-stat-A2,Calories (estimate),Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A2,51,Aqua Sans,700,38,38,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-retry,Retry,Aqua Sans,700,37,37,other,#0b4566,1,panelFill/ctaText/tooltipFill,True,True,True,True
+between-skip,Skip song,Aqua Sans,700,37,37,other,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-exit,Exit workout,Aqua Sans,700,37,37,other,#f6f9fc,1,text/tooltipText,True,True,True,True

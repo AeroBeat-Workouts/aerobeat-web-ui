@@ -4,6 +4,30 @@
 
 ## Current checkpoint — actual disabled-lane flash defect, December 10
 
+### 06:44 ET — current live candidates delivered; reference and design-value review next
+
+**The one approved export is complete. No new runtime change or second capture is needed.** Root validated36 original PNG/evidence-JSON pairs,36 measured contexts,1460 live text-run rule records and95 diff artifacts with no pair errors. Root independently reproduced175VR's masked repeat metric at0.036%, using max-channel delta≥25. Root viewed the new280VR and291VR original PNGs;291's controller rays are away from the hint and its last-song row, three stats and whole footer remain visible.
+
+The current capture label is **fid1210 / consumer91161a58 / index-C4bEzVYX.js / SDKd06489f4**. Capture-relevant source/bundle bytes match6c02f521, not its archived image bytes. This is a genuine new capture; do not relabel the oldR6/SDK19da images. Per-image DPR1, Chromium151.0.7922.34, viewport/profile, loaded Aqua Sans400/700 and same-load fallback probes are recorded. IWER remains a desktop emulator, not a physical Quest observation.
+
+The repo-local candidate packet is `.ui-fidelity/evidence/preview-between-fid1210/report.md`, with copied context, live rule CSVs, capture observations,95 masked diffs,36 masks and the header diagnostic. The original full PNGs stay at `/home/derrick/.dsh/projects/aerobeat/.review/fidelity-20261210/live/out/shots/`; each context names its image. No originals were converted or overwritten.
+
+| Reference group | Current proposal | Remaining disposition |
+|---|---|---|
+| Preview, including account/provider/modifier/narrow states | fid1210 actuald064 PNGs and measured context | Old715/46 references remain stale for the approved18:49 delta; no candidate is adopted as golden. |
+|258/261/265 | New fid1210 captures now exist | Still no published prior reference; oldR3/R6 images remain labelled unpublished. |
+| Between187/188 flat | fid1210 actuald064 |715 flat design is unaffected by the VR-fit change, but varying song/stat fixtures still prevent a deterministic golden. |
+| Between187/188 VR | fid1210 actuald064 | Old pre-fit VR anchors stay stale; the expected fit delta is not a fidelity pass. |
+| Between291 READY | fid1210 actuald064, parked controllers | New state without a prior reference;25.6 readability remains open. |
+
+**Fidelity remains INVALID.** The1460/1460 records prove Aqua Sans family, membership in the live palette and the live minimum-size rule. They are not the required mapped independent design-value versus app-value table. The packet states this explicitly rather than calling live self-consistency design parity. Updated anchor selection, applicable design-value mapping/current composites, structural/tier review and the existing434/Derrick human gate are still required.
+
+Declared capture issues remain visible:9 of16 VR UI-only mask renders were blank, so some masks borrow175VR or use a Between card bounding box; the actual full-scene captures are not blank. Between songs/stats vary between loads and cause repeat drift. These are recorded, not accepted through a five-percent threshold or another universal rerun gate. Existing9xo part-union findings,25.6/Boxing and all installed/physical/game gates stay unwaived.
+
+**Header diagnosis corrected:** the existing same-load trace draws the complete “Song4 of20 · Morning Mix” string once, using the shared presenter,32px Aqua Sans and mutedText.813's existing-PNG measurement puts its right ink14px inside the card, consistent with source's45-design-pixel inset. This supports **no truncation or clipping**, not a font/layout repair. At native1280×800 the lowercase ink is about5px high; nominal palette contrast5.75:1 does not prove effective raster contrast or headset readability. The diagnostic uses no new run. Keep the readability concern in25.6; do not request a291 follow-up for the disproved clipping hypothesis.
+
+Native wait219 was canceled on useful delivery. R11 intake is published in1c3980d (source unchanged); the next step is434's updated-reference/tier/human disposition and completion of the applicable design-to-app parity mapping. No independent capture or SDK patch remains authorized by this export request.
+
 ### 06:28 ET — full regression now covers all three accounts; fidelity export starts
 
 Root read the affected checks and final result in `/home/derrick/.dsh/projects/aerobeat/.review/home-v2-round3-20261204/e2e-r11/cmd.log`: **9376 passed, 3 failed**. All six real webcam lane presses — two each for Pro, guest and free — remain inert, grey at0.5, with flash maximum0 and no Premium tip over **27 sampled frames each**. All six exact VR-Only hover checks pass. The three remaining failures are unchanged9xo header/bookmark part unions of3.6×32 at9217/9269/9270, not demonstrated glyph crossings. No process exit code was supplied or inferred.

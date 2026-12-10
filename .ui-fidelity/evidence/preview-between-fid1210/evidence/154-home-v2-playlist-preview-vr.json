@@ -1,0 +1,767 @@
+{
+ "png": "/home/derrick/aerobeat-layouts-sparkrun-fid1210-060947-2/out/shots/154-home-v2-playlist-preview-vr.png",
+ "id": "154",
+ "label": "home-v2-playlist-preview",
+ "view": "vr",
+ "chromium": "151.0.7922.34",
+ "contextOptions": {
+  "viewport": {
+   "width": 1280,
+   "height": 800
+  }
+ },
+ "controllersParked": null,
+ "capturedAt": "2026-12-10T11:23:48.153Z",
+ "viewportSize": {
+  "width": 1280,
+  "height": 800
+ },
+ "page": {
+  "screen": "home-v2-preview",
+  "xr": true,
+  "profile": "vr",
+  "metrics": {
+   "id": "vr",
+   "TEXT_MIN": 25,
+   "BODY": 38,
+   "H3": 40,
+   "H2": 45,
+   "H1": 55,
+   "TARGET_MIN": 75,
+   "TARGET_HAND": 94,
+   "TARGET_GAP": 25,
+   "STROKE_MIN": 4,
+   "ICON": 48
+  },
+  "palette": {
+   "name": "dark",
+   "cover": {
+    "fill": "#0B4566",
+    "alpha": 0.75,
+    "strip": "#0B4566",
+    "text": "#F6F9FC",
+    "mutedText": "#B4C5CF",
+    "check": "#FFD978",
+    "checkOff": "#A6BAC6"
+   },
+   "label": "Dark",
+   "panelMaterial": "glass",
+   "panelFill": "#0B4566",
+   "panelOutline": null,
+   "text": "#F6F9FC",
+   "mutedText": "#B4C5CF",
+   "highlight": "#FFD978",
+   "cta": "#FFD978",
+   "ctaText": "#0B4566",
+   "disabled": "#708392",
+   "rowFill": "rgba(78,122,147,0.25)",
+   "selectedFill": "rgba(255,255,255,0.14)",
+   "divider": "rgba(255,255,255,0.18)",
+   "progressTrack": "#385360",
+   "avatarFill": "#31596B",
+   "cardFill": "#234859",
+   "badgeOff": "#A6BAC6",
+   "heart": "#FF78B0",
+   "error": "#FF9B91",
+   "tooltipFill": "#0B4566",
+   "tooltipOutline": "#FFD978",
+   "tooltipText": "#F6F9FC",
+   "kitSubText": "#4E7A93"
+  },
+  "dpr": 1,
+  "inner": [
+   1280,
+   800
+  ],
+  "ua": "Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.x.x.x Chrome/126.0.6478.122 VR Safari/537.36",
+  "canvas": {
+   "css": [
+    1280,
+    800
+   ],
+   "device": [
+    1280,
+    800
+   ]
+  },
+  "fonts": {
+   "status": "loaded",
+   "faces": [
+    {
+     "family": "Aqua Sans",
+     "weight": "400",
+     "style": "normal",
+     "status": "loaded"
+    },
+    {
+     "family": "Aqua Sans",
+     "weight": "700",
+     "style": "normal",
+     "status": "loaded"
+    }
+   ]
+  },
+  "fontProbe": [
+   {
+    "weight": 400,
+    "aquaSans": 439.86,
+    "missingFamily": 407.42,
+    "sansSerif": 441.86,
+    "check": true
+   },
+   {
+    "weight": 700,
+    "aquaSans": 461.79,
+    "missingFamily": 435.86,
+    "sansSerif": 463.43,
+    "check": true
+   }
+  ],
+  "canvasFontStrings": [
+   "bold 40px \"Aqua Sans\"",
+   "bold 30px \"Aqua Sans\"",
+   "bold 25px \"Aqua Sans\"",
+   "bold 45px \"Aqua Sans\"",
+   "25px \"Aqua Sans\"",
+   "bold 38px \"Aqua Sans\""
+  ],
+  "texts": [
+   {
+    "part": "v2-top-bar",
+    "kind": "plate",
+    "text": "S",
+    "font": "bold 40px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 40,
+    "designSize": 40,
+    "seq": 913
+   },
+   {
+    "part": "v2-top-bar",
+    "kind": "plate",
+    "text": "sam_e",
+    "font": "bold 30px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 30,
+    "designSize": 30,
+    "seq": 914
+   },
+   {
+    "part": "v2-top-bar",
+    "kind": "plate",
+    "text": "Pro Athlete",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#ffd978",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 915
+   },
+   {
+    "part": "v2-nav-home",
+    "kind": "plate",
+    "text": "Home",
+    "font": "bold 30px \"Aqua Sans\"",
+    "fill": "#ffd978",
+    "alpha": 1,
+    "canvasPx": 30,
+    "designSize": 30,
+    "seq": 916
+   },
+   {
+    "part": "v2-nav-search",
+    "kind": "plate",
+    "text": "Search",
+    "font": "bold 30px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 30,
+    "designSize": 30,
+    "seq": 917
+   },
+   {
+    "part": "v2-nav-library",
+    "kind": "plate",
+    "text": "Library",
+    "font": "bold 30px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 30,
+    "designSize": 30,
+    "seq": 918
+   },
+   {
+    "part": "v2-nav-lobby",
+    "kind": "plate",
+    "text": "Lobby",
+    "font": "bold 30px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 30,
+    "designSize": 30,
+    "seq": 919
+   },
+   {
+    "part": "v2-nav-create",
+    "kind": "plate",
+    "text": "Create",
+    "font": "bold 30px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 30,
+    "designSize": 30,
+    "seq": 920
+   },
+   {
+    "part": "v2-nav-recordings",
+    "kind": "plate",
+    "text": "Recordings",
+    "font": "bold 30px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 30,
+    "designSize": 30,
+    "seq": 921
+   },
+   {
+    "part": "v2-nav-settings",
+    "kind": "plate",
+    "text": "Settings",
+    "font": "bold 30px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 30,
+    "designSize": 30,
+    "seq": 922
+   },
+   {
+    "part": "preview-modifiers",
+    "kind": "panel",
+    "text": "Modifiers",
+    "font": "bold 45px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 45,
+    "designSize": 45,
+    "seq": 656
+   },
+   {
+    "part": "preview-mod-onehanded",
+    "kind": "plate",
+    "text": "One-handed",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 688
+   },
+   {
+    "part": "preview-mod-onehanded",
+    "kind": "plate",
+    "text": "Choose Left, Right or both",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 689
+   },
+   {
+    "part": "preview-mod-onehanded",
+    "kind": "plate",
+    "text": "hands",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 690
+   },
+   {
+    "part": "preview-mod-onehanded",
+    "kind": "plate",
+    "text": "Off",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#0b4566",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 691
+   },
+   {
+    "part": "preview-mod-onehanded",
+    "kind": "plate",
+    "text": "Left",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 692
+   },
+   {
+    "part": "preview-mod-onehanded",
+    "kind": "plate",
+    "text": "Right",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 693
+   },
+   {
+    "part": "preview-mod-seated",
+    "kind": "plate",
+    "text": "Seated",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 694
+   },
+   {
+    "part": "preview-mod-lane90",
+    "kind": "plate",
+    "text": "Lane changes 90°",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 695
+   },
+   {
+    "part": "preview-mod-lane360",
+    "kind": "plate",
+    "text": "Lane changes 360°",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 696
+   },
+   {
+    "part": "preview-mod-obstacles",
+    "kind": "plate",
+    "text": "Obstacles",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 697
+   },
+   {
+    "part": "preview-workout",
+    "kind": "panel",
+    "text": "Settings",
+    "font": "bold 45px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 45,
+    "designSize": 45,
+    "seq": 698
+   },
+   {
+    "part": "preview-mode-flow",
+    "kind": "plate",
+    "text": "Flow",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#0b4566",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 721
+   },
+   {
+    "part": "preview-mode-boxing",
+    "kind": "plate",
+    "text": "Boxing",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 722
+   },
+   {
+    "part": "preview-mode-mixed",
+    "kind": "plate",
+    "text": "Mixed",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 723
+   },
+   {
+    "part": "preview-difficulty",
+    "kind": "plate",
+    "text": "Difficulty",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 724
+   },
+   {
+    "part": "preview-difficulty",
+    "kind": "plate",
+    "text": "Auto",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 725
+   },
+   {
+    "part": "preview-charts",
+    "kind": "plate",
+    "text": "Charts",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 726
+   },
+   {
+    "part": "preview-charts",
+    "kind": "plate",
+    "text": "Auto",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 727
+   },
+   {
+    "part": "preview-charts",
+    "kind": "plate",
+    "text": "Auto / AeroBeat / BeatSaver",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 728
+   },
+   {
+    "part": "preview-theme",
+    "kind": "plate",
+    "text": "Use Theme",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 729
+   },
+   {
+    "part": "preview-theme",
+    "kind": "plate",
+    "text": "Frutiger Aqua",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 730
+   },
+   {
+    "part": "preview-progress",
+    "kind": "plate",
+    "text": "LAST",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 731
+   },
+   {
+    "part": "preview-progress",
+    "kind": "plate",
+    "text": "46,800",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 732
+   },
+   {
+    "part": "preview-progress",
+    "kind": "plate",
+    "text": "91% · today",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 733
+   },
+   {
+    "part": "preview-progress",
+    "kind": "plate",
+    "text": "BEST",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 734
+   },
+   {
+    "part": "preview-progress",
+    "kind": "plate",
+    "text": "48,900",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 735
+   },
+   {
+    "part": "preview-progress",
+    "kind": "plate",
+    "text": "94% · this week",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 736
+   },
+   {
+    "part": "preview-playlist-header",
+    "kind": "plate",
+    "text": "Morning Mix",
+    "font": "bold 45px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 45,
+    "designSize": 45,
+    "seq": 737
+   },
+   {
+    "part": "preview-playlist-header",
+    "kind": "plate",
+    "text": "Flow · 63 min · 20 songs",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 738
+   },
+   {
+    "part": "preview-playlist-header",
+    "kind": "plate",
+    "text": "0 songs unavailable / skipped",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 739
+   },
+   {
+    "part": "preview-workout-cta",
+    "kind": "plate",
+    "text": "Workout",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#0b4566",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 740
+   },
+   {
+    "part": "preview-song-0",
+    "kind": "plate",
+    "text": "Sunrise Run",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 901
+   },
+   {
+    "part": "preview-song-0",
+    "kind": "plate",
+    "text": "2:30",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 902
+   },
+   {
+    "part": "preview-song-0",
+    "kind": "plate",
+    "text": "Studio A",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 903
+   },
+   {
+    "part": "preview-song-0",
+    "kind": "plate",
+    "text": "AeroBeat",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 904
+   },
+   {
+    "part": "preview-song-1",
+    "kind": "plate",
+    "text": "Blue Horizon",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 905
+   },
+   {
+    "part": "preview-song-1",
+    "kind": "plate",
+    "text": "3:07",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 906
+   },
+   {
+    "part": "preview-song-1",
+    "kind": "plate",
+    "text": "Lumen Choir",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 907
+   },
+   {
+    "part": "preview-song-1",
+    "kind": "plate",
+    "text": "BeatSaver · kitebeat",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 908
+   },
+   {
+    "part": "preview-song-2",
+    "kind": "plate",
+    "text": "Glass Garden",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 909
+   },
+   {
+    "part": "preview-song-2",
+    "kind": "plate",
+    "text": "3:44",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 910
+   },
+   {
+    "part": "preview-song-2",
+    "kind": "plate",
+    "text": "The Glass Kites",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 911
+   },
+   {
+    "part": "preview-song-2",
+    "kind": "plate",
+    "text": "AeroBeat",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 912
+   }
+  ]
+ },
+ "lint": {
+  "screen": "home-v2-preview",
+  "profile": "vr",
+  "seen": 54,
+  "live": 40,
+  "sel": 30,
+  "texts": [],
+  "targets": [],
+  "gaps": [],
+  "strokes": []
+ },
+ "overlap": {
+  "screen": "home-v2-preview",
+  "profile": "vr",
+  "xr": true,
+  "parts": 40,
+  "findings": [
+   {
+    "kind": "part-part",
+    "part": "preview-playlist-header",
+    "other": "preview-bookmark",
+    "overlap": [
+     3.6,
+     32
+    ],
+    "box": [
+     1195,
+     67.6,
+     1520.1,
+     164.6
+    ],
+    "otherBox": [
+     1516.5,
+     73.1,
+     1540.5,
+     105.1
+    ]
+   }
+  ],
+  "allowed": []
+ },
+ "uiOnly": "154-home-v2-playlist-preview-vr-uionly.png"
+}

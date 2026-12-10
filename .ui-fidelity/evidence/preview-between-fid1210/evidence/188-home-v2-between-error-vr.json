@@ -1,0 +1,362 @@
+{
+ "png": "/home/derrick/aerobeat-layouts-sparkrun-fid1210-060947-2/out/shots/188-home-v2-between-error-vr.png",
+ "id": "188",
+ "label": "home-v2-between-error",
+ "view": "vr",
+ "chromium": "151.0.7922.34",
+ "contextOptions": {
+  "viewport": {
+   "width": 1280,
+   "height": 800
+  }
+ },
+ "controllersParked": null,
+ "capturedAt": "2026-12-10T11:24:06.749Z",
+ "viewportSize": {
+  "width": 1280,
+  "height": 800
+ },
+ "page": {
+  "screen": "between",
+  "xr": true,
+  "profile": "vr",
+  "metrics": {
+   "id": "vr",
+   "TEXT_MIN": 25,
+   "BODY": 38,
+   "H3": 40,
+   "H2": 45,
+   "H1": 55,
+   "TARGET_MIN": 75,
+   "TARGET_HAND": 94,
+   "TARGET_GAP": 25,
+   "STROKE_MIN": 4,
+   "ICON": 48
+  },
+  "palette": {
+   "name": "dark",
+   "cover": {
+    "fill": "#0B4566",
+    "alpha": 0.75,
+    "strip": "#0B4566",
+    "text": "#F6F9FC",
+    "mutedText": "#B4C5CF",
+    "check": "#FFD978",
+    "checkOff": "#A6BAC6"
+   },
+   "label": "Dark",
+   "panelMaterial": "glass",
+   "panelFill": "#0B4566",
+   "panelOutline": null,
+   "text": "#F6F9FC",
+   "mutedText": "#B4C5CF",
+   "highlight": "#FFD978",
+   "cta": "#FFD978",
+   "ctaText": "#0B4566",
+   "disabled": "#708392",
+   "rowFill": "rgba(78,122,147,0.25)",
+   "selectedFill": "rgba(255,255,255,0.14)",
+   "divider": "rgba(255,255,255,0.18)",
+   "progressTrack": "#385360",
+   "avatarFill": "#31596B",
+   "cardFill": "#234859",
+   "badgeOff": "#A6BAC6",
+   "heart": "#FF78B0",
+   "error": "#FF9B91",
+   "tooltipFill": "#0B4566",
+   "tooltipOutline": "#FFD978",
+   "tooltipText": "#F6F9FC",
+   "kitSubText": "#4E7A93"
+  },
+  "dpr": 1,
+  "inner": [
+   1280,
+   800
+  ],
+  "ua": "Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/33.0.0.x.x.x Chrome/126.0.6478.122 VR Safari/537.36",
+  "canvas": {
+   "css": [
+    1280,
+    800
+   ],
+   "device": [
+    1280,
+    800
+   ]
+  },
+  "fonts": {
+   "status": "loaded",
+   "faces": [
+    {
+     "family": "Aqua Sans",
+     "weight": "400",
+     "style": "normal",
+     "status": "loaded"
+    },
+    {
+     "family": "Aqua Sans",
+     "weight": "700",
+     "style": "normal",
+     "status": "loaded"
+    }
+   ]
+  },
+  "fontProbe": [
+   {
+    "weight": 400,
+    "aquaSans": 439.86,
+    "missingFamily": 407.42,
+    "sansSerif": 441.86,
+    "check": true
+   },
+   {
+    "weight": 700,
+    "aquaSans": 461.79,
+    "missingFamily": 435.86,
+    "sansSerif": 463.43,
+    "check": true
+   }
+  ],
+  "canvasFontStrings": [
+   "bold 40px \"Aqua Sans\"",
+   "32px \"Aqua Sans\"",
+   "bold 45px \"Aqua Sans\"",
+   "bold 38px \"Aqua Sans\"",
+   "38px \"Aqua Sans\"",
+   "bold 25px \"Aqua Sans\"",
+   "25px \"Aqua Sans\"",
+   "bold 37px \"Aqua Sans\""
+  ],
+  "texts": [
+   {
+    "part": "between-header",
+    "kind": "plate",
+    "text": "Up next",
+    "font": "bold 40px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 40,
+    "designSize": 40,
+    "seq": 1627
+   },
+   {
+    "part": "between-header",
+    "kind": "plate",
+    "text": "Song 3 of 20 · Morning Mix",
+    "font": "32px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 32,
+    "designSize": 32,
+    "seq": 1628
+   },
+   {
+    "part": "between-song",
+    "kind": "plate",
+    "text": "Glass Garden",
+    "font": "bold 45px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 45,
+    "designSize": 45,
+    "seq": 1629
+   },
+   {
+    "part": "between-song",
+    "kind": "plate",
+    "text": "The Glass Kites · 3:44",
+    "font": "32px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 32,
+    "designSize": 32,
+    "seq": 1630
+   },
+   {
+    "part": "between-progress",
+    "kind": "plate",
+    "text": "Couldn’t load the next song.",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#ff9b91",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 1632
+   },
+   {
+    "part": "between-progress",
+    "kind": "plate",
+    "text": "45%",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 1633
+   },
+   {
+    "part": "between-progress",
+    "kind": "plate",
+    "text": "Check your connection, then try again or",
+    "font": "38px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 1634
+   },
+   {
+    "part": "between-progress",
+    "kind": "plate",
+    "text": "skip this song.",
+    "font": "38px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 1635
+   },
+   {
+    "part": "between-stats-heading",
+    "kind": "plate",
+    "text": "Last song: Blue Horizon",
+    "font": "bold 25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 1636
+   },
+   {
+    "part": "between-stats-heading",
+    "kind": "plate",
+    "text": "Workout",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 1637
+   },
+   {
+    "part": "between-stat-A0",
+    "kind": "plate",
+    "text": "Minutes so far",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 1638
+   },
+   {
+    "part": "between-stat-A0",
+    "kind": "plate",
+    "text": "6",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 1639
+   },
+   {
+    "part": "between-stat-A1",
+    "kind": "plate",
+    "text": "Punches this song",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 1640
+   },
+   {
+    "part": "between-stat-A1",
+    "kind": "plate",
+    "text": "206",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 1641
+   },
+   {
+    "part": "between-stat-A2",
+    "kind": "plate",
+    "text": "Calories (estimate)",
+    "font": "25px \"Aqua Sans\"",
+    "fill": "#b4c5cf",
+    "alpha": 1,
+    "canvasPx": 25,
+    "designSize": 25,
+    "seq": 1642
+   },
+   {
+    "part": "between-stat-A2",
+    "kind": "plate",
+    "text": "51",
+    "font": "bold 38px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 38,
+    "designSize": 38,
+    "seq": 1643
+   },
+   {
+    "part": "between-retry",
+    "kind": "plate",
+    "text": "Retry",
+    "font": "bold 37px \"Aqua Sans\"",
+    "fill": "#0b4566",
+    "alpha": 1,
+    "canvasPx": 37,
+    "designSize": 37,
+    "seq": 1624
+   },
+   {
+    "part": "between-skip",
+    "kind": "plate",
+    "text": "Skip song",
+    "font": "bold 37px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 37,
+    "designSize": 37,
+    "seq": 1625
+   },
+   {
+    "part": "between-exit",
+    "kind": "plate",
+    "text": "Exit workout",
+    "font": "bold 37px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 37,
+    "designSize": 37,
+    "seq": 1626
+   }
+  ]
+ },
+ "lint": {
+  "screen": "between",
+  "profile": "vr",
+  "seen": 19,
+  "live": 11,
+  "sel": 3,
+  "texts": [],
+  "targets": [],
+  "gaps": [],
+  "strokes": []
+ },
+ "overlap": {
+  "screen": "between",
+  "profile": "vr",
+  "xr": true,
+  "parts": 11,
+  "findings": [],
+  "allowed": []
+ },
+ "uiOnly": "188-home-v2-between-error-vr-uionly.png"
+}

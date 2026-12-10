@@ -1,0 +1,51 @@
+part,text,family,weight,canvasPx,designSize,sizeRole,fill,alpha,paletteToken,familyPass,colourPass,sizePass,pass
+v2-top-bar,S,Aqua Sans,700,40,40,H3,#f6f9fc,1,text/tooltipText,True,True,True,True
+v2-top-bar,sam_e,Aqua Sans,700,30,30,other,#f6f9fc,1,text/tooltipText,True,True,True,True
+v2-top-bar,Pro Athlete,Aqua Sans,700,25,25,TEXT_MIN,#ffd978,1,highlight/cta/tooltipOutline,True,True,True,True
+v2-nav-home,Home,Aqua Sans,700,30,30,other,#f6f9fc,1,text/tooltipText,True,True,True,True
+v2-nav-search,Search,Aqua Sans,700,30,30,other,#ffd978,1,highlight/cta/tooltipOutline,True,True,True,True
+v2-nav-library,Library,Aqua Sans,700,30,30,other,#f6f9fc,1,text/tooltipText,True,True,True,True
+v2-nav-lobby,Lobby,Aqua Sans,700,30,30,other,#f6f9fc,1,text/tooltipText,True,True,True,True
+v2-nav-create,Create,Aqua Sans,700,30,30,other,#f6f9fc,1,text/tooltipText,True,True,True,True
+v2-nav-recordings,Recordings,Aqua Sans,700,30,30,other,#f6f9fc,1,text/tooltipText,True,True,True,True
+v2-nav-settings,Settings,Aqua Sans,700,30,30,other,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-modifiers,Modifiers,Aqua Sans,700,45,45,H2,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-mod-onehanded,One-handed,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-mod-onehanded,"Choose Left, Right or both",Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-mod-onehanded,hands,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-mod-onehanded,Off,Aqua Sans,700,25,25,TEXT_MIN,#0b4566,1,panelFill/ctaText/tooltipFill,True,True,True,True
+preview-mod-onehanded,Left,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-mod-onehanded,Right,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-mod-seated,Seated,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-mod-lane90,Lane changes 90°,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-mod-lane360,Lane changes 360°,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-mod-obstacles,Obstacles,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-workout,Settings,Aqua Sans,700,45,45,H2,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-mode-flow,Flow,Aqua Sans,700,38,38,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-mode-boxing,Boxing,Aqua Sans,700,38,38,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-mode-mixed,Mixed,Aqua Sans,700,38,38,BODY,#0b4566,1,panelFill/ctaText/tooltipFill,True,True,True,True
+preview-difficulty,Difficulty,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-difficulty,Auto,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-charts,Charts,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-charts,Auto,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-charts,Auto / AeroBeat / BeatSaver,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-theme,Use Theme,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-theme,Frutiger Aqua,Aqua Sans,400,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-progress,Not played yet,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-progress,Your last and best scores will appear here.,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-playlist-header,Harbour Sprint,Aqua Sans,700,39,39,other,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-playlist-header,Mixed · 22 min · 6 songs,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-playlist-header,0 songs unavailable / skipped,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-workout-cta,Workout,Aqua Sans,700,38,38,BODY,#0b4566,1,panelFill/ctaText/tooltipFill,True,True,True,True
+preview-song-0,Blue Horizon,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-song-0,3:07,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-song-0,Lumen Choir,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-song-0,AeroBeat,Aqua Sans,700,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-song-1,Lantern Bay,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-song-1,4:02,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-song-1,Studio A,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-song-1,AeroBeat,Aqua Sans,700,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-song-2,Open Water,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-song-2,3:33,Aqua Sans,700,25,25,TEXT_MIN,#f6f9fc,1,text/tooltipText,True,True,True,True
+preview-song-2,Night Ferry,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+preview-song-2,AeroBeat,Aqua Sans,700,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True

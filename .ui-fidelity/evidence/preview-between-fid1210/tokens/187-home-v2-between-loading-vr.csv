@@ -1,0 +1,18 @@
+part,text,family,weight,canvasPx,designSize,sizeRole,fill,alpha,paletteToken,familyPass,colourPass,sizePass,pass
+between-header,Up next,Aqua Sans,700,40,40,H3,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-header,Song 2 of 20 · Morning Mix,Aqua Sans,400,32,32,other,#b4c5cf,1,mutedText,True,True,True,True
+between-song,Blue Horizon,Aqua Sans,700,45,45,H2,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-song,Lumen Choir · 3:07,Aqua Sans,400,32,32,other,#b4c5cf,1,mutedText,True,True,True,True
+between-progress,Loading next song…,Aqua Sans,700,38,38,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-progress,62%,Aqua Sans,700,38,38,BODY,#ffd978,1,highlight/cta/tooltipOutline,True,True,True,True
+between-progress,Starts by itself when the song is ready.,Aqua Sans,400,38,38,BODY,#b4c5cf,1,mutedText,True,True,True,True
+between-stats-heading,Last song: Sunrise Run,Aqua Sans,700,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stats-heading,Workout,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A0,Minutes so far,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A0,3,Aqua Sans,700,38,38,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-stat-A1,Punches this song,Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A1,165,Aqua Sans,700,38,38,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-stat-A2,Calories (estimate),Aqua Sans,400,25,25,TEXT_MIN,#b4c5cf,1,mutedText,True,True,True,True
+between-stat-A2,26,Aqua Sans,700,38,38,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-exit,Exit workout,Aqua Sans,700,38,38,BODY,#f6f9fc,1,text/tooltipText,True,True,True,True
+between-next,Start now,Aqua Sans,700,38,38,BODY,#708392,1,disabled,True,True,True,True

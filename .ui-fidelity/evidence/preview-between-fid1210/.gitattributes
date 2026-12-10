@@ -1,0 +1,2 @@
+# Keep copied CSV records portable without altering their source originals.
+*.csv text eol=lf

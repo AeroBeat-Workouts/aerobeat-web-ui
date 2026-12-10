@@ -1,0 +1,379 @@
+{
+ "png": "/home/derrick/aerobeat-layouts-sparkrun-fid1210-060947-2/out/shots/279-home-v2-preview-mirror-speed-phone-flat.png",
+ "id": "279",
+ "label": "home-v2-preview-mirror-speed-phone",
+ "view": "flat",
+ "chromium": "151.0.7922.34",
+ "contextOptions": {
+  "viewport": {
+   "width": 1600,
+   "height": 1000
+  }
+ },
+ "controllersParked": null,
+ "capturedAt": "2026-12-10T11:23:19.836Z",
+ "viewportSize": {
+  "width": 390,
+  "height": 844
+ },
+ "page": {
+  "screen": "home-v2-preview",
+  "xr": false,
+  "profile": "mobile",
+  "metrics": {
+   "id": "mobile",
+   "TEXT_MIN": 22,
+   "BODY": 28,
+   "H3": 28,
+   "H2": 34,
+   "H1": 44,
+   "TARGET_MIN": 75,
+   "TARGET_HAND": 80,
+   "TARGET_GAP": 16,
+   "STROKE_MIN": 2,
+   "ICON": 40
+  },
+  "palette": {
+   "name": "dark",
+   "cover": {
+    "fill": "#0B4566",
+    "alpha": 0.75,
+    "strip": "#0B4566",
+    "text": "#F6F9FC",
+    "mutedText": "#B4C5CF",
+    "check": "#FFD978",
+    "checkOff": "#A6BAC6"
+   },
+   "label": "Dark",
+   "panelMaterial": "glass",
+   "panelFill": "#0B4566",
+   "panelOutline": null,
+   "text": "#F6F9FC",
+   "mutedText": "#B4C5CF",
+   "highlight": "#FFD978",
+   "cta": "#FFD978",
+   "ctaText": "#0B4566",
+   "disabled": "#708392",
+   "rowFill": "rgba(78,122,147,0.25)",
+   "selectedFill": "rgba(255,255,255,0.14)",
+   "divider": "rgba(255,255,255,0.18)",
+   "progressTrack": "#385360",
+   "avatarFill": "#31596B",
+   "cardFill": "#234859",
+   "badgeOff": "#A6BAC6",
+   "heart": "#FF78B0",
+   "error": "#FF9B91",
+   "tooltipFill": "#0B4566",
+   "tooltipOutline": "#FFD978",
+   "tooltipText": "#F6F9FC",
+   "kitSubText": "#4E7A93"
+  },
+  "dpr": 1,
+  "inner": [
+   390,
+   844
+  ],
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.0.0 Safari/537.36",
+  "canvas": {
+   "css": [
+    390,
+    844
+   ],
+   "device": [
+    390,
+    844
+   ]
+  },
+  "fonts": {
+   "status": "loaded",
+   "faces": [
+    {
+     "family": "Aqua Sans",
+     "weight": "400",
+     "style": "normal",
+     "status": "loaded"
+    },
+    {
+     "family": "Aqua Sans",
+     "weight": "700",
+     "style": "normal",
+     "status": "loaded"
+    }
+   ]
+  },
+  "fontProbe": [
+   {
+    "weight": 400,
+    "aquaSans": 439.86,
+    "missingFamily": 407.42,
+    "sansSerif": 441.86,
+    "check": true
+   },
+   {
+    "weight": 700,
+    "aquaSans": 461.79,
+    "missingFamily": 435.86,
+    "sansSerif": 463.43,
+    "check": true
+   }
+  ],
+  "canvasFontStrings": [
+   "bold 28px \"Aqua Sans\"",
+   "bold 22px \"Aqua Sans\"",
+   "bold 34px \"Aqua Sans\""
+  ],
+  "texts": [
+   {
+    "part": "v2-top-bar",
+    "kind": "plate",
+    "text": "S",
+    "font": "bold 28px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 28,
+    "designSize": 28,
+    "seq": 2970
+   },
+   {
+    "part": "v2-top-bar",
+    "kind": "plate",
+    "text": "sam_e",
+    "font": "bold 28px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 28,
+    "designSize": 28,
+    "seq": 2971
+   },
+   {
+    "part": "v2-top-bar",
+    "kind": "plate",
+    "text": "Pro Athlete",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#ffd978",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 2972
+   },
+   {
+    "part": "v2-nav-home",
+    "kind": "plate",
+    "text": "Home",
+    "font": "bold 28px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 28,
+    "designSize": 27.9,
+    "seq": 2973
+   },
+   {
+    "part": "v2-nav-search",
+    "kind": "plate",
+    "text": "Search",
+    "font": "bold 28px \"Aqua Sans\"",
+    "fill": "#ffd978",
+    "alpha": 1,
+    "canvasPx": 28,
+    "designSize": 27.9,
+    "seq": 2974
+   },
+   {
+    "part": "v2-nav-library",
+    "kind": "plate",
+    "text": "Library",
+    "font": "bold 28px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 28,
+    "designSize": 27.9,
+    "seq": 2975
+   },
+   {
+    "part": "v2-nav-lobby",
+    "kind": "plate",
+    "text": "Lobby",
+    "font": "bold 28px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 28,
+    "designSize": 27.9,
+    "seq": 2976
+   },
+   {
+    "part": "v2-nav-more",
+    "kind": "plate",
+    "text": "More",
+    "font": "bold 28px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 28,
+    "designSize": 27.9,
+    "seq": 2977
+   },
+   {
+    "part": "preview-tab-modifiers",
+    "kind": "plate",
+    "text": "Modifiers",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#ffd978",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 2919
+   },
+   {
+    "part": "preview-tab-workout",
+    "kind": "plate",
+    "text": "Settings",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 2920
+   },
+   {
+    "part": "preview-tab-playlist",
+    "kind": "plate",
+    "text": "Playlist",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 2921
+   },
+   {
+    "part": "preview-modifiers",
+    "kind": "panel",
+    "text": "Modifiers",
+    "font": "bold 34px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 34,
+    "designSize": 34,
+    "seq": 2922
+   },
+   {
+    "part": "preview-mod-seated",
+    "kind": "plate",
+    "text": "Seated",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 3111
+   },
+   {
+    "part": "preview-mod-lane90",
+    "kind": "plate",
+    "text": "Lane changes 90°",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 2958
+   },
+   {
+    "part": "preview-mod-lane360",
+    "kind": "plate",
+    "text": "Lane changes 360°",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 2959
+   },
+   {
+    "part": "preview-mod-obstacles",
+    "kind": "plate",
+    "text": "Obstacles",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 2960
+   },
+   {
+    "part": "preview-mod-nobombs",
+    "kind": "plate",
+    "text": "No Bombs",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 2961
+   },
+   {
+    "part": "preview-mod-knees",
+    "kind": "plate",
+    "text": "Knee Strikes",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 3022
+   },
+   {
+    "part": "preview-mod-mirror",
+    "kind": "plate",
+    "text": "Mirror",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 3047
+   },
+   {
+    "part": "preview-mod-speed",
+    "kind": "plate",
+    "text": "Playback Speed",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 3112
+   },
+   {
+    "part": "preview-mod-speed",
+    "kind": "plate",
+    "text": "1.25×",
+    "font": "bold 22px \"Aqua Sans\"",
+    "fill": "#f6f9fc",
+    "alpha": 1,
+    "canvasPx": 22,
+    "designSize": 22,
+    "seq": 3113
+   }
+  ]
+ },
+ "lint": {
+  "screen": "home-v2-preview",
+  "profile": "mobile",
+  "seen": 21,
+  "live": 26,
+  "sel": 20,
+  "texts": [],
+  "targets": [],
+  "gaps": [],
+  "strokes": []
+ },
+ "overlap": {
+  "screen": "home-v2-preview",
+  "profile": "mobile",
+  "xr": false,
+  "parts": 26,
+  "findings": [],
+  "allowed": []
+ },
+ "uiOnly": "279-home-v2-preview-mirror-speed-phone-flat-uionly.png"
+}
