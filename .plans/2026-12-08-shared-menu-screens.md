@@ -4,6 +4,16 @@
 
 ## Current checkpoint — Between VR fit, December 10
 
+### 02:07 ET — R8 completed with three retained failures; disabled-row click and hover pass
+
+Root read the actual R8 exit file1 and final log9315: **9,296 passed,3 failed**. Webcam90/360 checks3815/3816/3835/3836 pass: rows stay grey0.5/model-disabled, a real click leaves preferences/lane/Premium/screen unchanged, and real pointer rest shows the complete required “VR Only” explanations at alpha1. The hover assertion was retained, not skipped. Root reviewed the actual committed driver delta and confirmed that it replaces the wrong native-disabled predicate with these behavior checks. No producer patch or repeat run is needed for this finding.
+
+Keep the scope exact: R8 ran the `ef62f874` working tree plus driver edits, bundle `index-Dl99y8hQ.js`, SDK `566acc18`. The driver source was later committed as `1a786f6b57a8167a70fa83ac753b4f5756b80a01`, which also changes the built bundle. Do not label the R8 built artifact as that later commit or a full19da run. The driver checks click outcomes but **does not measure transient flash**, despite its comment; actual no-flash remains unproven. Producer333 provides source-only no-flash coverage. Root corrected this scope with434 and813 rather than requesting another run.
+
+All three failures remain the unchanged3.6×32 playlist-header/bookmark whole-part unions in IWER VR:9137 Preview,9189 Preview-free and9190 Preview-modifiers. Preserve them raw and unwaived. They do not independently prove glyph crossing or supply a valid fidelity disposition. The actual style audit covers138states/61screens, and the render-policy checks cover those states plus11named states; these are not installed/physical/moving-camera acceptance. Raw: `/home/derrick/.dsh/projects/aerobeat/.review/home-v2-round3-20261204/e2e-r8/cmd.log` and its sibling `exit`.
+
+813 is now running the normal gallery/187/188/ready retake on the later consumer build with19da. Leave that healthy capture undisturbed. Current runtime source remains19da; this checkpoint changes documentation only. Native1013550 records R8 as partial566 evidence and retains DiscoveryINVALID, all56requirements/levels and0current/14ever; no relabel to19da or family/fidelity/physical pass. C4 milestoneafb7d540; full intake25.3, residuals25.6 and updated-reference follow-up30. Next: inspect the actual19da affected captures and completed publication when813 supplies them, within434's directed wait through roughly03:00.
+
 ### 01:01 ET — supplier published; R7 is incomplete, R8 is the next real check
 
 The runtime supplier is published as `19da28f1710ee323f725a23a1b809c4e7ae790f4`; exact remote equality and Dolt push passed in361. Source29/29.1 are closed. This later checkpoint changes documentation only; the runtime, tests, fonts and unadopted board remain unchanged. Existing25.3 and30 own the actual consumer/reference follow-up, not another producer test run.
