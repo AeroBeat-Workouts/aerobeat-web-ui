@@ -23,6 +23,13 @@
  * is independent formatted copy, never derived from progress. Unknown stat values
  * never imply difficulty dots, scores, calories, streaks or sample progress.
  *
+ * VR measures the body and whole footer before sizing its card, using the live
+ * centre height when essential content exceeds the authored650 height. Its key
+ * status.hint uses the BODY role with clearance below the progress track; flat
+ * and mobile retain their authored hint role/card budget. Oversized supplied
+ * content still uses native scrolling; no text or target floor is lowered.
+ * This C4-approved VR design delta is not host/fidelity/physical acceptance.
+ *
  * Phase selects only the source presentation/footer: loading/ready Exit+Start,
  * error Retry+Skip+Exit. Explicit enabled=true, disabled=false, clear busy=false
  * and top-level disabled=false plus an actual callback govern requests. Progress,

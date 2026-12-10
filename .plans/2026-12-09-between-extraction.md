@@ -3,6 +3,22 @@
 Date: 2026-12-09. Owner: Lead92-BetweenProducer. Bead: aerobeat-web-ui-gj0.
 Parent: `.plans/2026-12-08-shared-menu-screens.md`, next bounded owners05:44.
 
+## C4-approved VR fit repair — December 10
+
+Owner: Lead92-BetweenFit. Bead: aerobeat-web-ui-xqm.29.1, normally claimed before code. C4 approved the bounded design delta at00:12 ET; the00:18:16 wait deadline has passed. Parent29 contains the complete before-code diagnosis and Root's actual187/188 VR image inspection; this coder does not claim to have viewed those images.
+
+Observed failure: normal three-stat loading/error content is initially clipped and its key hint is tiny. Expected: essential content and the whole footer fit the available VR centre without avoidable paging. Execution: geometry fixes the card at650 and footer at550, BODY38 expands measured stats, then overflow reserves another75+25 for arrows and clips more body. Independently the hint uses TEXT_MIN25. Direct source inspection confirms that causal path. Missing host stats and disabled alpha are not the leading causes: content nodes exist and movingPart already compensates disabled alpha. Previous paging verification proved reachability, not initial fit. Actual font wrapping/projection and physical readability remain unknown.
+
+Minimal reproduction/verification remains the parent's existing normal187/188 host states and native three-profile fixture: normal three-stat loading/ready/error ink and BODY hint must fit initially with a whole footer; genuinely oversized copy/stats must still page. Flat/mobile retain authored650 behavior, width bounds, roles and floors. No new runner or helper is needed. Recommended local correction: measure content/footer first, grow only the VR card up to the live centre height, put its footer at the card bottom, and give the VR hint BODY with baseline clearance below the track. Preserve host truth, native guards, retained painting, replacement/rollback and removal code unchanged. This is an approved VR design delta, not a new accepted reference or fidelity/physical pass. Parent owns main-plan revision registration, fixture, build and publication; existing813 SparkD run is untouched.
+
+Problem: VR essential content hidden. Symptom: clipped last-song/three stats and tiny hint. Root cause: fixed flat card/footer budget plus VR TEXT_MIN hint. Evidence: parent29 actual captures and directly read geometry. Failed approach: paging reachability mistaken for initial fit. Corrective action: measured bounded VR card/footer and BODY hint. Verification: only two syntax checks and exact-three-path whitespace here; parent existing fixture and actual host retake next. Remaining uncertainty: actual fonts/projection, fidelity artifacts and physical legibility.
+
+### Bounded repair delivery
+
+Implemented only measured VR height/footer placement and VR hint BODY/baseline. Card height is `min(c.h, max(650, contentEnd + TARGET_GAP + footerH + PAD))` in VR; the whole measured footer sits at its bottom. Flat/mobile keep the prior650 cap and550 footer cap, unchanged width and hint role. Overflow continues through the existing scroll calculation, stops, native viewport and chevrons. No action, host-fact, opacity, lifetime or retained-paint code changed.
+
+Both owned `node --check` commands exited0. Exact-three-path `git diff --check` exited0; these three files are tracked, so their changes are covered. Diff reviewed locally. No build, suite, browser, hardware, child, commit or push was started;813's existing566R7 run was untouched. Parent must run its owned existing native regression and genuine affected build after this runtime change, then arrange the actual affected host retake. Actual host fit/readability, real-font/fidelity artifacts, human disposition and physical Quest legibility remain open. No concrete coder blocker.
+
 ## Before-code mapping
 
 Read README, actionable plan, repository status and assigned Bead; normally claimed with actor Lead92-BetweenProducer before implementation. Protected parent plan and `:memory:.ses` were already dirty. No prior Pause/parity changes are in this slice.

@@ -2,7 +2,21 @@
 
 **Date:** 2026-12-08
 
-## Current checkpoint — actual local browser checks, December 9
+## Current checkpoint — Between VR fit, December 10
+
+### 00:25 ET — essential Between content must fit before scrolling
+
+434 assigned this bounded repair at00:12 after813's critic recheck of `ef62f874` with SDK `d5d22f44`. Root viewed the actual `critic-r5/shots/187-home-v2-between-loading-vr.jpg` and `188-home-v2-between-error-vr.jpg`: the last-song row is clipped, the three stats are initially absent and the loading/recovery hint is tiny. The existing650-high card and550 footer cap trigger overflow at VR role sizes; reserving another100 for arrows further reduces the visible body. The hint independently uses TEXT_MIN25. `movingPart` already compensates disabled alpha, so an opacity workaround would misdiagnose this. Prior paging checks proved reachability, not initial fit. Full before-code diagnosis and C4 approval are in29; no physical/font-fallback conclusion is inferred.
+
+**Approved VR design amendment:** retain the source hierarchy,900 width, host truth and all existing guards, but measure the card/footer within the actual safe centre and use BODY38 for the key hint. Flat/mobile retain their authored650 card/550 footer budget and hint role. Genuinely oversized supplied content still scrolls. This supersedes only the old fixed-height/25-size VR reference for Between loading/ready/error; it is not a new accepted golden, font adoption or blanket fidelity waiver. Preserve old reference bytes. Follow-up30 tracks the updated reference through813's existing affected-state retake before the normal token/diff/metric/residual/tier/human disposition. All56 required rows and evidence levels remain.
+
+434 natively approved one15-minute deferral at00:03. Implementation began after its00:18:16 deadline. Root claimed29; verified coder `e07e35c5-28fb-41e4-a405-18574d417585` owned only Between body/contract/extraction record under29.1, performed the minimal change and returned the leaf normally. Parent reviewed it and extended only the existing three-profile native fixture. The new loading/ready/error VR cases require every supplied heading/song/status/last-song/stat ink line wholly visible at rest, no unnecessary chevrons, complete BODY hint, a whole footer, no optimistic callback and retained identical-state paint. Existing long17-stat/unbroken-token paging, nulls, native action guards, rollback and cleanup still run. The old fixed650 equality remains for flat/mobile; the approved dynamic VR height is bounded by the safe centre and its stronger initial-fit assertion.
+
+**Source checks passed; stop verification.** Genuine public357 built the actual public screens entry:64modules,387ms,659,192 explicitly unminified output bytes. Full358 passed the unchanged256MiB native cap, JSDoc, public imports and whitespace. History561,711, unique numeric-string payloads1,604 and heap233,284,048 bytes are synthetic-fixture observations, not game performance. The existing BoxingVR34 versus BODY38 warning remains disclosed. Both jobs exited0 and were collected. Logs: `/home/derrick/.dsh/projects/aerobeat/.review/lead92-between-vr-fit-20261210`. Actual affected host capture/input, fonts, fidelity and physical acceptance remain open; no duplicate813 runner was started.
+
+**R6 scope correction:**813 explicitly confirmed at00:06 that disabled webcam lane hover was **NOT RUN** inR6; only grey/inert behavior was tested. It is restoring that check against published566 with the existing SparkD full run. Root verified R6 exit1/9,276 passed/three whole-part overlap failures. Those raw residuals remain unwaived; absent glyph crossing does not establish a fidelity pass. The Between fix must not disturb that healthy566 run. Publish this coherent supplier change, then hand434 the exact new pin for the existing owner's affected retake. Source success is not game adoption;014P0, installed proof and explicit434 release remain required.
+
+## Earlier checkpoint — actual local browser checks, December 9
 
 ### 23:45 ET — disabled lane rows must explain why they are unavailable
 
@@ -705,8 +719,8 @@ ui_fidelity:
   design_truth:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
     files: [design/menu-layouts/index.html, design/menu-layouts/src/main.js, design/menu-layouts/src/screens-avatar-v2.js, design/menu-layouts/src/screens-search-v2.js, design/menu-layouts/src/screens-preview-v2.js, design/menu-layouts/src/screens-account.js, design/menu-layouts/src/screens-multiplayer.js, design/menu-layouts/src/screens-country.js, design/menu-layouts/src/screens-weekly-goal.js, design/menu-layouts/src/screens-theme-v2.js, .plans/2026-12-08-charts-provider.md]
-    approved: 2026-12-09
-    revision: quest3-review-plus-dec8-charts-plus-dec9-1849-preview-settings-hand-rate
+    approved: 2026-12-10 # Latest bounded C4 amendment; no human/physical acceptance inferred.
+    revision: quest3-review-plus-dec8-charts-plus-dec9-1849-preview-settings-hand-rate-plus-dec10-0012-between-vr-fit
   viewports:
     desktop: {width: 1600, height: 1000}
     mobile: {width: 390, height: 844}

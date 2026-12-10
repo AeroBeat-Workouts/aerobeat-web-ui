@@ -35,7 +35,6 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre, mobile = m.id === 'mobile';
     const w = mobile ? c.w : Math.min(900, L.width - 2 * L.inset, m.id === 'vr' ? c.w : 900);
-    const h = Math.min(650, c.h), y = Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2));
     const inner = w - PAD * 2, secondary = Math.round((m.BODY + m.TEXT_MIN) / 2), nodes = [], footer = [];
     function ink(value, x, baseline, width, size, weight = 400, tone = 'text', align = 'left') {
       return lines(value, width, size, weight).map((text, i) => ({ text, x, y: baseline + i * size * 1.3, size, weight, tone, align }));
@@ -57,7 +56,9 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     const label = ink(s.status.label, INK + shift, 43, inner - shift - 40 - percentW - (percentW ? 20 : 0), m.BODY, 700, error ? 'error' : 'text');
     const percent = ink(s.status.percent, inner - INK, 43, percentW || 1, m.BODY, 700, error ? 'muted' : 'highlight', 'right');
     const trackY = Math.max(64, bottomInk([...label, ...percent]) + 8);
-    const hint = ink(s.status.hint, INK + shift, 118 + trackY - 64, inner - shift - 40, m.TEXT_MIN, 400, 'muted');
+    const hintSize = m.id === 'vr' ? m.BODY : m.TEXT_MIN;
+    const hintBaseline = m.id === 'vr' ? trackY + 16 + m.TARGET_GAP + hintSize : 118 + trackY - 64;
+    const hint = ink(s.status.hint, INK + shift, hintBaseline, inner - shift - 40, hintSize, 400, 'muted');
     const progressH = Math.max(130, bottomInk([...label, ...percent, ...hint]) + 4, trackY + 16);
     nodes.push({ key: 'between-progress', x: c.x, top: progressTop, w: inner, h: progressH,
       lines: [...label, ...percent, ...hint], error, track: { x: INK + shift, y: trackY, w: inner - shift - 40, value: s.status.progress } });
@@ -96,7 +97,11 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
       return { key, w: widths[i], size, copy, h: Math.max(m.TARGET_MIN, copy.length * size * 1.3 + 24), primary: key === 'startNow' || key === 'retry' };
     });
     const footerH = vertical ? controls.reduce((sum, control) => sum + control.h, 0) + (keys.length - 1) * m.TARGET_GAP : Math.max(...controls.map(control => control.h));
-    const footerTop = Math.min(550, h - PAD - footerH);
+    // VR body roles can exceed the authored flat budget without being oversized
+    // for the actual centre. Reserve the measured footer before deciding to page.
+    const h = Math.min(c.h, m.id === 'vr' ? Math.max(650, contentEnd + m.TARGET_GAP + footerH + PAD) : 650);
+    const y = Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2));
+    const footerTop = m.id === 'vr' ? h - PAD - footerH : Math.min(550, h - PAD - footerH);
     let left = c.x - (vertical ? inner : error ? measuredTotal : inner) / 2, controlY = footerTop;
     controls.forEach(control => {
       footer.push({ ...control, x: vertical ? c.x : left + control.w / 2, top: vertical ? controlY : footerTop, h: vertical ? control.h : footerH });
