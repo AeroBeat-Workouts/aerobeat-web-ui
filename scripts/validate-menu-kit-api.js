@@ -192,6 +192,39 @@ assert.equal(canvas.font, `700 ${api.BODY}px Unit Test Font`, 'Default drawing u
 assert.equal(canvas.font.includes('Unit Test Font'), true);
 assert.equal(api.clipped(canvas, 'abcdef', 40, 18), 'abc…');
 
+//34: public text audit uses drawn glyph metrics, without hiding real overflow.
+{
+  const previousBox = api.TEXT_BOX.current, previousOverflow = globalThis.__mlOverflow;
+  const probe = (name, { size = 32, x = 0, y = 23, w = 310, h = 42.24, max = 9999,
+    metrics = { actualBoundingBoxAscent: 23, actualBoundingBoxDescent: 7 } } = {}, expected = 0, cut = false) => {
+    const paint = { ...canvas, measureText(value) { return { ...canvas.measureText(value), ...metrics }; } };
+    api.TEXT_BOX.current = { name, w, h };
+    globalThis.__mlOverflow = [];
+    api.T(paint, 'Catalog', x, y, { size, max });
+    assert.equal(globalThis.__mlOverflow.length, expected, `${name}: actual glyph bounds and unchanged audit guards`);
+    if (expected) assert.equal(globalThis.__mlOverflow[0].cut, cut);
+  };
+  try {
+    probe('34 desktop measured-ascent aligned');
+    probe('34 mobile measured-ascent aligned', { size: 22, y: 15, h: 53.5, metrics: { actualBoundingBoxAscent: 15, actualBoundingBoxDescent: 0 } });
+    probe('34 exact top tolerance', { y: 22.5 });
+    probe('34 real top overflow', { y: 22.49 }, 1);
+    probe('34 exact bottom tolerance', { h: 29.5 });
+    probe('34 real bottom overflow', { h: 29.49 }, 1);
+    probe('34 missing metrics retain fallback', { metrics: { actualBoundingBoxAscent: undefined, actualBoundingBoxDescent: undefined } }, 1);
+    probe('34 nonfinite metrics retain fallback', { metrics: { actualBoundingBoxAscent: Infinity, actualBoundingBoxDescent: NaN } }, 1);
+    probe('34 missing ascent retains its fallback', { metrics: { actualBoundingBoxAscent: undefined, actualBoundingBoxDescent: 7 } }, 1);
+    probe('34 missing descent retains its fallback', { h: 30, metrics: { actualBoundingBoxAscent: 23, actualBoundingBoxDescent: undefined } }, 1);
+    probe('34 horizontal left still fails', { x: -1 }, 1);
+    probe('34 horizontal right still fails', { x: 300 }, 1);
+    probe('34 cut still fails', { max: 40 }, 1, true);
+  } finally {
+    api.TEXT_BOX.current = previousBox;
+    if (previousOverflow === undefined) delete globalThis.__mlOverflow;
+    else globalThis.__mlOverflow = previousOverflow;
+  }
+}
+
 // Selected brand API and Canvas command contract, not real font/raster proof.
 {
   const brand = await import('@aerobeat/web-ui/brand');

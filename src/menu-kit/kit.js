@@ -62,7 +62,10 @@ export function T(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, 
   const box = TEXT_BOX.current;
   const r0 = box?.round ? box.w / 2 - 3 : 0, top = y - size * 0.72, bot = y + size * 0.2;
   const outOfDisc = box?.round && [[left, top], [left + w, top], [left, bot], [left + w, bot]].some(([px, py]) => Math.hypot(px - box.w / 2, py - box.h / 2) > r0);
-  if (box && (full > max + 0.5 || outOfDisc || left < -0.5 || left + w > box.w + 0.5 || y - size * 0.8 < -0.5 || y + size * 0.25 > box.h + 0.5)) {
+  // Audit actual glyph ink; retain nominal fallbacks when metrics are unavailable.
+  const ascent = Number.isFinite(metrics.actualBoundingBoxAscent) ? metrics.actualBoundingBoxAscent : size * 0.8;
+  const descent = Number.isFinite(metrics.actualBoundingBoxDescent) ? metrics.actualBoundingBoxDescent : size * 0.25;
+  if (box && (full > max + 0.5 || outOfDisc || left < -0.5 || left + w > box.w + 0.5 || y - ascent < -0.5 || y + descent > box.h + 0.5)) {
     (globalThis.__mlOverflow ??= []).push({ part: box.name, text: String(s), cut: full > max + 0.5, x: Math.round(left), w: Math.round(w), boxW: Math.round(box.w), boxH: Math.round(box.h), y: Math.round(y) });
   }
   return w;
