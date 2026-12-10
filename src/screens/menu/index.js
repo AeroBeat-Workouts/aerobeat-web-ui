@@ -165,3 +165,18 @@ export { createMusicRightsScreen } from './music-rights.js';
 /** @typedef {import('./camera-menu-controls-contracts.js').CameraMenuControlsModel} CameraMenuControlsModel */
 /** @typedef {import('./camera-menu-controls-contracts.js').CameraMenuControlsActions} CameraMenuControlsActions */
 export { createCameraMenuControlsScreen } from './camera-menu-controls.js';
+/** @typedef {import('./create-contracts.js').CreateControl} CreateControl */
+/** @typedef {import('./create-contracts.js').CreateProviderOption} CreateProviderOption */
+/** @typedef {import('./create-contracts.js').CreateCatalogSong} CreateCatalogSong */
+/** @typedef {import('./create-contracts.js').CreatePlaylistSong} CreatePlaylistSong */
+/** @typedef {import('./create-contracts.js').CreateModel} CreateModel */
+/** @typedef {import('./create-contracts.js').CreateActions} CreateActions */
+export { createCreateScreen } from './create.js';
+/** @typedef {import('./recordings-contracts.js').RecordingSlot} RecordingSlot */
+/** @typedef {import('./recordings-contracts.js').RecordingFeedback} RecordingFeedback */
+/** @typedef {import('./recordings-contracts.js').RecordingMoment} RecordingMoment */
+/** @typedef {import('./recordings-contracts.js').RecordingDetail} RecordingDetail */
+/** @typedef {import('./recordings-contracts.js').RecordingDeleteConfirmation} RecordingDeleteConfirmation */
+/** @typedef {import('./recordings-contracts.js').RecordingsModel} RecordingsModel */
+/** @typedef {import('./recordings-contracts.js').RecordingsActions} RecordingsActions */
+export { createRecordingsScreen } from './recordings.js';
