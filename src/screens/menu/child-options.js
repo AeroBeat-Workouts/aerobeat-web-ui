@@ -1,6 +1,6 @@
 // @ts-check
 // Supplied child options BODY; parent/consent/value policy remains host-owned.
-import { part, T, FONT, rr, glyph, toggle, palette, disableTarget,
+import { part, T, FONT, textFont, rr, glyph, toggle, palette, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const PAD = 24, SWITCH = 1.4;
@@ -16,9 +16,9 @@ export function createChildOptionsScreen({ kit, menu = kit.menu }, { model, acti
   const measure = document.createElement('canvas').getContext('2d');
   const targetable = row => row.managed === false && typeof row.value === 'boolean' && row.available === true
     && row.disabled === false && typeof row.id === 'string' && row.id !== '' && typeof actions.setOption === 'function';
-  function wrap(value, width, size, weight = 400) {
+  function wrap(value, width, size, weight = 400, role = undefined) {
     if (value == null || value === '') return [];
-    measure.font = `${weight} ${size}px ${FONT}`;
+    measure.font = textFont({ size, weight, role });
     const lines = []; let line = '';
     for (const word of String(value).split(/\s+/)) {
       if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
@@ -36,15 +36,15 @@ export function createChildOptionsScreen({ kit, menu = kit.menu }, { model, acti
     measure.font = `700 ${m.H2}px ${FONT}`;
     const titleSize = s.title != null && measure.measureText(s.title).width > inner ? m.H3 : m.H2;
     const headerLines = [];
-    function lines(dest, value, width, size, weight, first, pitch, tone, indent = PAD) {
-      const copy = wrap(value, width, size, weight);
-      copy.forEach((text, i) => dest.push({ text, size, weight, y: first + i * pitch, tone, indent }));
+    function lines(dest, value, width, size, weight, first, pitch, tone, indent = PAD, role = undefined) {
+      const copy = wrap(value, width, size, weight, role);
+      copy.forEach((text, i) => dest.push({ text, size, weight, role, y: first + i * pitch, tone, indent }));
       return copy.length ? first + (copy.length - 1) * pitch : 0;
     }
     let headerLast = lines(headerLines, s.title, inner, titleSize, 700, Math.max(66, PAD + titleSize * .95), titleSize * 1.32, 'text', 0);
     const titleBottom = headerLast ? headerLast + titleSize * .3 : 0;
     const subtitle = lines(headerLines, s.subtitle, inner, m.TEXT_MIN, 400,
-      Math.max(106, titleBottom + 12 + m.TEXT_MIN * .95), Math.max(32, m.TEXT_MIN * 1.32), 'mutedText', 0);
+      Math.max(106, titleBottom + 12 + m.TEXT_MIN * .95), Math.max(32, m.TEXT_MIN * 1.32), 'mutedText', 0, 'subtitle');
     const headerEnd = subtitle ? subtitle + m.TEXT_MIN * .3 : titleBottom;
     const header = { key: 'child-options-header', top: 0, h: Math.max(1, headerEnd + 8), lines: headerLines };
     const contentTop = Math.max(subtitle ? 130 : 96, headerEnd + m.TARGET_GAP);
@@ -119,7 +119,7 @@ export function createChildOptionsScreen({ kit, menu = kit.menu }, { model, acti
       const viewport = { x: geo.c.x - geo.inner / 2, y: geo.c.top + geo.start, w: geo.inner, h: geo.viewH };
       const header = bind(kit.add({ kind: 'plate', noMat: true, panel, name: 'child-options-header', x: geo.c.x,
         y: geo.c.top + geo.header.h / 2, w: geo.inner, h: geo.header.h, depth: 1.72,
-        draw: g => geo.header.lines.forEach(line => T(g, line.text, 0, line.y, { size: line.size, weight: line.weight, color: palette[line.tone] })) }), () => geo.header);
+        draw: g => geo.header.lines.forEach(line => T(g, line.text, 0, line.y, { size: line.size, weight: line.weight, role: line.role, color: palette[line.tone] })) }), () => geo.header);
       if (geo.combined) { header.scrollViewports = [viewport]; places.push({ it: header, header: true, move: movingPart(ctx, header, viewport, movers) }); }
       geo.nodes.forEach((node, index) => {
         const get = () => geo.nodes[index], row = () => snapshot.rows[get().index], split = node.action && node.h > geo.viewH;
@@ -134,7 +134,7 @@ export function createChildOptionsScreen({ kit, menu = kit.menu }, { model, acti
           x: node.x, y: geo.c.top + node.top + node.h / 2, w: node.w, h: node.h, depth: 1.72, managed: row().managed,
           draw: (g, W, H) => {
             const n = get(); rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
-            n.lines.forEach(line => T(g, line.text, line.indent, line.y, { size: line.size, weight: line.weight, color: palette[line.tone] }));
+            n.lines.forEach(line => T(g, line.text, line.indent, line.y, { size: line.size, weight: line.weight, role: line.role, color: palette[line.tone] }));
             if (!split) control(g, W, H, row());
             if (n.managedY !== null) glyph(g, 'lock', PAD + 11, n.managedY - 9, 9, palette.highlight);
           }, onSelect: node.action && !split ? select : undefined }), () => [get(), split ? null : [row().managed, row().value], node.action && !split && blocked(get().index)]);

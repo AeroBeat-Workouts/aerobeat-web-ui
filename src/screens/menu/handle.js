@@ -66,8 +66,8 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
     let panel, field, status;
     try {
       panel = onboardingPanel(kit, 'ob-panel', (g, W) => {
-        if (snapshot.subtitle) wrapLines(g, snapshot.subtitle, W - 80, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2)
-          .forEach((line, i) => T(g, line, 40, 100 + i * 32, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 80 }));
+        if (snapshot.subtitle) wrapLines(g, snapshot.subtitle, W - 80, { size: m.TEXT_MIN, weight: 400, role: 'subtitle' }).slice(0, 2)
+          .forEach((line, i) => T(g, line, 40, 100 + i * 32, { size: m.TEXT_MIN, weight: 400, role: 'subtitle', color: palette.mutedText, max: W - 80 }));
       }, { title: 'Pick a handle' });
       field = plate('handle-field', c.x, fieldY, inner, FH, (g, W, H) => {
         rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();

@@ -1,6 +1,6 @@
 // @ts-check
 // Supplied acknowledgement body; the host owns legal truth, saves and Next.
-import { onboardingPanel, T, FONT, rr, wrapLines, palette, strokeWidth,
+import { onboardingPanel, T, textFont, rr, wrapLines, palette, strokeWidth,
   disableTarget, movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 /**
@@ -13,11 +13,11 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
   const measure = document.createElement('canvas').getContext('2d');
   const blocked = s => s.available !== true || s.busy !== false || s.disabled !== false
     || typeof s.checked !== 'boolean' || typeof actions.setChecked !== 'function';
-  function wrap(value, width, size, weight) {
+  function wrap(value, width, size, weight, role = undefined) {
     if (value == null || value === '') return [];
     const out = [];
-    for (const line of wrapLines(measure, value, width, { size, weight })) {
-      measure.font = `${weight} ${size}px ${FONT}`;
+    for (const line of wrapLines(measure, value, width, { size, weight, role })) {
+      measure.font = textFont({ size, weight, role });
       let chunk = '';
       for (const char of Array.from(line)) {
         if (chunk && measure.measureText(chunk + char).width > width) { out.push(chunk); chunk = ''; }
@@ -27,19 +27,19 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
     }
     return out;
   }
-  function ascent(value, size, weight) {
-    measure.font = `${weight} ${size}px ${FONT}`; measure.textBaseline = 'alphabetic';
+  function ascent(value, size, weight, role = undefined) {
+    measure.font = textFont({ size, weight, role }); measure.textBaseline = 'alphabetic';
     return measure.measureText(value ?? '').actualBoundingBoxAscent;
   }
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.centre, w = c.w - 80;
-    function heading(key, value, top, size, weight, muted) {
-      const copy = wrap(value, w, size, weight), first = Math.max(size, key === 'rights-title' ? 38 : 0, ascent(value, size, weight));
+    function heading(key, value, top, size, weight, muted, role = undefined) {
+      const copy = wrap(value, w, size, weight, role), first = Math.max(size, key === 'rights-title' ? 38 : 0, ascent(value, size, weight, role));
       const pitch = Math.ceil(size * 1.32), h = copy.length ? first + (copy.length - 1) * pitch + size * .3 : 0;
-      return { key, top, w, h, copy, first, pitch, size, weight, muted };
+      return { key, top, w, h, copy, first, pitch, size, weight, muted, role };
     }
     const title = heading('rights-title', s.title, 24, m.H3, 700, false);
-    const subtitle = heading('rights-subtitle', s.subtitle, Math.max(100 - m.TEXT_MIN, title.top + title.h + 12), m.TEXT_MIN, 400, true);
+    const subtitle = heading('rights-subtitle', s.subtitle, Math.max(100 - m.TEXT_MIN, title.top + title.h + 12), m.TEXT_MIN, 400, true, 'subtitle');
     const statement = wrap(s.statement, w - 108, m.BODY, 700), guidance = wrap(s.guidance, w - 48, m.TEXT_MIN, 400);
     const first = Math.max(50, 24 + ascent(s.statement, m.BODY, 700)), pitch = Math.ceil(m.BODY * 1.32);
     const last = statement.length ? first + (statement.length - 1) * pitch : 0;
@@ -88,7 +88,7 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
               else if (snapshot.checked === null) { g.beginPath(); g.moveTo(31, 44); g.lineTo(49, 44); g.stroke(); }
               node.statement.forEach((line, i) => T(g, line, 80, node.first + i * node.pitch, { size: m.BODY, color: palette.text }));
               node.guidance.forEach((line, i) => T(g, line, 24, node.noteFirst + i * node.notePitch, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText }));
-            } else node.copy.forEach((line, i) => T(g, line, 0, node.first + i * node.pitch, { size: node.size, weight: node.weight, color: node.muted ? palette.mutedText : palette.text }));
+            } else node.copy.forEach((line, i) => T(g, line, 0, node.first + i * node.pitch, { size: node.size, weight: node.weight, role: node.role, color: node.muted ? palette.mutedText : palette.text }));
           }, onSelect: n.checkbox && !split ? select : undefined });
         it.scrollViewports = [viewport]; bindings.push({ it, get, previous: signature(n) });
         places.push({ it, index, copy: !!split, move: movingPart(ctx, it, viewport, movers) });

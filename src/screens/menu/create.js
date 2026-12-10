@@ -1,6 +1,6 @@
 // @ts-check
 // Capability-backed current/new playlist BODY. Hosts own searches, songs and saves.
-import { part, T, FONT, rr, glyph, palette, strokeWidth, PANEL_FRAME_OUTSET,
+import { part, T, FONT, textFont, rr, glyph, palette, strokeWidth, PANEL_FRAME_OUTSET,
   panelSwitcher, disableTarget, movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const PAD = 24;
@@ -45,9 +45,9 @@ export function createCreateScreen({ kit, menu = kit.menu }, { model, actions })
     if (n.action === 'query') return s.typing === true && inputKind !== 'name';
     return n.action === 'rename' && inputKind === 'name' && s.typing === true;
   }
-  function wrap(value, width, size, weight) {
+  function wrap(value, width, size, weight, role = undefined) {
     if (value == null || value === '') return [];
-    measure.font = `${weight} ${size}px ${FONT}`;
+    measure.font = textFont({ size, weight, role });
     const out = []; let line = '';
     for (const word of String(value).split(/\s+/)) {
       if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
@@ -67,14 +67,14 @@ export function createCreateScreen({ kit, menu = kit.menu }, { model, actions })
       const lines = [], left = icon ? PAD + 40 : fill ? PAD : 0, right = fill ? PAD : 0;
       let y = fill ? PAD : 0;
       for (const item of items) {
-        const words = wrap(item.text, width - left - right, item.size, item.weight ?? 400);
+        const words = wrap(item.text, width - left - right, item.size, item.weight ?? 400, item.role);
         if (words.length && lines.length) y += 10;
         for (const text of words) {
           const bounds = measure.measureText(text), size = item.size;
           const ascent = Number.isFinite(bounds.actualBoundingBoxAscent) && bounds.actualBoundingBoxAscent > 0 ? bounds.actualBoundingBoxAscent : size * .95;
           const descent = Number.isFinite(bounds.actualBoundingBoxDescent) && bounds.actualBoundingBoxDescent >= 0 ? bounds.actualBoundingBoxDescent : size * .3;
           const baseline = y + ascent;
-          lines.push({ text, x: left, y: baseline, size, weight: item.weight ?? 400, color: item.color ?? palette.text });
+          lines.push({ text, x: left, y: baseline, size, weight: item.weight ?? 400, role: item.role, color: item.color ?? palette.text });
           y = baseline + descent + Math.max(4, size * 1.32 - ascent - descent);
         }
       }
@@ -87,7 +87,7 @@ export function createCreateScreen({ kit, menu = kit.menu }, { model, actions })
       const slot = slots[column], width = slot.w - PAD * 2, nodes = [];
       const title = key === 'catalog' ? s.title : key === 'songs' ? s.resultsTitle : s.playlist.name;
       const detail = key === 'catalog' ? s.subtitle : key === 'songs' ? s.resultsMessage : s.playlist.summary;
-      const head = textNode(`create-${key}-heading`, width, [{ text: title, size: narrow() ? m.H3 : m.H2, weight: 700 }, note(detail)]);
+      const head = textNode(`create-${key}-heading`, width, [{ text: title, size: narrow() ? m.H3 : m.H2, weight: 700 }, { ...note(detail), role: key === 'catalog' ? 'subtitle' : undefined }]);
       head.top = PAD;
       let top = Math.max(96, head.top + head.h + gap);
       function push(n) { n.top = top; nodes.push(n); top += n.h + gap; return n; }
@@ -224,7 +224,7 @@ export function createCreateScreen({ kit, menu = kit.menu }, { model, actions })
                 else { const sign = n.icon === 'up' ? -1 : 1; g.moveTo(-12, -sign * 6); g.lineTo(0, sign * 6); g.lineTo(12, -sign * 6); }
                 g.stroke(); g.restore();
               }
-              for (const line of n.lines) T(g, line.text, line.x, line.y, { size: line.size, weight: line.weight,
+              for (const line of n.lines) T(g, line.text, line.x, line.y, { size: line.size, weight: line.weight, role: line.role,
                 color: primary ? palette.ctaText : n.action && off ? palette.mutedText : line.color });
             }, onSelect: node.action && !split ? select : undefined }), get);
           if (node.action && !split) target = it;

@@ -1,6 +1,6 @@
 // @ts-check
 // Supplied status BODY only. Bottom-nav Check/Send/Continue remain host-owned.
-import { onboardingPanel, T, FONT, rr, wrapLines, palette, disableTarget,
+import { onboardingPanel, T, textFont, rr, wrapLines, palette, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const intents = ['resend', 'changeEmail', 'playGuest', 'askAgain'];
@@ -14,11 +14,11 @@ const names = { resend: 'u13-resend', changeEmail: 'u13-change', playGuest: 'u13
 export function createParentConsentStatusScreen({ kit, menu = kit.menu }, { model, actions }) {
   let current, removed = false, revealed = false, revealOptions, offset = 0;
   const measure = document.createElement('canvas').getContext('2d');
-  function wrap(value, width, size, weight) {
+  function wrap(value, width, size, weight, role = undefined) {
     if (value == null || value === '') return [];
     const out = [];
-    for (const line of wrapLines(measure, value, width, { size, weight })) {
-      measure.font = `${weight} ${size}px ${FONT}`;
+    for (const line of wrapLines(measure, value, width, { size, weight, role })) {
+      measure.font = textFont({ size, weight, role });
       let chunk = '';
       for (const char of Array.from(line)) {
         if (chunk && measure.measureText(chunk + char).width > width) { out.push(chunk); chunk = ''; }
@@ -30,17 +30,17 @@ export function createParentConsentStatusScreen({ kit, menu = kit.menu }, { mode
   }
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.centre, inner = c.w - 48, nodes = [];
-    function heading(key, value, baseline, size, weight, pitch, tone) {
-      const copy = wrap(value, c.w - 80, size, weight), first = size * .95 + 8;
+    function heading(key, value, baseline, size, weight, pitch, tone, role = undefined) {
+      const copy = wrap(value, c.w - 80, size, weight, role), first = size * .95 + 8;
       const top = baseline - first, h = first + Math.max(0, copy.length - 1) * pitch + size * .3 + 8;
       nodes.push({ kind: 'heading', key, x: c.x, w: c.w - 80, top, h,
-        lines: copy.map((text, i) => ({ text, y: first + i * pitch, size, weight, tone })) });
+        lines: copy.map((text, i) => ({ text, y: first + i * pitch, size, weight, tone, role })) });
       return baseline + Math.max(0, copy.length - 1) * pitch;
     }
     // Conservative live ascent fits inside the clipped 24px inset, never .8.
     const titleLast = heading('u13-pending-title', s.title, Math.max(62, 24 + m.H3 * .95), m.H3, 700, m.H3 * 1.25, 'text');
     const subtitleLast = heading('u13-pending-subtitle', s.subtitle, 100 + titleLast - Math.max(62, 24 + m.H3 * .95),
-      m.TEXT_MIN, 400, Math.max(32, m.TEXT_MIN * 1.3), 'muted');
+      m.TEXT_MIN, 400, Math.max(32, m.TEXT_MIN * 1.3), 'muted', 'subtitle');
     let at = 18; const statusLines = [];
     for (const paragraph of s.paragraphs) {
       const size = paragraph.role === 'message' ? m.BODY : m.TEXT_MIN, weight = paragraph.role === 'message' ? 700 : 400;
@@ -118,7 +118,7 @@ export function createParentConsentStatusScreen({ kit, menu = kit.menu }, { mode
               n.copy.forEach((text, i) => T(g, text, W / 2, first + i * m.BODY * 1.3,
                 { size: m.BODY, weight: 700, align: 'center', color: blocked(n) ? palette.disabled : palette.text }));
             } else n.lines.forEach(line => T(g, line.text, n.kind === 'status' ? 24 : 0, line.y,
-              { size: line.size, weight: line.weight, color: line.tone === 'muted' ? palette.mutedText : line.tone === 'highlight' ? palette.highlight : palette.text }));
+              { size: line.size, weight: line.weight, role: line.role, color: line.tone === 'muted' ? palette.mutedText : line.tone === 'highlight' ? palette.highlight : palette.text }));
           } });
         it.scrollViewports = [viewport];
         bindings.push({ it, read: signature, previous: signature(), index, button });

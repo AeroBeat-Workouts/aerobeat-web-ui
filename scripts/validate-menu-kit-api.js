@@ -14,7 +14,7 @@ import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
 const originalPath2D = globalThis.Path2D;
 globalThis.Path2D = class { constructor(data) { this.data = data; } };
 
-const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'keyboard', 'createTextEntry', 'T', 'rr', 'toggle', 'glyph', 'wrapLines',
+const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'keyboard', 'createTextEntry', 'T', 'textFont', 'loadBrandFonts', 'rr', 'toggle', 'glyph', 'wrapLines',
   'makeCanvas', 'mat', 'sunPill', 'coverDisc', 'coverRect', 'crown', 'crownBadge',
   'setPalette', 'fillPanel', 'hoverTip', 'scrollFadeMask', 'scrollViewport', 'part', 'button', 'rowBackground',
   'chevron', 'header', 'bottom', 'buildHomeV2Bars', 'avatar', 'check', 'clipped', 'movingPart', 'scrollMotion',
@@ -191,6 +191,53 @@ api.T(canvas, 'Default body', 0, 50);
 assert.equal(canvas.font, `700 ${api.BODY}px Unit Test Font`, 'Default drawing uses the same body scale');
 assert.equal(canvas.font.includes('Unit Test Font'), true);
 assert.equal(api.clipped(canvas, 'abcdef', 40, 18), 'abc…');
+
+// Selected brand API and Canvas command contract, not real font/raster proof.
+{
+  const brand = await import('@aerobeat/web-ui/brand');
+  assert.equal(brand.BRAND_TYPOGRAPHY, api.BRAND_TYPOGRAPHY);
+  assert.ok(Object.isFrozen(brand.BRAND_TYPOGRAPHY));
+  for (const role of Object.values(brand.BRAND_TYPOGRAPHY)) assert.ok(Object.isFrozen(role));
+  assert.equal(api.textFont({ size: 38, role: 'title' }), '400 38px "AeroBeat Michroma"');
+  assert.equal(api.textFont({ size: 38, role: 'mode' }), 'italic 600 38px "AeroBeat Exo 2"');
+  assert.equal(api.textFont({ size: 25, role: 'subtitle' }), '300 25px "AeroBeat Barlow"');
+  assert.throws(() => api.textFont({ size: 38, role: 'body' }), /Unknown brand/);
+  api.T(canvas, 'FLOW', 0, 50, { role: 'mode' });
+  assert.equal(canvas.font, api.textFont({ size: api.BODY, role: 'mode' }));
+  api.fitText(canvas, 'BOXING', 0, 50, { role: 'mode', size: 38, max: 100 });
+  assert.equal(canvas.font, api.textFont({ size: 38, role: 'mode' }));
+  api.wrapLines(canvas, 'Subtitle copy', 140, { role: 'subtitle' });
+  assert.equal(canvas.font, api.textFont({ size: api.BODY, role: 'subtitle' }));
+  const transforms = [], translations = [];
+  const titleCanvas = { ...canvas, translate(...values) { translations.push(values); },
+    transform(...values) { transforms.push(values); } };
+  let bounds;
+  api.T(titleCanvas, 'AEROBEAT', 100, 60, { size: 40, role: 'title', onBounds: value => { bounds = value; } });
+  assert.deepEqual(translations, [[100, 60]]);
+  assert.deepEqual(transforms, [[1, 0, Math.tan(-12 * Math.PI / 180), 1, 0, 0]]);
+  assert.deepEqual(painted.at(-1), ['AEROBEAT', 0, 0]);
+  assert.ok(bounds.left < 100 && bounds.right > 180, 'Explicit baseline shear is included in reported glyph bounds');
+  assert.equal(titleCanvas.font, '400 40px "AeroBeat Michroma"', 'No synthetic italic face');
+  api.T(canvas, 'Ordinary UI', 0, 50);
+  assert.equal(canvas.font, `700 ${api.BODY}px Unit Test Font`);
+  assert.equal(api.FONT, 'Unit Test Font');
+  const loaded = [], registered = new Set();
+  class FakeFontFace {
+    constructor(family, source, descriptors) { Object.assign(this, { family, source, descriptors }); }
+    async load() { loaded.push(this); return this; }
+  }
+  const doc = { fonts: { add(face) { registered.add(face); } }, defaultView: { FontFace: FakeFontFace } };
+  const first = brand.loadBrandFonts(doc), concurrent = brand.loadBrandFonts(doc);
+  assert.equal(first, concurrent);
+  await first;
+  assert.equal(brand.loadBrandFonts(doc), first);
+  assert.equal(loaded.length, 3); assert.equal(registered.size, 3);
+  assert.deepEqual(loaded.map(face => [face.family, face.descriptors.style, face.descriptors.weight]), [
+    ['AeroBeat Michroma', 'normal', '400'], ['AeroBeat Exo 2', 'italic', '100 900'], ['AeroBeat Barlow', 'normal', '300']]);
+  assert.ok(loaded.every(face => face.source.startsWith('url("file:')));
+  await assert.rejects(brand.loadBrandFonts({}), /Brand fonts require/);
+  assert.equal(new URL(brand.BRAND_LOGO_URL).pathname.endsWith('/src/brand/01-wrist-trace.svg'), true);
+}
 
 // Public canvas viewport/fade commands, not rendered-pixel proof.
 {
@@ -3922,7 +3969,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const nulls = { ...model, title: null, subtitle: null, email: null, placeholder: null, status: null, info: [], note: null, privacy: { ...model.privacy, label: null }, guest: { ...model.guest, label: null } }; stage(nulls); for (const p of s.parts) copy(p, null); live = nulls; native(seek('u13-email-field'), 'requestEmail', null); live = { ...nulls, placeholder: 'Host placeholder' }; s.update(live); copy(find('u13-email-field'), live.placeholder); assert.ok(paint(find('u13-email-field')).text.every(t => t.size === m.BODY && t.color === api.palette.mutedText && t.font.startsWith('400 '))); for (const name of ['u13-privacy', 'u13-guest']) assert.ok(find(name).disabled && find(name).target.disabled);
                 long = { ...model, title: 'HOSTPARENTTITLE'.repeat(18), subtitle: 'HOSTSUBTITLE'.repeat(20), email: 'HOSTEMAILDRAFTTOKEN'.repeat(64), status: 'HOSTSTATUSTOKEN'.repeat(18), info: ['Host supplied full information '.repeat(24)], note: 'HOSTNOTETOKEN'.repeat(24), privacy: { ...model.privacy, label: 'HOSTPRIVACYTOKEN'.repeat(24) }, guest: { ...model.guest, label: 'HOSTGUESTTOKEN'.repeat(24) } }; stage(long); live = long; assert.ok(copyPart('u13-email-field') !== find('u13-email-field') && find('u13-email-field').h === m.TARGET_MIN, `Actual ParentEmail split-field diagnostic: ${JSON.stringify({ kind, profile, xr: menu.xr.active, metrics: scoped.metrics, initialField: { name: field.name, h: field.h, w: field.w }, field: { name: find('u13-email-field').name, h: find('u13-email-field').h, w: find('u13-email-field').w, viewports: (find('u13-email-field').scrollViewports ?? []).map(v => ({ x: v.x, y: v.y, w: v.w, h: v.h })) }, copy: { name: copyPart('u13-email-field').name, h: copyPart('u13-email-field').h, w: copyPart('u13-email-field').w, viewports: (copyPart('u13-email-field').scrollViewports ?? []).map(v => ({ x: v.x, y: v.y, w: v.w, h: v.h })) }, sameIdentity: copyPart('u13-email-field') === find('u13-email-field'), emailCharacters: long.email.length, matchingParts: s.parts.filter(p => p.name.includes('email-field')).map(p => p.name) })}`); copy(find('parent-email-header'), long.title + long.subtitle); copy(copyPart('u13-email-field'), long.email); copy(find('u13-email-status'), long.status); copy(find('u13-parent-info'), long.info.join('') + long.note); copy(copyPart('u13-privacy'), long.privacy.label); copy(copyPart('u13-guest'), long.guest.label);
               } else {
-                const title = find('u13-pending-title'), subtitle = find('u13-pending-subtitle'), status = find('u13-pending-status'), ti = paint(title).text[0], si = paint(subtitle).text[0], pi = paint(status).text; copy(title, model.title); copy(subtitle, model.subtitle); copy(status, model.paragraphs.map(p => p.text).join('')); assert.deepEqual([ti.size, ti.color, ti.font.startsWith('700 ')], [m.H3, api.palette.text, true]); assert.deepEqual([si.size, si.color, si.font.startsWith('400 ')], [m.TEXT_MIN, api.palette.mutedText, true]); assert.deepEqual(pi.map(t => [t.size, t.color, t.font.startsWith('700 ')]), [[m.BODY, api.palette.highlight, true], [m.TEXT_MIN, api.palette.mutedText, false]]); assert.ok(paint(status).shapes.some(s => s.op === 'fill' && s.color === api.palette.rowFill)); assert.ok(Math.abs(title.y - title.h / 2 + ti.y - c.top - Math.max(62, 24 + m.H3 * .95)) < .001 && Math.abs(subtitle.y - subtitle.h / 2 + si.y - c.top - 100) < .001);
+                const title = find('u13-pending-title'), subtitle = find('u13-pending-subtitle'), status = find('u13-pending-status'), ti = paint(title).text[0], si = paint(subtitle).text[0], pi = paint(status).text; copy(title, model.title); copy(subtitle, model.subtitle); copy(status, model.paragraphs.map(p => p.text).join('')); assert.deepEqual([ti.size, ti.color, ti.font.startsWith('700 ')], [m.H3, api.palette.text, true]); assert.deepEqual([si.size, si.color, si.font], [m.TEXT_MIN, api.palette.mutedText, api.textFont({ size: m.TEXT_MIN, role: 'subtitle' })]); assert.deepEqual(pi.map(t => [t.size, t.color, t.font.startsWith('700 ')]), [[m.BODY, api.palette.highlight, true], [m.TEXT_MIN, api.palette.mutedText, false]]); assert.ok(paint(status).shapes.some(s => s.op === 'fill' && s.color === api.palette.rowFill)); assert.ok(Math.abs(title.y - title.h / 2 + ti.y - c.top - Math.max(62, 24 + m.H3 * .95)) < .001 && Math.abs(subtitle.y - subtitle.h / 2 + si.y - c.top - 100) < .001);
                 const resend = find('u13-resend'), change = find('u13-change'), guest = find('u13-guest'); assert.ok(Math.abs(resend.y - resend.h / 2 - (status.y + status.h / 2) - m.TARGET_GAP) < .001 && Math.abs(resend.y - change.y) < .001 && Math.abs(resend.x + resend.w / 2 + m.TARGET_GAP - (change.x - change.w / 2)) < .001); assert.ok(Math.abs(guest.y - guest.h / 2 - (resend.y + resend.h / 2) - m.TARGET_GAP) < .001 && Math.abs(guest.w - (c.w - 48)) < .001); for (const name of names) native(seek(name), intent(name)); identical({ ...model, paragraphs: model.paragraphs.map(p => ({ ...p })), controls: model.controls.map(row => row.map(p => ({ ...p }))) });
                 for (const [patch, expected] of [[{ title: 'Other consent' }, 'u13-pending-title'], [{ subtitle: 'Other subtitle' }, 'u13-pending-subtitle'], [{ paragraphs: model.paragraphs.map((p, i) => i ? p : { ...p, text: 'Other message', tone: 'text' }) }, 'u13-pending-status'], [{ controls: model.controls.map(row => row.map(p => p.intent === 'resend' ? { ...p, enabled: false } : p)) }, 'u13-resend']]) { live = { ...live, ...patch }; targeted(live, [expected]); identical({ ...live, paragraphs: live.paragraphs.map(p => ({ ...p })), controls: live.controls.map(row => row.map(p => ({ ...p }))) }); }
                 for (const patch of [{ busy: true }, { disabled: true }]) { s.update({ ...model, ...patch }); const n = calls.length; for (const name of names) { const p = find(name); assert.ok(p.disabled && p.target.disabled); select(p); } assert.equal(calls.length, n); identical({ ...model, ...patch }); }

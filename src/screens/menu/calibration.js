@@ -1,6 +1,6 @@
 // @ts-check
 // Common calibration presentation. Actual sampling/readiness/policy stays with hosts.
-import { calibrationPanel, onboardingPanel, T, FONT, rr, palette, disableTarget,
+import { calibrationPanel, onboardingPanel, T, textFont, rr, palette, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const same = (a, b) => a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
@@ -14,9 +14,9 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
   let current, removed = false, revealed = false, revealOptions, offset = 0, installation = 0;
   const measure = document.createElement('canvas').getContext('2d');
   // Word and token wrapping at named live role sizes, never tiny fallback text.
-  function wrap(value, width, size, weight = 400) {
+  function wrap(value, width, size, weight = 400, role = undefined) {
     if (value == null || value === '') return [];
-    measure.font = `${weight} ${size}px ${FONT}`;
+    measure.font = textFont({ size, weight, role });
     const lines = []; let line = '';
     for (const word of String(value).split(/\s+/)) {
       if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
@@ -30,7 +30,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
   }
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.centre, top = c.y - c.h / 2, inner = c.w - 80, gap = Math.max(25, m.TARGET_GAP);
-    const title = wrap(s.title, inner, m.H3, 700), subtitle = wrap(s.subtitle, inner, m.TEXT_MIN);
+    const title = wrap(s.title, inner, m.H3, 700), subtitle = wrap(s.subtitle, inner, m.TEXT_MIN, 400, 'subtitle');
     const titleExtra = Math.max(0, title.length - 1) * m.H3 * 1.25;
     const subFirst = Math.max(100, 62 + titleExtra + m.H3 * .3 + m.TEXT_MIN);
     const headerBottom = Math.max(24, title.length ? 62 + titleExtra + m.H3 * .3 : 24,
@@ -100,8 +100,8 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const blocked = () => snapshot.busy !== false || snapshot.disabled !== false || capability()?.available !== true
       || capability()?.disabled !== false || (geo.tracking && snapshot.tracking?.state !== 'error') || typeof actions[actionKind()] !== 'function';
     const bind = (it, read) => { bindings.push({ it, read, previous: read() }); return it; };
-    function textLines(g, lines, x, y, size, weight, align = 'left', muted = false, pitch = size * 1.25) {
-      lines.forEach((line, i) => T(g, line, x, y + i * pitch, { size, weight, align, color: muted ? palette.mutedText : palette.text }));
+    function textLines(g, lines, x, y, size, weight, align = 'left', muted = false, pitch = size * 1.25, role = undefined) {
+      lines.forEach((line, i) => T(g, line, x, y + i * pitch, { size, weight, role, align, color: muted ? palette.mutedText : palette.text }));
     }
     function trackingProgress() {
       if (!trackingRing) return;
@@ -141,7 +141,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       const header = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-header', x: geo.c.x, y: geo.top + geo.headerBottom / 2,
         w: geo.c.w, h: geo.headerBottom, depth: 1.7, draw: g => {
           textLines(g, geo.title, 40, 62, m.H3, 700);
-          textLines(g, geo.subtitle, 40, geo.subFirst, m.TEXT_MIN, 400, 'left', true, m.TEXT_MIN * 1.28);
+          textLines(g, geo.subtitle, 40, geo.subFirst, m.TEXT_MIN, 400, 'left', true, m.TEXT_MIN * 1.28, 'subtitle');
         } }), () => [snapshot.title, snapshot.subtitle]);
       const viewport = { x: geo.c.x - geo.c.w / 2 + 24, y: geo.top + 24, w: geo.c.w - 48, h: geo.viewH };
       function moving(it, y, burst = false, action = false) {

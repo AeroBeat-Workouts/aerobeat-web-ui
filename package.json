@@ -13,6 +13,10 @@
   "exports": {
     ".": "./src/index.js",
     "./menu-kit": "./src/menu-kit/index.js",
+    "./brand": "./src/brand/index.js",
+    "./brand/fonts.css": "./src/brand/fonts.css",
+    "./brand/logo.svg": "./src/brand/01-wrist-trace.svg",
+    "./brand/fonts/*": "./src/brand/fonts/*",
     "./screens": "./src/screens/menu/index.js",
     "./transition-signs": "./src/menu-kit/transition-signs.js",
     "./elements/aero-button": "./src/elements/aero-button/aero-button.js",
@@ -29,6 +33,7 @@
     "check:menu-kit": "node scripts/validate-menu-kit-api.js",
     "check:transition-signs": "node scripts/validate-transition-signs.js",
     "check:transition-signs:browser": "node scripts/validate-transition-signs-browser.js",
+    "check:brand:browser": "node scripts/validate-brand-browser.js",
     "check:jsdoc": "node scripts/validate-jsdoc-no-any.js",
     "check:imports": "node scripts/validate-public-imports.js",
     "check:components": "node scripts/validate-component-rules.js",

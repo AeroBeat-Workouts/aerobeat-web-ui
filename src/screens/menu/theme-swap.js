@@ -33,8 +33,8 @@ export function createThemeSwapScreen({ kit, menu = kit.menu }, { model, actions
         measure.font = `700 ${m.H2}px ${FONT}`;
         const size = measure.measureText(snapshot.title).width <= W - PAD * 2 ? m.H2 : m.H3;
         T(g, snapshot.title, PAD, 66, { size, color: palette.text, max: W - PAD * 2 });
-        const lines = snapshot.subtitle ? wrapLines(g, snapshot.subtitle, W - PAD * 2, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2) : [];
-        lines.forEach((line, i) => T(g, line, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: W - PAD * 2 }));
+        const lines = snapshot.subtitle ? wrapLines(g, snapshot.subtitle, W - PAD * 2, { size: m.TEXT_MIN, weight: 400, role: 'subtitle' }).slice(0, 2) : [];
+        lines.forEach((line, i) => T(g, line, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, role: 'subtitle', color: palette.mutedText, max: W - PAD * 2 }));
       }, undefined, { v2Centre: true });
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
     } catch (error) {

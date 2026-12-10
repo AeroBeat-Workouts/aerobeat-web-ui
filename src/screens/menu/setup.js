@@ -1,6 +1,6 @@
 // @ts-check
 // Existing setup bodies only. Media, authentication, XR and step chrome stay host-owned.
-import { onboardingPanel, T, FONT, rr, glyph, palette, strokeWidth, disableTarget,
+import { onboardingPanel, T, FONT, textFont, rr, glyph, palette, strokeWidth, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const same = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
@@ -13,9 +13,9 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b
 export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) {
   let current, removed = false, revealed = false, revealOptions, offset = 0, installation = 0;
   const measure = document.createElement('canvas').getContext('2d');
-  function wrap(value, width, size, weight = 400) {
+  function wrap(value, width, size, weight = 400, role = undefined) {
     if (value == null || value === '') return [];
-    measure.font = `${weight} ${size}px ${FONT}`;
+    measure.font = textFont({ size, weight, role });
     const lines = []; let line = '';
     for (const word of String(value).split(/\s+/)) {
       if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
@@ -29,7 +29,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
   }
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.centre, top = c.y - c.h / 2, inner = c.w - 48, gap = m.TARGET_GAP;
-    const title = wrap(s.title, c.w - 80, m.H3, 700), subtitle = wrap(s.subtitle, c.w - 80, m.TEXT_MIN);
+    const title = wrap(s.title, c.w - 80, m.H3, 700), subtitle = wrap(s.subtitle, c.w - 80, m.TEXT_MIN, 400, 'subtitle');
     const titleExtra = Math.max(0, title.length - 1) * m.H3 * 1.25;
     const subY = Math.max(100, 62 + titleExtra + m.H3 * .3 + 12 + m.TEXT_MIN);
     const headerH = Math.max(24, title.length ? 62 + titleExtra + m.H3 * .3 : 24,
@@ -174,13 +174,13 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
       if (n.action === 'selectInput') actions.selectInput?.(capability(n).id, it, input);
       else actions[actionName(n)]?.(it, input);
     }
-    function lines(g, values, x, y, size, weight = 400, align = 'center', color = palette.text, pitch = size * 1.3) {
-      values.forEach((value, i) => T(g, value, x, y + i * pitch, { size, weight, align, color }));
+    function lines(g, values, x, y, size, weight = 400, align = 'center', color = palette.text, pitch = size * 1.3, role = undefined) {
+      values.forEach((value, i) => T(g, value, x, y + i * pitch, { size, weight, role, align, color }));
     }
     function paint(g, W, H, n) {
       if (n.type === 'header') {
         lines(g, n.title, 40, 62, m.H3, 700, 'left', palette.text, m.H3 * 1.25);
-        lines(g, n.subtitle, 40, n.subY, m.TEXT_MIN, 400, 'left', palette.mutedText);
+        lines(g, n.subtitle, 40, n.subY, m.TEXT_MIN, 400, 'left', palette.mutedText, m.TEXT_MIN * 1.3, 'subtitle');
       } else if (n.type === 'card') {
         const selected = n.action === 'selectInput' && capability(n)?.selected === true;
         rr(g, 0, 0, W, H, 20); g.fillStyle = selected ? palette.selectedFill : palette.rowFill; g.fill();

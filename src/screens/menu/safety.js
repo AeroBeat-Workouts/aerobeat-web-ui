@@ -26,7 +26,7 @@ export function createSafetyScreen({ kit, menu = kit.menu }, { model, actions })
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.centre, narrow = m.id === 'mobile', manage = s.view === 'manage';
     const w = m.id === 'desktop' ? Math.min(manage ? 1300 : 760, kit.layout.width - 2 * kit.layout.inset) : c.w, inner = w - PAD * 2;
-    const subtitle = s.subtitle ? wrapLines(measure, s.subtitle, inner, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2) : [];
+    const subtitle = s.subtitle ? wrapLines(measure, s.subtitle, inner, { size: m.TEXT_MIN, weight: 400, role: 'subtitle' }).slice(0, 2) : [];
     const contentTop = c.top + (subtitle.length ? 130 + (subtitle.length - 1) * 32 : 96), gap = narrow ? m.TARGET_GAP : 30;
     const specs = [], hit = m.TARGET_MIN;
     const textRow = (key, read, fill = false, before = 0, after = 0) => {
@@ -120,8 +120,8 @@ export function createSafetyScreen({ kit, menu = kit.menu }, { model, actions })
       const panel = bind(part(kit, 'safety-panel', c.x, (c.top + c.bottom) / 2, w, c.bottom - c.top, (g, W) => {
         measure.font = `700 ${m.H2}px ${FONT}`; const size = measure.measureText(snapshot.title).width <= inner ? m.H2 : m.H3;
         T(g, snapshot.title, PAD, 66, { size, color: palette.text, max: inner });
-        const subtitles = snapshot.subtitle ? wrapLines(g, snapshot.subtitle, inner, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2) : [];
-        subtitles.forEach((text, i) => T(g, text, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: W - PAD * 2 }));
+        const subtitles = snapshot.subtitle ? wrapLines(g, snapshot.subtitle, inner, { size: m.TEXT_MIN, weight: 400, role: 'subtitle' }).slice(0, 2) : [];
+        subtitles.forEach((text, i) => T(g, text, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, role: 'subtitle', color: palette.mutedText, max: W - PAD * 2 }));
       }, undefined, { v2Centre: true }), next => [next.title, next.subtitle]);
       specs.forEach((spec, index) => {
         const y = contentTop + tops[index] + spec.h / 2, parts = [];

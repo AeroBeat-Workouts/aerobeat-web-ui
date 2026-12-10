@@ -313,7 +313,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           const it = plate(`preview-mode-${read().id}`, x - W / 2 + width / 2 + i * (width + TARGET_GAP), controlY, width, rowH, (g, W, H) => {
             const c = read(); rr(g, 0, 0, W, H, H / 2); g.fillStyle = c.selected ? palette.text : palette.rowFill; g.fill();
             const right = c.locked ? lockBadgeLayout(W, H, m).left - 12 : W - 12;
-            fitText(g, c.label, (12 + right) / 2, H / 2 + BODY * .36, { size: BODY, align: 'center', color: c.selected ? palette.panelFill : palette.text, max: right - 12 });
+            fitText(g, c.label, (12 + right) / 2, H / 2 + BODY * .36, { size: BODY, role: 'mode', align: 'center', color: c.selected ? palette.panelFill : palette.text, max: right - 12 });
           }, (p, input) => { if (!p.disabled) invoke(actions.selectMode, read().id, p, input); },
           () => Object.values(read()), () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }]);
           hoverTip(kit, it, () => read().reason ?? read().detail ?? read().label);

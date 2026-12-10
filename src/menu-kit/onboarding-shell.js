@@ -265,8 +265,8 @@ export function onboardingPanel(kit, name, draw, { title, subtitle } = {}) {
     draw: (g, W, H, it) => {
       fillPanel(g, W, H);
       if (title) T(g, title, 40, 62, { size: H3, color: palette.text, max: W - 80 });
-      if (subtitle) wrapLines(g, subtitle, W - 80, { size: TEXT_MIN, weight: 400 }).slice(0, 2)
-        .forEach((line, i) => T(g, line, 40, 100 + i * 32, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 80 }));
+      if (subtitle) wrapLines(g, subtitle, W - 80, { size: TEXT_MIN, role: 'subtitle' }).slice(0, 2)
+        .forEach((line, i) => T(g, line, 40, 100 + i * 32, { size: TEXT_MIN, role: 'subtitle', color: palette.mutedText, max: W - 80 }));
       draw?.(g, W, H, it);
     } });
 }

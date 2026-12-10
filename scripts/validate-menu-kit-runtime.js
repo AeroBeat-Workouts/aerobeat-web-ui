@@ -162,11 +162,12 @@ try {
   assert.equal(button.w, 56); assert.equal(button.h, 56); assert.equal(strokes.at(-1), 2); assert.equal(fills.at(-1)[3], 2);
   tick(); const idleUploads = uploads; tick(); assert.equal(uploads, idleUploads, 'Idle feedback does not upload textures');
   button.target.arm = .9; tick(); assert.equal(button.holdProgress ?? 0, 0, 'Mouse never shows hold feedback');
-  button.target.onSelect('dwell'); assert.equal(selections.length, 0, 'Mouse dwell cannot select');
-  button.target.onSelect('click'); assert.deepEqual(selections, ['click']);
+  // Approved bd2462e native mouse dwell forwards raw input without camera-only feedback.
+  button.target.onSelect('dwell'); assert.deepEqual(selections, ['dwell'], 'Native mouse dwell forwards once'); assert.equal(button.inner.scale[0], 1, 'Mouse dwell has no webcam bump');
+  button.target.onSelect('click'); assert.deepEqual(selections, ['dwell', 'click']);
   menu.hands.tracking = true; tick();
   assert.equal(button.holdProgress, .9); assert.ok(dashes.at(-1)[0] > 0); assert.ok(button.inner.scale[0] > 1, 'Pre-click webcam bump');
-  button.target.onSelect('dwell'); assert.deepEqual(selections, ['click', 'dwell']); assert.equal(button.inner.scale[0], 1.06);
+  button.target.onSelect('dwell'); assert.deepEqual(selections, ['dwell', 'click', 'dwell']); assert.equal(button.inner.scale[0], 1.06);
   menu.hands.tracking = false; tick(); assert.equal(button.holdProgress, 0); assert.equal(button.inner.scale[0], 1);
   const panel = kit.add({ kind: 'panel', name: 'side', x: 300, y: 500, w: 500, h: 600, depth: 1.8 });
   const child = kit.add({ kind: 'plate', name: 'side-child', x: 380, y: 470, w: 90, h: 90, depth: 1.69, noMat: true, onSelect() {} });
@@ -216,8 +217,8 @@ try {
   const close = kit.add({ kind: 'bubble', name: 'outside-close', panel: modal, overlay: true, x: 970, y: 350, w: 75, depth: 1.2, onSelect() {} });
   tick(); assert.equal(close.containingPanel, modal); assert.equal(close.base.z, -1.3); assert.deepEqual(close.plate.localPosition, [0, 0, 0]); after(close, modal);
   setTheme('frutiger-aero--aero-aurora'); tick(); assertPolicy();
-  button.target.onSelect('dwell'); assert.deepEqual(selections, ['click', 'dwell']);
-  button.target.onSelect('ray'); assert.deepEqual(selections, ['click', 'dwell', 'ray']);
+  menu.hands.tracking = true; button.target.onSelect('dwell'); assert.deepEqual(selections, ['dwell', 'click', 'dwell'], 'XR rejects stale tracked-camera dwell'); menu.hands.tracking = false;
+  button.target.onSelect('ray'); assert.deepEqual(selections, ['dwell', 'click', 'dwell', 'ray']);
   const lastUploads = uploads; tick(); assert.equal(uploads, lastUploads);
   menu.xr.active = false; tick(); assert.equal(kit.profile, 'desktop'); assert.equal(child.base.z, -1.69); assert.equal(child.root.yaw, 0);
   let count = selections.length;

@@ -1,6 +1,6 @@
 // @ts-check
 // Supplied Parent Dashboard BODY only; no account/consent/service ownership.
-import { part, T, FONT, rr, glyph, palette, strokeWidth, PANEL_FRAME_OUTSET,
+import { part, T, FONT, textFont, rr, glyph, palette, strokeWidth, PANEL_FRAME_OUTSET,
   panelSwitcher, disableTarget, movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const PAD = 24;
@@ -25,9 +25,9 @@ export function createParentDashboardScreen({ kit, menu = kit.menu }, { model, a
       && c.available === true && c.disabled === false && typeof actions[method[key]] === 'function';
   }
   const blocked = (s, key) => s.busy !== false || s.disabled !== false || !canAct(s, key);
-  function wrap(value, width, size, weight = 400) {
+  function wrap(value, width, size, weight = 400, role = undefined) {
     if (value == null || value === '') return [];
-    measure.font = `${weight} ${size}px ${FONT}`;
+    measure.font = textFont({ size, weight, role });
     const out = []; let line = '';
     for (const word of String(value).split(/\s+/)) {
       if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
@@ -43,9 +43,9 @@ export function createParentDashboardScreen({ kit, menu = kit.menu }, { model, a
     const m = kit.metrics, L = kit.layout, small = Math.round((m.BODY + m.TEXT_MIN) / 2), gap = m.TARGET_GAP;
     const slots = narrow() ? [{ ...L.centre, top: switcherBottom + gap + 2 * PANEL_FRAME_OUTSET,
       h: L.centre.bottom - switcherBottom - gap - 2 * PANEL_FRAME_OUTSET }] : L.columns([450, 600, 450]);
-    function addLines(dest, value, width, size, weight, first, tone, x = 0, align = 'left', pitch = size * 1.32) {
-      const words = wrap(value, width, size, weight);
-      words.forEach((text, i) => dest.push({ text, size, weight, y: first + i * pitch, tone, x, align }));
+    function addLines(dest, value, width, size, weight, first, tone, x = 0, align = 'left', pitch = size * 1.32, role = undefined) {
+      const words = wrap(value, width, size, weight, role);
+      words.forEach((text, i) => dest.push({ text, size, weight, role, y: first + i * pitch, tone, x, align }));
       return words.length ? first + (words.length - 1) * pitch : 0;
     }
     function textNode(key, width, items, fill = false) {
@@ -61,7 +61,7 @@ export function createParentDashboardScreen({ kit, menu = kit.menu }, { model, a
       const size = title != null && measure.measureText(title).width > width ? m.H3 : m.H2, lines = [];
       let last = addLines(lines, title, width, size, 700, Math.max(first, PAD + size * .95), 'text');
       let end = last ? last + size * .3 : 0;
-      last = addLines(lines, subtitle, width, m.TEXT_MIN, 400, Math.max(106, end + 12 + m.TEXT_MIN * .95), 'muted', 0, 'left', Math.max(32, m.TEXT_MIN * 1.32));
+      last = addLines(lines, subtitle, width, m.TEXT_MIN, 400, Math.max(106, end + 12 + m.TEXT_MIN * .95), 'muted', 0, 'left', Math.max(32, m.TEXT_MIN * 1.32), 'subtitle');
       if (last) end = last + m.TEXT_MIN * .3;
       return { key, w: width, h: Math.max(1, Math.ceil(end + 1)), lines, top: 0 };
     }
@@ -260,7 +260,7 @@ export function createParentDashboardScreen({ kit, menu = kit.menu }, { model, a
                 rr(g, 1, 1, W - 2, H - 2, 17); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(2, kit.metrics); g.stroke();
                 glyph(g, 'browser', W - PAD - 18, H / 2, 13, palette.highlight);
               }
-              for (const line of node.lines) T(g, line.text, line.x, line.y, { size: line.size, weight: line.weight, align: line.align,
+              for (const line of node.lines) T(g, line.text, line.x, line.y, { size: line.size, weight: line.weight, role: line.role, align: line.align,
                 color: node.control && blocked(snapshot, node.control) ? palette.mutedText : ink(line.tone) });
             }, onSelect: n.action && !split ? select : undefined }), get);
           const view = n.fixed ? fullViewport : viewport;

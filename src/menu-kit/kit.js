@@ -10,6 +10,14 @@ import { drawCalibrationIcon } from './calibration-art.js';
 import { drawFullscreenIcon } from './fullscreen-art.js';
 import { drawShowSurroundingsIcon } from './surroundings-art.js';
 import { fitTooltip } from './tooltip-placement.js';
+import { BRAND_TYPOGRAPHY } from '../brand/index.js';
+
+/** Canvas font string shared by brand-role measurement and painting. */
+export function textFont({ size, weight = 700, font = FONT, role } = {}) {
+  const brand = role ? BRAND_TYPOGRAPHY[role] : null;
+  if (role && !brand) throw new RangeError(`Unknown brand text role: ${role}`);
+  return `${brand?.style === 'italic' ? 'italic ' : ''}${brand?.weight ?? weight} ${size}px ${brand ? `"${brand.family}"` : font}`;
+}
 
 export { C, FONT, SOFT };
 /** The part whose canvas is being drawn (for the text-overflow check). */
@@ -28,18 +36,26 @@ export function makeCanvas(w, h, draw, S = 2) {
 }
 export const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); };
 /** Text in the bound font; returns its width. Ellipsises past max. */
-export function T(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, weight = 700, color = C.ink, align = 'left', max = 9999, font = FONT, inkCenter = false, onBounds } = {}) {
+export function T(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, weight = 700, color = C.ink, align = 'left', max = 9999, font = FONT, role, inkCenter = false, onBounds } = {}) {
   g.save();
-  g.font = `${weight} ${size}px ${font}`;
+  g.font = textFont({ size, weight, font, role });
+  const shear = role ? Math.tan(BRAND_TYPOGRAPHY[role].skewDegrees * Math.PI / 180) : 0;
+  const inkPad = Math.abs(shear) * size;
+  const limit = Math.max(0, max - inkPad);
   let t = String(s);
-  const full = g.measureText(t).width;
-  if (full > max) { while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); t += '…'; }
+  const full = g.measureText(t).width + inkPad;
+  if (full > max) { while (t.length > 1 && g.measureText(t + '…').width > limit) t = t.slice(0, -1); t += '…'; }
   g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = color;
   const metrics = g.measureText(t);
   // Canvas centre alignment centres advance width, not the visible glyph bounds.
   if (inkCenter) x += (metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2;
-  g.fillText(t, x, y);
-  if (onBounds) onBounds({ text: t, left: x - metrics.actualBoundingBoxLeft, right: x + metrics.actualBoundingBoxRight,
+  // Shear around the baseline, not the canvas origin. The native font stays upright.
+  if (shear) {
+    g.save(); g.translate(x, y); g.transform(1, 0, shear, 1, 0, 0); g.fillText(t, 0, 0); g.restore();
+  } else g.fillText(t, x, y);
+  const shearTop = -shear * metrics.actualBoundingBoxAscent, shearBottom = shear * metrics.actualBoundingBoxDescent;
+  if (onBounds) onBounds({ text: t, left: x - metrics.actualBoundingBoxLeft + Math.min(shearTop, shearBottom),
+    right: x + metrics.actualBoundingBoxRight + Math.max(shearTop, shearBottom),
     top: y - metrics.actualBoundingBoxAscent, bottom: y + metrics.actualBoundingBoxDescent });
   const w = metrics.width; g.restore();
   const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
@@ -55,7 +71,7 @@ export function T(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, 
  * clamped to TEXT_MIN. If full copy cannot fit at the floor, T ellipsises and
  * overflow is true; width is painted width, fullWidth is the uncut measurement.
  */
-export function fitText(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, minSize = TEXT_BOX.current?.metrics?.TEXT_MIN ?? TEXT_MIN, max = 9999, weight = 700, font = FONT, ...options } = {}) {
+export function fitText(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, minSize = TEXT_BOX.current?.metrics?.TEXT_MIN ?? TEXT_MIN, max = 9999, weight = 700, font = FONT, role, ...options } = {}) {
   if (!Number.isFinite(size) || !Number.isFinite(minSize)) throw new RangeError('fitText sizes must be finite');
   const floor = Math.max(TEXT_BOX.current?.metrics?.TEXT_MIN ?? TEXT_MIN, minSize);
   size = Math.max(floor, size);
@@ -63,21 +79,22 @@ export function fitText(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? 
   g.save();
   try {
     do {
-      g.font = `${weight} ${size}px ${font}`;
-      fullWidth = g.measureText(String(s)).width;
+      g.font = textFont({ size, weight, font, role });
+      fullWidth = g.measureText(String(s)).width + (role ? Math.abs(Math.tan(BRAND_TYPOGRAPHY[role].skewDegrees * Math.PI / 180)) * size : 0);
       if (fullWidth <= max || size === floor) break;
       size = Math.max(floor, size - 1);
     } while (true);
   } finally { g.restore(); }
-  const width = T(g, s, x, y, { ...options, size, max, weight, font });
+  const width = T(g, s, x, y, { ...options, size, max, weight, font, role });
   return { size, width, fullWidth, overflow: fullWidth > max };
 }
 
 /** Word wrap into lines of at most maxW. */
-export function wrapLines(g, text, maxW, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, weight = 400 } = {}) {
-  g.save(); g.font = `${weight} ${size}px ${FONT}`;
+export function wrapLines(g, text, maxW, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, weight = 400, font = FONT, role } = {}) {
+  g.save(); g.font = textFont({ size, weight, font, role });
+  const limit = maxW - (role ? Math.abs(Math.tan(BRAND_TYPOGRAPHY[role].skewDegrees * Math.PI / 180)) * size : 0);
   const out = []; let cur = '';
-  for (const w of String(text).split(/\s+/)) { const t = cur ? cur + ' ' + w : w; if (!cur || g.measureText(t).width <= maxW) cur = t; else { out.push(cur); cur = w; } }
+  for (const w of String(text).split(/\s+/)) { const t = cur ? cur + ' ' + w : w; if (!cur || g.measureText(t).width <= limit) cur = t; else { out.push(cur); cur = w; } }
   if (cur) out.push(cur); g.restore();
   return out;
 }

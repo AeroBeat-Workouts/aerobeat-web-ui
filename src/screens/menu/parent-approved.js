@@ -1,6 +1,6 @@
 // @ts-check
 // Supplied Parent Approved information only. Hosts own approval and navigation.
-import { onboardingPanel, celebrationBurst, T, FONT, palette, strokeWidth, disableTarget,
+import { onboardingPanel, celebrationBurst, T, textFont, palette, strokeWidth, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 /**
@@ -13,9 +13,9 @@ export function createParentApprovedScreen({ kit, menu = kit.menu }, { model }) 
   let requested = model.celebrate === true, pending = requested;
   const measure = document.createElement('canvas').getContext('2d');
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  function wrap(value, width, size, weight) {
+  function wrap(value, width, size, weight, role = undefined) {
     if (value == null || value === '') return [];
-    measure.font = `${weight} ${size}px ${FONT}`;
+    measure.font = textFont({ size, weight, role });
     const lines = []; let line = '';
     for (const word of String(value).split(/\s+/)) {
       if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
@@ -29,15 +29,15 @@ export function createParentApprovedScreen({ kit, menu = kit.menu }, { model }) 
   }
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.centre, inner = c.w - 48, header = [], features = [];
-    function copy(dest, value, width, size, weight, first, muted) {
-      const lines = wrap(value, width, size, weight);
-      lines.forEach((text, i) => dest.push({ text, size, weight, y: first + i * size * 1.32, muted }));
+    function copy(dest, value, width, size, weight, first, muted, role = undefined) {
+      const lines = wrap(value, width, size, weight, role);
+      lines.forEach((text, i) => dest.push({ text, size, weight, role, y: first + i * size * 1.32, muted }));
       return lines.length ? first + (lines.length - 1) * size * 1.32 + size * .3 : 0;
     }
     // Preserve source62 only when the full conservative ascent fits clipInset24.
     let headerEnd = copy(header, s.title, c.w - 80, m.H3, 700, Math.max(62, 24 + m.H3 * .95), false);
     headerEnd = Math.max(headerEnd, copy(header, s.subtitle, c.w - 80, m.TEXT_MIN, 400,
-      Math.max(100, headerEnd + 12 + m.TEXT_MIN * .95), true));
+      Math.max(100, headerEnd + 12 + m.TEXT_MIN * .95), true, 'subtitle'));
     const badgeTop = Math.max(165, headerEnd + m.TARGET_GAP), badgeY = badgeTop + 70;
     const featuresTop = Math.max(330, badgeTop + 140 + m.TARGET_GAP);
     let end = 0;
@@ -100,7 +100,7 @@ export function createParentApprovedScreen({ kit, menu = kit.menu }, { model }) 
           draw: (g, W) => {
             const n = get();
             for (const line of n.lines) T(g, line.text, n.centred ? W / 2 : 0, line.y,
-              { size: line.size, weight: line.weight, align: n.centred ? 'center' : 'left', color: line.muted ? palette.mutedText : palette.text });
+              { size: line.size, weight: line.weight, role: line.role, align: n.centred ? 'center' : 'left', color: line.muted ? palette.mutedText : palette.text });
           } }), get);
         it.scrollViewports = [viewport]; places.push({ it, index, move: movingPart(ctx, it, viewport, movers) });
       });

@@ -1,6 +1,6 @@
 // @ts-check
 // Supplied single-choice BODY only. Defaults, camera mechanics and saves stay host-owned.
-import { part, T, FONT, rr, palette, strokeWidth, disableTarget,
+import { part, T, textFont, rr, palette, strokeWidth, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const PAD = 24;
@@ -17,9 +17,9 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
   const measure = document.createElement('canvas').getContext('2d');
   const blocked = (s, index) => s.enabled !== true || s.options[index].enabled !== true
     || !known(s.options[index].id) || typeof actions.setCameraControls !== 'function';
-  function wrap(value, width, size, weight) {
+  function wrap(value, width, size, weight, role = undefined) {
     if (value == null || value === '') return [];
-    measure.font = `${weight} ${size}px ${FONT}`;
+    measure.font = textFont({ size, weight, role });
     const out = []; let line = '';
     for (const word of String(value).split(/\s+/)) {
       if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
@@ -34,21 +34,21 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre, w = c.w, inner = w - PAD * 2;
     const gap = m.TARGET_GAP, targetH = Math.max(m.TARGET_MIN, m.TARGET_HAND);
-    function append(dest, value, width, size, weight, x, start, color, first = 0) {
-      const words = wrap(value, width, size, weight); let y = start;
+    function append(dest, value, width, size, weight, x, start, color, first = 0, role = undefined) {
+      const words = wrap(value, width, size, weight, role); let y = start;
       words.forEach((text, i) => {
         const bounds = measure.measureText(text);
         const ascent = Number.isFinite(bounds.actualBoundingBoxAscent) && bounds.actualBoundingBoxAscent > 0 ? bounds.actualBoundingBoxAscent : size * .95;
         const descent = Number.isFinite(bounds.actualBoundingBoxDescent) && bounds.actualBoundingBoxDescent >= 0 ? bounds.actualBoundingBoxDescent : size * .3;
         const baseline = Math.max(y + ascent, i === 0 ? first : 0);
-        dest.push({ text, size, weight, x, y: baseline, color });
+        dest.push({ text, size, weight, role, x, y: baseline, color });
         y = baseline + descent + Math.max(4, size * 1.32 - ascent - descent);
       });
       return y;
     }
     const copy = [];
     let y = append(copy, s.title, inner, m.H2, 700, 0, PAD, palette.text, 66);
-    y = append(copy, s.subtitle, inner, m.TEXT_MIN, 400, 0, y + (copy.length ? 12 : 0), palette.mutedText, 106);
+    y = append(copy, s.subtitle, inner, m.TEXT_MIN, 400, 0, y + (copy.length ? 12 : 0), palette.mutedText, 106, 'subtitle');
     const header = { key: 'camera-menu-controls-heading', top: 0, h: Math.max(1, y + PAD), lines: copy };
     const nodes = []; let top = Math.max(96, header.h + gap) + 12;
     s.options.forEach((option, index) => {
@@ -128,7 +128,7 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
               g.beginPath(); g.arc(36, H / 2, 12, 0, Math.PI * 2); g.strokeStyle = off ? palette.mutedText : on ? palette.highlight : palette.text; g.stroke();
               if (on) { g.beginPath(); g.arc(36, H / 2, 6, 0, Math.PI * 2); g.fillStyle = palette.highlight; g.fill(); }
             }
-            for (const line of n.lines) T(g, line.text, line.x, line.y, { size: line.size, weight: line.weight, color: line.color });
+            for (const line of n.lines) T(g, line.text, line.x, line.y, { size: line.size, weight: line.weight, role: line.role, color: line.color });
           }, onSelect: row && !split ? select : undefined }), get);
         if (row && !split) target = it;
         if (!node.fixed) {

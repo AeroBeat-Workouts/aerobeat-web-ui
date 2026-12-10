@@ -30,6 +30,28 @@ Values default to the existing 32-character limit; optional `label` and `maxLeng
 
 For email fields, call `requestQuery({ mode: 'email', label: 'Parent email', maxLength: 128, value, onChange, onSubmit, onCancel })`. Email mode adds native `@` and `.` world keys beside Done, each at least 75px with 25px gaps, and preserves literal `_`. Letter/digit/backspace behavior and the existing request lifecycle stay the same. Desktop uses an email input with an email input-mode hint and Done action; the default accessible label is `Email`. The host still owns format validation, consent and submission. Search and Handle do not gain punctuation keys or change their text semantics.
 
+## Approved brand roles
+
+Derrick selected the wrist-trace logo and three typography roles on December10,2026. `@aerobeat/web-ui/brand` (also re-exported by `menu-kit`) supplies `BRAND_LOGO_URL`, `BRAND_FONT_URLS`, `BRAND_TYPOGRAPHY` and `loadBrandFonts`. Fonts are bundled locally; there is no Google Fonts request or system-font installation.
+
+```js
+import { loadBrandFonts, BRAND_LOGO_URL } from '@aerobeat/web-ui/brand';
+import { text, wrapLines, textFont } from '@aerobeat/web-ui/menu-kit';
+await loadBrandFonts(); // before creating/measuring the first native screen
+text(g, 'AEROBEAT', x, y, { size: 45, role: 'title' });
+text(g, 'FLOW', x, y, { size: 38, role: 'mode' });
+text(g, 'LIGHTSABER / TURNAROUND', x, y, { size: 25, role: 'subtitle' });
+// Ordinary text omits role and retains the host's bound theme FONT.
+```
+
+The roles are **Michroma Regular400 with explicit simulated -12° slant**, **Exo2 native SemiBold Italic600**, and **Barlow Light300**, respectively. `T`/`text`, `fitText` and `wrapLines` accept `role`; `textFont({size, role})` gives the identical Canvas font for manual measurement. Roles override family/style/weight, not profile sizes, palette or host policy. `title` means the AEROBEAT wordmark, not every screen heading. Existing mode pills and semantically named subtitle fields opt in; body text, hints, stats, artists, controls and general headings do not change font. No new wordmark surface is added.
+
+DOM consumers may import `@aerobeat/web-ui/brand/fonts.css` and opt in with `.aerobeat-brand-title`, `.aerobeat-brand-mode` or `.aerobeat-brand-subtitle`. The title class explicitly skews an inline block rather than synthesizing italic. Native consumers must await the explicit font loader, which shares one promise per document and rejects load failures; importing the package alone does not load fonts or change global styles.
+
+The raw SVG is exported as `@aerobeat/web-ui/brand/logo.svg`; `BRAND_LOGO_URL` is bundler-safe. It is monochrome/currentColor; inline SVG inherits color, while an external image uses its own default black. Exact source and repaint paths, licences and role records are documented in `src/brand/README.md`. Preserve each complete OFL licence when redistributing fonts. Brand adoption is not game-release, screenshot-golden or physical-legibility acceptance.
+
+The focused producer check is `npm run check:brand:browser`. Build without launching a browser using `BRAND_BUILD_ONLY=1`; run the emitted HTML on an assigned browser host with `BRAND_BUILT_DIR` and `BRAND_BUILT_HTML`, plus its existing `PLAYWRIGHT_MODULE`/`CHROMIUM_PATH` when needed. This is actual public-font/Canvas/asset proof, not a normal mock/game journey. Do not launch browsers on Pico; use the Coordinator's assigned host.
+
 ## Native screen presenters (additive)
 
 `@aerobeat/web-ui/screens` exports `createHomeScreen`, `createLibraryScreen`, `createSearchScreen`, `createPreviewScreen`, `createSettingsScreen`, `createAccountScreen`, `createAccountPrivacyScreen`, `createFriendsScreen`, `createAudioScreen`, `createAchievementsScreen`, `createThemeScreen`, `createThemeSwapScreen`, `createWeeklyGoalScreen`, `createCountryScreen`, `createBirthdayScreen`, `createBirthdayHelloScreen`, `createHandleScreen`, `createAvatarScreen`, `createSafetyScreen` and `createDataScreen` for shared native screen bodies. They use an already-created menu kit; they do not create a world, register Web Components, fetch content or start application services.

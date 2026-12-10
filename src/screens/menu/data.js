@@ -22,7 +22,7 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
     const inner = w - PAD * 2, left = c.x - inner / 2;
     measure.font = `700 ${m.H2}px ${FONT}`;
     const titleSize = measure.measureText(s.title).width <= inner ? m.H2 : m.H3;
-    const subtitle = s.subtitle ? wrapLines(measure, s.subtitle, inner, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2) : [];
+    const subtitle = s.subtitle ? wrapLines(measure, s.subtitle, inner, { size: m.TEXT_MIN, weight: 400, role: 'subtitle' }).slice(0, 2) : [];
     const top = c.top + (subtitle.length ? 130 + (subtitle.length - 1) * 32 : 96);
     const bottom = c.bottom - PAD, actionY = bottom - m.TARGET_MIN / 2;
     const prose = mobile ? Math.max(m.BODY, 30) : m.BODY;
@@ -150,7 +150,7 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
     try {
       panel = part(kit, 'multiplayer-panel', c.x, c.y, w, c.h, (g) => {
         T(g, snapshot.title, PAD, 66, { size: geo.titleSize, color: palette.text, max: inner });
-        geo.subtitle.forEach((line, i) => T(g, line, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: inner }));
+        geo.subtitle.forEach((line, i) => T(g, line, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, role: 'subtitle', color: palette.mutedText, max: inner }));
         geo.headings.forEach(heading => T(g, heading.text, heading.x, geo.top - c.top + m.H3 * .95, { size: m.H3, color: palette.text, max: (inner - m.TARGET_GAP) / 2 }));
       }, undefined, { v2Centre: true });
       geo.lists.forEach((l, index) => {

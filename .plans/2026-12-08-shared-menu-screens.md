@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Current checkpoint — actual disabled-lane flash defect, December 10
+## Current checkpoint — approved brand-role adoption, December 10
+
+### 09:02 ET — brand source integrated; final assigned-browser check next
+
+Derrick's08:25 selection via434 authorizes wrist logo01; AEROBEAT Michroma400 with explicit-12° shear; game modes Exo2 italic600; supplied subtitle roles Barlow300. Ordinary body/UI FONT and generic headings stay unchanged. The owning adoption record is `.plans/2026-12-09-mountain-pulse-logo.md`, Bead32; this amends branding only, not existing fidelity acceptance. `src/brand/` and the shared text helpers/package exports are integrated;15 named-subtitle presenters and Preview mode text opt in without a new surface. Full existing API and final public65-module build passed. Existing native lifecycle also passed after434 approved correcting its stale mouse-dwell expectations (53k): bd2462e intentionally preserved native passive mouse holds; current product routing is not rolled back. Static/JSDoc/import checks pass. The final actual built-font probe650 PASS on Spark-d under434 claim91ba2be1/CPUs8–15 using813's existing user runner:3 real loaded faces, actual Canvas roles/slant/unclipped sample ink, retained body/DOM font, all six16/32 original-SVG comparisons0%, no errors/external requests. Parent viewed the final actual PNG; own browser/unit closed and scratch removed,813's0–7 lane unchanged. Do not run another browser on Pico or use sudo; stop unchanged producer checks. Initial actual fonts/Canvas/small-logo results and all failures are retained under the parent project `.review/brand-adoption-20261210/`; no normal mock/game/physical acceptance is claimed.
+
+Next: publish coherent owned source/docs, send exact SDK pin plus loader-before-measure contract to813/467, and provide precise selected asset paths/pin to Meshy owner586 and434 for Ghost owners. The old fid1210 candidates below are pre-brand; affected references need normal owner refresh/disposition, not an automatic golden pass. All existing structural, reference, token/diff/residual, human, installed and physical gates remain unwaived. No new fid1210 export or game release is authorized.
 
 ### 06:44 ET — current live candidates delivered; reference and design-value review next
 
@@ -848,7 +854,13 @@ ui_fidelity:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
     files: [design/menu-layouts/index.html, design/menu-layouts/src/main.js, design/menu-layouts/src/screens-avatar-v2.js, design/menu-layouts/src/screens-search-v2.js, design/menu-layouts/src/screens-preview-v2.js, design/menu-layouts/src/screens-account.js, design/menu-layouts/src/screens-multiplayer.js, design/menu-layouts/src/screens-country.js, design/menu-layouts/src/screens-weekly-goal.js, design/menu-layouts/src/screens-theme-v2.js, .plans/2026-12-08-charts-provider.md]
     approved: 2026-12-10 # Latest bounded C4 amendment; no human/physical acceptance inferred.
-    revision: quest3-review-plus-dec8-charts-plus-dec9-1849-preview-settings-hand-rate-plus-dec10-0012-between-vr-fit
+    revision: quest3-review-plus-dec8-charts-plus-dec9-1849-preview-settings-hand-rate-plus-dec10-0012-between-vr-fit-plus-dec10-0825-selected-brand-roles
+    amendments:
+      - repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui
+        files: [design/assets/brand-mountain-pulse/board.html, .plans/2026-12-09-mountain-pulse-logo.md]
+        approved: '2026-12-10T08:25:00-05:00'
+        revision: wrist01-michroma400-simulated-minus12deg-exo2-italic600-barlow300
+        scope: named brand roles only; body/UI font unchanged; affected prior visuals stale, not accepted
   viewports:
     desktop: {width: 1600, height: 1000}
     mobile: {width: 390, height: 844}

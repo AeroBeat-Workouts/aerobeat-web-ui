@@ -1,6 +1,6 @@
 // @ts-check
 // Existing Family list / parent confirmation BODY; all policy stays host-owned.
-import { part, T, FONT, rr, palette, strokeWidth, disableTarget,
+import { part, T, FONT, textFont, rr, palette, strokeWidth, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const PAD = 24;
@@ -15,9 +15,9 @@ const ink = tone => tone === 'muted' ? palette.mutedText : tone === 'highlight' 
 export function createFamilyScreen({ kit, menu = kit.menu }, { model, actions }) {
   let current, removed = false, revealed = false, revealOptions, offset = 0;
   const measure = document.createElement('canvas').getContext('2d');
-  function wrap(value, width, size, weight) {
+  function wrap(value, width, size, weight, role = undefined) {
     if (value == null || value === '') return [];
-    measure.font = `${weight} ${size}px ${FONT}`;
+    measure.font = textFont({ size, weight, role });
     const out = []; let line = '';
     for (const word of String(value).split(/\s+/)) {
       if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
@@ -41,16 +41,16 @@ export function createFamilyScreen({ kit, menu = kit.menu }, { model, actions })
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre, gap = m.TARGET_GAP;
     const w = Math.min(m.id === 'desktop' ? 760 : c.w, L.width - L.inset * 2), inner = w - PAD * 2;
-    function lines(dest, text, width, size, weight, first, tone, x = 0, align = 'left') {
-      const copy = wrap(text, width, size, weight);
-      copy.forEach((text, i) => dest.push({ text, size, weight, y: first + i * size * 1.32, tone, x, align }));
+    function lines(dest, text, width, size, weight, first, tone, x = 0, align = 'left', role = undefined) {
+      const copy = wrap(text, width, size, weight, role);
+      copy.forEach((text, i) => dest.push({ text, size, weight, role, y: first + i * size * 1.32, tone, x, align }));
       return copy.length ? first + (copy.length - 1) * size * 1.32 : 0;
     }
     measure.font = `700 ${m.H2}px ${FONT}`;
     const titleSize = s.title != null && measure.measureText(s.title).width > inner ? m.H3 : m.H2, headerLines = [];
     let last = lines(headerLines, s.title, inner, titleSize, 700, Math.max(66, PAD + titleSize * .95), 'text');
     let end = last ? last + titleSize * .3 : 0;
-    last = lines(headerLines, s.subtitle, inner, m.TEXT_MIN, 400, Math.max(106, end + 12 + m.TEXT_MIN * .95), 'muted');
+    last = lines(headerLines, s.subtitle, inner, m.TEXT_MIN, 400, Math.max(106, end + 12 + m.TEXT_MIN * .95), 'muted', 0, 'left', 'subtitle');
     if (last) end = last + m.TEXT_MIN * .3;
     const header = { key: 'family-heading', w: inner, h: Math.max(1, end + 1), top: 0, lines: headerLines };
     const contentTop = Math.max(last ? 130 : 96, header.h + gap), nodes = [], footer = [];
@@ -159,7 +159,7 @@ export function createFamilyScreen({ kit, menu = kit.menu }, { model, actions })
               g.save(); g.translate(W - PAD - 18, H / 2); g.strokeStyle = disabled ? palette.mutedText : palette.text;
               g.lineWidth = strokeWidth(3, m); g.lineCap = 'round'; g.beginPath(); g.moveTo(-6, -12); g.lineTo(6, 0); g.lineTo(-6, 12); g.stroke(); g.restore();
             }
-            for (const line of n.lines) T(g, line.text, line.x, line.y, { size: line.size, weight: line.weight, align: line.align,
+            for (const line of n.lines) T(g, line.text, line.x, line.y, { size: line.size, weight: line.weight, role: line.role, align: line.align,
               color: n.control ? primary ? palette.ctaText : disabled ? palette.mutedText : palette.text : ink(line.tone) });
           }, onSelect: node.action && !split ? select : undefined }), get);
         const view = node.fixed ? fullViewport : viewport;

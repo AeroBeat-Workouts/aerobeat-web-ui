@@ -1,6 +1,6 @@
 // @ts-check
 // Parent Email BODY only: the host owns entry, validation, Send, policy and shell.
-import { onboardingPanel, T, FONT, rr, rowBackground, palette, strokeWidth, disableTarget,
+import { onboardingPanel, T, FONT, textFont, rr, rowBackground, palette, strokeWidth, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -14,9 +14,9 @@ export function createParentEmailScreen({ kit, menu = kit.menu }, { model, actio
   let current, removed = false, revealed = false, revealOptions, offset = 0, inputCleanup = null, inputEpoch = 0;
   const measure = document.createElement('canvas').getContext('2d');
   function stopInput() { inputEpoch++; const cleanup = inputCleanup; inputCleanup = null; cleanup?.(); }
-  function wrap(value, width, size, weight = 400) {
+  function wrap(value, width, size, weight = 400, role = undefined) {
     if (value == null || value === '') return [];
-    measure.font = `${weight} ${size}px ${FONT}`;
+    measure.font = textFont({ size, weight, role });
     const out = []; let line = '';
     for (const word of String(value).split(/\s+/)) {
       if (line && measure.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
@@ -32,14 +32,14 @@ export function createParentEmailScreen({ kit, menu = kit.menu }, { model, actio
     const m = kit.metrics, c = kit.layout.centre, inner = c.w - 48, half = (inner - m.TARGET_GAP) / 2;
     const keys = Boolean(menu.xr?.active && s.typing), nodes = [];
     const header = [], titleFirst = Math.max(62, 24 + m.H3 * .95);
-    const addLines = (dest, value, width, size, weight, first, muted = false, error = false) => {
-      const lines = wrap(value, width, size, weight);
-      lines.forEach((text, i) => dest.push({ text, size, weight, y: first + i * size * 1.32, muted, error }));
+    const addLines = (dest, value, width, size, weight, first, muted = false, error = false, role = undefined) => {
+      const lines = wrap(value, width, size, weight, role);
+      lines.forEach((text, i) => dest.push({ text, size, weight, role, y: first + i * size * 1.32, muted, error }));
       return lines.length ? first + (lines.length - 1) * size * 1.32 + size * .3 : 0;
     };
     let headerEnd = addLines(header, s.title, c.w - 80, m.H3, 700, titleFirst);
     if (!keys) headerEnd = Math.max(headerEnd, addLines(header, s.subtitle, c.w - 80, m.TEXT_MIN, 400,
-      Math.max(100, headerEnd + 12 + m.TEXT_MIN * .95), true));
+      Math.max(100, headerEnd + 12 + m.TEXT_MIN * .95), true, false, 'subtitle'));
     nodes.push({ key: 'parent-email-header', kind: 'copy', x: c.x, w: c.w - 80, top: 0, h: Math.max(1, headerEnd + 8), lines: header });
     const fieldLines = [], hasEmail = s.email != null && s.email !== '';
     const fieldEnd = addLines(fieldLines, hasEmail ? s.email : s.placeholder, inner - 48, m.BODY, hasEmail ? 700 : 400, m.BODY * .95 + 8, !hasEmail);
@@ -129,7 +129,7 @@ export function createParentEmailScreen({ kit, menu = kit.menu }, { model, actio
               g.strokeStyle = snapshot.typing ? palette.highlight : palette.mutedText; g.lineWidth = strokeWidth(2, m); g.stroke();
             } else if (actionable) rowBackground(g, W, H);
             for (const line of n.lines) T(g, line.text, n.kind === 'status' || actionable && n.kind !== 'field' ? W / 2 : n.kind === 'field' ? 24 : 0, line.y,
-              { size: line.size, weight: line.weight, align: n.kind === 'status' || actionable && n.kind !== 'field' ? 'center' : 'left', color: line.error ? palette.error : line.muted ? palette.mutedText : palette.text });
+              { size: line.size, weight: line.weight, role: line.role, align: n.kind === 'status' || actionable && n.kind !== 'field' ? 'center' : 'left', color: line.error ? palette.error : line.muted ? palette.mutedText : palette.text });
             if (n.kind === 'field' && snapshot.typing) {
               const last = n.lines.at(-1), hasEmail = snapshot.email != null && snapshot.email !== '';
               measure.font = `${hasEmail ? 700 : 400} ${m.BODY}px ${FONT}`;
