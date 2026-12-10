@@ -4,6 +4,16 @@
 
 ## Current checkpoint — Between VR fit, December 10
 
+### 02:30 ET — published loading/error cards fit; two actual checks remain open
+
+Root viewed the new loading and error VR captures. The last-song row, all three supplied stats, the complete hint and the whole footer are visible without paging arrows. This confirms the repaired clipping in these two rendered states. It is not a functional, physical-legibility or mockup-fidelity verdict.
+
+813 reports the clean republish as consumer `f129bf4dc6bf85751a048ae2479ed4851995d9eb`, SDK `19da28f1`, served bundle `index-BFzAiBXB.js`. Root resolved the full consumer commit and read the round-6 gallery log:159 states,113 flat+VR pairs and46 narrow flat-only states, no page errors. The new1280×800 IWER candidates are `/home/derrick/.dsh/projects/aerobeat/.review/home-v2-round3-20261204/critic-r6/shots/187-home-v2-between-loading-vr.jpg` and `/home/derrick/.dsh/projects/aerobeat/.review/home-v2-round3-20261204/critic-r6/shots/188-home-v2-between-error-vr.jpg`. Flat counterparts exist. These are candidates under the approved Between amendment, not newly accepted goldens; preserve the original images and existing reference/token/diff/metric/residual/font-fallback-DPR/tier/human obligations in30 and25.3.
+
+The owner explicitly confirms **no ready-state Between capture or separate ready-state check ran on19da**. The earlier planned “ready retake” must not be counted as execution. The later consumer driver adds per-frame select-flash/Premium sampling, but no executed result has been supplied. R8 predates that sampling and remains the separate566 artifact. At02:31, exact assigned Coordinator434 assigned both the ready-state VR capture and executed no-flash sampling to813's next normal QA batch. **Both remain open until actual results arrive.** Root will consume that existing batch, not add a parallel runner, foreign fixture, speculative producer fix or repeated full gallery.
+
+Native1017385 retains the workout rowINVALID with these partial actual19da observations, DiscoveryINVALID with the separate R8-on566 evidence, all56 requirements/levels and0current/14ever. The three raw9xo whole-part overlap failures remain unwaived. Source19da and the unadopted board are unchanged; this checkpoint changes documentation only. C4 question/milestoned50fa703 and its answer record the next owner/check; actual host phase/input/cleanup, installed, fidelity, physical and game-freeze obligations remain open.
+
 ### 02:07 ET — R8 completed with three retained failures; disabled-row click and hover pass
 
 Root read the actual R8 exit file1 and final log9315: **9,296 passed,3 failed**. Webcam90/360 checks3815/3816/3835/3836 pass: rows stay grey0.5/model-disabled, a real click leaves preferences/lane/Premium/screen unchanged, and real pointer rest shows the complete required “VR Only” explanations at alpha1. The hover assertion was retained, not skipped. Root reviewed the actual committed driver delta and confirmed that it replaces the wrong native-disabled predicate with these behavior checks. No producer patch or repeat run is needed for this finding.
