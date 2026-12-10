@@ -7,6 +7,7 @@
 /** @typedef {import('./search-contracts.js').SearchModel} SearchModel */
 /** @typedef {import('./search-contracts.js').SearchActions} SearchActions */
 /** @typedef {import('./preview-contracts.js').PreviewModel} PreviewModel */
+/** @typedef {import('./preview-contracts.js').PreviewModifier} PreviewModifier */
 /** @typedef {import('./preview-contracts.js').PreviewActions} PreviewActions */
 /** @typedef {import('./settings-contracts.js').SettingsModel} SettingsModel */
 /** @typedef {import('./settings-contracts.js').SettingsActions} SettingsActions */

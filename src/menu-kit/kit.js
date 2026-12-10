@@ -453,6 +453,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
    * @param {boolean} [o.noMat]
    * @param {boolean} [o.keep]
    * @param {boolean} [o.hidden]
+   * @param {Array<{x:number,y:number,w:number,h:number}>|{x:number,y:number,w:number,h:number}} [o.scrollViewports] Live design-frame crop for the complete painted face.
    */
   function add(o) {
     if (disposed) throw new Error('Cannot add parts to a disposed menu kit');
@@ -506,26 +507,36 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       let c;
       try {
         c = makeCanvas(pw, ph, (g) => {
-          drawContent(g, pw, ph, it);
-          if (it.locked) {
-            g.save(); g.globalCompositeOperation = 'source-atop';
-            g.fillStyle = 'rgba(0,20,35,0.28)'; g.fillRect(0, 0, pw, ph); g.restore();
+          const viewports = Array.isArray(it.scrollViewports) ? it.scrollViewports : it.scrollViewports ? [it.scrollViewports] : [];
+          const cropped = viewports.length > 0;
+          if (cropped) {
+            // Custom drawing restores its clip before common badges, frames and hold strokes.
+            g.save(); g.beginPath();
+            for (const v of viewports) g.rect(v.x - (it.x - pw / 2), v.y - (it.y - ph / 2), v.w, v.h);
+            g.clip();
           }
-          if (it.framed) paintFrame(g, pw, ph, theme.border);
-          if (it.holdProgress > 0) {
-            // Shared webcam fill-stroke, including noMat plates with no glass shell.
-            g.save(); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, metrics());
-            const inset = g.lineWidth / 2 + 2;
-            if (o.kind === 'bubble' || o.kind === 'ring') {
-              g.beginPath(); g.arc(pw / 2, ph / 2, Math.min(pw, ph) / 2 - inset, -Math.PI / 2, -Math.PI / 2 + it.holdProgress * Math.PI * 2);
-            } else {
-              const width = pw - inset * 2, height = ph - inset * 2, radius = Math.min(o.kind === 'pill' ? height / 2 : 24, width / 2, height / 2);
-              const perimeter = 2 * (width + height - 4 * radius) + 2 * Math.PI * radius;
-              g.setLineDash([perimeter * it.holdProgress, perimeter]);
-              rr(g, inset, inset, width, height, radius);
+          try {
+            drawContent(g, pw, ph, it);
+            if (it.locked) {
+              g.save(); g.globalCompositeOperation = 'source-atop';
+              g.fillStyle = 'rgba(0,20,35,0.28)'; g.fillRect(0, 0, pw, ph); g.restore();
             }
-            g.stroke(); g.restore();
-          }
+            if (it.framed) paintFrame(g, pw, ph, theme.border);
+            if (it.holdProgress > 0) {
+              // Shared webcam fill-stroke, including noMat plates with no glass shell.
+              g.save(); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, metrics());
+              const inset = g.lineWidth / 2 + 2;
+              if (o.kind === 'bubble' || o.kind === 'ring') {
+                g.beginPath(); g.arc(pw / 2, ph / 2, Math.min(pw, ph) / 2 - inset, -Math.PI / 2, -Math.PI / 2 + it.holdProgress * Math.PI * 2);
+              } else {
+                const width = pw - inset * 2, height = ph - inset * 2, radius = Math.min(o.kind === 'pill' ? height / 2 : 24, width / 2, height / 2);
+                const perimeter = 2 * (width + height - 4 * radius) + 2 * Math.PI * radius;
+                g.setLineDash([perimeter * it.holdProgress, perimeter]);
+                rr(g, inset, inset, width, height, radius);
+              }
+              g.stroke(); g.restore();
+            }
+          } finally { if (cropped) g.restore(); }
         }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3));
       } finally { TEXT_BOX.current = previousBox; }
       const old = it.tex;

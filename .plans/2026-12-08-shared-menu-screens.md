@@ -2,7 +2,29 @@
 
 **Date:** 2026-12-08
 
-## Current checkpoint — 19:11 ET, December 9
+## Current checkpoint — 20:07 ET, December 9
+
+**Preview and common scrolling decorations passed their source checks.** Genuine changed public147 passed64 modules/348ms/774231 bytes after all product finals. SAME QA163 passed the complete256MiB native/JSDoc/import/cached+working-whitespace chain at20:02:44.895. It covers desktop/mobile/VR, old cases, actual common-crown/live object-array-union crop/context and input guards, Settings/hover-only mode copy, complete One-handed detail/three states, speed cycles/current values, opaque IDs, null/callback/Premium/busy/stale guards, retained targets, zero identical uploads and targeted painting. Source-only: no real-font/image/installed/physical acceptance is implied.
+
+159's Set/Array fixture error was completely diagnosed before its minimal correction. Root independently read both retained actual raw logs and the final owned changes.25.2 returned normally to Root/in_progress; final fixture assertions and all product files are held. Root corrected only one inherited success-caption string after PASS, from visible mode detail to hover-only/controlled modifiers. No assertion/product change or rerun followed. Actual163 final full fills560947, unique fill payloads1592, heap187242208 bytes are fixture observations, not game performance. The unchanged VR Boxing fit warning remains disclosed.
+
+**Publication payload:** exactly seven owned files: Preview body/contract, public index, kit, existing fixture, README and this plan. Exclude foreign memory and both project-local raw logs. Record exact pushed source pin in25.1/25.2 and Git, close only these source-delivery slices, and send813/467 the pin for normal intake. Do not repeat147/163. The source acceptance condition is exact HEAD/remote equality; publishing this SDK is not game release authority.
+
+**Next:** continue25's remaining R3 triage and actual captures. Playing transparency currently obeys host glance facts; do not force source opacity from an unmatched screenshot.25.3's approved Preview reference refresh and all55 actual host/fonts/fidelity/installed/human/physical gates remain open.24 Journey still awaits P0/affected installed checks/434 release.26 remains nonblocking. The previous delivered Create/Recordings source pin isf2; this checkpoint accompanies the new scoped Preview/clip source payload. Same Lead92/goal/workers; hourly timer298 armed.
+
+## Prior checkpoint — 20:01 ET, December 9
+
+**Create and Recordings are published.** Commit `f2e26b1bceea7b7f54e853657fe6d1487e3f260d` equals remote main. Publication131 included exactly the ten owned files; the foreign memory file was excluded. Source Beads22/23 are closed and ledger133 pushed. Their genuine build90 and full capped native125 chain passed.434,813 and467 received the pin; this does not authorize game adoption or release.
+
+**The approved Preview controls and common scrolling-decoration fix are implemented and built.** Build147 began19:38:42 after every final product write:64 modules,348ms,774231 bytes, EXIT0. Root reviewed the explicit semantic/value contract and native action guards, exported PreviewModifier and corrected the README.25.1 returned normally to Root after both syntax checks passed. No further product edits are planned before QA.
+
+SAME QA worker owns25.2 and the existing fixture. It is adding actual common-crown clipping and new hand/rate checks. Old visible mode-detail/Workout/two-state expectations are being migrated only because Derrick explicitly changed the design; full copy, floors, target retention, strict staging/rollback and disposal remain required. Root released ONE unchanged256MiB native/JSDoc/import/whitespace chain after fixture completion. FirstFAIL stops before diagnosis/edit/retry; PASS stops checks. Do not repeat unchanged147. Root's complete common-painter diagnosis was persisted in25 before the small kit change; movingPart's standalone behavior is unchanged.
+
+**Native159 stopped on a new fixture error, not an established product defect.** The exact chain failed at desktop25's first hover lookup: `scoped.items.find is not a function`. Root read the retained11,634-byte project raw log, the actual row state and the registry implementation. `items` is a Set; old successful cases spread it before finding. Three new lookups used the wrong Array API. The actual row also had `show:0`; the native hover requires `show>=.99`, so both new hover arrangements need the existing fully-revealed precondition after whole-viewport checks. Root persisted the complete diagnosis in25.2 BEFORE authorizing those three lookup/two arrangement corrections, preserving all assertions and requiring a visible tooltip. Same QA is released for one exact unchanged capped chain after correction. No product change or rebuild:147 remains final. Desktop crown crop/context/guards and migrated Settings/21 copy/staging had passed before159; new cycles/mobile/VR/later native and all downstream checks remain unproven. The actual raw log is `.native25-qa-20261209-1955.log`; keep it unstaged, never reconstruct it.
+
+The approved Preview design amendment below supersedes only its affected old reference details. New host bindings and reference captures remain pending. All55 actual acceptance rows/levels/results are preserved; tracker925944 now names sourcef2, with0 current and13 ever-proven. Actual host/fonts/token-and-image fidelity/installed/human/physical gates,24 Journey and game freeze remain open. Source/native fixtures do not pass them.26 is deferred. After this QA/publication, continue remaining confirmed R3 issues; three downpresses still do not prove END. Same Lead92/goal196/workers; hourly timer armed.
+
+## Prior checkpoint — 19:11 ET, December 9
 
 **Create22/Recordings23 source checks passed; coherent publication is next.** Both public native factories/contracts and their host-owned boundaries are integrated. Root's genuine public90 build started18:34:01 after all final product writes and passed64 modules/372ms/769042 bytes. SAME QA125 passed the full unchanged256MiB native/JSDoc/import/cached+working-whitespace chain at19:03, including every earlier case and both new bodies across desktop/mobile/VR. The diagnosed Create cleanup-reentry and Recordings native-frame gaps now pass their actual regressions. Compatible hidden confirmation retains native targets with zero visible paint; actual structural changes still require staged reveal before retirement.
 
@@ -597,6 +619,8 @@ Preferred existing shot labels: home-v2 guest/free/Pro/loading/empty/error/activ
 
 ## UI fidelity and acceptance
 
+**Approved Preview amendment — December 9,18:49:** Derrick's instructions relayed by434 revise only the affected Preview states: Settings title, hover-only mode description, no modifier detail except One-handed, Off/Left/Right with state-specific hovers, current-value Playback Speed cycle1→1.25→0.75, and the supplied modifier hovers/Knee Strikes title. The design revision below includes this approval; old affected captures are stale, not new goldens.25.3 tracks813's normal adapter/capture and updated anchor registration with434/Derrick disposition. Preserve original reference bytes/pins and all unaffected states. No artifact, token, tier or human requirement is waived, and this reference follow-up does not block source publication.
+
 This is an extraction except for explicit approved design amendments.43422:30 directs the Charts/provider Preview scope from813's `.plans/2026-12-08-charts-provider.md` (Derrick-approved11:40), including free difficulty, centered circles/no obsolete Auto subtext, Charts, source badges and per-song editor.81322:33 confirms it has not built those controls and will supply only adapter/fixtures; the producer implements them once. Search10:53+Provider is already built in813's current batch (reported e2e7405/0, not our adoption acceptance). Old Preview screenshots are stale for these amended states; new normal mock captures and434/Derrick disposition remain required before fidelity acceptance. Preserve supplied art, profile/font/target/stroke floors, exact flat gaps, VR reserve, UI layer/depth policy, bottom-right confirm and centre-selection rule. Preserve existing physical/manual/integration/human gates and scoped Home-kit artifact deferral; do not expand that deferral into a blanket waiver for new screen states.
 
 ```yaml
@@ -604,8 +628,8 @@ ui_fidelity:
   design_truth:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
     files: [design/menu-layouts/index.html, design/menu-layouts/src/main.js, design/menu-layouts/src/screens-avatar-v2.js, design/menu-layouts/src/screens-search-v2.js, design/menu-layouts/src/screens-preview-v2.js, design/menu-layouts/src/screens-account.js, design/menu-layouts/src/screens-multiplayer.js, design/menu-layouts/src/screens-country.js, design/menu-layouts/src/screens-weekly-goal.js, design/menu-layouts/src/screens-theme-v2.js, .plans/2026-12-08-charts-provider.md]
-    approved: 2026-12-08
-    revision: quest3-review-plus-dec8-approved-search1053-provider-preview-charts-4342230
+    approved: 2026-12-09
+    revision: quest3-review-plus-dec8-charts-plus-dec9-1849-preview-settings-hand-rate
   viewports:
     desktop: {width: 1440, height: 900}
     mobile: {width: 390, height: 844}

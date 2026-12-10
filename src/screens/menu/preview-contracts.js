@@ -8,6 +8,10 @@
  * @typedef {'auto'|1|2|3|4|5} PreviewDifficulty
  * @typedef {'auto'|'aerobeat'|'beatsaver'} PreviewCharts
  * @typedef {Readonly<{id:string,label:string,selected:boolean,locked:boolean,disabled:boolean,detail?:string,reason?:string}>} PreviewChoice
+ * @typedef {PreviewChoice & Readonly<{
+ * kind?:'one-handed'|'lane-90'|'lane-360'|'obstacles'|'knee-strikes'|'playback-speed',
+ * hand?:'off'|'left'|'right'|null,rate?:1|1.25|0.75|null
+ * }>} PreviewModifier
  * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean}>} PreviewSettings
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
  * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null}>} PreviewSong
@@ -20,7 +24,7 @@
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
- * modifiers:ReadonlyArray<PreviewChoice>,settings:PreviewSettings,theme:PreviewTheme,
+ * modifiers:ReadonlyArray<PreviewModifier>,settings:PreviewSettings,theme:PreviewTheme,
  * progress:PreviewProgress,start:PreviewStart,busy:boolean,message:string|null,
  * initialPanel?:'modifiers'|'workout'|'playlist'
  * }>} PreviewModel
@@ -35,8 +39,8 @@
  * kind:'scores' keeps supplied Last/Best cells in two columns; the host formats
  * every label/value/detail, including accuracy and time. Null cells or fields
  * omit unknown facts; no parsing, sample scores, clock or saved-state inference.
- * Visible mode detail comes only from the choice matching the effective `mode`
- * ID; missing choice/detail adds no guessed fallback. Theme reason is optional
+ * Mode detail is hover-only; the Settings panel has no visible mode-detail row.
+ * Theme reason is optional
  * host hover copy, independent of enabled/locked/disabled and entitlement policy.
  * `busy` suppresses domain changes, never fabricates ready/play success.
  * Optional playlist.shuffled is a supplied display fact: only true is pressed.
@@ -51,12 +55,25 @@
  * Missing callbacks disable their domain affordance. No optimistic domain edits;
  * a host action must return state through update(). Song editor and tab/scroll
  * selection are ephemeral presentation state. Persistent chrome stays external.
- * Modifier IDs resolve to the host's actual lane/hand/knee/options operation;
+ * Modifier kind is an explicit UI semantic, NEVER derived from opaque IDs/copy.
+ * The shared producer owns known titles, hovers, three-state hand appearance and
+ * the fixed Off→Left→Right and 1→1.25→0.75 cycles. Host supplies current hand/rate;
+ * absent/null/invalid facts are unknown (not Off/1/selected), and inert. Only
+ * one-handed retains visible detail. `selected` still serves ordinary toggles;
+ * it NEVER supplies a hand/rate fallback. Kind omitted preserves generic rows.
+ * Known hand/speed rows require their named value callback, never selectModifier.
+ * Host applies options/policy/persistence and publishes the actual result. An
+ * 'off' hand intent maps to the host's actual both-hands option (e.g. null), not
+ * a guessed bool. The internal/initialPanel 'workout' key remains compatible;
+ * its visible panel/tab label is Settings. Mode choices/hover semantics remain.
+ * Other modifier IDs resolve to the host's actual lane/knee/options operation;
  * selectModifier is not a generic action bus and carries no inferred toggle value.
  *
  * @typedef {Readonly<{
  * selectMode?:(id:string,part:object,input:unknown)=>void,
  * selectModifier?:(id:string,part:object,input:unknown)=>void,
+ * setOneHanded?:(id:string,value:'off'|'left'|'right',part:object,input:unknown)=>void,
+ * setPlaybackRate?:(id:string,value:1|1.25|0.75,part:object,input:unknown)=>void,
  * setDifficulty?:(value:PreviewDifficulty,part:object,input:unknown)=>void,
  * setCharts?:(value:PreviewCharts,part:object,input:unknown)=>void,
  * setUseTheme?:(enabled:boolean,part:object,input:unknown)=>void,

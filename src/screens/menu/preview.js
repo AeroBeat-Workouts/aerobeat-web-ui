@@ -4,7 +4,21 @@ import { part, text, fitText, FONT, wrapLines, rr, glyph, coverRect, rowBackgrou
   panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
   homeV2Chevron, strokeWidth, lockBadgeLayout, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 
-const TABS = [{ key: 'modifiers', label: 'Modifiers' }, { key: 'workout', label: 'Workout' }, { key: 'playlist', label: 'Playlist' }];
+const TABS = [{ key: 'modifiers', label: 'Modifiers' }, { key: 'workout', label: 'Settings' }, { key: 'playlist', label: 'Playlist' }];
+const HANDS = [{ value: 'off', label: 'Off', tip: 'Two Handed (default)' },
+  { value: 'left', label: 'Left', tip: 'Left Handed Mode' }, { value: 'right', label: 'Right', tip: 'Right Handed Mode' }];
+const RATES = [1, 1.25, 0.75];
+const MODIFIER_COPY = {
+  'one-handed': { title: 'One-handed' },
+  'lane-90': { title: 'Lane changes 90°', tip: 'VR Only: Notes appear on lanes to your left and right' },
+  'lane-360': { title: 'Lane changes 360°', tip: 'VR Only: Notes appear on lanes all around you' },
+  obstacles: { title: 'Obstacles', tip: 'Adds walls to dodge for an extra bit of workout' },
+  'knee-strikes': { title: 'Knee Strikes', tip: 'Reach up to grab the rings, then SMASH your knee on the incoming strike target' },
+  'playback-speed': { title: 'Playback Speed', tip: 'Speeds up the song for an extra fast workout' },
+};
+const modifierTitle = c => MODIFIER_COPY[c.kind]?.title ?? c.label;
+const modifierTip = c => c.kind === 'one-handed' ? HANDS.find(hand => hand.value === c.hand)?.tip ?? c.reason ?? ''
+  : MODIFIER_COPY[c.kind]?.tip ?? c.reason ?? c.detail ?? c.label;
 const DIFFICULTIES = ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'];
 const CHARTS = ['auto', 'aerobeat', 'beatsaver'];
 const chartLabel = value => ({ auto: 'Auto', aerobeat: 'AeroBeat', beatsaver: 'BeatSaver' })[value];
@@ -19,7 +33,6 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
   let removed = false, revealed = false, revealOptions, current;
   const ui = { tab: model.initialPanel ?? 'workout', song: null, offsets: {} };
   const measure = document.createElement('canvas').getContext('2d');
-  const modeDetail = s => s.modes.find(choice => choice.id === s.mode)?.detail ?? '';
   const hasShuffle = s => typeof actions.shuffle === 'function' || s.playlist.shuffled != null;
   function wholeLines(value, width, size, weight = 700) {
     if (value == null || value === '') return [];
@@ -58,14 +71,27 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     return { lines, extra, h: Math.max(m.TARGET_MIN, m.TEXT_MIN * 3 + 28) + extra };
   }
   function modifierLayout(choice, width, m) {
-    const lines = wholeLines(choice.detail, width - 40, m.TEXT_MIN, 400);
-    const row = Math.max(m.TARGET_MIN, m.TEXT_MIN * 2 + 28);
-    return { lines, row, h: row + Math.max(0, lines.length - 1) * m.TEXT_MIN * 1.3 };
-  }
-  function modeLayout(s, width, m) {
-    const lines = modeDetail(s) ? wrapLines(measure, modeDetail(s), width, { size: m.TEXT_MIN, weight: 400 }) : [];
-    const row = Math.max(m.TARGET_MIN, m.TEXT_MIN * 2 + 28);
-    return { lines, row, h: row + (lines.length ? m.TARGET_GAP + lines.length * m.TEXT_MIN * 1.3 : 0) };
+    const size = m.TEXT_MIN, pitch = size * 1.3, row = Math.max(m.TARGET_MIN, size * 2 + 28);
+    const hand = choice.kind === 'one-handed', speed = choice.kind === 'playback-speed';
+    // Reserve the native badge even while unlocked: value/state changes must not
+    // move or replace compatible targets, and a locked value cannot hit its crown.
+    const right = speed ? lockBadgeLayout(width, row, m).left - 12 : width - 20;
+    measure.font = `700 ${size}px ${FONT}`;
+    const rateW = speed ? Math.max(...RATES.map(rate => measure.measureText(`${rate}×`).width)) : 0;
+    const side = speed && right - rateW - m.TARGET_GAP - 20 >= m.TARGET_MIN;
+    const titleW = hand ? width - 40 : speed ? side ? right - rateW - m.TARGET_GAP - 20 : right - 20 : width - 114;
+    const titles = wholeLines(modifierTitle(choice), titleW, size);
+    const lines = hand ? wholeLines(choice.detail, width - 40, size, 400) : [];
+    if (!hand) {
+      const titleH = titles.length * pitch, h = Math.max(row, 40 + titleH + (speed && !side ? m.TARGET_GAP + pitch : 0));
+      return { titles, lines, h, titleTop: (h - titleH - (speed && !side ? m.TARGET_GAP + pitch : 0)) / 2,
+        right, valueTop: side ? (h - pitch) / 2 : h - 20 - pitch };
+    }
+    const labels = HANDS.map(hand => wholeLines(hand.label, (width - 56) / 3 - 16, size));
+    const controlH = Math.max(m.TARGET_MIN, m.TARGET_HAND, 16 + Math.max(...labels.map(lines => lines.length)) * pitch);
+    const detailTop = 20 + titles.length * pitch + (lines.length ? 8 : 0);
+    const controlTop = detailTop + lines.length * pitch + m.TARGET_GAP;
+    return { titles, lines, labels, titleTop: 20, detailTop, controlTop, controlH, h: controlTop + controlH + 20 };
   }
   function scoreLayout(progress, width, m) {
     const cellW = (width - 40 - m.TARGET_GAP) / 2;
@@ -218,25 +244,69 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       panel('preview-modifiers', x, w, () => 'Modifiers');
       list('preview-modifiers', x, w, top + 98, view.modifiers.map((_, i) => {
         const read = () => view.modifiers[i], layout = modifierLayout(read(), w - 48, m);
-        const make = (x, y, W, H) => {
-          const it = plate(`preview-mod-${read().id}`, x, y, W, H, (g, W, H) => {
-            rowBackground(g, W, H); const c = read(), copy = modifierLayout(c, W, m);
-            text(g, c.label, 20, copy.row / 2 - 3, { size: TEXT_MIN, max: W - 114 });
-            copy.lines.forEach((line, j) => text(g, line, 20, copy.row / 2 + TEXT_MIN + 5 + j * TEXT_MIN * 1.3,
-              { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 40 }));
-            if (!c.locked) toggle(g, W - 74, 12, c.selected);
-          }, (p, input) => { if (!p.disabled && !read().disabled) invoke(actions.selectModifier, read().id, p, input); },
-          () => Object.values(read()), () => view.busy || !actions.selectModifier,
-          () => [{ locked: read().locked, greyed: read().disabled, baseFade: read().disabled ? .5 : 1 }]);
-          hoverTip(kit, it, () => read().reason ?? read().detail ?? read().label); return [it];
+        const unavailable = () => {
+          const c = read();
+          return view.busy || c.disabled || !c.id || (c.kind === 'one-handed'
+            ? !HANDS.some(hand => hand.value === c.hand) || typeof actions.setOneHanded !== 'function'
+            : c.kind === 'playback-speed' ? !RATES.includes(c.rate) || typeof actions.setPlaybackRate !== 'function'
+              : typeof actions.selectModifier !== 'function');
+        };
+        const values = () => { const c = read(); return [c.kind, modifierTitle(c), c.kind === 'one-handed' ? c.detail : null,
+          c.kind === 'one-handed' ? c.hand : c.kind === 'playback-speed' ? c.rate : c.selected]; };
+        const make = (x, y, W, H, viewport) => {
+          const split = H > viewport.h;
+          let target;
+          const select = (p, input) => {
+            const c = read();
+            if (dead || removed || p !== target || !current?.parts.includes(p) || !p.alive || p.removing || p.hidden || p.disabled
+              || p.show < .99 || p.want !== 1 || !p.target || p.target.disabled || c.locked || unavailable()
+              || p.x - p.w / 2 < viewport.x - .01 || p.x + p.w / 2 > viewport.x + viewport.w + .01
+              || p.y - p.h / 2 < viewport.y - .01 || p.y + p.h / 2 > viewport.y + viewport.h + .01) return;
+            if (c.kind === 'one-handed') {
+              const at = HANDS.findIndex(hand => hand.value === c.hand);
+              if (at >= 0) invoke(actions.setOneHanded, c.id, HANDS[(at + 1) % HANDS.length].value, p, input);
+            } else if (c.kind === 'playback-speed') {
+              const at = RATES.indexOf(c.rate);
+              if (at >= 0) invoke(actions.setPlaybackRate, c.id, RATES[(at + 1) % RATES.length], p, input);
+            } else invoke(actions.selectModifier, c.id, p, input);
+          };
+          const state = () => [{ locked: !split && read().locked, greyed: read().disabled, baseFade: read().disabled ? .5 : 1 }];
+          const it = plate(`preview-mod-${read().id}${split ? '-copy' : ''}`, x, y, W, H, (g, W, H) => {
+            rowBackground(g, W, H); const c = read(), copy = modifierLayout(c, W, m), pitch = TEXT_MIN * 1.3;
+            copy.titles.forEach((line, j) => text(g, line, 20, copy.titleTop + TEXT_MIN * (.95 + j * 1.3), { size: TEXT_MIN }));
+            copy.lines.forEach((line, j) => text(g, line, 20, copy.detailTop + TEXT_MIN * (.95 + j * 1.3),
+              { size: TEXT_MIN, weight: 400, color: palette.mutedText }));
+            if (c.kind === 'one-handed') {
+              const cell = (W - 56) / 3;
+              HANDS.forEach((hand, k) => {
+                const left = 20 + k * (cell + 8), on = c.hand === hand.value;
+                rr(g, left, copy.controlTop, cell, copy.controlH, 12); g.fillStyle = on ? palette.text : palette.rowFill; g.fill();
+                g.strokeStyle = on ? palette.text : palette.disabled; g.lineWidth = strokeWidth(2, m); g.stroke();
+                const lines = copy.labels[k], first = copy.controlTop + (copy.controlH - lines.length * pitch) / 2 + TEXT_MIN * .95;
+                lines.forEach((line, j) => text(g, line, left + cell / 2, first + j * pitch,
+                  { size: TEXT_MIN, align: 'center', color: on ? palette.panelFill : palette.text }));
+              });
+            } else if (c.kind === 'playback-speed') {
+              if (RATES.includes(c.rate)) text(g, `${c.rate}×`, copy.right, copy.valueTop + TEXT_MIN * .95,
+                { size: TEXT_MIN, align: 'right', color: palette.text });
+            } else if (!c.locked) toggle(g, W - 74, (H - 30) / 2, c.selected);
+          }, split ? undefined : select, values, unavailable, state);
+          if (!split) target = it;
+          else {
+            const hit = Math.max(TARGET_MIN, m.TARGET_HAND), control = modifierLayout(read(), W, m);
+            const dy = read().kind === 'one-handed' ? -H / 2 + control.controlTop + control.controlH / 2 : 0;
+            target = plate(`preview-mod-${read().id}`, x, y + dy, W, hit, () => {}, select, () => [], unavailable,
+              () => [{ locked: read().locked, greyed: read().disabled, baseFade: read().disabled ? .5 : 1 }]);
+          }
+          hoverTip(kit, target, () => modifierTip(read())); return split ? [it, target] : [it];
         };
         return layout.h === rowH ? make : { height: layout.h, make };
       }));
     }
     function workout(x, w) {
-      panel('preview-workout', x, w, () => 'Workout', () => view.message ?? '', () => [view.message]);
+      panel('preview-workout', x, w, () => 'Settings', () => view.message ?? '', () => [view.message]);
       const modes = (x, y, W, H) => {
-        const layout = modeLayout(view, W, m), controlY = y - H / 2 + rowH / 2;
+        const controlY = y - H / 2 + rowH / 2;
         const parts = view.modes.map((_, i) => {
           const read = () => view.modes[i], width = (W - TARGET_GAP * (view.modes.length - 1)) / view.modes.length;
           const it = plate(`preview-mode-${read().id}`, x - W / 2 + width / 2 + i * (width + TARGET_GAP), controlY, width, rowH, (g, W, H) => {
@@ -248,13 +318,6 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           hoverTip(kit, it, () => read().reason ?? read().detail ?? read().label);
           return it;
         });
-        if (layout.lines.length) {
-          const detailH = layout.h - rowH - TARGET_GAP;
-          parts.push(plate('preview-mode-detail', x, y - H / 2 + rowH + TARGET_GAP + detailH / 2, W, detailH, (g, width) => {
-            modeLayout(view, width, m).lines.forEach((line, i) => text(g, line, 0, TEXT_MIN * (.95 + i * 1.3),
-              { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: width }));
-          }, undefined, () => [modeDetail(view)]));
-        }
         return parts;
       };
       const theme = (x, y, W, H) => {
@@ -284,7 +347,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         });
       }, undefined, () => progressValues(view.progress))];
       const inner = w - 48;
-      list('preview-workout', x, w, top + 98, [{ make: modes, height: modeLayout(view, inner, m).h },
+      list('preview-workout', x, w, top + 98, [{ make: modes, height: rowH },
         setting('preview-difficulty', () => view.settings, actions.setDifficulty),
         setting('preview-charts', () => view.settings, actions.setCharts, true), theme,
         view.progress.kind === 'scores' ? { make: scores, height: scoreLayout(view.progress, inner, m).h }
@@ -408,9 +471,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       } else list('preview-songs', x, w, top + 24, [header, ...specs]);
     }
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
-    const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), '|', ...s.modifiers.map(c => c.id), '|', ...s.playlist.songs.map(c => c.id),
+    const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), '|', ...s.modifiers.map(c => c.id),
+      '|', ...s.modifiers.map(c => c.kind), '|', ...s.playlist.songs.map(c => c.id),
       '|', ...s.modifiers.map(c => modifierLayout(c, slots[0].w - 48, m).h),
-      '|', modeLayout(s, workoutInner, m).h, s.progress.kind === 'scores' ? 'scores' : 'copy',
+      '|', s.progress.kind === 'scores' ? 'scores' : 'copy',
       s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH,
       '|', hasShuffle(s), titleLayout(s.playlist.name, playlistInner - TARGET_MIN - 16, m).extra,
       ...s.playlist.songs.map(c => songLayout(c, playlistInner, m).h),
