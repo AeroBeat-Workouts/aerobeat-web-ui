@@ -4,6 +4,14 @@
 
 ## Current checkpoint — actual disabled-lane flash defect, December 10
 
+### 03:38 ET — R9 final received; exact old runtime confirmed
+
+R9 completed with **9294 passed and5 failed**. Root independently read all five failure records and final line9315 in `.review/home-v2-round3-20261204/e2e-r9/cmd.log`, now copied locally. Two failures3815/3835 are the disabled-lane flash; three9137/9189/9190 are the unchanged9xo header/bookmark part unions. Hover3816/3836 and other modifiers3846 pass. The log does not supply a process exit code; none is inferred here.
+
+813 reconciles the executed artifact: `index-BFzAiBXB.js` on SDK19da28f1, the same bundle as the clean consumerf129bf4d republish. The earlier566 label named contained history, not R9's executed checkout. R8 remains the separate566/`index-Dl99y8hQ.js` run. Root verified the raw results; bundle/check-out identity is owner-reported. This supersedes the earlier live-run uncertainty below without rewriting that history.
+
+Runtime fix **d06489f4fee6d7462e6a5ff2b17e5774f46bcd00** is already published and source-checked;31.1 is closed source-only.31 remains open.813 owns the next focused SparkD probe on that exact pin: lane flash/Premium/hover for Pro and guest/free, plus Between READY VR capture. No further producer patch, source rerun, parallel runner or full gallery is warranted while that check is pending. All five old-run failures remain recorded; no assertion, reference, fidelity tier, installed/physical gate or game freeze is waived. This update changes documentation only; runtime remainsd064.
+
 ### 03:17 ET — source repair passes; actual new-pin check remains required
 
 The native activation guard now blocks a host-disabled lane **before** Premium, scale or flash effects. Preview publishes that separate selection state while keeping the grey native hover target available. The ineffective returned-record callback wrapper is removed. No geometry, fonts, artwork, host policy or visible design changed.

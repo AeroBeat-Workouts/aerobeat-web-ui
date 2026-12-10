@@ -5,9 +5,17 @@
 **Scope:** Repair the existing approved disabled-lane requirement from28. Keep the exact “VR Only” hover, grey appearance and inert selection, including no flash or Premium prompt. No new visible design or acceptance gate.
 **Parent plan:** `.plans/2026-12-08-shared-menu-screens.md`. Its fidelity tiers, references and artifact/human obligations remain unchanged.
 
-## Exact observed failure
+## Completed R9 intake — 03:38 ET
 
-Consumer owner813 supplied these live R9 observations, not a completed-run verdict:
+The local raw file is now available at `/home/derrick/.dsh/projects/aerobeat/.review/home-v2-round3-20261204/e2e-r9/cmd.log`. Root independently read its five FAIL records and final9315: **9294 passed,5 failed**.3815/3835 are the two lane flashes described below;9137/9189/9190 are unchanged9xo header/bookmark part-union failures.3816/3836 exact hovers and3846 other modifiers pass. No process exit code was supplied by that log.
+
+813 confirms the executed SDK checkout was19da28f1, serving `index-BFzAiBXB.js`, the same bundle as the cleanf129bf4d republish. The initial566 label referred to history contained in19da, not a different executed R9 checkout. This identity is owner-reported; Root verified the raw results directly. R8 remains566/`index-Dl99y8hQ.js`. This supersedes the earlier uncertainty, preserved below as the before-code record.
+
+The published repair remainsd06489f4fee6d7462e6a5ff2b17e5774f46bcd00.813 owns the next focused Pro and guest/free flash/Premium/hover probe on SparkD and Between READY VR capture.31 actual confirmation stays open. No new source change or repeated source checks follow merely from this final old-run intake.
+
+## Exact observed failure — original before-code snapshot
+
+Consumer owner813 supplied these live R9 observations, not then a completed-run verdict:
 
 - Line3815: disabled lane90 flashes, maximum0.8334999999997672 over27frames; Premium:false. Model-disabled:true, greyed:true, baseFade/alpha0.5, native-disabled:false. Preferences, lane and screen stay unchanged.
 - Line3835: lane360 similarly flashes, maximum0.7917500000004657 over27frames; Premium:false.
