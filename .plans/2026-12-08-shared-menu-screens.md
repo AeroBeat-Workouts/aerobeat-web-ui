@@ -2,7 +2,25 @@
 
 **Date:** 2026-12-08
 
-## Current checkpoint — Between VR fit, December 10
+## Current checkpoint — actual disabled-lane flash defect, December 10
+
+### 03:17 ET — source repair passes; actual new-pin check remains required
+
+The native activation guard now blocks a host-disabled lane **before** Premium, scale or flash effects. Preview publishes that separate selection state while keeping the grey native hover target available. The ineffective returned-record callback wrapper is removed. No geometry, fonts, artwork, host policy or visible design changed.
+
+Root reviewed the one coder pass. Genuine public SDK build461 passed, then the full native suite under the unchanged256MiB limit plus JSDoc/import/whitespace passed in464. The existing lane regression now drives the callback captured at registration, replaces the returned method with a failure sentinel, preserves the exact hover, tests locked/unlocked click/ray/dwell without effects or host mutation, and restores normal selection when re-enabled.462 first stopped on a new test's uninitialized instrumentation-only scale property; Root read its fixture and corrected only the snapshot/comparison to the initialized GraphNode getter. Product source and the passing public build were unchanged. This failure and correction remain in the diagnostic. **All agreed source checks now stop.**
+
+31.1 is source-complete;31 remains in progress for actual confirmation. Next: publish the six owned source/test/doc files and give813 the exact supplier pin, leaving its live R9 untouched. Its existing real press/per-frame assertion must show max0/noPremium and retain the passing hover; do not weaken it or start a parallel runner. The Between-ready actual VR capture remains separately open with813. Old raw overlap failures, all56 requirements/levels, artifact/tier/human obligations and game freeze remain unchanged. Native1024504 preserves the reported R9 subcheck failure and limited R8 scope, not a new family pass.
+
+### 03:05 ET — fix the real selection route; keep the passing hover assertion
+
+813's live R9 now detects a remaining producer bug: native presses on the disabled90/360 rows flash, even though the rows stay grey, host facts do not change and the exact hover explanations pass. Owner-supplied raw excerpts3815/3835 show maxima0.8335/0.79175 over27frames, Premium:false. R9 remains running onD; its raw file/final result are not yet local. Locked-row Premium is only a source-supported hypothesis, not an observed failure. Exact executed supplier metadata is still to be reconciled; the defective source exists in both566 and current19da.
+
+Root traced the actual host registration code: it captures the callback and returns a state record without an `onSelect` method. Preview's old mutation of that record never runs on real input. Native flash happens before the presenter rejects selection. The source fixture incorrectly exercised the mutable returned property, so its old green result did not cover this route. Full diagnosis is preserved in `.plans/2026-12-10-disabled-lane-runtime-routing.md` **before code**.
+
+**Current decision:** repair this existing28 requirement in31/31.1, not change design or weaken the real assertion. Use one optional native `selectionDisabled` state before native effects, publish it through the existing modifier binding, keep native hover enabled, remove the ineffective wrapper, and drive the focused regression through the registered callback. One focused coder pass: existing ordinary child `e07e35c5-28fb-41e4-a405-18574d417585`, only kit/Preview/existing validator. Lead92 owns review, the existing public/native/JSDoc/import checks, docs and publication.813 owns actual affected native click/per-frame flash/Premium verification on the next pin; leave its healthy R9 undisturbed. No new runner/helper/auditor or UI addition.
+
+The useful failure canceled native wait214; the earlier434-approved04:00 deferral is no reason to delay this clear owned repair. Goal stays active and the hourly timer stays armed. Previous19da loading/error fit observations remain valid at their limited scope. Ready-state actual capture is still open with813. All56 acceptance requirements/levels, retained three whole-part overlap failures, fidelity/installed/physical/human gates and game freeze remain unchanged.
 
 ### 02:30 ET — published loading/error cards fit; two actual checks remain open
 

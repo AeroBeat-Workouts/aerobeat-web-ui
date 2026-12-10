@@ -270,7 +270,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               if (at >= 0) invoke(actions.setPlaybackRate, c.id, RATES[(at + 1) % RATES.length], p, input);
             } else invoke(actions.selectModifier, c.id, p, input);
           };
-          const state = () => [{ locked: !split && read().locked, greyed: read().disabled, baseFade: read().disabled ? .5 : 1 }];
+          const state = () => [{ locked: !split && read().locked, greyed: read().disabled, baseFade: read().disabled ? .5 : 1,
+            selectionDisabled: read().disabled && (read().kind === 'lane-90' || read().kind === 'lane-360') }];
           const it = plate(`preview-mod-${read().id}${split ? '-copy' : ''}`, x, y, W, H, (g, W, H) => {
             rowBackground(g, W, H); const c = read(), copy = modifierLayout(c, W, m), pitch = TEXT_MIN * 1.3;
             copy.titles.forEach((line, j) => text(g, line, 20, copy.titleTop + TEXT_MIN * (.95 + j * 1.3), { size: TEXT_MIN }));
@@ -296,11 +297,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             const hit = Math.max(TARGET_MIN, m.TARGET_HAND), control = modifierLayout(read(), W, m);
             const dy = read().kind === 'one-handed' ? -H / 2 + control.controlTop + control.controlH / 2 : 0;
             target = plate(`preview-mod-${read().id}`, x, y + dy, W, hit, () => {}, select, () => [], () => unavailable(true),
-              () => [{ locked: read().locked, greyed: read().disabled, baseFade: read().disabled ? .5 : 1 }]);
-          }
-          if (read().kind === 'lane-90' || read().kind === 'lane-360') {
-            const nativeSelect = target.target.onSelect;
-            target.target.onSelect = input => { if (!read().disabled) nativeSelect(input); };
+              () => [{ ...state()[0], locked: read().locked }]);
           }
           hoverTip(kit, target, () => modifierTip(read())); return split ? [it, target] : [it];
         };

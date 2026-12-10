@@ -1775,6 +1775,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     if (!payload) { payload = { rect, color }; fillpayloadcache.set(key, payload); }
     fills.push(payload);
   };
+  // Capture native registration independently of the mutable returned target.
+  // Only the focused lane regression dispatches through this source fixture map.
+  const registeredSelections = new WeakMap();
   const root = new UnitEntity('controls-root');
   root.findByName = () => ({ render: { meshInstances: [{ material: { getParameter() { return { data: null }; } } }] } });
   const menu = { xr: { active: false }, hands: { targets: [] },
@@ -1785,7 +1788,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       },
       texture(canvas) { const tex = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; uploads.push(tex); return tex; } },
     app: { root, on(event, fn) { updates.add(fn); }, off(event, fn) { updates.delete(fn); } },
-    addTarget(name, entity, options) { const target = { name, entity, ...options, arm: .7, hover: true }; this.hands.targets.push(target); return target; } };
+    addTarget(name, entity, options) { const target = { name, entity, ...options, arm: .7, hover: true }; registeredSelections.set(target, options.onSelect); this.hands.targets.push(target); return target; } };
   let kit;
   try {
     globalThis.document = { createElement(name) { assert.equal(name, 'canvas'); return { getContext() { return draw; } }; } };
@@ -3335,8 +3338,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   const art = edge.parts.find(q => q.name === `${p.name}-copy`) ?? p, text = painted(art).text; assert.ok(text.map(t => t.value).join(' ').includes(title), `${profile}/${kind}: exact approved title`); assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.equal(text.filter(t => t.font.startsWith('400 ')).map(t => t.value).join(' '), kind === 'one-handed' ? 'Host hand detail' : '', 'Only explicit One-handed retains subtext');
                   for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), tip); p.target.hover = false; api.updateV2Common(scoped, .1);
                   if (kind === 'lane-90' || kind === 'lane-360') {
-                    // xqm.28: webcam-unavailable lanes explain themselves without selecting, flashing or opening Premium.
-                    const retained = edge.parts.slice(), nativeTarget = p.target;
+                    // xqm.31: source regression for the callback captured at registration,
+                    // not actual browser/runtime proof or the returned record's mutable method.
+                    const retained = edge.parts.slice(), nativeTarget = p.target, registeredSelect = registeredSelections.get(nativeTarget);
+                    assert.equal(typeof registeredSelect, 'function');
                     for (const locked of [false, true]) {
                       const disabledFacts = freezeHome({ ...valueFacts, modifiers: valueFacts.modifiers.map(c => c.id === id ? { ...c, disabled: true, locked } : c) });
                       edge.update(disabledFacts);
@@ -3346,16 +3351,32 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                       p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1);
                       const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
                       assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), tip, 'Disabled lane retains exact approved VR Only hover');
+                      p.flash = 0; // Isolate each disabled press from prior enabled selection feedback.
                       const n = calls.length, uploaded = uploads.length, flash = p.flash, snapshot = JSON.stringify(disabledFacts);
                       const premium = [...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length;
-                      for (const input of ['click', 'ray', 'dwell']) p.target.onSelect(input);
-                      assert.equal(calls.length, n, 'Disabled lane cannot dispatch any native selection origin');
+                      const scale = p.inner.getLocalScale().clone(), returnedSelect = nativeTarget.onSelect, tracking = menu.hands.tracking, xr = menu.xr.active;
+                      nativeTarget.onSelect = () => assert.fail('Focused lane dispatch must not read the returned target method');
+                      try {
+                        // Make dwell exercise the native webcam scale path if the guard regresses.
+                        menu.hands.tracking = true; menu.xr.active = false;
+                        for (const input of ['click', 'ray', 'dwell']) {
+                          registeredSelect(input);
+                          assert.deepEqual(p.inner.getLocalScale(), scale, 'Disabled lane cannot acquire native selection scale');
+                          assert.equal(p.flash, flash, 'Each disabled origin leaves native flash unchanged');
+                        }
+                      } finally { nativeTarget.onSelect = returnedSelect; menu.hands.tracking = tracking; menu.xr.active = xr; }
+                      assert.equal(calls.length, n, 'Disabled lane cannot dispatch any captured native selection origin');
                       assert.equal(uploads.length, uploaded, 'Disabled lane selection paints nothing optimistically');
                       assert.equal(p.flash, flash, 'Disabled lane does not acquire native selection flash');
                       assert.equal([...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length, premium, 'Disabled locked lane cannot open Premium');
                       assert.equal(JSON.stringify(disabledFacts), snapshot);
                       p.target.hover = false; api.updateV2Common(scoped, .1); assert.ok(hover.hidden);
                       edge.update(valueFacts);
+                      assert.equal(p.selectionDisabled, false, 'Re-enabled lane clears the native selection guard');
+                      const enabledCalls = calls.length; registeredSelect('ray');
+                      assert.equal(calls.length, enabledCalls + 1, 'Re-enabled lane uses the same captured native callback');
+                      assert.deepEqual(calls.at(-1), ['selectModifier', id, p, 'ray']);
+                      assert.equal(p.flash, 1, 'Re-enabled lane retains normal native selection feedback');
                     }
                   }
                   const n = calls.length, start = uploads.length, before = JSON.stringify(valueFacts); tap(p); assert.deepEqual(calls.at(-1), kind === 'one-handed' ? ['setOneHanded', id, 'left', p, 'ray'] : kind === 'playback-speed' ? ['setPlaybackRate', id, 1.25, p, 'ray'] : ['selectModifier', id, p, 'ray']); assert.equal(calls.length, n + 1); assert.equal(uploads.length, start, 'Value intent has no optimistic upload'); assert.equal(JSON.stringify(valueFacts), before);
