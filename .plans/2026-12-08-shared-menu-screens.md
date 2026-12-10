@@ -2,7 +2,26 @@
 
 **Date:** 2026-12-08
 
-## Current checkpoint — 20:07 ET, December 9
+## Current checkpoint — actual local browser checks, December 9
+
+**The shared source is shipped. Nine current mock states render without page errors; physical VR readability is still unproven.** Product pin `d5d22f443ad80a6408bf4b2ca4747165b6bdf47d` includes the approved Preview controls and full Canvas-decoration crop. Its genuine public build147 and native chain163 passed; neither was repeated. Source tasks25.1/25.2 are closed. This checkpoint changes only the plan, not the product pin.
+
+Lead813's normal mock intake is `cdcf639d1ad971987caa3f7caecb0b679e839109`, entry `index-CZJiZQLW.js`. Lead92 independently verified that local HEAD and used the existing screenshot runner with its normal one-browser-context lock:
+
+- Run189: Between loading/error and Avatar/Avatar-icons, four states and eight flat/emulated-VR images. Raw log and images: `/home/derrick/.dsh/projects/aerobeat/.review/lead92-d5-between-avatar-20261209`.
+- Run193: Search dark/light detail and three tablet sizes, five states and seven images. Raw log and images: `/home/derrick/.dsh/projects/aerobeat/.review/lead92-d5-search-20261209`.
+
+Both runs exited0 with no page errors and were collected. Lead92 viewed current Between loading flat/VR, Between error VR, Avatar-icons VR against oldR3, and Search tablet/VR. These are actual local mock renders, not full journeys, game adoption, fidelity or physical-headset acceptance. Neither paid-art crowns nor partially visible achievements are declared resolved. Two downpresses do not prove the list is at END.
+
+**No speculative product patch was made.** The bounded Search coder completed25.4's diagnosis and returned ownership to Lead92. In the nominal geometry, a third tablet row needs60 more design pixels to preserve the whole native arrow hit area. This is source arithmetic, not a measured-layout verdict. Between arrows scroll supplied last-song statistics; the absence of a playlist list is not a defect. Current helper contrast and physical readability remain unresolved.
+
+Coordinator434 and rendererC19 agree that mirror-JPEG pixel height is not physical glyph size. Do not assume downscaling explains the whole flat/VR difference. The current framebuffer-to-CSS-to-JPEG ratios are unmeasured. Use actual native XR per-eye viewports/projections, panel transforms/eye distances and rendered glyph bounds for angular geometry; nominal font roles and flat-camera helpers are not substitutes. C19's existing per-eye RGBA8 readback can retain native pixels. Even angular geometry does not prove physical readability. No font, opacity or layout change is justified solely by these mirror images.
+
+**Next:** Lead813 finishes its serialized Spark D full E2E/round4 gallery and updated Preview anchor25.3; Lead92 does not overlap that lane. Lead467 still holds Quest3 for its approved P0 attempt and cleanup. Its old UI f346/r5bd246 sessions cannot prove current d5 glyphs. A new device assignment belongs to434 after release. Parent25,9xo and24 remain open; the game freeze is unchanged.
+
+The live acceptance tracker belongs to session92. Partial current screenshots/results were added only to `screens-shared-discovery-preview`, `screens-shared-social-settings` and `screens-shared-workout-transitions`. Discovery's existing invalid status and every other status, requirement and evidence level were preserved. No family, fidelity, installed, physical or human pass was promoted. All55 required outcomes still need their applicable actual acceptance.
+
+## Prior checkpoint — 20:07 ET, December 9
 
 **Preview and common scrolling decorations passed their source checks.** Genuine changed public147 passed64 modules/348ms/774231 bytes after all product finals. SAME QA163 passed the complete256MiB native/JSDoc/import/cached+working-whitespace chain at20:02:44.895. It covers desktop/mobile/VR, old cases, actual common-crown/live object-array-union crop/context and input guards, Settings/hover-only mode copy, complete One-handed detail/three states, speed cycles/current values, opaque IDs, null/callback/Premium/busy/stale guards, retained targets, zero identical uploads and targeted painting. Source-only: no real-font/image/installed/physical acceptance is implied.
 
