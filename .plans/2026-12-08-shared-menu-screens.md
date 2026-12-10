@@ -4,6 +4,24 @@
 
 ## Current checkpoint — actual disabled-lane flash defect, December 10
 
+### 05:48 ET — offline reference proposal registered; live evidence export approved
+
+Root received and read `/home/derrick/.dsh/projects/aerobeat/.review/fidelity-20261210/index.md`, inventory, context and pair records. The bundle has53 offline diff pairs and55 registration rows, with residuals and side-by-sides. Root checked all pair artifact paths and independently reproduced187VR versus71545f81: **5.541%** changed pixels using the same max-channel≥25 rule. Root also viewed187VR and280VR composites. This validates the supplied advisory artifacts, **not fidelity**: token parity, actual rendered font/fallback, per-image DPR/browser context and dynamic masks remain gaps. Unmasked WebGL water/shapes and changed driver scroll positions contribute to the whole-frame metrics; neither a five-percent result nor a default DPR is acceptance.
+
+#### Reference proposal registry — no golden promotion
+
+| Affected set | Proposed comparison reference | Candidate publication / actual capture | Disposition |
+|---|---|---|---|
+| Published Preview153/154/175–178/215/216/271/272/278–281 |71545f81 captured on61b9ee08; older46b1c976 captured on72dd82e2 where available |6c02f521 carries critic-r6 bytes captured on1a786f6b/SDK19da/BFz |All pre-18:49 Preview references stale; proposed candidates only |
+| Preview258/261/265 |Unpublished critic-r3/61b9ee08 only |Unpublished critic-r6/1a786f6b/SDK19da; **not in6c02f521** |Explicit unpublished reference/candidate gap |
+| Between187/188 flat |71545f81/61b9ee08; older46b1c976 superseded |6c02f521 carries critic-r6/1a786f6b/SDK19da |715 flat design is unaffected by VR fit, but no new golden/tier/human pass |
+| Between187/188 VR |71545f81/61b9ee08 and older46b1c976/72dd82e2 |6c02f521 carries critic-r6/1a786f6b/SDK19da |Pre-fit VR references stale; expected fit delta plus capture drift |
+| Between291 flat/VR |None: new state |6c02f521 carries e97b2218/SDKd064/C4b capture |Reference gap; VR controller ray crosses hint, so park before registration |
+
+The inventory's `candidateBuild` distinguishes actual capture from later gallery publication. It does not relabel R6 images as d064. Full filenames avoid the retired Mixed175–178 and Tracking281 ID collisions. Archived references remain unchanged. This registry is a proposal for434/Derrick disposition, not a change to the approved reference pins.
+
+C4's **05:44 native agent-answer** to `lead92-fidelity-live-export` approves **one bounded affected-state live export/capture**, using existing tooling, with actual token/context/font evidence, declared dynamic masks, original PNG retention and291's controller parked. Passed suites/full gallery, new runner and producer patches are out of scope. Request24a93793 sent to813, which retains its actual capture/artifact ownership. Preserve old JPGs/pins and label any new live captures separately. A repeat is not a new universal prerequisite; an identical-input metric flip must be filed as capture-issue under the existing flake rule. Final report/diff storage and434/Derrick tier/human disposition remain required. Next: review813's bounded live export and fill only fields actually observed.31 stays closed;25.3/30/25.6, three unrelated9xo failures and all broader acceptance gates stay open.
+
 ### 05:20 ET — next bounded work: register reference proposal and existing artifact bundle
 
 813 confirms the amended Preview/Between outputs are **captures only**. Per-image actual font/fallback, DPR and capture context were not recorded; neither token parity nor selected reference/candidate/diff/metric artifacts exist.1600×1000 flat,1280×800 IWER mirror and DPR1 are runner defaults, not recovered per-image measurements. Existing `diff-candidates.py` hardcodes unapproved6f285fe/round3 references; it must not label different reference bytes as that build. Existing `legibility.mjs` is a live size/framing/overlap lint, not the missing complete parity/fallback record.
