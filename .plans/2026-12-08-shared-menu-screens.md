@@ -4,6 +4,8 @@
 
 ## Current checkpoint — actual local browser checks, December 9
 
+**R4 input received22:18: the full normal E2E is NOT a pass.** It stopped in `checkPreviewV2` with `Tooltip source is not projected: preview-mod-lane90`; raw `/home/derrick/.dsh/projects/aerobeat/.review/home-v2-round3-20261204/e2e-r4/cmd.log` is retained.813 attributes the preceding copy/title failures to stale pre-18:49 expectations and owns the existing worker correction; Root does not duplicate that run or certify all causes. The existing R4 gallery completed without page errors. Its17 Preview states/30 candidate images are now registered below under25.3, using434's explicit22:24 existing-protocol disposition. No accepted golden or full fidelity verdict follows. New minor visual reports are filed in25.6; Source remains unchanged and147/163 stay stopped.
+
 **The shared source is shipped. Nineteen current mock states render without page errors; physical VR readability is still unproven.** Product pin `d5d22f443ad80a6408bf4b2ca4747165b6bdf47d` includes the approved Preview controls and full Canvas-decoration crop. Its genuine public build147 and native chain163 passed; neither was repeated. Source tasks25.1/25.2 are closed. No further product change was justified by this sampled review. This checkpoint changes only the plan, not the product pin.
 
 Lead813's normal mock intake is `cdcf639d1ad971987caa3f7caecb0b679e839109`, entry `index-CZJiZQLW.js`. Lead92 independently verified that local HEAD and used the existing screenshot runner with its normal one-browser-context lock:
@@ -27,9 +29,9 @@ All eight successful runs exited0 with no page errors and were collected. Lead92
 
 **Physical path decided by434 at21:07:** Derrick will check actual VR legibility on Quest3, with467's per-eye capture in the next device session after P0. Do not build a helper. C19 confirms its existing runners own fixture scenes; none attaches unchanged to a normal app while retaining both native XR projection/viewports and per-eye RGBA8. Do not rerun/relabel those as d5 proof. Mirror pixels are not physical glyph size, current scaling ratios are unmeasured, and flat/XR perspective differs. Angular geometry also is not physical readability.
 
-**Next:** integrate the next demonstrated producer defect from Lead813's serialized Spark D full E2E/round4 and updated Preview anchor25.3, rather than guess another source patch or repeat passed checks. Remaining R3 fidelity/physical/minor-glyph dispositions stay open in25; no blanket resolution is claimed. Lead92 does not overlap813's run.9xo separately awaits its existing box/otherBox output: old3.6×32 header-part ink overlap is NOT demonstrated glyph crossing; the existing text-cross rule did not fire. No universal angular gate is added.24 and game freeze retain P0/affected installed proof/explicit434 release; old f346/r5bd246 sessions cannot prove d5.26 remains deferred. All Root jobs through229 are collected; no worker remains active.
+**Next:**813 finishes its existing normal E2E expectation/scroll correction and returns the actual current result; Root integrates only a demonstrated producer defect.25.3 retains pending R4 reference/font/artifact/human disposition after registration, and25.6 holds the reported minor visual residuals. Do not guess a patch or repeat passed checks. Remaining R3 fidelity/physical/minor-glyph dispositions stay open in25; no blanket resolution is claimed.9xo has NO newer value: the current E2E crashed before that section. Its old header-part ink is `[1195,71.6,1520.1,164.6]`, bookmark ink `[1516.5,73.1,1540.5,105.1]`, overlap3.6×32 in `/home/derrick/.dsh/projects/aerobeat/.review/shared-hsp-full-1402/e2e.log:8358`; this is NOT demonstrated glyph crossing. Do not add a universal angular gate.24 is the passive mouse-dwell repair awaiting actual-host Journey proof. Game freeze retains P0/affected installed proof/explicit434 release; old f346/r5bd246 sessions cannot prove d5.26 stays deferred. All Root jobs through237 are collected; no Root worker remains active.
 
-The live acceptance tracker belongs to session92. Revision964905 links partial current evidence in `screens-shared-home`, `screens-shared-discovery-preview`, `screens-shared-social-settings` and `screens-shared-workout-transitions`. Discovery's existing invalid status and every other status, requirement, reference and evidence level were preserved. No family, fidelity, installed, physical or human pass was promoted. All55 required outcomes still need their applicable actual acceptance.
+The live acceptance tracker belongs to session92. Revision975288 links partial current evidence (new R4 failure/reference input added only to Discovery) in `screens-shared-home`, `screens-shared-discovery-preview`, `screens-shared-social-settings` and `screens-shared-workout-transitions`. Discovery's existing invalid status and every other status, requirement, reference and evidence level were preserved. No family, fidelity, installed, physical or human pass was promoted. All55 required outcomes still need their applicable actual acceptance.
 
 ## Prior checkpoint — 20:07 ET, December 9
 
@@ -650,6 +652,36 @@ Preferred existing shot labels: home-v2 guest/free/Pro/loading/empty/error/activ
 
 **Approved Preview amendment — December 9,18:49:** Derrick's instructions relayed by434 revise only the affected Preview states: Settings title, hover-only mode description, no modifier detail except One-handed, Off/Left/Right with state-specific hovers, current-value Playback Speed cycle1→1.25→0.75, and the supplied modifier hovers/Knee Strikes title. The design revision below includes this approval; old affected captures are stale, not new goldens.25.3 tracks813's normal adapter/capture and updated anchor registration with434/Derrick disposition. Preserve original reference bytes/pins and all unaffected states. No artifact, token, tier or human requirement is waived, and this reference follow-up does not block source publication.
 
+### Updated Preview candidate references — R4 registration, December 9
+
+**These are registered pending references, not accepted goldens.**813 supplied the existing R4 set at22:18. Producer `d5d22f443ad80a6408bf4b2ca4747165b6bdf47d` is consumed by normal mock `cdcf639d1ad971987caa3f7caecb0b679e839109` (`index-CZJiZQLW.js`). Root enumerated all30 existing image files for the17 states below; no images were regenerated, copied, renamed or altered. Their design revision is `quest3-review-plus-dec8-charts-plus-dec9-1849-preview-settings-hand-rate`.
+
+Capture folder: `/home/derrick/.dsh/projects/aerobeat/.review/home-v2-round3-20261204/critic-r4/shots`. Each stem below has `-flat.jpg` and `-vr.jpg` unless marked flat-only. Normal flat is1600×1000; VR is an IWER Quest3 browser mirror at1280×800, NOT physical or per-eye evidence. The existing driver closes flat before opening VR in one browser context at a time. On native question `preview-r4-reference-viewports`,434 explicitly chose to register this existing gallery protocol at22:24; the declaration below corrects the prior1440×900 metadata. This is a Coordinator disposition, not a new Derrick design approval or acceptance waiver. Original reference bytes/pins and unaffected states remain unchanged.
+
+| Existing image stem | Fixture role/input and normal drive | Capture size |
+| --- | --- | --- |
+| `153-home-v2-preview` | Pro/webcam, calibrated; `home-v2-preview` for `next-for-you` from Home | normal flat + mirror |
+| `154-home-v2-playlist-preview` | Pro/webcam, calibrated; same route for `daily` from Home | normal flat + mirror |
+| `175-home-v2-preview-default` | Pro/VR, Flow; `previewParams` for `search-1`, `previewState('vr','flow')` | normal flat + mirror |
+| `176-home-v2-preview-lane-90` | Pro/VR, Mixed with90°; registered Preview fixture | normal flat + mirror |
+| `177-home-v2-preview-webcam` | Pro/webcam, Flow; registered Preview fixture | normal flat + mirror |
+| `178-home-v2-preview-boxing` | Pro/VR, Boxing; registered Preview fixture | normal flat + mirror |
+| `215-home-v2-preview-2560x1080` | Pro/VR, Flow; registered viewport fixture, Workout narrow-tab state |2560×1080 flat-only |
+| `216-home-v2-preview-free` | Free/VR, Flow; same registered playlist with authoritative fixture locks | normal flat + mirror |
+| `258-home-v2-preview-expert-plus-vr` | Pro/VR, Flow, difficulty5; registered Expert+ fixture | normal flat + mirror |
+| `261-home-v2-layout-preview-1280x800` | Pro/VR, Flow; registered layout fixture, Modifiers narrow-tab state |1280×800 flat-only |
+| `265-home-v2-layout-preview-390x844` | Pro/VR, Flow; same layout fixture with Modifiers tab |390×844 flat-only |
+| `271-home-v2-preview-charts-beatsaver` | Pro/VR, Flow; BeatSaver Charts, supplied song1 skip/song2 difficulty4 overrides | normal flat + mirror |
+| `272-home-v2-preview-song-editor` | Pro/VR, Flow; Auto Charts/song0 skip+difficulty2, existing editor-opening driver | normal flat + mirror |
+| `278-home-v2-preview-mirror-speed` | Pro/VR, Flow; supplied Mirror on/speed1.25, existing chevron driver | normal flat + mirror |
+| `279-home-v2-preview-mirror-speed-phone` | Same Pro fixture and paging, Modifiers tab |390×844 flat-only |
+| `280-home-v2-preview-modifiers-guest` | Guest/VR, Flow; registered locked-modifier fixture and chevron driver | normal flat + mirror |
+| `281-home-v2-preview-modifiers-guest-top` | Guest/VR, Flow; registered initial modifier position | normal flat + mirror |
+
+The exact drive remains the existing matching `SHOTS` label/route/params/state/setup in `design/menu-layouts/tools/shots.mjs`; IDs and fixtures are not rewritten. Role/input above are synthetic mock display facts, not authenticated-account or physical-session proof. Setup hooks are visual fixtures, not service/persistence/interaction acceptance. Preserve the existing profile/font roles and host-bound font; rendered font/fallback and actual DPR are not recorded by this registration. The runner uses its normal browser-context default scale. Do not invent those observations from image dimensions.
+
+Raw R4 capture result is `/home/derrick/.dsh/projects/aerobeat/.review/home-v2-round3-20261204/critic-r4/cmd.log`:159 states,113 flat+VR and46 narrow flat-only, no page errors. Root read the final result and viewed278flat/280VR; this does not certify every reference. Applicable token parity, same-context reference/candidate/diff+metric, residual/tier and434/Derrick disposition remain required.25.3 stays in progress pending the remaining reference/fidelity disposition; no family or visual row is promoted. R4 minor visual claims are tracked separately in25.6, not silently accepted by registering the images.
+
 This is an extraction except for explicit approved design amendments.43422:30 directs the Charts/provider Preview scope from813's `.plans/2026-12-08-charts-provider.md` (Derrick-approved11:40), including free difficulty, centered circles/no obsolete Auto subtext, Charts, source badges and per-song editor.81322:33 confirms it has not built those controls and will supply only adapter/fixtures; the producer implements them once. Search10:53+Provider is already built in813's current batch (reported e2e7405/0, not our adoption acceptance). Old Preview screenshots are stale for these amended states; new normal mock captures and434/Derrick disposition remain required before fidelity acceptance. Preserve supplied art, profile/font/target/stroke floors, exact flat gaps, VR reserve, UI layer/depth policy, bottom-right confirm and centre-selection rule. Preserve existing physical/manual/integration/human gates and scoped Home-kit artifact deferral; do not expand that deferral into a blanket waiver for new screen states.
 
 ```yaml
@@ -660,8 +692,9 @@ ui_fidelity:
     approved: 2026-12-09
     revision: quest3-review-plus-dec8-charts-plus-dec9-1849-preview-settings-hand-rate
   viewports:
-    desktop: {width: 1440, height: 900}
+    desktop: {width: 1600, height: 1000}
     mobile: {width: 390, height: 844}
+    vr_mirror: {width: 1280, height: 800} # Existing IWER browser mirror, not per-eye/physical.
   states:
     - {state: home-account-feed-community-responsive, tier: structural}
     - {state: discovery-library-preview, tier: structural}
