@@ -4,11 +4,15 @@
 
 ## Current checkpoint — approved brand-role adoption, December 10
 
-### 09:02 ET — brand source integrated; final assigned-browser check next
+### 09:14 ET — brand supplier published; affected normal-host adoption next
+
+Published source: `60c75fb47786d2dbb3a38649d911f35c9f80cc07`; publication655 EXIT0/exact origin at publication. All37 owned files shipped; unrelated logs/memory remain untouched. Exact pin/loader contract delivered to813/467; selected asset paths/pin delivered to586/434 for Meshy/Ghost. Inbox delivery is not actual adoption. This follow-up updates plans only; no product/package/test byte changes or repeated producer checks. Native58 required outcome rows remain unpromoted pending actual normal-host/reference/human requirements.
+
+#### Source and checks
 
 Derrick's08:25 selection via434 authorizes wrist logo01; AEROBEAT Michroma400 with explicit-12° shear; game modes Exo2 italic600; supplied subtitle roles Barlow300. Ordinary body/UI FONT and generic headings stay unchanged. The owning adoption record is `.plans/2026-12-09-mountain-pulse-logo.md`, Bead32; this amends branding only, not existing fidelity acceptance. `src/brand/` and the shared text helpers/package exports are integrated;15 named-subtitle presenters and Preview mode text opt in without a new surface. Full existing API and final public65-module build passed. Existing native lifecycle also passed after434 approved correcting its stale mouse-dwell expectations (53k): bd2462e intentionally preserved native passive mouse holds; current product routing is not rolled back. Static/JSDoc/import checks pass. The final actual built-font probe650 PASS on Spark-d under434 claim91ba2be1/CPUs8–15 using813's existing user runner:3 real loaded faces, actual Canvas roles/slant/unclipped sample ink, retained body/DOM font, all six16/32 original-SVG comparisons0%, no errors/external requests. Parent viewed the final actual PNG; own browser/unit closed and scratch removed,813's0–7 lane unchanged. Do not run another browser on Pico or use sudo; stop unchanged producer checks. Initial actual fonts/Canvas/small-logo results and all failures are retained under the parent project `.review/brand-adoption-20261210/`; no normal mock/game/physical acceptance is claimed.
 
-Next: publish coherent owned source/docs, send exact SDK pin plus loader-before-measure contract to813/467, and provide precise selected asset paths/pin to Meshy owner586 and434 for Ghost owners. The old fid1210 candidates below are pre-brand; affected references need normal owner refresh/disposition, not an automatic golden pass. All existing structural, reference, token/diff/residual, human, installed and physical gates remain unwaived. No new fid1210 export or game release is authorized.
+Next: receive813/467's actual affected normal-host adoption checks and434's applicable reference/human disposition. Do not repeat unchanged producer checks or start an extra capture. The old fid1210 candidates below are pre-brand; affected references need normal owner refresh/disposition, not an automatic golden pass. All existing structural, reference, token/diff/residual, human, installed and physical gates remain unwaived. No new fid1210 export or game release is authorized.
 
 ### 06:44 ET — current live candidates delivered; reference and design-value review next
 
