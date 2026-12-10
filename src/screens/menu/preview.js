@@ -244,9 +244,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       panel('preview-modifiers', x, w, () => 'Modifiers');
       list('preview-modifiers', x, w, top + 98, view.modifiers.map((_, i) => {
         const read = () => view.modifiers[i], layout = modifierLayout(read(), w - 48, m);
-        const unavailable = () => {
+        const unavailable = (hoverTarget = false) => {
           const c = read();
-          return view.busy || c.disabled || !c.id || (c.kind === 'one-handed'
+          return view.busy || (c.disabled && !(hoverTarget && (c.kind === 'lane-90' || c.kind === 'lane-360'))) || !c.id || (c.kind === 'one-handed'
             ? !HANDS.some(hand => hand.value === c.hand) || typeof actions.setOneHanded !== 'function'
             : c.kind === 'playback-speed' ? !RATES.includes(c.rate) || typeof actions.setPlaybackRate !== 'function'
               : typeof actions.selectModifier !== 'function');
@@ -290,13 +290,17 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               if (RATES.includes(c.rate)) text(g, `${c.rate}×`, copy.right, copy.valueTop + TEXT_MIN * .95,
                 { size: TEXT_MIN, align: 'right', color: palette.text });
             } else if (!c.locked) toggle(g, W - 74, (H - 30) / 2, c.selected);
-          }, split ? undefined : select, values, unavailable, state);
+          }, split ? undefined : select, values, () => unavailable(true), state);
           if (!split) target = it;
           else {
             const hit = Math.max(TARGET_MIN, m.TARGET_HAND), control = modifierLayout(read(), W, m);
             const dy = read().kind === 'one-handed' ? -H / 2 + control.controlTop + control.controlH / 2 : 0;
-            target = plate(`preview-mod-${read().id}`, x, y + dy, W, hit, () => {}, select, () => [], unavailable,
+            target = plate(`preview-mod-${read().id}`, x, y + dy, W, hit, () => {}, select, () => [], () => unavailable(true),
               () => [{ locked: read().locked, greyed: read().disabled, baseFade: read().disabled ? .5 : 1 }]);
+          }
+          if (read().kind === 'lane-90' || read().kind === 'lane-360') {
+            const nativeSelect = target.target.onSelect;
+            target.target.onSelect = input => { if (!read().disabled) nativeSelect(input); };
           }
           hoverTip(kit, target, () => modifierTip(read())); return split ? [it, target] : [it];
         };

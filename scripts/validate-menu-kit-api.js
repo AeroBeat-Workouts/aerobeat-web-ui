@@ -3334,6 +3334,30 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   let steps = 0, up = edge.parts.find(p => p.name === 'preview-modifiers-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); } const p = get(`preview-mod-${id}`); steps = 0; while (!wholeTarget(p)) { const down = get('preview-modifiers-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); }
                   const art = edge.parts.find(q => q.name === `${p.name}-copy`) ?? p, text = painted(art).text; assert.ok(text.map(t => t.value).join(' ').includes(title), `${profile}/${kind}: exact approved title`); assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.equal(text.filter(t => t.font.startsWith('400 ')).map(t => t.value).join(' '), kind === 'one-handed' ? 'Host hand detail' : '', 'Only explicit One-handed retains subtext');
                   for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), tip); p.target.hover = false; api.updateV2Common(scoped, .1);
+                  if (kind === 'lane-90' || kind === 'lane-360') {
+                    // xqm.28: webcam-unavailable lanes explain themselves without selecting, flashing or opening Premium.
+                    const retained = edge.parts.slice(), nativeTarget = p.target;
+                    for (const locked of [false, true]) {
+                      const disabledFacts = freezeHome({ ...valueFacts, modifiers: valueFacts.modifiers.map(c => c.id === id ? { ...c, disabled: true, locked } : c) });
+                      edge.update(disabledFacts);
+                      assert.ok(retained.every((q, i) => edge.parts[i] === q) && p.target === nativeTarget, 'Disabled lane publication retains native parts and target');
+                      assert.ok(p.greyed && p.baseFade === .5 && !p.disabled && !p.target.disabled, `${profile}/${kind}: disabled selection keeps a greyed native hover target`);
+                      for (const t of menu.hands.targets) t.hover = false;
+                      p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1);
+                      const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
+                      assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), tip, 'Disabled lane retains exact approved VR Only hover');
+                      const n = calls.length, uploaded = uploads.length, flash = p.flash, snapshot = JSON.stringify(disabledFacts);
+                      const premium = [...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length;
+                      for (const input of ['click', 'ray', 'dwell']) p.target.onSelect(input);
+                      assert.equal(calls.length, n, 'Disabled lane cannot dispatch any native selection origin');
+                      assert.equal(uploads.length, uploaded, 'Disabled lane selection paints nothing optimistically');
+                      assert.equal(p.flash, flash, 'Disabled lane does not acquire native selection flash');
+                      assert.equal([...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length, premium, 'Disabled locked lane cannot open Premium');
+                      assert.equal(JSON.stringify(disabledFacts), snapshot);
+                      p.target.hover = false; api.updateV2Common(scoped, .1); assert.ok(hover.hidden);
+                      edge.update(valueFacts);
+                    }
+                  }
                   const n = calls.length, start = uploads.length, before = JSON.stringify(valueFacts); tap(p); assert.deepEqual(calls.at(-1), kind === 'one-handed' ? ['setOneHanded', id, 'left', p, 'ray'] : kind === 'playback-speed' ? ['setPlaybackRate', id, 1.25, p, 'ray'] : ['selectModifier', id, p, 'ray']); assert.equal(calls.length, n + 1); assert.equal(uploads.length, start, 'Value intent has no optimistic upload'); assert.equal(JSON.stringify(valueFacts), before);
                 }
                 for (const [field, key, id, values, tips] of [['hand', 'setOneHanded', choices[0][1], ['off', 'left', 'right'], ['Two Handed (default)', 'Left Handed Mode', 'Right Handed Mode']], ['rate', 'setPlaybackRate', choices[5][1], [1, 1.25, .75], null]]) {

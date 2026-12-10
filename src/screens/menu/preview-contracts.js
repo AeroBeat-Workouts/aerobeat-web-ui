@@ -62,6 +62,11 @@
  * one-handed retains visible detail. `selected` still serves ordinary toggles;
  * it NEVER supplies a hand/rate fallback. Kind omitted preserves generic rows.
  * Known hand/speed rows require their named value callback, never selectModifier.
+ * Disabled lane-90/lane-360 rows stay greyed at 0.5 and native-hoverable for their
+ * VR Only hints, but never select, flash or open Premium. Their host-disabled
+ * precheck runs before the unchanged native selection handler. Busy/missing
+ * callbacks and native visibility guards still disable hover targets; other
+ * disabled kinds remain native-disabled.
  * Host applies options/policy/persistence and publishes the actual result. An
  * 'off' hand intent maps to the host's actual both-hands option (e.g. null), not
  * a guessed bool. The internal/initialPanel 'workout' key remains compatible;
