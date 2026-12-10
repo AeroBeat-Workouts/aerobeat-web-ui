@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Pulse over ridge — heartbeat crossing a mountain</title>
+  <desc>A low two-summit mountain outline sits beneath a separate heartbeat. The pulse crosses the ridge at its deep valley, joining rhythm and terrain in one monochrome mark.</desc>
+  <path d="M34 190 L93 110 L139 164 L170 128 L222 190" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M30 119 H70 L88 94 L103 126 L124 57 L147 170 L170 98 L187 119 H226" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

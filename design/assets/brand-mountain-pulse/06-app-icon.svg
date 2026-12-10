@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">App badge — mountain pulse in negative space</title>
+  <desc>A single-ink rounded-square badge with a wide transparent mountain-pulse cutout. The countershape reveals its actual background rather than using white paint.</desc>
+  <path fill="currentColor" fill-rule="evenodd" d="M66 24 H190 Q232 24 232 66 V190 Q232 232 190 232 H66 Q24 232 24 190 V66 Q24 24 66 24 Z M48 144 H70 L110 65 L145 160 L168 111 L193 144 H208 V164 H183 L172 149 L142 209 L107 115 L82 164 H48 Z"/>
+</svg>

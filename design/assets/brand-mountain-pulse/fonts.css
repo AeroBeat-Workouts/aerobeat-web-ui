@@ -1,0 +1,73 @@
+/* Local, unmodified Google Fonts binaries. Keep each fonts/<family>/OFL.txt with redistribution.
+   AB names are CSS aliases only; font metadata and outlines are unchanged.
+   No remote requests, local() substitution, synthetic italics or page-wide styles. */
+@font-face {
+  font-family: 'AB Michroma';
+  src: url('./fonts/michroma/Michroma-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AB Audiowide';
+  src: url('./fonts/audiowide/Audiowide-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AB Racing Sans One';
+  src: url('./fonts/racingsansone/RacingSansOne-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AB Exo 2';
+  src: url('./fonts/exo2/Exo2[wght].ttf') format('truetype');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AB Exo 2';
+  src: url('./fonts/exo2/Exo2-Italic[wght].ttf') format('truetype');
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AB Chakra Petch';
+  src: url('./fonts/chakrapetch/ChakraPetch-Light.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AB Chakra Petch';
+  src: url('./fonts/chakrapetch/ChakraPetch-SemiBoldItalic.ttf') format('truetype');
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AB Barlow';
+  src: url('./fonts/barlow/Barlow-Light.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AB Barlow';
+  src: url('./fonts/barlow/Barlow-SemiBoldItalic.ttf') format('truetype');
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AB Rajdhani';
+  src: url('./fonts/rajdhani/Rajdhani-Light.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}
