@@ -159,7 +159,7 @@ export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }
         const at = Math.floor(value), last = geo.stops.length - 1;
         const position = value >= last ? geo.stops[last] : geo.stops[at] + (geo.stops[at + 1] - geo.stops[at]) * (value - at);
         move(geo.x, geo.top + geo.contentH / 2 - position, busy); content.fade *= opacity(snapshot.glance.panelOpacity);
-      }, motions, panel);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: content.depth });
       if (geo.scroll) {
         const y = geo.top + geo.viewH + m.TARGET_GAP + m.TARGET_MIN / 2, stride = m.TARGET_MIN + m.TARGET_GAP;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `hud-${direction}`, geo.x + (i ? 1 : -1) * stride / 2, y, direction, false,

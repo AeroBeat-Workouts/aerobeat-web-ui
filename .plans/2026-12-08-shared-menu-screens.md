@@ -2,7 +2,41 @@
 
 **Date:** 2026-12-08
 
-## Current checkpoint — approved brand-role adoption, December 10
+## Current checkpoint — approved controls and reusable scrolling, December 10
+
+### 12:34 ET — priority producer delegation from434; Bead33
+
+Derrick's11:55 feedback is explicitly delegated by434 to Lead92 for the shared producer. Lead813 owns model/action wiring, runtime input and actual-host validation;467 owns game adoption. Keep one implementation and do not touch813's running U13 graph. Parent owns crown geometry, the existing scroll helpers, exports, regression tests and docs. One bounded coder33.1 owns only Preview source/contracts. Preserve the protected untracked files.
+
+Approved changes: vertically center Pro crowns across shared controls; remove One-Handed detail; combine lane controls into one Off/90°/360° selector with no subtext; No Bombs hover `No bombs to avoid in your workout`; vertically center Difficulty/Charts label+value and remove Charts subtext. Lane Off is default and available to webcam/free;90/360 require both VR and Pro. Host supplies lane/option facts and validates intents. Exact hovers are Off=`Only the center lane appears in front of you`,90°=`VR Only: An enhanced workout where notes appear to your sides`,360°=`VR Only: An immersive workout where notes appear around you`. Disabled options cannot flash, change domain state or open Premium ahead of their explanatory hover. Derrick resolved the shape via434 at12:46: BOTH One-Handed and Lane Changes remain single cycling pills, saving vertical space. Show the currently displayed option's hover; no three-target addition. Canonical new lane-changes/lane/options/setLane replaces the old two lane kinds. Invalid/unknown state stays inert, and the immediate next option's supplied disabled flag blocks before native effects.
+
+Add a shared smooth scroll trait for current/future vertical and horizontal viewports, reusing movingPart/scrollMotion. The producer owns live viewport/axis/offset/clamping/tween/cleanup; the host routes hovered wheel, either Quest thumbstick and desktop/Quest drag through that same trait. Do not create duplicate host animation or a second input loop. Final ABI is agreed with813 after mapping existing lists.
+
+**Charts hold lifted12:51:** Derrick via434 confirms only AeroBeat/BeatSaver choices (Difficulty Auto remains). Host migrates Charts Auto to AeroBeat; Difficulty Auto forces effective AeroBeat and disables Charts. Otherwise preserve the requested provider; per-song use BeatSaver/provider only when the exact selected difficulty and game mode are supported, else AeroBeat fallback (including Boxing/Mixed), not unavailable.813 owns that domain logic for playlist and song editor. The presenter removes Charts Auto from enum/cycle and disables before native effects for supplied Auto difficulty/chartsLocked. Mode alone no longer locks Charts. Keep existing settings ABI; no new provider catalog abstraction. **Excluded:** Ghost Notes/tier assumptions, unrelated source cleanup, new product surfaces, a second fid1210 export, physical acceptance and game release. Existing policy/services/locked-input guard/loader-before-measure/body-font contracts remain.
+
+Execution:33.1 implements the unambiguous Preview/Settings source while parent implements crowns/scroll. Integrate only coherent handbacks, extend the relevant existing API/native regressions, run the public build, then hand the exact pin and final ABI to813/467 for actual-host QA. No browsers on Pico or sudo; any producer browser check needs a fresh434 hardware assignment. Stop checks after the agreed passing result. Update README/contracts and this plan, commit/push only owned paths. The declared structural tiers and human gate remain; affected prior references are stale under this approved amendment, not silently accepted goldens. Live acceptance stays in Lead92 session `session-92c70166-d9d1-4bfd-bc39-71e66ccde096` native tracker. Added keys are `crown-centering-functional`, `crown-centering-presentation`, `preview-controls-functional`, `preview-controls-presentation`, `preview-settings-functional`, `preview-settings-presentation`, and `scroll-trait-functional`. Revision1084669 preserves all58 earlier rows and adds these7:65 required,0 current passes,14 ever-proven. This plan is not a duplicate live matrix.
+
+### 13:20 ET — shared candidate built; focused regression integration active
+
+The two bounded coders returned source ownership normally. Parent integrated Preview's one-current-value cycling rows and two-choice Charts behavior. The scroll coder registered32 existing screen sources, migrated Country to the same smooth trait with at most five recycled rows, and removed Home/Library's competing wheel listeners. Preview also registers its exact pixel stops/live viewport/native panel. The public ABI is `scrollMotion(..., motions, owner, regionConfig)` plus `getScrollRegions(menu)`; README documents axis/viewport/pixel mapping and the host's sole input-routing role.813 received this integration contract. No source pin is published yet.
+
+Actual public-entry compilation `bash-61` passed after the final runtime writes:65 modules,318ms, ES outputs for brand/menu-kit/screens/shared chunk. Native lifecycle/input source regression passed in `bash-59`; JSDoc/import/components/console checks passed. That command's final `.testbed` build invocation failed because the placeholder package has no build script; the genuine installed-Vite public-entry build61 replaced it. No browser or server was started. These are source/library-build checks, not normal-host acceptance.
+
+The first API run43 exited137; kernel logs identify global OOM and a5.9GiB runner. A scalar callback-name check and bounded768MiB run52 then reproduced the precise obsolete fixture: Charts Auto had become inert, but the old test expected a song-charts callback and attempted to compare different whole native part graphs. The bounded result was a small explicit `song-difficulty` versus `song-charts` assertion at2357, not another OOM. Parent aligned current Charts fixture values; the same coder now owns only the existing API script for the focused approved-expectation/regression pass. Preserve native callbacks, partial/busy/unknown/Premium guards, staged replacement and complete older coverage. No speculative registry product patch or new runner is justified. Diagnostic/logs are under the parent project's `.review/controls33-*`.
+
+Next: collect that one QA pass, address only demonstrated in-scope failures, review exact owned diff, publish one coherent pin, and hand it to813/467/434. Actual host input/captures, applicable structural reference/token/diff/residual/human disposition and existing installed/physical/release gates remain pending. No more unchanged passing checks or public rebuild unless product code changes.
+
+### 13:40 ET — final producer checks passed; publication next
+
+All approved33 runtime changes are integrated. The focused QA pass updated only the existing API script and demonstrated no presentation bug. Its768MiB run passed, but Root retained the earlier256MiB gate: run66 failed from actual retired-region retention, independently confirmed by GC. The registry now prunes expired entries on new registration as well as reads. Unchanged256MiB run73 passed with563030 fill records/1570 unique payloads and206366472 heap bytes; no test history was trimmed or limit raised. The isolated replacement-registration probe releases the retired owner without a consumer read. The most recently retired graph remains bounded until the next registration/read; expired entries never route input.
+
+813 then identified a genuine VR integration gap: depth-only camera-facing projection is approximate on yawed side panels. Final regions add `rayToDesign({origin,direction})`, using the live native owner root inverse transform and its actual face. It returns design `{x,y}` or null; initial hit uses `contains`, while captured drag may continue outside. Do not fall back to approximate projection after null. The existing runtime script now checks real PlayCanvas GraphNode/Mat4 left/center/right yaw, parent pose, pixel scale, live movement and inactive/parallel/behind rays. Its first parallel case exposed Float32 roundoff; a scale-relative near-parallel tolerance fixed it. Final native run passed at256MiB. This is source math proof, not actual VR or physical acceptance.
+
+Final coherent API + genuine public build79 EXIT0 after the last runtime write: API retains256MiB, all families/fill history/guards pass; Vite compiles65 real public modules in336ms. Outputs are brand628968B, menu-kit3800B, screens433142B, shared-kit chunk132101B. Earlier static checks remain passing. Stop unchanged checks. Final README/contracts document the exact host ABI. Next action is the exact owned-path source commit/push and pin handoff; no browser was started.
+
+Old actual-host recovery is separate:813 recovered9352pass/29fail from earlier U13 plus Create/Recordings shots. Example text records come from the diagnostic's nominal font-size heuristic, while those presenters place text using measured actual ascent/descent. Actual native part/ink was not saved, so this remains a triage gap, not a justified layout patch or new33 pass. Preserve the raw result and old9xo failures. Actual-host scroll/controls input, screenshots and all reference/human/installed/physical gates remain pending with their existing owners.
+
+### Prior brand supplier checkpoint
 
 ### 09:14 ET — brand supplier published; affected normal-host adoption next
 
@@ -858,8 +892,12 @@ ui_fidelity:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
     files: [design/menu-layouts/index.html, design/menu-layouts/src/main.js, design/menu-layouts/src/screens-avatar-v2.js, design/menu-layouts/src/screens-search-v2.js, design/menu-layouts/src/screens-preview-v2.js, design/menu-layouts/src/screens-account.js, design/menu-layouts/src/screens-multiplayer.js, design/menu-layouts/src/screens-country.js, design/menu-layouts/src/screens-weekly-goal.js, design/menu-layouts/src/screens-theme-v2.js, .plans/2026-12-08-charts-provider.md]
     approved: 2026-12-10 # Latest bounded C4 amendment; no human/physical acceptance inferred.
-    revision: quest3-review-plus-dec8-charts-plus-dec9-1849-preview-settings-hand-rate-plus-dec10-0012-between-vr-fit-plus-dec10-0825-selected-brand-roles
+    revision: quest3-review-plus-dec8-charts-plus-dec9-1849-preview-settings-hand-rate-plus-dec10-0012-between-vr-fit-plus-dec10-0825-selected-brand-roles-plus-dec10-1155-controls-crowns-scroll
     amendments:
+      - approved: '2026-12-10T11:55:00-05:00'
+        authority: Derrick feedback relayed and explicitly delegated by Coordinator434 at12:34
+        revision: centered-pro-crowns-unified-lanes-preview-copy-centered-settings-shared-scroll
+        scope: declared producer slice above; cycling lane shape resolved12:46, Charts hold lifted12:51 with host-owned per-song fallback; affected old references stale, not accepted
       - repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui
         files: [design/assets/brand-mountain-pulse/board.html, .plans/2026-12-09-mountain-pulse-logo.md]
         approved: '2026-12-10T08:25:00-05:00'

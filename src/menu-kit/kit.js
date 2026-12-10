@@ -254,12 +254,12 @@ export function crown(g, cx, cy, u) {
  */
 export function lockBadgeLayout(w, h, metrics) {
   const inset = Math.min(22, h * 0.32) + 4;
-  const cx = w - inset, cy = inset, r = Math.min(18, h * 0.28);
+  const cx = w - inset, cy = h / 2, r = Math.min(18, h * 0.28);
   const extent = r + strokeWidth(1.6, metrics) / 2;
   return { cx, cy, r, left: cx - extent, top: cy - extent, right: cx + extent, bottom: cy + extent };
 }
 
-/** A crown badge: white disc with the crown, for the corner of a locked item. */
+/** A crown badge: white disc with the crown, vertically centered on locked controls. */
 export function crownBadge(g, cx, cy, r) {
   g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = strokeWidth(1.6, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.55)'; g.stroke();
   crown(g, cx, cy + r * 0.05, r * 0.58);
@@ -607,7 +607,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
           if (it.sub) T(g, it.sub, r, y0 + lines.length * pitch, { size: subSize, weight: 400, align: 'center', color: SOFT, max: w * 0.74 });
         }
       }
-      if (it.locked) crownBadge(g, w * 0.78, w * 0.2, w * 0.12);
+      if (it.locked) crownBadge(g, w * 0.78, h / 2, w * 0.12);
       return;
     }
     const r = k === 'pill' ? h / 2 : 26;

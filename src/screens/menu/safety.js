@@ -143,7 +143,7 @@ export function createSafetyScreen({ kit, menu = kit.menu }, { model, actions })
         motion = scrollMotion(menu, offset, limit, value => { offset = value; }, (value, busy) => {
           rows.forEach(row => row.place(row.x, contentTop + tops[row.index] + specs[row.index].h / 2 - pos(value), busy));
           sync();
-        }, motions, panel);
+        }, motions, panel, { axis: 'y', viewports: [viewport], stops: tops.slice(0, limit + 1).map(top => top - (tops[0] ?? 0)), owner: panel, depth: rows[0]?.it.depth });
         const dx = Math.max(55, (m.TARGET_MIN + m.TARGET_GAP) / 2), y = contentTop + h + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = ['up', 'down'].map((direction, i) => { const it = homeV2Chevron(ctx, `safety-list-${direction}`, c.x + (i ? dx : -dx), y, direction, false,
           () => { if (!dead && !removed) motion.move(i ? 1 : -1); }); it.panel = panel; moving.add(it); return it; });

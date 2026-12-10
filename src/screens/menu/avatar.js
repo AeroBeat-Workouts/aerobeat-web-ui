@@ -75,7 +75,7 @@ export function createAvatarScreen({ kit, menu = kit.menu }, { model, actions })
         entries.forEach(e => { e.place(slot.x + e.dx, rowTop + tops[e.i] + e.h / 2 - pos(v), busy); });
         // movingPart owns clipping; reapply independent host guards without changing its artwork fade.
         for (const { it, blocked } of gates) if (entries.some(e => e.it === it) && blocked()) disableTarget(menu, it, true);
-      }, motions, owner);
+      }, motions, owner, { axis: 'y', viewports: [viewport], stops: tops.length ? tops.slice(0, limit + 1) : [0], owner, depth: entries[0]?.it.depth });
       if (overflow) {
         const dx = Math.max(55, pitch / 2), y = rowTop + height + m.TARGET_GAP + hit / 2;
         motion.arrows = ['up', 'down'].map((dir, i) => { const it = homeV2Chevron(ctx, `avatar-icons-${dir}`, slot.x + (i ? dx : -dx), y, dir, false,

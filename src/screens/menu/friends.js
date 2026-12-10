@@ -218,7 +218,7 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
         }
         for (const it of group) { it.panel = panel; it.scrollViewports = [viewport]; rows.push({ it, x: it.x, y: it.y, place: movingPart(ctx, it, viewport, moving) }); }
       });
-      motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paint, motions, panel);
+      motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paint, motions, panel, { axis: 'y', viewports: [viewport], stops: tops.length ? tops.slice(0, limit + 1) : [0], owner: panel, depth: rows[0]?.it.depth });
       if (scroll) {
         const stride = Math.max(100, m.TARGET_MIN + m.TARGET_GAP), y = top + h + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = [chevron(ctx, `${initial.section}-list-up`, c.x - stride / 2, y, 'up', false, () => motion.move(-1)), chevron(ctx, `${initial.section}-list-down`, c.x + stride / 2, y, 'down', false, () => motion.move(1))];

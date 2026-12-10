@@ -9,7 +9,7 @@ import { buildHomeV2Bars, button as barButton, part } from '../src/menu-kit/bars
 import { modalPopup } from '../src/menu-kit/controls.js';
 import { keyboard } from '../src/menu-kit/text-entry.js';
 import { hoverTip } from '../src/menu-kit/v2-common.js';
-import { movingPart } from '../src/menu-kit/scroll.js';
+import { movingPart, scrollMotion, getScrollRegions } from '../src/menu-kit/scroll.js';
 import { sphereMesh, torusMesh, roundedBox } from '../../aerobeat-theme-frutiger-aqua/src/primitives.js';
 // Use installed engine math only: no device, app, renderer or browser is started.
 const previousPc = globalThis.pc;
@@ -21,6 +21,34 @@ try {
   if (previousPc === undefined) delete globalThis.pc; else globalThis.pc = previousPc;
 }
 const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
+// Source-only native matrix regression: ray routing uses the rendered face,
+// including side yaw, parent camera pose and design-pixel scale (no GPU/Quest).
+{
+  const menu = {}, motions = new Set(), parent = new GraphNode('scroll-camera-pose');
+  parent.setLocalPosition(.4, -.2, .1); parent.setLocalEulerAngles(-5, 18, 3);
+  for (const yaw of [-18, 0, 18]) {
+    const root = new GraphNode(`scroll-face-${yaw}`); parent.addChild(root);
+    root.setLocalPosition(yaw / 30, .5, -2.5); root.setLocalEulerAngles(0, yaw, 0); root.setLocalScale(.0025, .0025, .0025);
+    const owner = { root, x: yaw < 0 ? 220 : yaw > 0 ? 1380 : 800, y: 500, alive: true, show: 1, want: 1 };
+    const region = scrollMotion(menu, 0, 4, () => {}, () => {}, motions, owner,
+      { axis: 'y', viewports: [{ x: owner.x - 100, y: 400, w: 200, h: 200 }], pixelsPerUnit: 60, owner }).region;
+    const world = root.getWorldTransform(), point = world.transformPoint(new Vec3(35, -42, 0));
+    const normal = world.transformVector(new Vec3(0, 0, 1)).normalize();
+    const origin = point.clone().add(normal.clone().mulScalar(1.3)), direction = normal.clone().mulScalar(-1);
+    const mapped = region.rayToDesign({ origin, direction });
+    assert.ok(mapped && Math.abs(mapped.x - owner.x - 35) < .001 && Math.abs(mapped.y - owner.y - 42) < .001, `Exact native yawed face ${yaw}`);
+    assert.ok(region.contains(mapped.x, mapped.y));
+    assert.equal(region.rayToDesign({ origin, direction: normal }), null, 'Ray pointing away from face is behind');
+    assert.equal(region.rayToDesign({ origin, direction: world.transformVector(new Vec3(1, 0, 0)) }), null, 'Parallel ray has no face hit');
+    owner.want = 0; assert.equal(region.rayToDesign({ origin, direction }), null, 'Hidden region cannot map input'); owner.want = 1;
+    root.setLocalPosition(yaw / 30 + .2, .5, -2.5);
+    const movedPoint = root.getWorldTransform().transformPoint(new Vec3(35, -42, 0));
+    const moved = region.rayToDesign({ origin: movedPoint.clone().add(normal), direction });
+    assert.ok(moved && Math.abs(moved.x - owner.x - 35) < .001 && Math.abs(moved.y - owner.y - 42) < .001, 'Read live transform, not cached pose');
+    owner.alive = false; assert.equal(region.rayToDesign({ origin, direction }), null);
+  }
+  motions.clear(); assert.equal(getScrollRegions(menu).length, 0);
+}
 class ShaderMaterial {
   constructor() { this.params = new Map(); this.depthBias = 0; this.slopeDepthBias = 0; this.depthTest = true; this.depthWrite = true; }
   setParameter(key, value) { this.params.set(key, value); }

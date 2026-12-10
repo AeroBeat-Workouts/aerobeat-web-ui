@@ -114,7 +114,7 @@ export function createAccountPrivacyScreen({ kit, menu = kit.menu }, { model, ac
         it.preferenceId = entry.id; it.panel = panel; it.scrollViewports = [viewport];
         rows.push({ it, x, index, place: movingPart(ctx, it, viewport, scrollParts) });
       });
-      motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paintRows, motions, panel);
+      motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paintRows, motions, panel, { axis: 'y', viewports: [viewport], stops: tops.length ? tops.slice(0, limit + 1) : [0], owner: panel, depth: 1.72 });
       if (scroll) {
         const stride = Math.max(100, m.TARGET_MIN + m.TARGET_GAP), y = top + h + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = [chevron(ctx, 'privacy-list-up', c.x - stride / 2, y, 'up', false, () => motion.move(-1)),

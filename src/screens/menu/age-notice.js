@@ -91,7 +91,7 @@ export function createAgeNoticeScreen({ kit, menu = kit.menu }, { model }) {
         const position = at >= last ? geo.stops[last] : geo.stops[at] + (geo.stops[at + 1] - geo.stops[at]) * (value - at);
         for (const b of bindings) { const n = geo.nodes[b.index]; b.move(panel.x, geo.c.top + n.top + n.h / 2 - position, busy); }
       };
-      motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, apply, motions, panel);
+      motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, apply, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: 1.72 });
       if (geo.scroll) {
         const y = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2, stride = m.TARGET_MIN + m.TARGET_GAP;
         motion.arrows = [homeV2Chevron({ kit, menu }, 'age-notice-up', panel.x - stride / 2, y, 'up', false, () => { if (!dead && !removed) motion.move(-1); }),

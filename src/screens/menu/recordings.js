@@ -211,7 +211,7 @@ export function createRecordingsScreen({ kit, menu = kit.menu }, { model, action
           const shift = at >= last ? stops[last] : stops[at] + (stops[at + 1] - stops[at]) * (value - at);
           for (const p of places) { const n = getPane().nodes[p.index]; p.move(p.it.x, geo.top + n.top + (p.target ? hit : n.h) / 2 - shift, busy); }
           sync();
-        }, motions, panel);
+        }, motions, panel, { axis: 'y', viewports: [viewport], stops: spec.stops, owner: panel, depth: places[0]?.it.depth });
         if (spec.scroll) {
           motion.arrows = ['up', 'down'].map((direction, i) => {
             let target;

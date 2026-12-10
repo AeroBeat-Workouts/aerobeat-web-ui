@@ -6,11 +6,14 @@
  * No chart eligibility, ranking, fallback or playback service lives here.
  *
  * @typedef {'auto'|1|2|3|4|5} PreviewDifficulty
- * @typedef {'auto'|'aerobeat'|'beatsaver'} PreviewCharts
+ * @typedef {'aerobeat'|'beatsaver'} PreviewCharts
  * @typedef {Readonly<{id:string,label:string,selected:boolean,locked:boolean,disabled:boolean,detail?:string,reason?:string}>} PreviewChoice
+ * @typedef {'off'|'90'|'360'} PreviewLane
+ * @typedef {Readonly<{value:PreviewLane,disabled:boolean}>} PreviewLaneOption
  * @typedef {PreviewChoice & Readonly<{
- * kind?:'one-handed'|'lane-90'|'lane-360'|'obstacles'|'knee-strikes'|'playback-speed',
- * hand?:'off'|'left'|'right'|null,rate?:1|1.25|0.75|null
+ * kind?:'one-handed'|'lane-changes'|'obstacles'|'no-bombs'|'knee-strikes'|'playback-speed',
+ * hand?:'off'|'left'|'right'|null,rate?:1|1.25|0.75|null,
+ * lane?:PreviewLane|null,options?:ReadonlyArray<PreviewLaneOption>
  * }>} PreviewModifier
  * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean}>} PreviewSettings
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
@@ -29,8 +32,14 @@
  * initialPanel?:'modifiers'|'workout'|'playlist'
  * }>} PreviewModel
  *
- * Settings are already effective values; difficulty is FREE. `chartsLocked` is
- * resolved by the host (Boxing always displays AeroBeat with its exact tooltip).
+ * Difficulty is FREE and keeps Auto. Charts has only AeroBeat/BeatSaver choices;
+ * the host migrates old Charts Auto preferences to AeroBeat. Difficulty Auto
+ * supplies charts:'aerobeat' and chartsLocked:true for playlist and song editor.
+ * Other difficulties preserve the requested provider preference, with Charts
+ * enabled unless another authoritative host fact disables it. Host resolves each
+ * song to that provider only when its map supports exact difficulty/game mode,
+ * otherwise AeroBeat (including Boxing/Mixed); mode alone does not lock Charts.
+ * No provider eligibility, chart fallback or preference persistence lives here.
  * `playEnabled` and `unavailableReason` are authoritative; the host supplies the
  * effective skipped state, including unavailable defaults, not the presenter.
  * Source is the resolved chart source, not the requested Charts preference.
@@ -58,26 +67,37 @@
  * Modifier kind is an explicit UI semantic, NEVER derived from opaque IDs/copy.
  * The shared producer owns known titles, hovers, three-state hand appearance and
  * the fixed Off→Left→Right and 1→1.25→0.75 cycles. Host supplies current hand/rate;
- * absent/null/invalid facts are unknown (not Off/1/selected), and inert. Only
- * one-handed retains visible detail. `selected` still serves ordinary toggles;
- * it NEVER supplies a hand/rate fallback. Kind omitted preserves generic rows.
- * Known hand/speed rows require their named value callback, never selectModifier.
- * Disabled lane-90/lane-360 rows stay greyed at 0.5 and native-hoverable for their
- * VR Only hints, but never select, flash or open Premium. Their host-disabled
- * precheck runs before the unchanged native selection handler. Busy/missing
- * callbacks and native visibility guards still disable hover targets; other
- * disabled kinds remain native-disabled.
+ * absent/null/invalid facts are unknown (not Off/1/selected), and inert.
+ * Modifier detail is never visible and reserves no layout height. The explicit
+ * no-bombs kind owns the hover `No bombs to avoid in your workout`.
+ * `selected` still serves ordinary toggles; it NEVER supplies a hand/rate fallback.
+ * Kind omitted preserves generic rows.
+ * Known hand/speed/lane rows require their named value callback, never selectModifier.
+ * Lane Changes is one cycling target with Off/90°/360° appearance and no subtext.
+ * A known lane requests only its immediate Off→90→360→Off successor. Missing or
+ * invalid lane is unknown/inert, never inferred from selected. Supplied options
+ * alone authorize the successor: missing/disabled next options block before native
+ * flash, scaling or Premium while retaining the current-value hover. No skipping.
+ * Host initializes/displays Off for webcam/free, supplies enabled Off and disables
+ * 90/360 unless VR+Pro; the producer never infers entitlement or XR permissions.
+ * The locked fact paints a separate crown, not a native Premium gate, so a valid
+ * enabled 360→Off intent remains possible while locked. Global row disabled still
+ * blocks selection. Busy/missing callbacks and native visibility guards disable
+ * hover targets; other disabled kinds remain native-disabled.
+ * Host validates every lane intent and preserves the saved preference. The
+ * presenter displays only the resulting host snapshot, never an optimistic lane.
  * Host applies options/policy/persistence and publishes the actual result. An
  * 'off' hand intent maps to the host's actual both-hands option (e.g. null), not
  * a guessed bool. The internal/initialPanel 'workout' key remains compatible;
  * its visible panel/tab label is Settings. Mode choices/hover semantics remain.
- * Other modifier IDs resolve to the host's actual lane/knee/options operation;
+ * Other modifier IDs resolve to the host's actual knee/options operation;
  * selectModifier is not a generic action bus and carries no inferred toggle value.
  *
  * @typedef {Readonly<{
  * selectMode?:(id:string,part:object,input:unknown)=>void,
  * selectModifier?:(id:string,part:object,input:unknown)=>void,
  * setOneHanded?:(id:string,value:'off'|'left'|'right',part:object,input:unknown)=>void,
+ * setLane?:(id:string,value:PreviewLane,part:object,input:unknown)=>void,
  * setPlaybackRate?:(id:string,value:1|1.25|0.75,part:object,input:unknown)=>void,
  * setDifficulty?:(value:PreviewDifficulty,part:object,input:unknown)=>void,
  * setCharts?:(value:PreviewCharts,part:object,input:unknown)=>void,

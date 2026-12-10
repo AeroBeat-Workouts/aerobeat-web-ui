@@ -123,7 +123,7 @@ export function createParentApprovedScreen({ kit, menu = kit.menu }, { model }) 
           const n = p.kind ? null : geo.nodes[p.index], y = p.kind ? geo.badgeY : n.top + n.h / 2;
           p.move(panel.x, geo.c.top + y - shift, busy, p.kind === 'badge' ? snapshot.showBadge !== true : p.kind === 'burst' ? !playing : false);
         }
-      }, motions, panel);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: 1.72 });
       if (geo.scroll) {
         const pitch = m.TARGET_MIN + m.TARGET_GAP, y = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `parent-approved-${direction}`, panel.x + (i ? 1 : -1) * pitch / 2, y, direction, false,

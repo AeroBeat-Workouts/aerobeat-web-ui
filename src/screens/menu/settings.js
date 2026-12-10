@@ -83,7 +83,7 @@ export function createSettingsScreen({ kit, menu = kit.menu }, { model, actions 
         }
         if (snapshot.versionText) text(g, snapshot.versionText, W / 2, y + BODY, { size: BODY, weight: 400, color: palette.mutedText, align: 'center', max: W - INNER * 2 });
       });
-      motion = scrollMotion(menu, offset, limit, value => { offset = value; }, placeRows, motions);
+      motion = scrollMotion(menu, offset, limit, value => { offset = value; }, placeRows, motions, panel, { axis: 'y', viewports: viewport, pixelsPerUnit: pitch, owner: panel, depth: 1.8 });
       snapshot.entries.forEach((entry, index) => {
         const row = Math.floor(index / cols), x = centre.x - inner / 2 + cell / 2 + (index % cols) * (cell + TARGET_GAP);
         const it = part(kit, `v2-settings-${entry.id}`, x, top + TARGET_MIN / 2 + (row - offset) * pitch, cell, TARGET_MIN,

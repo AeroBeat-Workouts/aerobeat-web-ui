@@ -245,7 +245,7 @@ export function createCreateScreen({ kit, menu = kit.menu }, { model, actions })
             if (n.action && !place.copy && blocked(snapshot, n)) disableTarget(menu, place.it, true);
             place.it.fade = place.it.disabled ? 1 / .45 : 1;
           }
-        }, motions, panel);
+        }, motions, panel, { axis: 'y', viewports: [viewport], stops: p.stops, owner: panel, depth: places[0]?.it.depth });
         if (p.scroll) {
           const pitch = p.target + m.TARGET_GAP, y = viewport.y + viewport.h + m.TARGET_GAP + p.target / 2;
           motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `create-${p.key}-${direction}`, slot.x + (i ? 1 : -1) * pitch / 2, y, direction, false,

@@ -112,7 +112,7 @@ export function createWorkoutConfirmationScreen({ kit, menu = kit.menu }, { mode
         const position = at >= last ? geo.stops[last] : geo.stops[at] + (geo.stops[at + 1] - geo.stops[at]) * (value - at);
         for (const b of bindings) if (b.move) { const node = geo.nodes[b.node]; b.move(geo.x, geo.top + node.top + node.h / 2 - position, busy); }
       };
-      motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, apply, motions, panel);
+      motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, apply, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: bindings.find(b => b.move)?.it.depth });
       if (geo.scroll) {
         const y = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2, stride = m.TARGET_MIN + m.TARGET_GAP;
         motion.arrows = [homeV2Chevron({ kit, menu }, 'confirm-body-up', geo.x - stride / 2, y, 'up', false, () => { if (!dead && !removed) motion.move(-1); }),

@@ -159,7 +159,7 @@ export function createChildOptionsScreen({ kit, menu = kit.menu }, { model, acti
           // Native crop/temporary input gating must not grey informational copy.
           p.it.fade = p.it.disabled ? 1 / .45 : 1;
         }
-      }, motions, panel);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: 1.72 });
       if (geo.scroll) {
         const pitch = m.TARGET_MIN + m.TARGET_GAP, y = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `u13-child-list-${direction}`, geo.c.x + (i ? 1 : -1) * pitch / 2, y, direction, false,

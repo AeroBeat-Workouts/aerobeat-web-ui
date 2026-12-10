@@ -94,7 +94,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
           place(x, top + rowH / 2 + (i - value) * pitch, busy || extraBusy(), !item || (name === 'results' && menu.xr.active && snapshot.typing));
           if (inactive() || disabled(item)) disableTarget(menu, row, true);
           if (popup) disableTarget(menu, row, true);
-        }), motions, owner);
+        }), motions, owner, { axis: 'y', viewports: () => popup || (name === 'results' && menu.xr.active && snapshot.typing) ? [] : [viewport], pixelsPerUnit: pitch, owner, depth: 1.7 });
       const rawPaint = motion.paint;
       motion.paint = () => {
         rawPaint();

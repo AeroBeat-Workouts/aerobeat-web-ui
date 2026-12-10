@@ -166,7 +166,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
           if (b.action === 'resume') b.it.fade = b.it.disabled ? 1 / .45 : 1;
         }
       };
-      motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, apply, motions, panel);
+      motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, apply, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: bindings.find(b => b.moving)?.it.depth });
       if (geo.scroll) {
         const y = viewport.y + viewport.h + m.TARGET_GAP + target / 2, stride = target + m.TARGET_GAP;
         motion.arrows = [homeV2Chevron(ctx, 'pause-body-up', geo.x - stride / 2, y, 'up', false, () => { if (!dead && !removed) motion.move(-1); }),

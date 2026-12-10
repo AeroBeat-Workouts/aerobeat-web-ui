@@ -2,26 +2,38 @@
 // Native Preview body; the supplied host kit, services and persistent bars outlive it.
 import { part, text, fitText, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palette, toggle,
   panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
-  homeV2Chevron, strokeWidth, lockBadgeLayout, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
+  homeV2Chevron, strokeWidth, lockBadgeLayout, crownBadge, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 
 const TABS = [{ key: 'modifiers', label: 'Modifiers' }, { key: 'workout', label: 'Settings' }, { key: 'playlist', label: 'Playlist' }];
 const HANDS = [{ value: 'off', label: 'Off', tip: 'Two Handed (default)' },
   { value: 'left', label: 'Left', tip: 'Left Handed Mode' }, { value: 'right', label: 'Right', tip: 'Right Handed Mode' }];
+const LANES = [{ value: 'off', label: 'Off', tip: 'Only the center lane appears in front of you' },
+  { value: '90', label: '90°', tip: 'VR Only: An enhanced workout where notes appear to your sides' },
+  { value: '360', label: '360°', tip: 'VR Only: An immersive workout where notes appear around you' }];
+const nextLane = c => {
+  const at = LANES.findIndex(option => option.value === c.lane);
+  return at < 0 ? null : LANES[(at + 1) % LANES.length].value;
+};
+const laneBlocked = c => {
+  const next = nextLane(c);
+  return next == null || !c.options?.some(option => option.value === next && option.disabled === false);
+};
 const RATES = [1, 1.25, 0.75];
 const MODIFIER_COPY = {
   'one-handed': { title: 'One-handed' },
-  'lane-90': { title: 'Lane changes 90°', tip: 'VR Only: Notes appear on lanes to your left and right' },
-  'lane-360': { title: 'Lane changes 360°', tip: 'VR Only: Notes appear on lanes all around you' },
+  'lane-changes': { title: 'Lane Changes' },
   obstacles: { title: 'Obstacles', tip: 'Adds walls to dodge for an extra bit of workout' },
+  'no-bombs': { title: 'No Bombs', tip: 'No bombs to avoid in your workout' },
   'knee-strikes': { title: 'Knee Strikes', tip: 'Reach up to grab the rings, then SMASH your knee on the incoming strike target' },
   'playback-speed': { title: 'Playback Speed', tip: 'Speeds up the song for an extra fast workout' },
 };
 const modifierTitle = c => MODIFIER_COPY[c.kind]?.title ?? c.label;
 const modifierTip = c => c.kind === 'one-handed' ? HANDS.find(hand => hand.value === c.hand)?.tip ?? c.reason ?? ''
-  : MODIFIER_COPY[c.kind]?.tip ?? c.reason ?? c.detail ?? c.label;
+  : c.kind === 'lane-changes' ? LANES.find(option => option.value === c.lane)?.tip ?? c.reason ?? ''
+    : MODIFIER_COPY[c.kind]?.tip ?? c.reason ?? c.detail ?? c.label;
 const DIFFICULTIES = ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'];
-const CHARTS = ['auto', 'aerobeat', 'beatsaver'];
-const chartLabel = value => ({ auto: 'Auto', aerobeat: 'AeroBeat', beatsaver: 'BeatSaver' })[value];
+const CHARTS = ['aerobeat', 'beatsaver'];
+const chartLabel = value => ({ aerobeat: 'AeroBeat', beatsaver: 'BeatSaver' })[value];
 const nextDifficulty = value => value === 'auto' ? 1 : value === 5 ? 'auto' : value + 1;
 
 /**
@@ -72,26 +84,21 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
   }
   function modifierLayout(choice, width, m) {
     const size = m.TEXT_MIN, pitch = size * 1.3, row = Math.max(m.TARGET_MIN, size * 2 + 28);
-    const hand = choice.kind === 'one-handed', speed = choice.kind === 'playback-speed';
+    const lane = choice.kind === 'lane-changes', hand = choice.kind === 'one-handed' || lane, speed = choice.kind === 'playback-speed';
     // Reserve the native badge even while unlocked: value/state changes must not
     // move or replace compatible targets, and a locked value cannot hit its crown.
-    const right = speed ? lockBadgeLayout(width, row, m).left - 12 : width - 20;
+    const right = speed || hand ? lockBadgeLayout(width, row, m).left - 12 : width - 20;
     measure.font = `700 ${size}px ${FONT}`;
-    const rateW = speed ? Math.max(...RATES.map(rate => measure.measureText(`${rate}×`).width)) : 0;
-    const side = speed && right - rateW - m.TARGET_GAP - 20 >= m.TARGET_MIN;
-    const titleW = hand ? width - 40 : speed ? side ? right - rateW - m.TARGET_GAP - 20 : right - 20 : width - 114;
-    const titles = wholeLines(modifierTitle(choice), titleW, size);
-    const lines = hand ? wholeLines(choice.detail, width - 40, size, 400) : [];
-    if (!hand) {
-      const titleH = titles.length * pitch, h = Math.max(row, 40 + titleH + (speed && !side ? m.TARGET_GAP + pitch : 0));
-      return { titles, lines, h, titleTop: (h - titleH - (speed && !side ? m.TARGET_GAP + pitch : 0)) / 2,
-        right, valueTop: side ? (h - pitch) / 2 : h - 20 - pitch };
-    }
-    const labels = HANDS.map(hand => wholeLines(hand.label, (width - 56) / 3 - 16, size));
-    const controlH = Math.max(m.TARGET_MIN, m.TARGET_HAND, 16 + Math.max(...labels.map(lines => lines.length)) * pitch);
-    const detailTop = 20 + titles.length * pitch + (lines.length ? 8 : 0);
-    const controlTop = detailTop + lines.length * pitch + m.TARGET_GAP;
-    return { titles, lines, labels, titleTop: 20, detailTop, controlTop, controlH, h: controlTop + controlH + 20 };
+    const valueLabels = hand ? (lane ? LANES : HANDS).map(option => option.label) : RATES.map(rate => `${rate}×`);
+    const valueW = speed || hand ? Math.max(...valueLabels.map(value => measure.measureText(value).width)) : 0;
+    const side = (speed || hand) && right - valueW - m.TARGET_GAP - 20 >= m.TARGET_MIN;
+    const stacked = (speed || hand) && !side;
+    const titleW = speed || hand ? side ? right - valueW - m.TARGET_GAP - 20 : right - 20 : width - 114;
+    const titles = wholeLines(modifierTitle(choice), titleW, size), titleH = titles.length * pitch;
+    const h = Math.max(row, 40 + titleH + (stacked ? m.TARGET_GAP + pitch : 0));
+    const valueTop = side ? (h - pitch) / 2 : h - 20 - pitch;
+    return { titles, h, titleTop: (h - titleH - (stacked ? m.TARGET_GAP + pitch : 0)) / 2,
+      right, valueTop, controlTop: valueTop + (pitch - m.TARGET_HAND) / 2, controlH: m.TARGET_HAND };
   }
   function scoreLayout(progress, width, m) {
     const cellW = (width - 40 - m.TARGET_GAP) / 2;
@@ -164,7 +171,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     // Composite headings, full titles and structured copy use measured heights;
     // existing uniform rows retain their normal paging stride.
-    function list(name, x, w, start, specs, itemH = rowH) {
+    function list(name, x, w, start, specs, itemH = rowH, ownerName = name) {
       if (!specs.length) return;
       const inner = w - 48, arrowY = bottom - 24 - TARGET_MIN / 2;
       const heights = specs.map(spec => typeof spec === 'function' ? itemH : spec.height);
@@ -206,7 +213,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           move(x + dx, start + tops[i] + heights[i] / 2 + dy - offset, busy);
           if (binding?.disabled()) disableTarget(menu, it, true);
         }));
-      }, motions);
+      }, motions, undefined, { axis: 'y', viewports: [viewport], stops,
+        owner: [...kit.items].find(p => !before.has(p) && p.name === ownerName), depth: 1.7 });
       const step = specs.every(spec => typeof spec === 'function') ? Math.max(1, visible) : 1;
       if (!allFit) motion.arrows = [homeV2Chevron(ctx, `${name}-up`, x - (TARGET_MIN + TARGET_GAP) / 2, arrowY, 'up', true, () => motion.move(-step)),
         homeV2Chevron(ctx, `${name}-down`, x + (TARGET_MIN + TARGET_GAP) / 2, arrowY, 'down', false, () => motion.move(step))];
@@ -214,16 +222,17 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function setting(name, read, action, charts = false) {
       return (x, y, w, h) => {
-        const locked = () => charts && (read().chartsLocked || view.mode === 'boxing');
+        const locked = () => charts && (read().difficulty === 'auto' || read().chartsLocked);
+        const blocked = () => charts && (locked() || !CHARTS.includes(read().charts));
         const values = () => charts ? [read().charts, locked(), view.busy] : [read().difficulty, view.busy];
         const it = plate(name, x, y, w, h, (g, W, H) => {
           rowBackground(g, W, H);
           const settings = read();
-          text(g, charts ? 'Charts' : 'Difficulty', 20, TEXT_MIN + 6, { size: TEXT_MIN, max: W / 2 - 24 });
-          const value = charts ? chartLabel(locked() ? 'aerobeat' : settings.charts) : DIFFICULTIES[settings.difficulty === 'auto' ? 0 : settings.difficulty];
-          text(g, value, W - 20, TEXT_MIN + 6, { size: TEXT_MIN, align: 'right', max: W / 2 - 24 });
-          if (charts) text(g, 'Auto / AeroBeat / BeatSaver', W / 2, H - 16, { size: TEXT_MIN, weight: 400, align: 'center', max: W - 40, color: palette.mutedText });
-          else for (let k = 0; k < 5; k++) {
+          const labelY = H / 2 + TEXT_MIN * .36;
+          text(g, charts ? 'Charts' : 'Difficulty', 20, labelY, { size: TEXT_MIN, max: W / 2 - 24 });
+          const value = charts ? chartLabel(settings.charts) ?? '—' : DIFFICULTIES[settings.difficulty === 'auto' ? 0 : settings.difficulty];
+          text(g, value, W - 20, labelY, { size: TEXT_MIN, align: 'right', max: W / 2 - 24 });
+          if (!charts) for (let k = 0; k < 5; k++) {
             g.beginPath(); g.arc(W / 2 + (k - 2) * 26, H - 21, 9, 0, Math.PI * 2);
             g.strokeStyle = palette.disabled; g.lineWidth = strokeWidth(2, m); g.stroke();
             if (settings.difficulty !== 'auto' && k < settings.difficulty) { g.fillStyle = palette.highlight; g.fill(); }
@@ -231,8 +240,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         }, (p, input) => {
           if (p.disabled || locked()) return;
           invoke(action, charts ? CHARTS[(CHARTS.indexOf(read().charts) + 1) % CHARTS.length] : nextDifficulty(read().difficulty), p, input);
-        }, values, () => view.busy || !action);
-        if (charts) hoverTip(kit, it, () => locked() ? 'Boxing uses AeroBeat charts' : 'Choose charts', { width: 460 });
+        }, values, () => view.busy || !action || blocked());
+        if (charts) hoverTip(kit, it, () => locked() ? 'Auto difficulty uses AeroBeat charts' : 'Choose charts', { width: 460 });
         return [it];
       };
     }
@@ -246,47 +255,55 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         const read = () => view.modifiers[i], layout = modifierLayout(read(), w - 48, m);
         const unavailable = (hoverTarget = false) => {
           const c = read();
-          return view.busy || (c.disabled && !(hoverTarget && (c.kind === 'lane-90' || c.kind === 'lane-360'))) || !c.id || (c.kind === 'one-handed'
+          if (c.kind === 'lane-changes') return view.busy || !c.id || typeof actions.setLane !== 'function'
+            || (!hoverTarget && (c.disabled || laneBlocked(c)));
+          return view.busy || c.disabled || !c.id || (c.kind === 'one-handed'
             ? !HANDS.some(hand => hand.value === c.hand) || typeof actions.setOneHanded !== 'function'
             : c.kind === 'playback-speed' ? !RATES.includes(c.rate) || typeof actions.setPlaybackRate !== 'function'
               : typeof actions.selectModifier !== 'function');
         };
-        const values = () => { const c = read(); return [c.kind, modifierTitle(c), c.kind === 'one-handed' ? c.detail : null,
-          c.kind === 'one-handed' ? c.hand : c.kind === 'playback-speed' ? c.rate : c.selected]; };
+        const values = () => { const c = read(); return [c.kind, modifierTitle(c),
+          c.kind === 'one-handed' ? c.hand : c.kind === 'lane-changes' ? c.lane : c.kind === 'playback-speed' ? c.rate : c.selected,
+          c.kind === 'lane-changes' ? c.locked : null,
+          ...(c.kind === 'lane-changes' ? LANES.map(option => c.options?.find(supplied => supplied.value === option.value)?.disabled) : [])]; };
         const make = (x, y, W, H, viewport) => {
           const split = H > viewport.h;
           let target;
           const select = (p, input) => {
             const c = read();
             if (dead || removed || p !== target || !current?.parts.includes(p) || !p.alive || p.removing || p.hidden || p.disabled
-              || p.show < .99 || p.want !== 1 || !p.target || p.target.disabled || c.locked || unavailable()
+              || p.show < .99 || p.want !== 1 || !p.target || p.target.disabled || (c.locked && c.kind !== 'lane-changes') || unavailable()
               || p.x - p.w / 2 < viewport.x - .01 || p.x + p.w / 2 > viewport.x + viewport.w + .01
               || p.y - p.h / 2 < viewport.y - .01 || p.y + p.h / 2 > viewport.y + viewport.h + .01) return;
             if (c.kind === 'one-handed') {
               const at = HANDS.findIndex(hand => hand.value === c.hand);
               if (at >= 0) invoke(actions.setOneHanded, c.id, HANDS[(at + 1) % HANDS.length].value, p, input);
+            } else if (c.kind === 'lane-changes') {
+              invoke(actions.setLane, c.id, nextLane(c), p, input);
             } else if (c.kind === 'playback-speed') {
               const at = RATES.indexOf(c.rate);
               if (at >= 0) invoke(actions.setPlaybackRate, c.id, RATES[(at + 1) % RATES.length], p, input);
             } else invoke(actions.selectModifier, c.id, p, input);
           };
-          const state = () => [{ locked: !split && read().locked, greyed: read().disabled, baseFade: read().disabled ? .5 : 1,
-            selectionDisabled: read().disabled && (read().kind === 'lane-90' || read().kind === 'lane-360') }];
+          // Lane options, not the decorative crown, authorize the next intent.
+          // Keep native locked false so an enabled 360→Off never opens Premium.
+          const state = () => {
+            const c = read(), lane = c.kind === 'lane-changes', blocked = c.disabled || (lane && laneBlocked(c));
+            return [{ locked: !split && !lane && c.locked, greyed: blocked, baseFade: blocked ? .5 : 1,
+              selectionDisabled: lane && (blocked || unavailable()) }];
+          };
           const it = plate(`preview-mod-${read().id}${split ? '-copy' : ''}`, x, y, W, H, (g, W, H) => {
             rowBackground(g, W, H); const c = read(), copy = modifierLayout(c, W, m), pitch = TEXT_MIN * 1.3;
             copy.titles.forEach((line, j) => text(g, line, 20, copy.titleTop + TEXT_MIN * (.95 + j * 1.3), { size: TEXT_MIN }));
-            copy.lines.forEach((line, j) => text(g, line, 20, copy.detailTop + TEXT_MIN * (.95 + j * 1.3),
-              { size: TEXT_MIN, weight: 400, color: palette.mutedText }));
-            if (c.kind === 'one-handed') {
-              const cell = (W - 56) / 3;
-              HANDS.forEach((hand, k) => {
-                const left = 20 + k * (cell + 8), on = c.hand === hand.value;
-                rr(g, left, copy.controlTop, cell, copy.controlH, 12); g.fillStyle = on ? palette.text : palette.rowFill; g.fill();
-                g.strokeStyle = on ? palette.text : palette.disabled; g.lineWidth = strokeWidth(2, m); g.stroke();
-                const lines = copy.labels[k], first = copy.controlTop + (copy.controlH - lines.length * pitch) / 2 + TEXT_MIN * .95;
-                lines.forEach((line, j) => text(g, line, left + cell / 2, first + j * pitch,
-                  { size: TEXT_MIN, align: 'center', color: on ? palette.panelFill : palette.text }));
-              });
+            if (c.kind === 'one-handed' || c.kind === 'lane-changes') {
+              const lane = c.kind === 'lane-changes';
+              const option = (lane ? LANES : HANDS).find(option => option.value === (lane ? c.lane : c.hand));
+              text(g, option?.label ?? '—', copy.right, copy.valueTop + TEXT_MIN * .95,
+                { size: TEXT_MIN, align: 'right', color: palette.text });
+              if (lane && c.locked) {
+                const { cx, cy, r } = lockBadgeLayout(W, H, m);
+                crownBadge(g, cx, cy, r);
+              }
             } else if (c.kind === 'playback-speed') {
               if (RATES.includes(c.rate)) text(g, `${c.rate}×`, copy.right, copy.valueTop + TEXT_MIN * .95,
                 { size: TEXT_MIN, align: 'right', color: palette.text });
@@ -295,9 +312,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           if (!split) target = it;
           else {
             const hit = Math.max(TARGET_MIN, m.TARGET_HAND), control = modifierLayout(read(), W, m);
-            const dy = read().kind === 'one-handed' ? -H / 2 + control.controlTop + control.controlH / 2 : 0;
+            const dy = read().kind === 'one-handed' || read().kind === 'lane-changes' ? -H / 2 + control.controlTop + control.controlH / 2 : 0;
             target = plate(`preview-mod-${read().id}`, x, y + dy, W, hit, () => {}, select, () => [], () => unavailable(true),
-              () => [{ ...state()[0], locked: read().locked }]);
+              () => [{ ...state()[0], locked: read().kind !== 'lane-changes' && read().locked }]);
           }
           hoverTip(kit, target, () => modifierTip(read())); return split ? [it, target] : [it];
         };
@@ -384,8 +401,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       // native control row above the normal arrows joins the existing scroll.
       if (start + rowH <= bottom - 24 - TARGET_MIN - TARGET_GAP) {
         heading.make(x, top + 24 + heading.height / 2, w - 48, heading.height);
-        list('preview-editor', x, w, start, specs);
-      } else list('preview-editor', x, w, top + 24, [heading, ...specs]);
+        list('preview-editor', x, w, start, specs, rowH, 'preview-song-editor');
+      } else list('preview-editor', x, w, top + 24, [heading, ...specs], rowH, 'preview-song-editor');
     }
     function playlist(x, w) {
       if (songId) { editor(x, w); return; }
@@ -468,8 +485,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const minimumSongH = Math.max(TARGET_MIN, TEXT_MIN * 3 + 28);
       if (start + minimumSongH <= bottom - 24 - TARGET_MIN - TARGET_GAP) {
         header.make(x, top + 24 + header.height / 2, inner, header.height);
-        list('preview-songs', x, w, start, specs);
-      } else list('preview-songs', x, w, top + 24, [header, ...specs]);
+        list('preview-songs', x, w, start, specs, rowH, 'preview-playlist');
+      } else list('preview-songs', x, w, top + 24, [header, ...specs], rowH, 'preview-playlist');
     }
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
     const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), '|', ...s.modifiers.map(c => c.id),

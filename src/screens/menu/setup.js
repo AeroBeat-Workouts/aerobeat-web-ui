@@ -272,7 +272,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
           if (n.type === 'button' && n.action === 'camera' && actionName(n) === 'allowCamera')
             row.it.fade = row.it.disabled ? 1 / .45 : 1;
         }
-      }, motions, panel);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: moves[0]?.it.depth });
       if (geo.scroll) {
         const y = geo.top + 24 + geo.viewH + m.TARGET_GAP + m.TARGET_MIN / 2, pitch = m.TARGET_MIN + m.TARGET_GAP;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `setup-${direction}`,

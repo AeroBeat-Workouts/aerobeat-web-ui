@@ -21,7 +21,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
     const prior = current; current = candidate; prior?.remove();
   }
   function buildBody(initial) {
-    let snapshot = initial, dead = false, stopTick;
+    let snapshot = initial, dead = false, stopTick, panel;
     const before = new Set(kit.items), owned = [], bindings = [], gates = [], motions = new Set(), scrollParts = new Set();
     const m = kit.metrics, L = kit.layout, centre = L.centre, narrow = m.id === 'mobile';
     const { BODY, TEXT_MIN, H2, H3, TARGET_MIN, TARGET_GAP } = m;
@@ -168,7 +168,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       const pos = v => { const i = Math.floor(v); return i >= limit ? tops[limit] : tops[i] + (tops[i + 1] - tops[i]) * (v - i); };
       const motion = scrollMotion(menu, 0, limit, n => { offset = n; }, (v, busy) => {
         parts.forEach((it, i) => places[i](centre.x, top + tops[i] + hs[i] / 2 - pos(v), busy)); applyGates();
-      }, motions);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: tops.slice(0, limit + 1), owner: panel, depth: parts[0]?.depth });
       const y = top + h + TARGET_GAP + TARGET_MIN / 2;
       motion.arrows = [chevron(ctx, 'account-list-up', centre.x - 55, y, 'up', false, () => motion.move(-1)),
         chevron(ctx, 'account-list-down', centre.x + 55, y, 'down', false, () => motion.move(1))];
@@ -180,7 +180,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       motions.clear(); scrollParts.clear(); bindings.length = 0; gates.length = 0;
     }
     try {
-      part(kit, 'account-panel', centre.x, centre.y, width, centre.h, g => {
+      panel = part(kit, 'account-panel', centre.x, centre.y, width, centre.h, g => {
         tx(g, 'Account', PAD, 66, { size: textWidth('Account', H2) <= inner ? H2 : H3, color: palette.text, max: inner });
         subtitleLines.forEach((line, i) => tx(g, line, PAD, 106 + i * 32, { weight: 400, color: palette.mutedText, max: inner }));
       }, undefined, { v2Centre: true });

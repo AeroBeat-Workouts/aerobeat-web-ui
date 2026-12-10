@@ -124,7 +124,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
           it.themeId = entry.id; it.panel = owner; it.scrollViewports = [viewport];
           bindings.push({ it, index, place: movingPart(ctx, it, viewport, moving) });
         });
-        motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paintRows, motions, owner);
+        motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paintRows, motions, owner, { axis: 'y', viewports: [viewport], pixelsPerUnit: pitch, owner, depth: 1.7 });
         if (limit > 0) {
           const arrowY = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2;
           const dx = Math.max(55, (m.TARGET_MIN + m.TARGET_GAP) / 2);

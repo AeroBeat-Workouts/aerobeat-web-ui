@@ -182,7 +182,7 @@ export function createFamilyScreen({ kit, menu = kit.menu }, { model, actions })
           if ((n.kind === 'child' || n.control) && !p.copy && blocked(snapshot, n)) disableTarget(menu, p.it, true);
           p.it.fade = p.it.disabled ? 1 / .45 : 1;
         }
-      }, motions, panel);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: places[0]?.it.depth });
       if (geo.scroll) {
         const pitch = m.TARGET_MIN + m.TARGET_GAP, y = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `family-${direction}`, geo.c.x + (i ? 1 : -1) * pitch / 2, y, direction, false,

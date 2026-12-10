@@ -63,8 +63,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     function bind(it, values) { bindings.push({ it, values, previous: values() }); return it; }
     function invoke(fn, ...args) { if (!dead && !removed) fn?.(...args); }
     function chevron(...args) { const it = kitChevron(ctx, ...args); scrollParts.add(it); return it; }
-    function scrollMotion(initial, limit, commit, apply) {
-      const motion = kitScrollMotion(menu, initial, limit, commit, apply, motions);
+    function scrollMotion(initial, limit, commit, apply, regionConfig) {
+      const motion = kitScrollMotion(menu, initial, limit, commit, apply, motions, regionConfig.owner, regionConfig);
       const paint = motion.paint;
       motion.paint = () => {
         paint();
@@ -212,7 +212,12 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       for (let r = 0; r < rowCount; r++) {
         const total = rows[r].cards.length, limit = Math.max(0, total - count);
         const offset = Math.max(0, Math.min(limit, ui.rowOffsets[r] ?? 0)); ui.rowOffsets[r] = offset;
-        rowMotions[r] = scrollMotion(offset, limit, n => { ui.rowOffsets[r] = n; }, () => { renderRow(r); updateSlots(); });
+        rowMotions[r] = scrollMotion(offset, limit, n => { ui.rowOffsets[r] = n; }, () => { renderRow(r); updateSlots(); },
+          { axis: 'x', viewports: () => {
+            const top = 270 + dy + (r - (vScroll ? vertical?.value ?? ui.firstRow : 0)) * rowStep;
+            return viewports.filter(v => top >= v.y - .01 && top + cardH <= v.y + v.h + .01)
+              .map(v => ({ x: v.x, y: top, w: v.w, h: cardH }));
+          }, pixelsPerUnit: step, owner: panel, depth: 1.7 });
         for (let absolute = 0; absolute < total; absolute++) {
           const read = () => snapshot.rows[r].cards[absolute];
           const it = tile(`v2-card-${r}-${absolute}`, 800, 330 + dy, cardW, cardH, read, panel); it.scrollList = 0; it.carousel = true;
@@ -230,7 +235,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         slots.push({ title, arrows });
       });
       if (vScroll && rowCount) {
-        vertical = scrollMotion(ui.firstRow, rowCount - shown, n => { ui.firstRow = n; }, () => { for (let r = 0; r < rowCount; r++) renderRow(r); updateSlots(); });
+        vertical = scrollMotion(ui.firstRow, rowCount - shown, n => { ui.firstRow = n; }, () => { for (let r = 0; r < rowCount; r++) renderRow(r); updateSlots(); },
+          { axis: 'y', viewports: [{ x: 800 - width / 2, y: 270 + dy, w: width, h: (shown - 1) * rowStep + cardH }], pixelsPerUnit: rowStep, owner: panel, depth: 1.7 });
         workoutRowMotion = vertical;
         const y = 270 + dy + (shown - 1) * rowStep + cardH + TARGET_GAP + TARGET_MIN / 2 + 3;
         vertical.arrows = [chevron('v2-rows-up', 750, y, 'up', false, () => { if (!rowMotions.some(m => m.busy)) vertical.move(-1); }),
@@ -291,7 +297,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const limit = Math.max(0, friends.length - visible), offset = Math.max(0, Math.min(limit, ui.friendsOffset));
         ui.friendsOffset = offset;
         const moving = [], viewport = [{ x: x - rowW / 2, y: top, w: rowW, h }], rowY = (i, value) => top + rowH / 2 + (i - value) * pitch;
-        const motion = scrollMotion(offset, limit, n => { ui.friendsOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0 }) => place(x + dx, rowY(i, value), busy)));
+        const motion = scrollMotion(offset, limit, n => { ui.friendsOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0 }) => place(x + dx, rowY(i, value), busy)),
+          { axis: 'y', viewports: viewport, pixelsPerUnit: pitch, owner: panel, depth: 1.75 });
         const joinDX = rowW / 2 - INNER - joinW / 2;
         friends.forEach((p, i) => {
           const read = () => snapshot.friends.items[i], y = rowY(i, offset);
@@ -322,7 +329,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const activities = snapshot.activity.items, { top, h, visible, peek, entry: E } = view.activity, entryH = E.h, pitch = entryH + (wide ? 14 : 8);
         const limit = Math.max(0, activities.length - visible), offset = Math.max(0, Math.min(limit, ui.activityOffset)); ui.activityOffset = offset;
         const moving = [], viewport = [{ x: x - rowW / 2, y: top, w: rowW, h }], entryY = (i, value) => top + entryH / 2 + (i - value) * pitch;
-        const motion = scrollMotion(offset, limit, n => { ui.activityOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0, dy = 0 }) => place(x + dx, entryY(i, value) + dy, busy)));
+        const motion = scrollMotion(offset, limit, n => { ui.activityOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0, dy = 0 }) => place(x + dx, entryY(i, value) + dy, busy)),
+          { axis: 'y', viewports: viewport, pixelsPerUnit: pitch, owner: panel, depth: 1.75 });
         const feed = () => ({ axis: 'y', offset: motion.value * pitch, contentSize: activities.length * pitch - (pitch - entryH) });
         const tileW = Math.min(rowW - INNER * 2, E.tileW), tileDY = E.tileTop + E.tileH / 2 - entryH / 2;
         const reactY = E.reactY - entryH / 2, reactX = k => (k - 1) * Math.max(TARGET_MIN + TARGET_GAP, 100);
@@ -450,12 +458,9 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       for (const it of scrollParts) if (it.alive && it.show >= 0.99) it.root.setPosition(it.base);
       updatePlaylistCard(now);
     };
-    const onWheel = e => {
-      if (!dead && snapshot.view === 'two-rows' && Math.abs(e.deltaY) >= 10 && ![...motions].some(m => m !== workoutRowMotion && m.busy)) workoutRowMotion?.move(e.deltaY > 0 ? 1 : -1);
-    };
     function remove() {
       if (dead) return; dead = true;
-      menu.app.off('update', tick); menu.canvas?.removeEventListener('wheel', onWheel);
+      menu.app.off('update', tick);
       for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
       motions.clear(); scrollParts.clear(); hoverCards.clear(); bindings.length = 0;
     }
@@ -476,7 +481,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         noMat: true, hidden: true, panel: false, overlay: true, draw: drawPlaylistCard }), alpha: 0, source: null, at: null };
       // hoverTip's keep:true singleton is kit-owned, shared with persistent bars.
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
-      menu.app.on('update', tick); menu.canvas?.addEventListener('wheel', onWheel);
+      menu.app.on('update', tick);
     } catch (error) {
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it);
       remove(); throw error;

@@ -147,7 +147,7 @@ export function createDevicePrivacyScreen({ kit, menu = kit.menu }, { model, act
           if (p.gated && blocked(p.indexOfPreference)) disableTarget(menu, p.it, true);
           p.it.fade = p.it.disabled ? 1 / .45 : 1;
         }
-      }, motions, panel);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: 1.7 });
       if (geo.scroll) {
         const pitch = m.TARGET_MIN + m.TARGET_GAP, y = viewport.y + geo.viewH + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `device-privacy-${direction}`, geo.x + (i ? 1 : -1) * pitch / 2, y, direction, false,

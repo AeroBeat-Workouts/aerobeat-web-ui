@@ -43,8 +43,8 @@ export function createLibraryScreen({ kit, menu = kit.menu }, { model, actions }
     function invoke(fn, ...args) { if (!dead && !removed) fn?.(...args); }
     function bind(it, values) { bindings.push({ it, values, previous: values() }); return it; }
     function chevron(...args) { const it = kitChevron(ctx, ...args); scrollParts.add(it); return it; }
-    function motion(initial, limit, commit, apply) {
-      const it = scrollMotion(menu, initial, limit, commit, apply, motions), paint = it.paint;
+    function motion(initial, limit, commit, apply, regionConfig) {
+      const it = scrollMotion(menu, initial, limit, commit, apply, motions, regionConfig.owner, regionConfig), paint = it.paint;
       it.paint = () => {
         paint();
         // The base tween paints its boundary state after apply(). Do not let it
@@ -147,7 +147,12 @@ export function createLibraryScreen({ kit, menu = kit.menu }, { model, actions }
       for (let r = 0; r < rowCount; r++) {
         const total = rows[r].cards.length, limit = Math.max(0, total - count);
         const offset = Math.max(0, Math.min(limit, ui.rowOffsets[r] ?? 0)); ui.rowOffsets[r] = offset;
-        rowMotions[r] = motion(offset, limit, n => { ui.rowOffsets[r] = n; }, () => { renderRow(r); updateSlots(); });
+        rowMotions[r] = motion(offset, limit, n => { ui.rowOffsets[r] = n; }, () => { renderRow(r); updateSlots(); },
+          { axis: 'x', viewports: () => {
+            const top = 270 + dy + (r - (vScroll ? vertical?.value ?? ui.firstRow : 0)) * rowStep;
+            return viewports.filter(v => top >= v.y - .01 && top + cardH <= v.y + v.h + .01)
+              .map(v => ({ x: v.x, y: top, w: v.w, h: cardH }));
+          }, pixelsPerUnit: step, owner: panel, depth: 1.7 });
         for (let absolute = 0; absolute < total; absolute++) {
           const read = () => snapshot.rows[r].cards[absolute];
           const it = kit.add({ kind: 'plate', noMat: true, name: `v2-card-${r}-${absolute}`, x: 800, y: 330 + dy, w: cardW, h: cardH, depth: 1.7,
@@ -169,7 +174,8 @@ export function createLibraryScreen({ kit, menu = kit.menu }, { model, actions }
         slots.push({ title, arrows });
       });
       if (vScroll && rowCount) {
-        vertical = motion(ui.firstRow, rowCount - shown, n => { ui.firstRow = n; }, () => { for (let r = 0; r < rowCount; r++) renderRow(r); updateSlots(); });
+        vertical = motion(ui.firstRow, rowCount - shown, n => { ui.firstRow = n; }, () => { for (let r = 0; r < rowCount; r++) renderRow(r); updateSlots(); },
+          { axis: 'y', viewports: [{ x: 800 - width / 2, y: 270 + dy, w: width, h: (shown - 1) * rowStep + cardH }], pixelsPerUnit: rowStep, owner: panel, depth: 1.7 });
         const y = 270 + dy + (shown - 1) * rowStep + cardH + TARGET_GAP + TARGET_MIN / 2 + 3;
         const move = delta => { if (!rowMotions.some(m => m.busy)) vertical.move(delta); };
         vertical.arrows = [chevron('v2-rows-up', 750, y, 'up', false, () => move(-1)), chevron('v2-rows-down', 850, y, 'down', false, () => move(1))];
@@ -233,12 +239,9 @@ export function createLibraryScreen({ kit, menu = kit.menu }, { model, actions }
       for (const it of scrollParts) if (it.alive && it.show >= 0.99) it.root.setPosition(it.base);
       updatePlaylistCard(now);
     };
-    const onWheel = e => {
-      if (!dead && snapshot.view === 'two-rows' && Math.abs(e.deltaY) >= 10 && ![...motions].some(m => m !== vertical && m.busy)) vertical?.move(e.deltaY > 0 ? 1 : -1);
-    };
     function remove() {
       if (dead) return; dead = true;
-      menu.app.off('update', tick); menu.canvas?.removeEventListener('wheel', onWheel);
+      menu.app.off('update', tick);
       for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
       motions.clear(); scrollParts.clear(); hoverCards.clear(); bindings.length = 0;
     }
@@ -247,7 +250,7 @@ export function createLibraryScreen({ kit, menu = kit.menu }, { model, actions }
       if (hoverCards.size) playlistCard = { part: kit.add({ kind: 'plate', name: 'v2-playlist-card', x: 800, y: 500, w: 400, h: 200, depth: 1.55, order: 500,
         noMat: true, hidden: true, panel: false, overlay: true, draw: drawPlaylistCard }), alpha: 0, source: null, at: null };
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
-      menu.app.on('update', tick); menu.canvas?.addEventListener('wheel', onWheel);
+      menu.app.on('update', tick);
     } catch (error) {
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it);
       remove(); throw error;

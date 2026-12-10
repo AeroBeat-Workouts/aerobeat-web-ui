@@ -141,7 +141,7 @@ export function createParentConsentStatusScreen({ kit, menu = kit.menu }, { mode
           p.it.fade = p.it.disabled ? 1 / .45 : 1;
         }
       };
-      motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, apply, motions, panel);
+      motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, apply, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: 1.72 });
       if (geo.scroll) {
         const stride = m.TARGET_MIN + m.TARGET_GAP, y = viewport.y + geo.viewH + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron({ kit, menu }, `u13-status-${direction}`,

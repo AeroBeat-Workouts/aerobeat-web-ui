@@ -250,7 +250,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
             row.burst && (snapshot.locked !== true || row.it.burst >= 1));
           if (row.action && blocked()) disableTarget(menu, row.it, true);
         }
-      }, motions, panel);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: moves[0]?.it.depth });
       if (geo.scroll) {
         const pitch = m.TARGET_MIN + m.TARGET_GAP, y = geo.top + 24 + geo.viewH + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `calibration-${direction}`, geo.c.x + (i ? 1 : -1) * pitch / 2, y, direction, false,

@@ -130,7 +130,7 @@ export function createResultsScreen({ kit, menu = kit.menu }, { model, actions }
         const at = Math.floor(value), position = value >= geo.stops.length - 1 ? geo.stops[geo.stops.length - 1]
           : geo.stops[at] + (geo.stops[at + 1] - geo.stops[at]) * (value - at);
         for (const row of rows) row.move(row.x, geo.top + geo.tops[row.index] + row.it.h / 2 - position, busy);
-      }, motions, panel);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: 1.72 });
       if (geo.scroll) {
         const y = geo.top + geo.h + m.TARGET_GAP + m.TARGET_MIN / 2, stride = Math.max(100, m.TARGET_MIN + m.TARGET_GAP);
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `results-${direction}`, c.x + (i ? 1 : -1) * stride / 2, y, direction, false,

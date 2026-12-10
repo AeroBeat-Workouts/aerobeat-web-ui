@@ -83,7 +83,7 @@ export function createAchievementsScreen({ kit, menu = kit.menu }, { model, acti
       if (scroll) {
         motion = scrollMotion(menu, Math.min(offset, limit), limit, value => { offset = value; }, (value, busy) => {
           cards.forEach(({ place }, i) => place(c.x, top + CARD_H / 2 + i * pitch - value * pitch, busy));
-        }, motions, panel);
+        }, motions, panel, { axis: 'y', viewports: [viewport], pixelsPerUnit: pitch, owner: panel, depth: 1.72 });
         const stride = Math.max(100, m.TARGET_MIN + m.TARGET_GAP), y = top + h + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = [homeV2Chevron(ctx, 'v2-achievements-up', c.x - stride / 2, y, 'up', false, () => { if (!dead && !removed) motion.move(-1); }),
           homeV2Chevron(ctx, 'v2-achievements-down', c.x + stride / 2, y, 'down', false, () => { if (!dead && !removed) motion.move(1); })];

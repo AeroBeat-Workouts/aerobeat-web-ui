@@ -150,7 +150,7 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
           if (n.index != null && !p.copy && blocked(snapshot, n.index)) disableTarget(menu, p.it, true);
           p.it.fade = p.it.disabled ? 1 / .45 : 1;
         }
-      }, motions, panel);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: places[0]?.it.depth });
       if (geo.scroll) {
         const pitch = geo.targetH + m.TARGET_GAP, y = viewport.y + viewport.h + m.TARGET_GAP + geo.targetH / 2;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `camera-menu-controls-${direction}`, geo.c.x + (i ? 1 : -1) * pitch / 2, y, direction, false,

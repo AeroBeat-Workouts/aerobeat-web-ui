@@ -169,7 +169,7 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
             if (blocked(read())) disableTarget(menu, it, true);
             it.fade = (it.disabled ? 1 / .45 : 1) * (it.baseFade ?? 1);
           });
-        }, motions, panel);
+        }, motions, panel, { axis: 'y', viewports: [viewport], stops: l.stops, owner: panel, depth: 1.72 });
         if (l.scroll) {
           const y = l.top + l.h + m.TARGET_GAP + m.TARGET_MIN / 2, stride = Math.max(100, m.TARGET_MIN + m.TARGET_GAP);
           motion.arrows = [homeV2Chevron(ctx, `${l.key}-up`, l.x - stride / 2, y, 'up', false, () => { if (!dead && !removed) motion.move(-1); }),

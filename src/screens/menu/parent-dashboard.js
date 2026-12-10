@@ -284,7 +284,7 @@ export function createParentDashboardScreen({ kit, menu = kit.menu }, { model, a
             // Readonly rows and clipped informational copy retain source opacity.
             place.it.fade = place.it.disabled ? 1 / .45 : 1;
           }
-        }, motions, panel);
+        }, motions, panel, { axis: 'y', viewports: [viewport], stops: p.stops, owner: panel, depth: places[0]?.it.depth });
         if (p.scroll) {
           const m = kit.metrics, pitch = m.TARGET_MIN + m.TARGET_GAP, y = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2;
           motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `u13-${p.key}-${direction}`, slot.x + (i ? 1 : -1) * pitch / 2, y, direction, false,

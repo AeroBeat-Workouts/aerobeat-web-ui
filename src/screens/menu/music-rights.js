@@ -107,7 +107,7 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
           if (n.checkbox && !place.copy && blocked(snapshot)) disableTarget(menu, place.it, true);
           place.it.fade = place.it.disabled ? 1 / .45 : 1;
         }
-      }, motions, panel);
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: 1.72 });
       if (geo.scroll) {
         const y = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2, stride = m.TARGET_MIN + m.TARGET_GAP;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `rights-${direction}`, panel.x + (i ? 1 : -1) * stride / 2, y, direction, false,
