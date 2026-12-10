@@ -4,6 +4,14 @@
 
 ## Current checkpoint — Between VR fit, December 10
 
+### 01:01 ET — supplier published; R7 is incomplete, R8 is the next real check
+
+The runtime supplier is published as `19da28f1710ee323f725a23a1b809c4e7ae790f4`; exact remote equality and Dolt push passed in361. Source29/29.1 are closed. This later checkpoint changes documentation only; the runtime, tests, fonts and unadopted board remain unchanged. Existing25.3 and30 own the actual consumer/reference follow-up, not another producer test run.
+
+Root read the R7 log at3815/3816/3835/3836: both disabled webcam lanes show the correct “VR Only” tooltip at alpha1, model-disabled true and grey/alpha0.5. Four raw assertions fail because they also require the native part/target disabled flags true; those flags intentionally remain false to permit hover. This is the consumer test's wrong predicate, not evidence that the producer hover failed. Actual inert-on-press must still pass its corrected host assertion. No producer patch or skipped hover check is warranted. Keep the four failures raw.
+
+813 first called R7 complete, then corrected it after Root found no exit file or summary: **R7 is incomplete**. Root's log copy ends at5264 during a Search tooltip check. The Spark unit is gone; why it ended is not established beyond the owner's report that the worker appears to have stopped it after the failures. Do not relabel it as a complete or intentional passing run.813 reports R8 running on SparkD since00:48, and will provide actual exit, final tail, supplier pin and executed driver scope when it finishes. Root requested no retry and will not disturb that run. Pending the R8 result, all actual host/fidelity/physical/game gates remain open; native56-row scope is unchanged. C4 received milestone9e474664 and separately authorized one bounded hour of dependency waiting at00:55, with the goal and hourly timer still active. Full causal intake is in25.3.
+
 ### 00:25 ET — essential Between content must fit before scrolling
 
 434 assigned this bounded repair at00:12 after813's critic recheck of `ef62f874` with SDK `d5d22f44`. Root viewed the actual `critic-r5/shots/187-home-v2-between-loading-vr.jpg` and `188-home-v2-between-error-vr.jpg`: the last-song row is clipped, the three stats are initially absent and the loading/recovery hint is tiny. The existing650-high card and550 footer cap trigger overflow at VR role sizes; reserving another100 for arrows further reduces the visible body. The hint independently uses TEXT_MIN25. `movingPart` already compensates disabled alpha, so an opacity workaround would misdiagnose this. Prior paging checks proved reachability, not initial fit. Full before-code diagnosis and C4 approval are in29; no physical/font-fallback conclusion is inferred.
