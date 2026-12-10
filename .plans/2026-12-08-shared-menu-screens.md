@@ -2,7 +2,43 @@
 
 **Date:** 2026-12-08
 
-## Current checkpoint — approved controls and reusable scrolling, December 10
+## Current work — approved Preview and Home review round, December 10
+
+### 14:19 ET — approved amendment35
+
+434 delegated Derrick's next round. Lead92 owns the shared library;813 owns host props, actions, demo adoption and actual-host proof. Game467 stays separate. The immutable controls33 supplier5f595de and its running813 checks are not reclassified by this round.
+
+**Approved layout:** Enlarge the playlist header thumbnail to about twice its prior height, with the completion circle at its top-right. Stack bold title, smaller regular creator and duration beside it. Put clearly backed Bookmark, Share and Report buttons at header top-right. Show at most two description lines with Read More hover; full copy opens in the center with Close. Give Workout its own row, then keep Shuffle at the rows' top-right. Song rows gain rounded artwork and a correctly clipped next-row fade. Selecting a row changes only the center panel: preserve the existing Modifiers, Settings and playlist parts. The center song view shows large art, title/artist/map creator/duration, Share/Report, a high-priority play/stop Preview button, two-line description/full-copy view, side-by-side Play Song/Skip Song, controls33 Difficulty/Charts and `Reset to playlist settings`. Bottom Close returns to Settings. Report options also use a center view with Close.
+
+Home card overlays remain visible while scrolling; the existing mask, not busy-state visibility toggles, clips them. Wherever a BeatSaver logo can paint, the supplied AeroBeat logo must paint in the equivalent slot. Hosts supply decoded images through existing logo fields; no copied asset or fetch layer. Existing `progress:{kind:'scores',last,best}` and host-formatted cells retain the played-previously state for813's demo.
+
+**Execution:** Parent35 owns Preview/contracts, integration, existing regression tests and docs. Ordinary coder35.1 owns Home masking and provider-logo parity outside Preview. Establish additive fields/actions directly with813 before adapter work. Implement the smallest next product slice, compile the real public SDK early, then one focused existing-API QA pass and final native/public checks. Preserve256MiB, all guards and historical coverage. No new runner, Pico browser, sudo, services or game adoption. Update README/contracts, commit/push exact owned paths and deliver the pin for813 demo intake.
+
+**Acceptance:** Preserve all65 existing required rows/evidence. Add functional/presentation rows for `preview-header35`, `preview-song-center35`, `home-mask35`, `provider-logo35`, plus `played-history35-functional`, in the same native tracker owned by session92. Existing structural tiers, token/diff/residual artifacts and human disposition remain. This written approval revises affected earlier header/editor/Home references only; stale images are not new goldens. Functional proof requires normal-host action/retention/input results; presentation proof requires real affected captures and applicable fidelity artifacts. Source-only checks cannot promote those rows. Actual-host owner813 is still running immutable controls33 suite89; leave those results intact.
+
+### 15:28 ET — current: source checks complete; publish and hand off
+
+The full existing API fixture passes unchanged256MiB in run20. It preserves580419 fill records,1576 unique numeric-string payloads and230339680 heap bytes. Runs18/19 reached obsolete mobile navigation assumptions after correctly restoring Settings; QA recorded diagnosis, asserted the restored Settings first, then used the real Playlist tab to continue. All desktop/mobile/actual-XR source fixtures now pass the new header/center/description/report/Preview/retention/history/logo/mask checks and historical guards, rollback and glyph geometry. No additional successful unchanged checks are needed.
+
+Final public SDK122 passes66 modules in322ms after the last product correction. Native runtime103 passes256MiB; JSDoc, public imports, component and console source checks124 pass. These are source/library results, not normal-host/fidelity/installed/audio acceptance. Source35.1/.2 and QA35.3 are closed; parent35 remains open for813 adoption and required evidence. Nonblocking diagnostic-name cleanup is filed as `aerobeat-web-ui-6ve`; it is safe to defer and does not affect the delivered behavior.
+
+Publish exactly the seven owned source/test/docs paths, preserving all three unrelated untracked files. Send the source pin to813 and434 for the approved demo intake. Next owned action is record their actual results against the existing74 rows, not another browser/runner or game adoption. The real-audio asset decision and all reference/token/diff/residual/human gates remain explicit.
+
+813 additionally reports measured ink contained for all11 families behind the24 old text-fit flags, with actual canvas metrics explaining the nominal-ascent false positives. That finding belongs to separate Bead34; no audit-predicate change is folded into this frozen35 source pin. A separately flagged phone upload-status cut is unmeasured and not waived.
+
+### 15:20 ET — implemented; focused existing-fixture QA correction in progress
+
+The shared producer now implements the new header and center views. `preview-content.js` is a private native-content helper, not another screen or host renderer. The old private renderers are removed. Local song/description/report navigation retains native Settings; wide views also retain Modifiers and playlist. Mobile Close and tabs now replace only their local base/switcher content, not Settings. All animation/input still uses the existing kit loop and guards. Fitting playlist headers remain pinned; only oversized groups join the shared scroll. Partially exposed song rows use the existing fade mask and cannot select.
+
+The agreed additive host contract is documented in README/contracts: optional playlist creator/current formatted length/description/completion, optional song artwork/description/audioPreview and both subjects' report options, with share/report/play-stop intents. The existing scores ABI remains unchanged.813 prepared its adapter and decoded logos; no real audio asset was supplied, so audible proof remains a host/434 decision. Plain-text provider locations do not gain new logo fields.
+
+The first real public SDK build100 passed66 modules in320ms. Native runtime103 passed at256MiB. Build115 passed66 modules in400ms after center corrections, but a later selected-song normalization requires the final affected rebuild. One ordinary QA worker, `e9cf68ba-3ff1-4d44-ae00-d67bf589594b`, owns only the existing API fixture under35.3. Home mask/source checks and wide new behavior reached passing checks. Actual failures exposed unintended white/VR Shuffle changes, mobile Close identity loss, icon-only Preview copy and stale empty centers after selected-song removal. Parent diagnosed and corrected those in the owning source; QA preserves original glyph/guard/history/cap assertions. Run17 specifically did **not** throw: removed-song description/report frames stayed empty with Settings hidden. The staged install now clears only the missing song selection and its song-specific overlay. Same-fixture affected API256 run18 is requested; the full current suite is not yet declared passing. Raw runs and diagnoses remain in the parent project's `.review/preview35-*` artifacts.
+
+Native acceptance is expanded without removing any old row: revision1119650 has74 required outcomes,0 current and14 ever-proven (tool-calculated18%). Added nine35 rows remain pending real host/fidelity proof. No source check promoted them. Source handbacks35.1/.2 remain with Lead92 pending coherent integration;35.3 returns normally between affected reruns. Next: collect API18, correct only demonstrated in-scope defects, final public SDK/static checks, review/stage exact owned paths, publish the coherent pin and hand it to813/434. Do not repeat native103 without a kit/runtime change. No game adoption or release this round.
+
+Separately,813's immutable controls33 suite finished9420PASS/33FAIL, exit1, supplier5f595de / host index-BC6zqNVb, SHA56830b01. Preserve all raw results:24 Create/Recordings text-fit cases still lack actual-ink disposition;4 Charts initial-value and2 crown-selector assertions were diagnosed and edited by their owner but not rerun;3 old9xo VR header/bookmark overlaps remain. Positive paid-VR cycling/hovers and webcam/free pre-effect guards passed. Existing captures/input probes continue with813; the new header is not assumed to resolve old overlaps before fresh evidence. Bead34's text-heuristic triage remains separate.
+
+## Previous checkpoint — approved controls and reusable scrolling, December 10
 
 ### 12:34 ET — priority producer delegation from434; Bead33
 

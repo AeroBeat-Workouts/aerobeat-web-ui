@@ -17,8 +17,10 @@
  * }>} PreviewModifier
  * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean}>} PreviewSettings
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
- * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null}>} PreviewSong
- * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>}>} PreviewPlaylist
+ * @typedef {Readonly<{id:string,label:string,disabled?:boolean}>} PreviewReportOption
+ * @typedef {Readonly<{playing:boolean,enabled:boolean}>} PreviewAudio
+ * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:CanvasImageSource|null,description?:string|null,audioPreview?:PreviewAudio|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
+ * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
  * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
@@ -108,7 +110,12 @@
  * setSongSkipped?:(songId:string,skipped:boolean,part:object,input:unknown)=>void,
  * setSongDifficulty?:(songId:string,value:PreviewDifficulty,part:object,input:unknown)=>void,
  * setSongCharts?:(songId:string,value:PreviewCharts,part:object,input:unknown)=>void,
- * usePlaylistSettings?:(songId:string,part:object,input:unknown)=>void
+ * usePlaylistSettings?:(songId:string,part:object,input:unknown)=>void,
+ * sharePlaylist?:(playlistId:string,part:object,input:unknown)=>void,
+ * shareSong?:(songId:string,part:object,input:unknown)=>void,
+ * reportPlaylist?:(playlistId:string,optionId:string,part:object,input:unknown)=>void,
+ * reportSong?:(songId:string,optionId:string,part:object,input:unknown)=>void,
+ * setSongPreview?:(songId:string,playing:boolean,part:object,input:unknown)=>void
  * }>} PreviewActions
  */
 export {};

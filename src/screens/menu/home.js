@@ -100,10 +100,9 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         it.peeking = it.peekPartial = !inside && !it.hidden;
       };
     }
-    function drawPlaylistTile(g, W, H, p, imageOnly = false) {
+    function drawPlaylistTile(g, W, H, p) {
       g.save(); rr(g, 0, 0, W, H, 15); g.clip();
       if (p.artwork) coverRect(g, p.artwork, 0, 0, W, H);
-      if (imageOnly) { g.restore(); return; }
       const sc = palette.cover, strip = Math.max(44, TEXT_MIN * 2 + 8), size = BODY;
       g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
       text(g, clipped(g, p.name, W - 24, size), 12, H - strip / 2 + size * 0.36, { size, color: sc.text });
@@ -116,13 +115,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const cardValues = p => [p.name, p.artwork, p.completed, p.disabled];
     function tile(name, x, y, w, h, read, panel) {
       const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7,
-        draw: (g, W, H, item) => {
-          // Mover redraws before updating its peek flags; use the live input rectangles.
-          const imageOnly = item.carousel && item.inputViewports && !item.inputViewports.some(v =>
-            item.x - W / 2 >= v.x - 0.01 && item.x + W / 2 <= v.x + v.w + 0.01 &&
-            item.y - H / 2 >= v.y - 0.01 && item.y + H / 2 <= v.y + v.h + 0.01);
-          drawPlaylistTile(g, W, H, read(), imageOnly);
-        },
+        // Paint the complete tile; the mover clips/fades overlays with the artwork.
+        draw: (g, W, H) => drawPlaylistTile(g, W, H, read()),
         onSelect: (part, input) => { const p = read(); if (!p.disabled) invoke(actions.openPlaylist, p.id, part, input); } });
       it.playlist = read(); it.readPlaylist = read; it.hoverPanel = panel; hoverCards.add(it);
       return bind(it, () => cardValues(read()));
@@ -220,7 +214,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           }, pixelsPerUnit: step, owner: panel, depth: 1.7 });
         for (let absolute = 0; absolute < total; absolute++) {
           const read = () => snapshot.rows[r].cards[absolute];
-          const it = tile(`v2-card-${r}-${absolute}`, 800, 330 + dy, cardW, cardH, read, panel); it.scrollList = 0; it.carousel = true;
+          const it = tile(`v2-card-${r}-${absolute}`, 800, 330 + dy, cardW, cardH, read, panel); it.scrollList = 0;
           const place = peekMover(it, viewports, peek, () => ({ axis: 'x', offset: rowMotions[r].value * step, contentSize: total * step - CARD_GAP }), () => !actions.openPlaylist || read().disabled);
           rowParts[r].push({ absolute, place });
         }

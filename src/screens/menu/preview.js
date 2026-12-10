@@ -3,6 +3,7 @@
 import { part, text, fitText, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palette, toggle,
   panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
   homeV2Chevron, strokeWidth, lockBadgeLayout, crownBadge, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
+import { createPreviewContent } from './preview-content.js';
 
 const TABS = [{ key: 'modifiers', label: 'Modifiers' }, { key: 'workout', label: 'Settings' }, { key: 'playlist', label: 'Playlist' }];
 const HANDS = [{ value: 'off', label: 'Off', tip: 'Two Handed (default)' },
@@ -43,9 +44,8 @@ const nextDifficulty = value => value === 'auto' ? 1 : value === 5 ? 'auto' : va
  */
 export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
-  const ui = { tab: model.initialPanel ?? 'workout', song: null, offsets: {} };
+  const ui = { tab: model.initialPanel ?? 'workout', song: null, overlay: null, offsets: {} };
   const measure = document.createElement('canvas').getContext('2d');
-  const hasShuffle = s => typeof actions.shuffle === 'function' || s.playlist.shuffled != null;
   function wholeLines(value, width, size, weight = 700) {
     if (value == null || value === '') return [];
     const lines = [];
@@ -68,19 +68,6 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     const lines = wholeLines(value, width, size);
     return { size, lines, extra: Math.max(0, lines.length - 1) * size * 1.3 };
-  }
-  function editorHeading(song, width, m) {
-    const title = titleLayout(song.title, width, m), first = Math.max(24, title.size * .95);
-    const detail = wholeLines(song.unavailableReason ?? song.artist, width, m.TEXT_MIN, 400);
-    const detailFirst = Math.max(24 + m.TEXT_MIN + 10, first + title.extra + title.size * .3 + 12 + m.TEXT_MIN * .95);
-    const h = detail.length ? detailFirst + (detail.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3 + 8
-      : first + title.extra + title.size * .3 + 8;
-    return { ...title, first, detail, detailFirst, h };
-  }
-  function songLayout(song, width, m) {
-    const lines = wholeLines(`${song.overridden ? '• ' : ''}${song.title}`, width - 106, m.TEXT_MIN);
-    const extra = Math.max(0, lines.length - 1) * m.TEXT_MIN * 1.3;
-    return { lines, extra, h: Math.max(m.TARGET_MIN, m.TEXT_MIN * 3 + 28) + extra };
   }
   function modifierLayout(choice, width, m) {
     const size = m.TEXT_MIN, pitch = size * 1.3, row = Math.max(m.TARGET_MIN, size * 2 + 28);
@@ -119,20 +106,57 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
   const progressValues = p => p.kind === 'scores' ? ['scores', ...[p.last, p.best].flatMap(cell => [cell?.label, cell?.value, cell?.detail])]
     : [p.kind, p.label, p.detail];
   function install(next) {
-    const saved = { tab: ui.tab, song: ui.song, offsets: { ...ui.offsets } };
+    const saved = { tab: ui.tab, song: ui.song, overlay: ui.overlay, offsets: { ...ui.offsets } };
     let candidate;
-    try { candidate = buildBody(next); if (revealed) candidate.reveal(revealOptions); }
-    catch (error) { candidate?.remove(); Object.assign(ui, saved); throw error; }
+    try {
+      if (ui.song && !next.playlist.songs.some(song => song.id === ui.song)) {
+        ui.song = null;
+        if (ui.overlay?.kind?.startsWith('song-')) ui.overlay = null;
+        if (!ui.overlay && kit.metrics.id === 'mobile') ui.tab = 'workout';
+      }
+      candidate = buildBody(next); if (revealed) candidate.reveal(revealOptions);
+    } catch (error) { candidate?.remove(); Object.assign(ui, saved); throw error; }
     const prior = current; current = candidate; prior?.remove();
   }
-  function selectPresentation(patch) {
-    const saved = { tab: ui.tab, song: ui.song };
-    Object.assign(ui, patch);
-    try { install(current.snapshot()); } catch (error) { Object.assign(ui, saved); throw error; }
-  }
+  function selectPresentation(patch) { current.present(patch); }
   function buildBody(initial) {
     let view = initial, dead = false;
-    const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set();
+    const before = new Set(kit.items), owned = [], scopes = new Set();
+    const makeScope = () => {
+      const scope = { parts: [], bindings: [], motions: new Set(), moving: new Set(), hidden: null, dead: false };
+      scopes.add(scope); return scope;
+    };
+    let baseScope = makeScope();
+    const settingsScope = makeScope();
+    let overlayScope = null, activeScope = baseScope;
+    let bindings = baseScope.bindings, motions = baseScope.motions, moving = baseScope.moving;
+    function inScope(scope, build) {
+      const prior = activeScope, existing = new Set(kit.items);
+      activeScope = scope; ({ bindings, motions, moving } = scope);
+      try { return build(); }
+      finally {
+        for (const it of kit.items) if (!existing.has(it) && !it.keep) {
+          scope.parts.push(it); if (!owned.includes(it)) owned.push(it);
+        }
+        activeScope = prior; ({ bindings, motions, moving } = prior);
+      }
+    }
+    function suspend(scope, hidden) {
+      if (hidden === !!scope.hidden) return;
+      if (hidden) {
+        scope.hidden = new Map(scope.parts.map(it => [it, { hidden: it.hidden, disabled: it.disabled }]));
+        for (const it of scope.parts) { it.hidden = true; disableTarget(menu, it, true); }
+      } else {
+        for (const [it, state] of scope.hidden) { it.hidden = state.hidden; disableTarget(menu, it, state.disabled); }
+        scope.hidden = null;
+      }
+    }
+    function removeScope(scope) {
+      if (!scope || scope.dead) return;
+      scope.dead = true;
+      for (const it of scope.parts) { disableTarget(menu, it, true); kit.remove(it); const at = owned.indexOf(it); if (at >= 0) owned.splice(at, 1); }
+      scope.parts.length = 0; scope.bindings.length = 0; scope.motions.clear(); scope.moving.clear(); scope.hidden?.clear(); scope.hidden = null; scopes.delete(scope);
+    }
     const ctx = { kit, menu }, m = kit.metrics, L = kit.layout;
     const { TEXT_MIN, BODY, H2, TARGET_MIN, TARGET_GAP } = m;
     const narrow = m.id === 'mobile', bottom = L.centre.bottom, rowH = Math.max(TARGET_MIN, TEXT_MIN * 2 + 28);
@@ -141,9 +165,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       ? [{ x: 220, w: 420 }, { x: 800, w: 620 }, { x: 1380, w: 420 }]
       : L.columns([420, 620, 420]);
     const workoutInner = (narrow ? slots[0].w : slots[1].w) - 48;
-    const songId = view.playlist.songs.some(s => s.id === ui.song) ? ui.song : null;
-    const tab = ui.tab;
-    const song = () => view.playlist.songs.find(s => s.id === songId);
+    let tab = ui.tab;
+    const song = () => view.playlist.songs.find(s => s.id === ui.song);
     function invoke(fn, ...args) { if (!dead && !removed && !view.busy) fn?.(...args); }
     const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
     function bind(it, read, disabled = () => false, state = () => []) {
@@ -152,7 +175,11 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       disableTarget(menu, it, disabled()); return it;
     }
     function plate(name, x, y, w, h, draw, onSelect, read = () => [], disabled = () => false, state = () => []) {
-      return bind(part(kit, name, x, y, w, h, draw, onSelect, { kind: 'plate', noMat: true, depth: 1.7 }), read, disabled, state);
+      const scope = activeScope;
+      const select = onSelect && ((p, input) => {
+        if (!scope.dead && !scope.hidden && !dead && !removed && p.alive && !p.removing && !p.hidden && !p.disabled) onSelect(p, input);
+      });
+      return bind(part(kit, name, x, y, w, h, draw, select, { kind: 'plate', noMat: true, depth: 1.7 }), read, disabled, state);
     }
     function copy(g, title, detail, W, H) {
       text(g, title, 20, detail ? H / 2 - 3 : H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, max: W - 40 });
@@ -171,17 +198,17 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     // Composite headings, full titles and structured copy use measured heights;
     // existing uniform rows retain their normal paging stride.
-    function list(name, x, w, start, specs, itemH = rowH, ownerName = name) {
+    function list(name, x, w, start, specs, itemH = rowH, ownerName = name, { peek = false, bottom: listBottom = bottom } = {}) {
       if (!specs.length) return;
-      const inner = w - 48, arrowY = bottom - 24 - TARGET_MIN / 2;
+      const inner = w - 48, arrowY = listBottom - 24 - TARGET_MIN / 2;
       const heights = specs.map(spec => typeof spec === 'function' ? itemH : spec.height);
       let total = 0;
       const tops = heights.map((h, i) => { if (i) total += TARGET_GAP; const at = total; total += h; return at; });
-      const allFit = total <= bottom - 24 - start;
-      const room = (allFit ? bottom - 24 : arrowY - TARGET_MIN / 2 - TARGET_GAP) - start;
+      const allFit = total <= listBottom - 24 - start;
+      const room = (allFit ? listBottom - 24 : arrowY - TARGET_MIN / 2 - TARGET_GAP) - start;
       let visible = 0, whole = 0;
       heights.forEach((h, i) => { if (tops[i] + h <= room) { visible++; whole = tops[i] + h; } });
-      const viewport = { x: x - inner / 2, y: start, w: inner, h: Math.max(1, whole || room) };
+      const viewport = { x: x - inner / 2, y: start, w: inner, h: Math.max(1, peek ? room : whole || room) };
       const limit = Math.max(0, total - viewport.h), stops = [0];
       heights.forEach((h, i) => {
         // Long informational copy can span windows; native controls remain whole
@@ -214,7 +241,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           if (binding?.disabled()) disableTarget(menu, it, true);
         }));
       }, motions, undefined, { axis: 'y', viewports: [viewport], stops,
-        owner: [...kit.items].find(p => !before.has(p) && p.name === ownerName), depth: 1.7 });
+        owner: [...kit.items].reverse().find(p => !before.has(p) && p.alive && !p.removing && p.name === ownerName), depth: 1.7 });
       const step = specs.every(spec => typeof spec === 'function') ? Math.max(1, visible) : 1;
       if (!allFit) motion.arrows = [homeV2Chevron(ctx, `${name}-up`, x - (TARGET_MIN + TARGET_GAP) / 2, arrowY, 'up', true, () => motion.move(-step)),
         homeV2Chevron(ctx, `${name}-down`, x + (TARGET_MIN + TARGET_GAP) / 2, arrowY, 'down', false, () => motion.move(step))];
@@ -371,182 +398,131 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         view.progress.kind === 'scores' ? { make: scores, height: scoreLayout(view.progress, inner, m).h }
           : simple('preview-progress', () => view.progress.label, () => view.progress.detail, null, () => progressValues(view.progress))]);
     }
-    function editor(x, w) {
-      bind(part(kit, 'preview-song-editor', x, (top + bottom) / 2, w, height), () => []);
-      const heading = { height: editorHeading(song(), w - 48, m).h, make: (x, y, W, H) => [
-        plate('preview-song-editor-header', x, y, W, H, (g) => {
-          const layout = editorHeading(song(), W, m);
-          layout.lines.forEach((line, i) => text(g, line, 0, layout.first + i * layout.size * 1.3, { size: layout.size }));
-          layout.detail.forEach((line, i) => text(g, line, 0, layout.detailFirst + i * TEXT_MIN * 1.3,
-            { size: TEXT_MIN, weight: 400, color: palette.mutedText }));
-        }, undefined, () => [song().title, song().artist, song().unavailableReason]) ] };
-      const id = songId;
-      const playSkip = (x, y, W, H) => [false, true].map((skip, i) => {
-        const width = (W - TARGET_GAP) / 2;
-        return plate(`preview-song-${skip ? 'skip' : 'play'}`, x + (i ? 1 : -1) * (width + TARGET_GAP) / 2, y, width, H, (g, W, H) => {
-          rowBackground(g, W, H); text(g, skip ? 'Skip song' : 'Play song', W / 2, H / 2 + TEXT_MIN * .36,
-            { size: TEXT_MIN, align: 'center', max: W - 32, color: song().skipped === skip ? palette.highlight : palette.text });
-        }, (p, input) => { if (!p.disabled) invoke(actions.setSongSkipped, id, skip, p, input); },
-        () => [song().skipped, song().playEnabled], () => view.busy || !actions.setSongSkipped || (!skip && !song().playEnabled));
-      });
-      const specs = [playSkip,
-        setting('preview-song-difficulty', () => song().settings, actions.setSongDifficulty && ((value, p, input) => actions.setSongDifficulty(id, value, p, input))),
-        setting('preview-song-charts', () => song().settings, actions.setSongCharts && ((value, p, input) => actions.setSongCharts(id, value, p, input)), true),
-        simple('preview-song-reset', () => 'Use playlist settings', () => '', actions.usePlaylistSettings && ((p, input) => actions.usePlaylistSettings(id, p, input)),
-          () => [song().overridden], () => view.busy || !actions.usePlaylistSettings),
-        (x, y, W, H) => [plate('preview-song-close', x, y, W, H, (g, W, H) => { rowBackground(g, W, H); copy(g, 'Back to playlist', '', W, H); },
-          () => selectPresentation({ song: null }))]];
-      const start = top + 24 + heading.height + TARGET_GAP;
-      // Ordinary headings stay fixed. Only a header that cannot leave one whole
-      // native control row above the normal arrows joins the existing scroll.
-      if (start + rowH <= bottom - 24 - TARGET_MIN - TARGET_GAP) {
-        heading.make(x, top + 24 + heading.height / 2, w - 48, heading.height);
-        list('preview-editor', x, w, start, specs, rowH, 'preview-song-editor');
-      } else list('preview-editor', x, w, top + 24, [heading, ...specs], rowH, 'preview-song-editor');
+    function closeSong(p, input) {
+      const selected = song();
+      if (selected?.audioPreview?.playing === true) invoke(actions.setSongPreview, selected.id, false, p, input);
+      selectPresentation({ song: null, overlay: null });
     }
-    function playlist(x, w) {
-      if (songId) { editor(x, w); return; }
-      const p = () => view.playlist;
-      const inner = w - 48, titleMax = inner - TARGET_MIN - 16;
-      bind(part(kit, 'preview-playlist', x, (top + bottom) / 2, w, height), () => []);
-      const heading = () => titleLayout(p().name, titleMax, m);
-      const shuffleBand = hasShuffle(view) ? TARGET_MIN + TARGET_GAP : 0;
-      const header = { height: 224 - TARGET_GAP + heading().extra + shuffleBand, make: (x, y, W, H) => {
-        const base = y - H / 2;
-        const words = plate('preview-playlist-header', x, y, W, H, (g, W) => {
-          const layout = heading();
-          layout.lines.forEach((line, i) => text(g, line, 0, 50 + i * layout.size * 1.3, { size: layout.size }));
-          text(g, p().summary, 0, 80 + layout.extra, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W });
-          text(g, `${p().unavailableSkippedCount} songs unavailable / skipped`, 0, 108 + layout.extra,
-            { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W });
-        }, undefined, () => [p().name, p().summary, p().unavailableSkippedCount]);
-        const buttonY = base + 122 + TARGET_MIN / 2 + heading().extra;
-        const cover = plate('preview-cover', x - W / 2 + TARGET_MIN / 2, buttonY, TARGET_MIN, TARGET_MIN,
-          (g, W, H) => coverRect(g, p().artwork, 0, 0, W, H, 12), undefined, () => [p().artwork]);
-        const ctaW = W - TARGET_MIN - TARGET_GAP;
-        const cta = plate('preview-workout-cta', x + W / 2 - ctaW / 2, buttonY, ctaW, TARGET_MIN, (g, W, H) => {
-          rr(g, 0, 0, W, H, H / 2); g.fillStyle = palette.cta; g.fill();
-          text(g, view.start.label, W / 2, H / 2 + BODY * .36, { size: BODY, align: 'center', color: palette.ctaText, max: W - 32 });
-        }, (part, input) => { if (!part.disabled) invoke(actions.start, p().id, part, input); },
-        () => [view.start.label, view.start.enabled, view.busy], () => view.busy || !view.start.enabled || !actions.start);
-        hoverTip(kit, cta, () => view.start.reason ?? view.start.label);
-        const bookmark = plate('preview-bookmark', x + W / 2 - TARGET_MIN / 2, base + 37.5, TARGET_MIN, TARGET_MIN, (g, W, H) => {
-          const cx = W / 2, cy = H / 2;
-          g.beginPath(); g.moveTo(cx - 10, cy - 14); g.lineTo(cx + 10, cy - 14);
-          g.lineTo(cx + 10, cy + 14); g.lineTo(cx, cy + 6); g.lineTo(cx - 10, cy + 14); g.closePath();
-          g.lineJoin = 'round'; g.lineWidth = strokeWidth(2.5, m); g.strokeStyle = p().saved ? palette.highlight : palette.text; g.stroke();
-          if (p().saved) { g.fillStyle = palette.highlight; g.fill(); }
-        }, (part, input) => { if (!part.disabled) invoke(actions.setSaved, p().id, !p().saved, part, input); },
-        () => [p().saved], () => view.busy || !actions.setSaved);
-        hoverTip(kit, bookmark, () => p().saved ? 'Remove bookmark' : 'Bookmark', { width: 300, height: 76 });
-        const parts = [words, cover, cta, bookmark];
-        if (shuffleBand) {
-          const shuffle = plate('preview-shuffle', x + W / 2 - TARGET_MIN / 2, base + H - TARGET_MIN / 2,
-            TARGET_MIN, TARGET_MIN, (g, W, H) => {
-              rowBackground(g, W, H);
-              if (p().shuffled === true) {
-                const stroke = strokeWidth(2, m);
-                rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 14);
-                g.lineWidth = stroke; g.strokeStyle = palette.highlight; g.stroke();
-              }
-              glyph(g, 'shuffle', W / 2, H / 2, m.ICON / 2, '#fff');
-            }, (part, input) => {
-              if (!dead && !removed && part.alive && !part.removing && !part.hidden && !part.disabled)
-                invoke(actions.shuffle, p().id, part, input);
-            }, () => [p().shuffled === true], () => view.busy || typeof actions.shuffle !== 'function');
-          shuffle.label = 'Shuffle Playlist';
-          hoverTip(kit, shuffle, 'Shuffle Playlist');
-          parts.push(shuffle);
-        }
-        return parts;
-      } };
-      const specs = p().songs.map((s, i) => ({ height: songLayout(s, inner, m).h, make: (x, y, W, H, viewport) => {
-        const read = () => view.playlist.songs[i], split = H > viewport.h;
-        const select = part => { if (!dead && !removed && !part.disabled) selectPresentation({ song: read().id }); };
-        const it = plate(`preview-song-${read().id}${split ? '-copy' : ''}`, x, y, W, H, (g, W, H) => {
-          const s = read(), layout = songLayout(s, W, m); rowBackground(g, W, H);
-          layout.lines.forEach((line, j) => text(g, line, 16, TEXT_MIN + 6 + j * TEXT_MIN * 1.3, { size: TEXT_MIN }));
-          text(g, s.length ?? '—', W - 16, TEXT_MIN + 6, { size: TEXT_MIN, align: 'right', max: 80 });
-          text(g, s.artist, 16, TEXT_MIN * 2 + 12 + layout.extra, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 32 });
-          const source = s.source, logo = source.kind === 'provider' && source.logo;
-          if (logo) coverRect(g, logo, 16, H - TEXT_MIN - 9, TEXT_MIN, TEXT_MIN, 0);
-          text(g, source.kind === 'aerobeat' ? 'AeroBeat' : `${source.label}${source.mapper ? ` · ${source.mapper}` : ''}`,
-            logo ? 24 + TEXT_MIN : 16, H - 10, { size: TEXT_MIN, max: W - (logo ? TEXT_MIN + 40 : 32), color: palette.mutedText });
-        }, split ? undefined : select,
-        () => { const s = read(); return [s.title, s.artist, s.length, s.skipped, s.overridden, ...Object.values(s.source)]; },
-        () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
-        if (split) {
-          const target = plate(`preview-song-${read().id}`, x, y, W, TARGET_MIN, () => {}, select);
-          hoverTip(kit, target, 'Click to change'); return [it, target];
-        }
-        hoverTip(kit, it, 'Click to change'); return [it];
-      } }));
-      const start = top + 24 + header.height + TARGET_GAP;
-      const minimumSongH = Math.max(TARGET_MIN, TEXT_MIN * 3 + 28);
-      if (start + minimumSongH <= bottom - 24 - TARGET_MIN - TARGET_GAP) {
-        header.make(x, top + 24 + header.height / 2, inner, header.height);
-        list('preview-songs', x, w, start, specs, rowH, 'preview-playlist');
-      } else list('preview-songs', x, w, top + 24, [header, ...specs], rowH, 'preview-playlist');
-    }
+    const content = createPreviewContent({ kit, menu, actions, ui, plate, list, setting, simple, invoke,
+      frame: (name, x, y, w, h) => bind(part(kit, name, x, y, w, h), () => []),
+      view: () => view, song, selectPresentation, closeSong, wholeLines, titleLayout });
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
     const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), '|', ...s.modifiers.map(c => c.id),
       '|', ...s.modifiers.map(c => c.kind), '|', ...s.playlist.songs.map(c => c.id),
       '|', ...s.modifiers.map(c => modifierLayout(c, slots[0].w - 48, m).h),
       '|', s.progress.kind === 'scores' ? 'scores' : 'copy',
       s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH,
-      '|', hasShuffle(s), titleLayout(s.playlist.name, playlistInner - TARGET_MIN - 16, m).extra,
-      ...s.playlist.songs.map(c => songLayout(c, playlistInner, m).h),
-      songId && s.playlist.songs.some(c => c.id === songId) ? editorHeading(s.playlist.songs.find(c => c.id === songId), playlistInner, m).h : 0];
+      '|', ...content.playlistShape(s, playlistInner)];
     const shape = structure(view);
-    const tick = () => {
-      if (dead) return;
-      for (const motion of motions) motion.tick(performance.now());
-      for (const it of moving) if (it.alive && it.show >= .99) it.root.setPosition(it.base);
-    };
-    function remove() {
-      if (dead) return; dead = true;
-      menu.app.off('update', tick);
-      for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
-      motions.clear(); moving.clear(); bindings.length = 0;
-    }
-    try {
-      const switcher = panelSwitcher(ctx, { id: 'preview', tabs: TABS, selected: tab, onSelect: key => selectPresentation({ tab: key }) });
-      if (narrow) {
-        const section = switcher[0];
-        top = section.y + section.h / 2 + L.gap + 2 * PANEL_FRAME_OUTSET;
-        height = bottom - top;
-      }
-      if (!narrow || tab === 'modifiers') modifiers(slots[0].x, slots[0].w);
-      if (!narrow || tab === 'workout') workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w);
-      if (!narrow || tab === 'playlist') playlist(narrow ? slots[0].x : slots[2].x, narrow ? slots[0].w : slots[2].w);
-      for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
-      menu.app.on('update', tick);
-    } catch (error) {
-      for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it);
-      remove(); throw error;
-    }
-    return { parts: owned, snapshot: () => view,
-      matches(next) {
-        const live = kit.layout;
-        return same(shape, structure(next)) && tab === ui.tab && songId === (next.playlist.songs.some(s => s.id === ui.song) ? ui.song : null)
-          && m.id === kit.metrics.id && live.width === L.width && live.height === L.height
-          && live.centre.w === L.centre.w && live.centre.top === L.centre.top && live.centre.bottom === L.centre.bottom;
-      },
-      update(next) {
-        view = next;
-        const changes = bindings.map(b => {
+    function refresh() {
+      for (const scope of scopes) {
+        if (scope.dead || scope.hidden) continue;
+        const changes = scope.bindings.map(b => {
           const values = b.read(), state = b.state(), disabled = b.it.disabled;
           let changed = !same(values, b.previous);
           if (state.length && JSON.stringify(state) !== JSON.stringify(b.previousState)) { b.it.set(state[0]); b.previousState = state; changed = true; }
           if (!b.moving && disableTarget(menu, b.it, b.disabled())) changed = true;
           return { b, values, disabled, changed };
         });
-        // Compare after real clip/domain gating: identical snapshots must not
-        // briefly enable and repaint retained off-list or partially clipped parts.
-        for (const motion of motions) motion.paint();
-        for (const { b, values, disabled, changed } of changes) {
-          if (changed || b.it.disabled !== disabled) { b.previous = values; b.it.redraw(); }
+        for (const motion of scope.motions) motion.paint();
+        for (const { b, values, disabled, changed } of changes) if (changed || b.it.disabled !== disabled) {
+          b.previous = values; b.it.redraw();
         }
+      }
+    }
+    const overlayStructure = snapshot => {
+      const selected = snapshot.playlist.songs.find(s => s.id === ui.song), kind = ui.overlay?.kind ?? (selected ? 'song' : '');
+      const subject = kind.startsWith('playlist-') ? snapshot.playlist : selected;
+      return [kind, selected?.id, ...(kind === 'song' ? content.editorShape(selected, workoutInner) : []),
+        ...(kind.endsWith('-description') ? [subject?.description] : []),
+        ...(kind.endsWith('-report') ? (subject?.reportOptions ?? []).flatMap(option => [option.id, option.label]) : [])];
+    };
+    let overlayShape = [];
+    function renderOverlay() {
+      const nextShape = overlayStructure(view), kind = nextShape[0];
+      let candidate = null;
+      if (kind) {
+        candidate = makeScope();
+        try {
+          inScope(candidate, () => {
+            const x = narrow ? slots[0].x : slots[1].x, w = narrow ? slots[0].w : slots[1].w;
+            if (kind.endsWith('-description')) content.description(x, w, top, bottom);
+            else if (kind.endsWith('-report')) content.report(x, w, top, bottom);
+            else content.editor(x, w, top, bottom);
+          });
+          if (revealed) kit.reveal(candidate.parts, revealOptions);
+        } catch (error) { removeScope(candidate); throw error; }
+      }
+      removeScope(overlayScope); overlayScope = candidate; overlayShape = nextShape;
+      suspend(settingsScope, !!candidate || (narrow && ui.tab !== 'workout'));
+      suspend(baseScope, narrow && !!candidate);
+      refresh();
+    }
+    function buildBase(scope) {
+      inScope(scope, () => {
+        const switcher = panelSwitcher(ctx, { id: 'preview', tabs: TABS, selected: ui.tab,
+          onSelect: key => { if (!scope.dead && !scope.hidden) selectPresentation({ tab: key }); } });
+        if (narrow) {
+          const section = switcher[0];
+          top = section.y + section.h / 2 + L.gap + 2 * PANEL_FRAME_OUTSET; height = bottom - top;
+        }
+        if (!narrow || ui.tab === 'modifiers') modifiers(slots[0].x, slots[0].w);
+        if (!narrow || ui.tab === 'playlist') content.playlist(narrow ? slots[0].x : slots[2].x, narrow ? slots[0].w : slots[2].w, top, bottom);
+      });
+    }
+    function present(patch) {
+      const saved = { tab: ui.tab, song: ui.song, overlay: ui.overlay };
+      Object.assign(ui, patch);
+      if (Object.hasOwn(patch, 'tab')) { ui.song = null; ui.overlay = null; }
+      else if (Object.hasOwn(patch, 'song') && !Object.hasOwn(patch, 'overlay')) ui.overlay = null;
+      if (ui.song && !song()) ui.song = null;
+      if (!Object.hasOwn(patch, 'tab') && narrow && !ui.song && !ui.overlay && (saved.song || saved.overlay)) ui.tab = 'workout';
+      let candidate = null;
+      try {
+        if (ui.tab !== tab) { candidate = makeScope(); buildBase(candidate); if (revealed) kit.reveal(candidate.parts, revealOptions); }
+        renderOverlay();
+        if (candidate) {
+          removeScope(baseScope); baseScope = candidate; tab = ui.tab; activeScope = baseScope;
+          ({ bindings, motions, moving } = baseScope);
+        }
+      } catch (error) { removeScope(candidate); Object.assign(ui, saved); throw error; }
+    }
+    const tick = () => {
+      if (dead) return;
+      const now = performance.now();
+      for (const scope of scopes) if (!scope.hidden && !scope.dead) {
+        for (const motion of scope.motions) motion.tick(now);
+        for (const it of scope.moving) if (it.alive && it.show >= .99) it.root.setPosition(it.base);
+      }
+    };
+    function remove() {
+      if (dead) return; dead = true;
+      menu.app.off('update', tick);
+      for (const scope of scopes) removeScope(scope);
+    }
+    try {
+      buildBase(baseScope);
+      inScope(settingsScope, () => workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w));
+      for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) { owned.push(it); baseScope.parts.push(it); }
+      renderOverlay();
+      menu.app.on('update', tick);
+    } catch (error) {
+      for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) { owned.push(it); baseScope.parts.push(it); }
+      remove(); throw error;
+    }
+    return { parts: owned, snapshot: () => view, present,
+      matches(next) {
+        const live = kit.layout;
+        return same(shape, structure(next)) && tab === ui.tab
+          && m.id === kit.metrics.id && live.width === L.width && live.height === L.height
+          && live.centre.w === L.centre.w && live.centre.top === L.centre.top && live.centre.bottom === L.centre.bottom;
+      },
+      update(next) {
+        const prior = view; view = next;
+        try {
+          if (!same(overlayShape, overlayStructure(next))) renderOverlay();
+          else refresh();
+        } catch (error) { view = prior; throw error; }
       },
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
