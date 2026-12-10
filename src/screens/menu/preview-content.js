@@ -165,6 +165,14 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       hoverTip(kit, it, 'Click to change'); return [it];
     } };
   }
+  function skippedCountSpec(read, width) {
+    const copy = () => Number.isFinite(read().unavailableSkippedCount) ? `${read().unavailableSkippedCount} songs unavailable / skipped` : null;
+    if (copy() === null) return null;
+    return { height: lines(copy(), width).length * pitch, make: (x, y, W, H) => [
+      plate('preview-unavailable-count', x, y, W, H,
+        g => paintLines(g, lines(copy(), W), 0, 0, W, 400, palette.mutedText), undefined, () => [copy()])
+    ] };
+  }
   function playlist(x, w, top, bottom) {
     frame('preview-playlist', x, w, top, bottom);
     const width = w - 48, specs = [header('playlist', playlistRecord, width)];
@@ -182,13 +190,14 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         (p, input) => invoke(actions.shuffle, playlistRecord().id, p, input), () => !callable('shuffle'),
         () => playlistRecord().shuffled === true) ] });
     const songs = playlistRecord().songs.map((_, i) => songRow(i, width));
+    const count = skippedCountSpec(playlistRecord, width), rows = count ? [count, ...songs] : songs;
     const fixedHeight = specs.reduce((height, spec) => height + spec.height, 0) + Math.max(0, specs.length - 1) * gap;
-    const start = top + 24 + fixedHeight + gap;
-    if (start + (songs[0]?.height ?? rowH) <= bottom - 24 - target - gap) {
+    const start = top + 24 + fixedHeight + gap, firstSongTop = start + (count ? count.height + gap : 0);
+    if (firstSongTop + (songs[0]?.height ?? rowH) <= bottom - 24 - target - gap) {
       let at = top + 24;
       for (const spec of specs) { spec.make(x, at + spec.height / 2, width, spec.height); at += spec.height + gap; }
-      list('preview-songs', x, w, start, songs, rowH, 'preview-playlist', { peek: true });
-    } else list('preview-songs', x, w, top + 24, [...specs, ...songs], rowH, 'preview-playlist', { peek: true });
+      list('preview-songs', x, w, start, rows, rowH, 'preview-playlist', { peek: true });
+    } else list('preview-songs', x, w, top + 24, [...specs, ...rows], rowH, 'preview-playlist', { peek: true });
   }
   function previewControl(id) {
     return { height: target, make: (x, y, W, H) => {
@@ -262,7 +271,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   const descriptionShape = (record, width) => record?.description ? Math.min(2, lines(record.description, width).length) : 0;
   function playlistShape(snapshot, innerWidth) {
     const r = snapshot.playlist;
-    return [headerLayout(r, innerWidth, true).h, descriptionShape(r, innerWidth), callable('shuffle') || r.shuffled != null,
+    return [headerLayout(r, innerWidth, true).h, descriptionShape(r, innerWidth), skippedCountSpec(() => r, innerWidth)?.height ?? 0, callable('shuffle') || r.shuffled != null,
       ...r.songs.map(record => rowLayout(record, innerWidth).h)];
   }
   function editorShape(snapshotSong, innerWidth) {
