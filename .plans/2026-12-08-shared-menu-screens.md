@@ -2,7 +2,23 @@
 
 **Date:** 2026-12-08
 
-## Current work — approved Preview and Home review round, December 10
+## Current work — approved Search native target fix, December 11
+
+434 unparked92 for supplier Bead `aerobeat-web-ui-xqm.36`, linked to Root `aerobeat-web-assembly-fz8cg` / `ui014.search.functional`. Edit only this repository, using local code, unit/static checks and the existing SDK build. Root467 owns any native target-handle bridge. Frozen R18b, Root files, browser/installed QA and `scroll.js` are outside this slice.
+
+**Diagnosis before implementation:** The read-only Root report `.tmp/r18b-keyboard-ray-capture-diagnosis.md` records the actual failed `ray hovers key-_` after typing `linkin`. Disabled Select receives hover while the overlapping space key is live. Source inspection confirms that the kit dims/rejects a disabled part only after native arbitration, never synchronizing it to the returned native target handle. Root's handle is a separate object from its hands registration. The expected contract is that a disabled part is ineligible before hover arbitration; merely rejecting activation is insufficient. No prior product fix was attempted. Geometry/pose alternatives remain unmeasured, so source tests will not be called native Search acceptance.
+
+**Approved smallest fix:** Write `Boolean(it.disabled)` to the returned handle immediately after registration and on explicit `it.set({ disabled })` updates. Preserve native callbacks, targets and modal mutes. Do not continuously overwrite target state in the frame loop: More/Premium already mute targets independently.434 approved the matching Root getter/setter bridge and confirmed its direct assignment to467 in message `61a3efad-3039-4a4d-a68f-1a2eab45ba53`, reconciling the earlier audio-only scope.
+
+**Keyboard inspection:** `text-entry.js` authors keys at the common centre's fallback depth1.8; centre metrics have no depth. `panelFor` can auto-associate individual keys contained by a side panel and use that panel's depth/yaw. This is a possible contributor, not an established cause from the retained trace. Keep existing keyboard bounds, parenting and depth unchanged in this minimal fix; a depth change is not proven by nominal1.7 versus1.8. Root's affected native retest must distinguish any remaining geometry conflict after actual disabled-state propagation.
+
+**Next checks and delivery:** Add focused regressions in the existing menu-kit API suite for initial disabled/enabled state, dynamic true/false state, handle identity and a separate native registration reached through a setter bridge. Confirm unrelated redraws and update frames do not clear a modal mute. Run existing256MiB API, public SDK and nonbrowser static/native checks. Document the handle contract in README. Push exact owned files and report the commit, actual counts and Root bridge dependency to434. Actual native `linkin park` keyboard hover/hold and broader74-row acceptance remain with the existing owners; no gate is promoted from local source checks.
+
+**00:35 local source result — checks complete; stop verification.** `kit.js` now synchronizes the returned handle at registration and explicit disabled patches only. No frame-loop, picker, callback, keyboard, geometry or scroll changes. Existing API job172 exits0 under256MiB, including six focused initial-state/handle cases (undefined/false/true × direct/bridged handle), true/false transitions in each, stable handle identity, native modal-mute retention across unrelated set/redraw/frame, disabled activation and cleanup. Full retained history:584835 fill records,1588 unique numeric-string payloads,221832712 heap bytes. The existing VR Boxing34-versus-BODY38 warning remains disclosed, not newly waived.
+
+Public SDK job177 builds66 modules in205ms and exits0. All ten existing nonbrowser checks pass: menu-kit runtime, text-entry bounds (3 profiles×3 modes), onboarding profiles (3), JSDoc, public imports, component rules, console noise, console classifier, product public contract and visual transport contract. The placeholder-labelled static checks retain their existing limited meaning, not new type/AST guarantees. Whitespace passes. Earlier job174's actual SDK build succeeded66modules/262ms, then an optional byte-count logger incorrectly treated Vite's returned array as a single object and threw; no static checks ran in that attempt. Removing that logger produced the final successful177 chain without product changes.172/174/177 are collected. No browser, Root, frozen output or installed acceptance was attempted. Publish the four owned paths, close only source Bead36 and hand the immutable pin to434/467. Root's native bridge plus ordinary Search `linkin park` hover/hold retest remains the genuine affected-boundary check, not proved by these local tests.
+
+## Earlier approved Preview and Home review round, December 10
 
 ### 14:19 ET — approved amendment35
 

@@ -8,6 +8,12 @@ This repository owns product presenters built from named `aero-*` Web Components
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
 
+## Native target eligibility
+
+A selectable menu-kit part writes `Boolean(part.disabled)` to the handle returned by `menu.addTarget(...)` immediately after registration and on explicit `part.set({ disabled })` updates. Hosts returning a separate drawing-state wrapper must provide a writable `disabled` getter/setter that forwards to the actual native hit-test registration. A direct registration handle works unchanged. Disabled parts must be excluded from native hover/picking, not merely rejected after selection. The existing activation guard also remains in place.
+
+Unrelated patches, redraws and animation frames do not overwrite the handle's disabled state, so independent host and modal target mutes remain intact. This is not a global keyboard-modal or hit-priority policy. Keyboard geometry/depth and the scroll full-containment guard are unchanged. Actual XR keyboard acceptance belongs to the integrating host after adopting both the supplier change and any required handle bridge.
+
 ## Text entry contract
 
 The public menu-kit service reuses the approved desktop input and world keyboard. Construct it once per kit, then pass its request function to the host's Search renderer:

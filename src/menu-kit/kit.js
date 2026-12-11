@@ -566,7 +566,14 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       it.frameMat?.setParameter('uFace', it.tex);
       if (old) old.destroy();
     };
-    it.set = (patch) => { Object.assign(it, patch); panelRendering(it); it.redraw(); sortParts(); };
+    it.set = (patch) => {
+      Object.assign(it, patch);
+      // Native picking must exclude disabled artwork before hover arbitration.
+      // Only explicit state changes write the handle; frames/redraws must not
+      // undo independent host or modal target mutes.
+      if (it.target && Object.prototype.hasOwnProperty.call(patch, 'disabled')) it.target.disabled = Boolean(it.disabled);
+      panelRendering(it); it.redraw(); sortParts();
+    };
     reskinPart(it);
     it.redraw();
     if (o.onSelect) {
@@ -582,6 +589,8 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
           it.flash = 1; o.onSelect(it, input);
         },
       });
+      // Hosts may expose a setter-backed handle rather than the registration.
+      if (it.target) it.target.disabled = Boolean(it.disabled);
     }
     root.enabled = false; items.add(it); placeOnPanel(it); sortParts(); return it;
   }

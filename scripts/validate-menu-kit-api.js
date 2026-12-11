@@ -947,6 +947,53 @@ try {
     }
     runtime.xr.active = false; assert.equal(upgrades.length, 3);
     assert.equal(selections.length, 4, 'Locked selections never invoke their protected action');
+
+    // R18b: exclude disabled parts before native hit arbitration, not only in
+    // their activation callback. Exercise direct and Root-style bridged handles.
+    const addTarget = runtime.addTarget;
+    let disabledCases = 0;
+    try {
+      for (const bridged of [false, true]) for (const initial of [undefined, false, true]) {
+        let registration;
+        const writes = [];
+        runtime.addTarget = function (...args) {
+          registration = addTarget.apply(this, args);
+          if (!bridged) return registration;
+          return Object.defineProperty({ ...registration }, 'disabled', {
+            get() { return registration.disabled; },
+            set(value) { writes.push(value); registration.disabled = value; },
+          });
+        };
+        let activated = 0;
+        const part = liveKit.add({ kind: 'pill', name: `disabled-handle-${disabledCases++}`,
+          x: 1380, y: 454, w: 312, h: 75, disabled: initial, onSelect() { activated++; } });
+        const handle = part.target;
+        assert.equal(registration.disabled, Boolean(initial), 'Registration receives initial disabled state immediately');
+        assert.equal(handle.disabled, Boolean(initial));
+        assert.equal(handle === registration, !bridged, 'Bridged fixture uses a distinct returned handle');
+        if (bridged) assert.deepEqual(writes, [Boolean(initial)]);
+        for (const disabled of [true, false]) {
+          part.set({ disabled });
+          assert.equal(part.target, handle, 'Disabled updates preserve registration/handle identity');
+          assert.equal(handle.disabled, disabled);
+          assert.equal(registration.disabled, disabled, 'Explicit set reaches the actual native registration');
+          if (bridged) assert.equal(writes.at(-1), disabled);
+        }
+        // A modal may mute a native target independently of its part state.
+        registration.disabled = true;
+        const before = writes.length;
+        part.set({ label: 'Select' }); part.redraw(); tick(.016);
+        assert.equal(registration.disabled, true, 'Unrelated set/redraw/frame preserves native modal mute');
+        assert.equal(writes.length, before, 'No per-frame or unrelated-patch disabled reset');
+        part.set({ disabled: true });
+        part.show = 1; part.want = 1; registration.onSelect('ray');
+        assert.equal(activated, 0, 'Existing disabled activation guard remains intact');
+        liveKit.remove(part); tick(1);
+        assert.equal(part.alive, false);
+      }
+    } finally { runtime.addTarget = addTarget; }
+    assert.equal(disabledCases, 6);
+    console.log('Native disabled target-handle regression: 6 initial-state/handle cases passed (source-only).');
   } catch (error) { console.error('Native origin24 FIRST failure', JSON.stringify({ phase: originPhase, profile: liveKit.metrics.id, tracking: runtime.hands.tracking, xr: runtime.xr?.active, part: { name: control.name, id: control.id, rect: [control.x - control.w / 2, control.y - control.h / 2, control.w, control.h], alive: control.alive, show: control.show, want: control.want, hidden: control.hidden, disabled: control.disabled, removing: control.removing, locked: control.locked, flash: control.flash, scale: control.inner.scale }, selections: selections.map(([p, input]) => [p.id, String(input)]), parts: liveKit.items.size })); throw error; }
   // Persistent bars retain actual shared-kit parts/targets while drawing current host copy.
   runtime.xr = { active: true };
