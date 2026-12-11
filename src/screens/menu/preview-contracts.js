@@ -4,10 +4,20 @@
  * come from the host. It resolves exact chart/source/availability, effective mode,
  * permissions, preparation, progress and athlete/playlist override persistence.
  * No chart eligibility, ranking, fallback or playback service lives here.
+ * Mode `icon` is an optional art key, never a domain ID. Without it the known
+ * labels Flow/Boxing/Mix/Mixed select art; unknown labels retain readable text.
+ * Flow/Mix/Boxing ordering does not change IDs or host intents. Selection art
+ * follows host-selected changes; choosing a different mode is not optimistic.
+ * `theme:null`, `available:false` or an empty name omits Use Theme entirely.
+ * Legacy theme objects with a nonempty name remain available by default. Hosts
+ * with a placeholder name for missing themes must supply available:false.
+ * The first Modifiers row retains theme artwork and only the Use Theme label.
+ * Locked theme art is Off without mutating host enabled state. Host entitlement
+ * still authorizes changes; hover is Use the theme for this playlist : <name>.
  *
  * @typedef {'auto'|1|2|3|4|5} PreviewDifficulty
  * @typedef {'aerobeat'|'beatsaver'} PreviewCharts
- * @typedef {Readonly<{id:string,label:string,selected:boolean,locked:boolean,disabled:boolean,detail?:string,reason?:string}>} PreviewChoice
+ * @typedef {Readonly<{id:string,label:string,selected:boolean,locked:boolean,disabled:boolean,icon?:'flow'|'boxing'|'mix',detail?:string,reason?:string}>} PreviewChoice
  * @typedef {'off'|'90'|'360'} PreviewLane
  * @typedef {Readonly<{value:PreviewLane,disabled:boolean}>} PreviewLaneOption
  * @typedef {PreviewChoice & Readonly<{
@@ -20,8 +30,8 @@
  * @typedef {Readonly<{id:string,label:string,disabled?:boolean}>} PreviewReportOption
  * @typedef {Readonly<{playing:boolean,enabled:boolean}>} PreviewAudio
  * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:CanvasImageSource|null,description?:string|null,audioPreview?:PreviewAudio|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
- * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
- * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,reason?:string|null}>} PreviewTheme
+ * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean|null,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
+ * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
  * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
  * @typedef {Readonly<{kind:'scores',last:PreviewScoreCell|null,best:PreviewScoreCell|null}>} PreviewProgressScores
@@ -29,7 +39,7 @@
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
- * modifiers:ReadonlyArray<PreviewModifier>,settings:PreviewSettings,theme:PreviewTheme,
+ * modifiers:ReadonlyArray<PreviewModifier>,settings:PreviewSettings,theme:PreviewTheme|null,
  * progress:PreviewProgress,start:PreviewStart,busy:boolean,message:string|null,
  * initialPanel?:'modifiers'|'workout'|'playlist'
  * }>} PreviewModel

@@ -18,6 +18,10 @@ export { createLibraryScreen } from './library.js';
 export { createSearchScreen } from './search.js';
 export { createPreviewScreen } from './preview.js';
 export { createSettingsScreen } from './settings.js';
+/** @typedef {import('./info-contracts.js').InfoNotice} InfoNotice */
+/** @typedef {import('./info-contracts.js').InfoModel} InfoModel */
+/** @typedef {import('./info-contracts.js').InfoActions} InfoActions */
+export { createInfoScreen } from './info.js';
 /** @typedef {import('./account-privacy-contracts.js').AccountPrivacyModel} AccountPrivacyModel */
 /** @typedef {import('./account-privacy-contracts.js').AccountPrivacyActions} AccountPrivacyActions */
 export { createAccountScreen } from './account.js';

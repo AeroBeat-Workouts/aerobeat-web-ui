@@ -3,6 +3,7 @@
 import { part, button, disableTarget, movingPart, scrollMotion, attachScrollTicker,
   panelSwitcher, NARROW, homeV2Chevron, T, FONT, palette, rr, clipped,
   coverRect, wrapLines, strokeWidth, rowBackground, toggle } from '../../menu-kit/index.js';
+import { hasHostStatus, hostStatus } from './host-status.js';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
@@ -18,15 +19,15 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     const top = narrow ? c.top + NARROW.sectionH + barGap : c.top, bottom = c.bottom;
     const list = { x: narrow ? c.x : c.x - 290, w: narrow ? c.w : 760 };
     const preview = { x: narrow ? c.x : c.x + 390, w: narrow ? c.w : 560 };
-    const reactive = s.reactive != null;
-    const catalogBottom = bottom - PAD - (reactive ? m.TARGET_MIN + m.TARGET_GAP : 0);
+    const reactive = s.reactive != null, status = hasHostStatus(s);
+    const catalogBottom = bottom - PAD - (reactive ? m.TARGET_MIN + m.TARGET_GAP : 0) - (status ? m.TARGET_MIN + m.TARGET_GAP : 0);
     const rowH = Math.max(142, m.TARGET_MIN), pitch = rowH + m.TARGET_GAP;
     const rowTop = top + PAD + m.TARGET_MIN + m.TARGET_GAP, room = catalogBottom - rowTop;
     const count = s.themes.length;
     const visible = count * pitch - m.TARGET_GAP <= room + 0.5 ? count
       : Math.max(1, Math.floor((room - m.TARGET_MIN + 0.5) / pitch));
-    return { m, L, c, narrow, top, bottom, list, preview, reactive, rowH, pitch, rowTop, visible, limit: Math.max(0, count - visible),
-      shape: [m.id, ...Object.values(m), L.left, L.footerY, c.x, c.w, top, bottom, narrow ? tab : '', reactive, Boolean(s.showBack), ...s.themes.map(t => t.id)] };
+    return { m, L, c, narrow, top, bottom, list, preview, reactive, status, catalogBottom, rowH, pitch, rowTop, visible, limit: Math.max(0, count - visible),
+      shape: [m.id, ...Object.values(m), L.left, L.footerY, c.x, c.w, top, bottom, narrow ? tab : '', reactive, Boolean(s.showBack), s.message || '', s.error || '', ...s.themes.map(t => t.id)] };
   }
   function install(next) {
     const saved = offset; let candidate;
@@ -41,7 +42,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
   }
   function buildBody(initial) {
     let snapshot = initial, dead = false, stopTick, motion, previewPanel, switchPart, reactivePart, back;
-    const geo = geometry(snapshot), { m, L, c, narrow, top, bottom, list, preview, reactive, rowH, pitch, rowTop, visible, limit } = geo;
+    const geo = geometry(snapshot), { m, L, c, narrow, top, bottom, list, preview, reactive, status, catalogBottom, rowH, pitch, rowTop, visible, limit } = geo;
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set();
     const chosen = () => snapshot.themes.find(t => t.selected);
     const browseBlocked = entry => Boolean(snapshot.disabled || entry.disabled || !actions.selectTheme);
@@ -133,6 +134,8 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
             it.panel = owner; moving.add(it); return it;
           });
         }
+        if (status) hostStatus(ctx, { id: 'theme-list-status', model: snapshot, x: list.x, top: catalogBottom + m.TARGET_GAP,
+          w: inner, h: m.TARGET_MIN, panel: owner, motions, moving, alive: () => !dead && !removed });
         if (reactive) {
           reactivePart = part(kit, 'theme-reactive', list.x, bottom - PAD - m.TARGET_MIN / 2, inner, m.TARGET_MIN, (g, W, H) => {
             rowBackground(g, W, H);
@@ -149,13 +152,17 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         }
       }
       if (!narrow || tab === 'preview') {
-        const inner = preview.w - PAD * 2, artH = Math.min(300, Math.round(inner * 9 / 16));
+        const inner = preview.w - PAD * 2;
         const artTop = PAD + m.TARGET_MIN + 12, descSize = Math.max(m.TEXT_MIN, 30), ctaTop = bottom - PAD - m.TARGET_MIN;
+        const statusTop = ctaTop - m.TARGET_GAP - m.TARGET_MIN;
+        const copyBottom = status ? statusTop : ctaTop;
+        const originalArtH = Math.min(300, Math.round(inner * 9 / 16));
+        const artH = status ? Math.max(1, Math.min(originalArtH, copyBottom - top - m.TARGET_GAP - artTop - 16 - descSize * 1.3)) : originalArtH;
         previewPanel = panel('theme-preview', preview, (g) => {
           const entry = chosen();
           T(g, clipped(g, entry?.label ?? '—', inner, m.H2), PAD, PAD + 50, { size: m.H2, color: palette.text, max: inner });
           art(g, entry, PAD, artTop, inner, artH);
-          const room = Math.max(1, Math.floor((ctaTop - top - m.TARGET_GAP - (artTop + artH + 16)) / (descSize * 1.3)));
+          const room = Math.max(1, Math.floor((copyBottom - top - m.TARGET_GAP - (artTop + artH + 16)) / (descSize * 1.3)));
           const copy = [entry?.description, snapshot.switchRestriction].filter(Boolean).join(' ');
           const lines = wrapLines(g, copy, inner, { size: descSize, weight: 400 });
           const shown = lines.length > room ? [...lines.slice(0, room - 1), clipped(g, lines.slice(room - 1).join(' ') + '…', inner, descSize, 400)] : lines;
@@ -172,6 +179,8 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
           if (!dead && !removed && !nativePart.disabled && !switchBlocked() && snapshot.switchLocked === false && entry) actions.switchTheme?.(entry.id, nativePart, input);
         }, { kind: 'plate', noMat: true, depth: 1.69, locked: Boolean(chosen() && !chosen().current && !snapshot.switchRestriction && snapshot.switchLocked) });
         switchPart.panel = previewPanel;
+        if (status) hostStatus(ctx, { id: 'theme-preview-status', model: snapshot, x: preview.x, top: statusTop,
+          w: inner, h: m.TARGET_MIN, panel: previewPanel, motions, moving, alive: () => !dead && !removed });
       }
       if (snapshot.showBack) back = button(kit, 'back', L.left + 220, L.footerY, 240, m.TARGET_MIN, 'Back', (nativePart, input) => {
         if (!dead && !removed && !nativePart.disabled && !snapshot.backDisabled) actions.back?.(nativePart, input);

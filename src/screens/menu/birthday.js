@@ -1,6 +1,7 @@
 // @ts-check
 // Native birthday picker: formatted values and every date outcome stay host-owned.
-import { part, onboardingPanel, homeV2Chevron, disableTarget, T, FONT, rr, palette } from '../../menu-kit/index.js';
+import { part, onboardingPanel, homeV2Chevron, disableTarget, T, FONT, rr, palette, attachScrollTicker } from '../../menu-kit/index.js';
+import { hasHostStatus, hostStatus } from './host-status.js';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
@@ -14,14 +15,20 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre, inner = c.w - 48, edit = s.mode === 'edit', narrow = m.id === 'mobile';
     const base = edit ? Math.max(c.top, c.top + 96 - 94) : c.top, limit = c.bottom - PAD - m.TARGET_MIN / 2;
-    const pitch = Math.max(m.TARGET_MIN + m.TARGET_GAP, Math.min(100, (limit - base - 120) / 4.68));
+    const statusPitch = hasHostStatus(s) && narrow && edit
+      ? (Math.min(base + 588, limit) - base - 120 - 2 * m.TARGET_MIN - 2 * m.TARGET_GAP) / 3 : Infinity;
+    const pitch = Math.max(m.TARGET_MIN + m.TARGET_GAP, Math.min(100, (limit - base - 120) / 4.68, statusPitch));
     const rows = narrow ? { month: base + 120, year: base + 120 + pitch, ten: base + 120 + pitch * 2, day: base + 120 + pitch * 3, actions: Math.min(base + 588, limit) }
       : { month: base + 132, year: base + 232, ten: base + 232, day: base + 332, actions: Math.min(base + 547, limit) };
     const chev = VALUE_W / 2 + m.TARGET_GAP + m.TARGET_MIN / 2;
     const tenW = narrow ? 150 : inner / 2 - chev - m.TARGET_MIN / 2 - m.TARGET_GAP - 4;
     const ten = narrow ? inner / 2 - tenW / 2 : chev + m.TARGET_MIN / 2 + m.TARGET_GAP + tenW / 2;
-    return { m, L, c, inner, edit, rows, chev, tenW, ten,
-      shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.bottom, c.w, c.h, L.left, L.footerY, edit, edit && Boolean(s.showBack)] };
+    const status = hasHostStatus(s), statusTop = rows.day + m.TARGET_MIN / 2 + m.TARGET_GAP;
+    if (status && statusTop + m.TARGET_MIN > (edit ? rows.actions - m.TARGET_MIN / 2 - m.TARGET_GAP : c.bottom - PAD)) {
+      throw new RangeError('Birthday host status cannot fit without overlapping native controls');
+    }
+    return { m, L, c, inner, edit, rows, chev, tenW, ten, status, statusTop,
+      shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.bottom, c.w, c.h, L.left, L.footerY, edit, edit && Boolean(s.showBack), s.message || '', s.error || ''] };
   }
   function install(next) {
     let candidate;
@@ -30,9 +37,9 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
     const prior = current; current = candidate; prior?.remove();
   }
   function buildBody(initial) {
-    let snapshot = initial, dead = false;
-    const geo = geometry(snapshot), { m, L, c, inner, edit, rows, chev, tenW, ten } = geo;
-    const before = new Set(kit.items), owned = [], values = [], gates = [];
+    let snapshot = initial, dead = false, stopTick;
+    const geo = geometry(snapshot), { m, L, c, inner, edit, rows, chev, tenW, ten, status, statusTop } = geo;
+    const before = new Set(kit.items), owned = [], values = [], gates = [], motions = new Set(), moving = new Set();
     const known = value => value.label != null && value.label !== '' && value.ready === true;
     const displayValue = value => known(value) ? value.label : '—';
     const actionFor = key => key === 'month' ? actions.adjustMonth : key === 'year' ? actions.adjustYear : actions.adjustDay;
@@ -44,7 +51,7 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
     const saveBlocked = () => Boolean(snapshot.disabled || snapshot.saveDisabled || !actions.editSave || !['month', 'year', 'day'].every(key => known(snapshot[key])));
     function gate(it, test) { gates.push({ it, test }); if (disableTarget(menu, it, test())) it.redraw(); return it; }
     function invoke(key, delta, nativePart, input) { if (!dead && !removed && !nativePart.disabled && !blocked(key, delta)) actionFor(key)?.(delta, nativePart, input); }
-    function remove() { if (dead) return; dead = true; for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); } }
+    function remove() { if (dead) return; dead = true; stopTick?.(); for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); } motions.clear(); moving.clear(); }
     const plate = (name, x, y, w, draw, onSelect, depth = 1.7) => kit.add({ kind: 'plate', noMat: true, name, x, y, w, h: m.TARGET_MIN, depth, draw, onSelect });
     try {
       const panel = edit ? part(kit, 'heading', c.x, c.y, c.w, c.h, (g) => T(g, TITLE, PAD, 66, { size: fit(TITLE, inner, [m.H2, m.H3]), color: palette.text, max: inner }), undefined, { v2Centre: true })
@@ -92,7 +99,10 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
           gate(back, () => Boolean(snapshot.disabled || snapshot.backDisabled || !actions.back));
         }
       }
+      if (status) hostStatus({ kit, menu }, { id: 'birthday-status', model: snapshot, x: c.x, top: statusTop, w: inner, h: m.TARGET_MIN, panel,
+        motions, moving, alive: () => !dead && !removed });
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
+      if (status) stopTick = attachScrollTicker(menu, motions, moving);
     } catch (error) { for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it); remove(); throw error; }
     return { parts: owned,
       matches(next) { const shape = geometry(next).shape; return shape.length === geo.shape.length && shape.every((v, i) => v === geo.shape[i]); },

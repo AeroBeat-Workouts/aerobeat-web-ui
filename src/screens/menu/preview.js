@@ -4,6 +4,13 @@ import { part, text, fitText, FONT, wrapLines, rr, glyph, coverRect, rowBackgrou
   panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
   homeV2Chevron, strokeWidth, lockBadgeLayout, crownBadge, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 import { createPreviewContent } from './preview-content.js';
+import { drawPreviewModeIcon, PREVIEW_MODE_ICON_DURATION_MS } from './preview-mode-icons.js';
+
+const modeIcon = choice => {
+  const kind = String(choice.icon ?? choice.label).toLowerCase();
+  return kind === 'mixed' ? 'mix' : ['flow', 'boxing', 'mix'].includes(kind) ? kind : null;
+};
+const hasTheme = theme => Boolean(theme && theme.available !== false && theme.name?.trim());
 
 const TABS = [{ key: 'modifiers', label: 'Modifiers' }, { key: 'workout', label: 'Settings' }, { key: 'playlist', label: 'Playlist' }];
 const HANDS = [{ value: 'off', label: 'Off', tip: 'Two Handed (default)' },
@@ -74,18 +81,19 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     const lane = choice.kind === 'lane-changes', hand = choice.kind === 'one-handed' || lane, speed = choice.kind === 'playback-speed';
     // Reserve the native badge even while unlocked: value/state changes must not
     // move or replace compatible targets, and a locked value cannot hit its crown.
-    const right = speed || hand ? lockBadgeLayout(width, row, m).left - 12 : width - 20;
+    const controlX = lockBadgeLayout(width, row, m).left - 12 - 27;
     measure.font = `700 ${size}px ${FONT}`;
     const valueLabels = hand ? (lane ? LANES : HANDS).map(option => option.label) : RATES.map(rate => `${rate}×`);
     const valueW = speed || hand ? Math.max(...valueLabels.map(value => measure.measureText(value).width)) : 0;
-    const side = (speed || hand) && right - valueW - m.TARGET_GAP - 20 >= m.TARGET_MIN;
+    const valueLeft = controlX - valueW / 2;
+    const side = (speed || hand) && valueLeft - m.TARGET_GAP - 20 >= m.TARGET_MIN;
     const stacked = (speed || hand) && !side;
-    const titleW = speed || hand ? side ? right - valueW - m.TARGET_GAP - 20 : right - 20 : width - 114;
+    const titleW = speed || hand ? side ? valueLeft - m.TARGET_GAP - 20 : controlX + 27 - 20 : controlX - 27 - m.TARGET_GAP - 20;
     const titles = wholeLines(modifierTitle(choice), titleW, size), titleH = titles.length * pitch;
     const h = Math.max(row, 40 + titleH + (stacked ? m.TARGET_GAP + pitch : 0));
     const valueTop = side ? (h - pitch) / 2 : h - 20 - pitch;
     return { titles, h, titleTop: (h - titleH - (stacked ? m.TARGET_GAP + pitch : 0)) / 2,
-      right, valueTop, controlTop: valueTop + (pitch - m.TARGET_HAND) / 2, controlH: m.TARGET_HAND };
+      controlX, valueTop, controlTop: valueTop + (pitch - m.TARGET_HAND) / 2, controlH: m.TARGET_HAND };
   }
   function scoreLayout(progress, width, m) {
     const cellW = (width - 40 - m.TARGET_GAP) / 2;
@@ -121,7 +129,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
   function selectPresentation(patch) { current.present(patch); }
   function buildBody(initial) {
     let view = initial, dead = false;
-    const before = new Set(kit.items), owned = [], scopes = new Set();
+    const before = new Set(kit.items), owned = [], scopes = new Set(), modeAnimations = new Map();
+    const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
     const makeScope = () => {
       const scope = { parts: [], bindings: [], motions: new Set(), moving: new Set(), hidden: null, dead: false };
       scopes.add(scope); return scope;
@@ -276,9 +285,22 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       return (x, y, w, h) => [plate(name, x, y, w, h, (g, W, H) => { rowBackground(g, W, H); copy(g, title(), detail(), W, H); },
         action ? (p, input) => { if (!p.disabled) invoke(action, p, input); } : undefined, read, disabled, state)];
     }
+    function theme(x, y, W, H) {
+      const it = plate('preview-theme', x, y, W, H, (g, W, H) => {
+        rowBackground(g, W, H); const t = view.theme, on = t.enabled && !t.locked;
+        g.save(); if (!on) g.filter = 'grayscale(1)'; coverRect(g, t.artwork, 16, 12, 88, H - 24, 10); g.restore();
+        const controlX = modifierLayout({ kind: 'theme', label: 'Use Theme' }, W, m).controlX;
+        text(g, 'Use Theme', 120, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, max: controlX - 27 - 12 - 120 });
+        toggle(g, controlX - 27, (H - 30) / 2, on, { locked: t.locked });
+      }, (p, input) => { if (!p.disabled && !view.theme.locked) invoke(actions.setUseTheme, !view.theme.enabled, p, input); },
+      () => Object.values(view.theme), () => view.busy || view.theme.disabled || !actions.setUseTheme, () => [{ locked: view.theme.locked }]);
+      it.label = 'Use Theme';
+      hoverTip(kit, it, () => `Use the theme for this playlist : ${view.theme.name}`);
+      return [it];
+    }
     function modifiers(x, w) {
       panel('preview-modifiers', x, w, () => 'Modifiers');
-      list('preview-modifiers', x, w, top + 98, view.modifiers.map((_, i) => {
+      list('preview-modifiers', x, w, top + 98, [...(hasTheme(view.theme) ? [theme] : []), ...view.modifiers.map((_, i) => {
         const read = () => view.modifiers[i], layout = modifierLayout(read(), w - 48, m);
         const unavailable = (hoverTarget = false) => {
           const c = read();
@@ -325,16 +347,16 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             if (c.kind === 'one-handed' || c.kind === 'lane-changes') {
               const lane = c.kind === 'lane-changes';
               const option = (lane ? LANES : HANDS).find(option => option.value === (lane ? c.lane : c.hand));
-              text(g, option?.label ?? '—', copy.right, copy.valueTop + TEXT_MIN * .95,
-                { size: TEXT_MIN, align: 'right', color: palette.text });
+              text(g, option?.label ?? '—', copy.controlX, copy.valueTop + TEXT_MIN * .95,
+                { size: TEXT_MIN, align: 'center', color: palette.text });
               if (lane && c.locked) {
                 const { cx, cy, r } = lockBadgeLayout(W, H, m);
                 crownBadge(g, cx, cy, r);
               }
             } else if (c.kind === 'playback-speed') {
-              if (RATES.includes(c.rate)) text(g, `${c.rate}×`, copy.right, copy.valueTop + TEXT_MIN * .95,
-                { size: TEXT_MIN, align: 'right', color: palette.text });
-            } else if (!c.locked) toggle(g, W - 74, (H - 30) / 2, c.selected);
+              if (RATES.includes(c.rate)) text(g, `${c.rate}×`, copy.controlX, copy.valueTop + TEXT_MIN * .95,
+                { size: TEXT_MIN, align: 'center', color: palette.text });
+            } else if (!c.locked) toggle(g, copy.controlX - 27, (H - 30) / 2, c.selected);
           }, split ? undefined : select, values, () => unavailable(true), state);
           if (!split) target = it;
           else {
@@ -346,37 +368,44 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           hoverTip(kit, target, () => modifierTip(read())); return split ? [it, target] : [it];
         };
         return layout.h === rowH ? make : { height: layout.h, make };
-      }));
+      })]);
     }
     function workout(x, w) {
       panel('preview-workout', x, w, () => 'Settings', () => view.message ?? '', () => [view.message]);
+      const modeH = Math.max(TARGET_MIN + 32, 128);
       const modes = (x, y, W, H) => {
-        const controlY = y - H / 2 + rowH / 2;
-        const parts = view.modes.map((_, i) => {
-          const read = () => view.modes[i], width = (W - TARGET_GAP * (view.modes.length - 1)) / view.modes.length;
-          const it = plate(`preview-mode-${read().id}`, x - W / 2 + width / 2 + i * (width + TARGET_GAP), controlY, width, rowH, (g, W, H) => {
-            const c = read(); rr(g, 0, 0, W, H, H / 2); g.fillStyle = c.selected ? palette.text : palette.rowFill; g.fill();
+        const order = view.modes.map((_, i) => i);
+        const rank = { flow: 0, mix: 1, boxing: 2 };
+        if (order.length === 3 && order.every(i => modeIcon(view.modes[i]))) order.sort((a, b) => rank[modeIcon(view.modes[a])] - rank[modeIcon(view.modes[b])]);
+        const weight = i => modeIcon(view.modes[i]) === 'mix' ? .8 : 1;
+        const unit = (W - TARGET_GAP * (order.length - 1)) / order.reduce((sum, i) => sum + weight(i), 0);
+        let left = x - W / 2;
+        return order.map(i => {
+          const read = () => view.modes[i], width = unit * weight(i), small = modeIcon(read()) === 'mix';
+          const h = small ? Math.max(TARGET_MIN, Math.round(modeH * .84)) : modeH;
+          const motion = { selected: read().selected, phase: 1, it: null, scope: activeScope };
+          const it = plate(`preview-mode-${read().id}`, left + width / 2, y - H / 2 + modeH / 2, width, h, (g, W, H) => {
+            const c = read(), kind = modeIcon(c);
+            rr(g, 0, 0, W, H, Math.min(28, H / 2)); g.fillStyle = '#0B4566'; g.fill();
+            if (c.selected) {
+              const line = strokeWidth(3, m); rr(g, line / 2, line / 2, W - line, H - line, Math.min(28, H / 2));
+              g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke();
+            }
             const right = c.locked ? lockBadgeLayout(W, H, m).left - 12 : W - 12;
-            fitText(g, c.label, (12 + right) / 2, H / 2 + BODY * .36, { size: BODY, role: 'mode', align: 'center', color: c.selected ? palette.panelFill : palette.text, max: right - 12 });
-          }, (p, input) => { if (!p.disabled) invoke(actions.selectMode, read().id, p, input); },
-          () => Object.values(read()), () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }]);
+            if (kind) drawPreviewModeIcon(g, kind, (12 + right) / 2, H / 2, Math.min(small ? 80 : 100, H - 24, right - 12), motion.phase);
+            else fitText(g, c.label, (12 + right) / 2, H / 2 + BODY * .36, { size: BODY, role: 'mode', align: 'center', color: '#FFFFFF', max: right - 12 });
+          }, (p, input) => {
+            if (!p.disabled) {
+              invoke(actions.selectMode, read().id, p, input);
+              // Re-selecting the CURRENT host mode may replay art, never domain state.
+              if (!dead && !removed && it.alive && !it.removing && read().selected && !read().locked && !kit.reducedMotion) { motion.phase = 0; it.redraw(); }
+            }
+          }, () => Object.values(read()), () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }]);
+          it.label = read().label; motion.it = it; modeAnimations.set(read().id, motion);
           hoverTip(kit, it, () => read().reason ?? read().detail ?? read().label);
+          left += width + TARGET_GAP;
           return it;
         });
-        return parts;
-      };
-      const theme = (x, y, W, H) => {
-        const it = plate('preview-theme', x, y, W, H, (g, W, H) => {
-          rowBackground(g, W, H); const t = view.theme;
-          g.save(); if (!t.enabled) g.filter = 'grayscale(1)'; coverRect(g, t.artwork, 16, 12, 88, H - 24, 10); g.restore();
-          const toggleX = t.locked ? lockBadgeLayout(W, H, m).left - 12 - 54 : W - 74;
-          text(g, 'Use Theme', 120, H / 2 - 3, { size: TEXT_MIN, max: t.locked ? toggleX - 12 - 120 : W - 220 });
-          text(g, t.name, 120, H / 2 + TEXT_MIN + 5, { size: TEXT_MIN, weight: 400, max: t.locked ? toggleX - 12 - 120 : W - 140 });
-          toggle(g, toggleX, 12, t.enabled, { locked: t.locked });
-        }, (p, input) => { if (!p.disabled) invoke(actions.setUseTheme, !view.theme.enabled, p, input); },
-        () => Object.values(view.theme), () => view.busy || view.theme.disabled || !actions.setUseTheme, () => [{ locked: view.theme.locked }]);
-        hoverTip(kit, it, () => view.theme.reason ?? view.theme.name);
-        return [it];
       };
       const scores = (x, y, W, H) => [plate('preview-progress', x, y, W, H, (g, width, h) => {
         rowBackground(g, width, h);
@@ -392,9 +421,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         });
       }, undefined, () => progressValues(view.progress))];
       const inner = w - 48;
-      list('preview-workout', x, w, top + 98, [{ make: modes, height: rowH },
+      list('preview-workout', x, w, top + 98, [{ make: modes, height: modeH },
         setting('preview-difficulty', () => view.settings, actions.setDifficulty),
-        setting('preview-charts', () => view.settings, actions.setCharts, true), theme,
+        setting('preview-charts', () => view.settings, actions.setCharts, true),
         view.progress.kind === 'scores' ? { make: scores, height: scoreLayout(view.progress, inner, m).h }
           : simple('preview-progress', () => view.progress.label, () => view.progress.detail, null, () => progressValues(view.progress))]);
     }
@@ -407,7 +436,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       frame: (name, x, y, w, h) => bind(part(kit, name, x, y, w, h), () => []),
       view: () => view, song, selectPresentation, closeSong, wholeLines, titleLayout });
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
-    const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), '|', ...s.modifiers.map(c => c.id),
+    const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), ...s.modes.map(modeIcon), hasTheme(s.theme), '|', ...s.modifiers.map(c => c.id),
       '|', ...s.modifiers.map(c => c.kind), '|', ...s.playlist.songs.map(c => c.id),
       '|', ...s.modifiers.map(c => modifierLayout(c, slots[0].w - 48, m).h),
       '|', s.progress.kind === 'scores' ? 'scores' : 'copy',
@@ -489,9 +518,16 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         }
       } catch (error) { removeScope(candidate); Object.assign(ui, saved); throw error; }
     }
+    let priorTick = performance.now();
     const tick = () => {
       if (dead) return;
-      const now = performance.now();
+      const now = performance.now(), elapsed = Math.max(0, now - priorTick); priorTick = now;
+      for (const motion of modeAnimations.values()) {
+        if (motion.scope.dead || motion.scope.hidden || !motion.it.alive || motion.it.hidden || motion.phase === 1) continue;
+        if (kit.motionPaused && !kit.reducedMotion) continue;
+        motion.phase = kit.reducedMotion || reducedMotion?.matches ? 1 : Math.min(1, motion.phase + elapsed / PREVIEW_MODE_ICON_DURATION_MS);
+        motion.it.redraw();
+      }
       for (const scope of scopes) if (!scope.hidden && !scope.dead) {
         for (const motion of scope.motions) motion.tick(now);
         for (const it of scope.moving) if (it.alive && it.show >= .99) it.root.setPosition(it.base);
@@ -501,6 +537,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       if (dead) return; dead = true;
       menu.app.off('update', tick);
       for (const scope of scopes) removeScope(scope);
+      modeAnimations.clear();
     }
     try {
       buildBase(baseScope);
@@ -522,6 +559,13 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       update(next) {
         const prior = view; view = next;
         try {
+          for (const choice of next.modes) {
+            const motion = modeAnimations.get(choice.id);
+            if (!motion) continue;
+            if (!choice.selected) motion.phase = 1;
+            else if (!motion.selected) motion.phase = kit.reducedMotion || reducedMotion?.matches ? 1 : 0;
+            motion.selected = choice.selected;
+          }
           const nextPlaylistShape = content.playlistShape(next, playlistInner);
           if (!same(playlistShape, nextPlaylistShape)) { present({}, true); playlistShape = nextPlaylistShape; }
           else if (!same(overlayShape, overlayStructure(next))) renderOverlay();

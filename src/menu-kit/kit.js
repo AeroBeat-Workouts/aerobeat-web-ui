@@ -128,8 +128,22 @@ export function coverRect(g, img, x, y, w, h, r = 14) {
   else { g.fillStyle = C.lagoon; g.fillRect(x, y, w, h); }
   g.restore();
 }
-/** A two-tone toggle switch, drawn at 54×30 by default; scale sizes all ink proportionally. */
+/** A two-tone toggle switch, drawn at 54×30 by default; scale sizes all ink proportionally.
+ * Kit draws retain knob motion by call order within each part; standalone draws paint immediately.
+ * Only the supplied host value changes the target, never selection feedback.
+ */
 export function toggle(g, x, y, on, { locked = false, scale = 1 } = {}) {
+  const box = TEXT_BOX.current;
+  const target = on ? 1 : 0;
+  let value = target;
+  if (box?.toggleSlots) {
+    const index = box.toggleIndex++;
+    let slot = box.toggleSlots[index];
+    if (!slot) slot = box.toggleSlots[index] = { value: target, from: target, target, elapsed: 0.2 };
+    if (slot.target !== target) Object.assign(slot, { from: slot.value, target, elapsed: 0 });
+    if (box.reducedMotion()) Object.assign(slot, { value: target, from: target, elapsed: 0.2 });
+    value = slot.value;
+  }
   rr(g, x, y, 54 * scale, 30 * scale, 15 * scale); g.fillStyle = locked ? 'rgba(11,69,102,0.12)' : on ? C.lagoon : 'rgba(11,69,102,0.18)'; g.fill();
   if (!on || locked) {
     // Fixed ink disappears on Aqua. Outline with a live palette token, inset so
@@ -138,7 +152,7 @@ export function toggle(g, x, y, on, { locked = false, scale = 1 } = {}) {
     rr(g, x + line / 2, y + line / 2, 54 * scale - line, 30 * scale - line, 15 * scale - line / 2);
     g.strokeStyle = palette.mutedText; g.lineWidth = line; g.stroke();
   }
-  g.beginPath(); g.arc(x + (on ? 39 : 15) * scale, y + 15 * scale, 12 * scale, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = strokeWidth(1.2 * scale, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.4)'; g.stroke();
+  g.beginPath(); g.arc(x + (15 + 24 * value) * scale, y + 15 * scale, 12 * scale, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = strokeWidth(1.2 * scale, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.4)'; g.stroke();
 }
 
 /** Icons: ink strokes centred on (cx, cy), half-size u. */
@@ -320,6 +334,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   let frameTime = 0;
   let drawnProfile = metrics().id;
   const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const reducedMotion = () => isReducedMotion?.() ?? motionQuery?.matches ?? false;
   const environmentTexture = getEnvironmentTexture ?? (() => skyMat.getParameter('uSky')?.data);
   const setPartMaterial = (entity, mat) => {
     for (const instance of entity.render.meshInstances) instance.material = mat;
@@ -517,12 +532,15 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       ring.setLocalEulerAngles(0, 14, 0);
       partRender(it, ring, torus(R - tube, tube), gm, order + 1);
     }
+    it.toggleSlots = [];
     it.redraw = (draw = it.draw) => {
       it.draw = draw;
       const [pw, ph] = it.plateSize;
       it.textBounds = [];
       const previousBox = TEXT_BOX.current;
-      TEXT_BOX.current = { name: it.key ?? it.id, w: pw, h: ph, metrics: metrics(), round: o.kind === 'bubble' || o.kind === 'ring' };
+      const drawBox = { name: it.key ?? it.id, w: pw, h: ph, metrics: metrics(), round: o.kind === 'bubble' || o.kind === 'ring',
+        toggleSlots: it.toggleSlots, toggleIndex: 0, reducedMotion };
+      TEXT_BOX.current = drawBox;
       if (globalThis.__mlOverflow) globalThis.__mlOverflow = globalThis.__mlOverflow.filter((r) => r.part !== (it.key ?? it.id));
       let c;
       try {
@@ -558,7 +576,10 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
             }
           } finally { if (cropped) g.restore(); }
         }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3));
-      } finally { TEXT_BOX.current = previousBox; }
+      } finally {
+        it.toggleSlots.length = drawBox.toggleIndex;
+        TEXT_BOX.current = previousBox;
+      }
       const old = it.tex;
       it.canvas = c; it.tex = ctx.texture(c, { mips: true });
       it.nativePlateMat.setParameter('uTex', it.tex);
@@ -697,6 +718,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   function destroy(it) {
     if (!it.alive) return;
     it.alive = false; items.delete(it);
+    it.toggleSlots.length = 0;
     it.root.destroy(); it.tex?.destroy();
     for (const m of it.mats) m.destroy();
     if (it.target) {
@@ -764,8 +786,21 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       const hold = webcam() && t && t.live && !t.blocked && !t.disabled && !it.disabled && it.want === 1 && it.show >= 0.99
         ? clamp01(Number.isFinite(t.arm) ? t.arm : 0) : 0;
       it.armSm = approach(it.armSm, hold, dt, 12);
+      let repaint = false;
+      for (const slot of it.toggleSlots) {
+        if (slot.value === slot.target) continue;
+        const before = slot.value;
+        if (reducedMotion()) { slot.value = slot.target; slot.elapsed = 0.2; }
+        else if (!isMotionPaused()) {
+          slot.elapsed = Math.min(0.2, slot.elapsed + Math.max(0, dt));
+          const p = slot.elapsed / 0.2;
+          slot.value = p >= 1 ? slot.target : slot.from + (slot.target - slot.from) * p * p * (3 - 2 * p);
+        }
+        if (slot.value !== before) repaint = true;
+      }
       const holdProgress = Math.round(hold * 100) / 100;
-      if ((it.holdProgress ?? 0) !== holdProgress) { it.holdProgress = holdProgress; it.redraw(); }
+      if ((it.holdProgress ?? 0) !== holdProgress) { it.holdProgress = holdProgress; repaint = true; }
+      if (repaint) it.redraw();
       const bump = 1 + 0.06 * clamp01((hold - 0.8) / 0.2);
       it.inner.setLocalScale(bump, bump, 1);
       it.flash = Math.max(0, it.flash - dt * 2.5);
@@ -818,6 +853,9 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   return {
     ctx, pc, menu, uiLayer, add, remove, items, hideTip, showTip, textBounds,
     get profile() { return metrics().id; },
+    /** Shared presenters use the same host motion policy as native kit art. */
+    get motionPaused() { return Boolean(isMotionPaused()); },
+    get reducedMotion() { return Boolean(reducedMotion()); },
     get metrics() { return metrics(); },
     get layout() { return layout(); },
     set onUpgrade(fn) { onUpgrade = fn; },

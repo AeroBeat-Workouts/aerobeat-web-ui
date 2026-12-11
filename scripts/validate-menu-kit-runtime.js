@@ -2,7 +2,7 @@
 // Actual kit lifecycle with explicit synthetic engine adapters. Source-only: no GPU/pixel/Quest proof.
 import assert from 'node:assert/strict';
 import { bindMenuTheme } from '../src/menu-kit/theme-bindings.js';
-import { createKit, glyph, hairline } from '../src/menu-kit/kit.js';
+import { createKit, glyph, hairline, toggle } from '../src/menu-kit/kit.js';
 import { SIZE_PROFILES, menuLayout } from '../src/menu-kit/metrics.js';
 import { setTheme } from '../src/menu-kit/themes.js';
 import { buildHomeV2Bars, button as barButton, part } from '../src/menu-kit/bars.js';
@@ -90,8 +90,8 @@ const mesh = (positions = [-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0]) => {
 };
 bindMenuTheme({ C: { ink: '#0B4566', cloud: '#F6F9FC', lagoon: '#29A8B5', sun: '#FFD978' }, FONT: 'Test',
   VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass', sphereMesh, torusMesh, roundedBox });
-const strokes = [], dashes = [], fills = [];
-const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, fill() {}, arc() {}, moveTo() {}, lineTo() {}, closePath() {},
+const strokes = [], dashes = [], fills = [], arcs = [], tracks = [];
+const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect(...v) { tracks.push(v); }, fill() {}, arc(...v) { arcs.push(v); }, moveTo() {}, lineTo() {}, closePath() {},
   rect() {}, clip() {}, translate() {}, rotate() {}, ellipse() {}, quadraticCurveTo() {},
   createLinearGradient() { return { addColorStop() {} }; },
   stroke() { strokes.push(this.lineWidth); }, setLineDash(v) { dashes.push(v); }, fillRect(...v) { fills.push(v); },
@@ -178,7 +178,8 @@ function sameLayout(actual, expected, message = 'Live layout matches public geom
   assert.deepEqual(actualColumns([360, 760, 360]), expectedColumns([360, 760, 360]), `${message}: columns`);
 }
 try {
-  kit = createKit(menu, pc);
+  let paused = false, reduced = false;
+  kit = createKit(menu, pc, { isMotionPaused: () => paused, isReducedMotion: () => reduced });
   assert.equal(kit.profile, 'desktop'); assert.equal(kit.metrics, SIZE_PROFILES.DESKTOP);
   sameLayout(kit.layout, menuLayout(menu), 'Flat live layout keeps nominal geometry');
   assert.deepEqual(layers.layerList, [worldLayer, worldLayer, kit.uiLayer, kit.uiLayer, hitLayer, hitLayer]);
@@ -189,6 +190,64 @@ try {
     draw(g) { glyph(g, 'plus', 20, 20, 4); hairline(g, 0, 0, 30); } });
   assert.equal(button.w, 56); assert.equal(button.h, 56); assert.equal(strokes.at(-1), 2); assert.equal(fills.at(-1)[3], 2);
   tick(); const idleUploads = uploads; tick(); assert.equal(uploads, idleUploads, 'Idle feedback does not upload textures');
+  // Shared toggle: real kit draw/update/texture lifecycle, not a separate motion model.
+  let on = true, second = false, showSecond = true, locked = false, requested = 0;
+  const switchPart = kit.add({ kind: 'plate', x: 800, y: 500, w: 180, h: 80, noMat: true,
+    onSelect() { requested++; }, draw(g) {
+      toggle(g, 10, 20, on, { locked });
+      if (showSecond) toggle(g, 80, 10, second, { scale: 2 });
+    } });
+  const knob = index => arcs.at(index)[0];
+  assert.equal(knob(-2), 49, 'Initial ON paints at endpoint, no entrance sweep');
+  assert.equal(knob(-1), 110, 'Independent initial OFF scaled slot');
+  assert.ok(tracks.some(v => v[0] === 80 && v[2] === 108 && v[3] === 60), 'Scaled track retains approved dimensions');
+  tick(); const switchIdle = uploads; tick(); assert.equal(uploads, switchIdle, 'Initial toggle is idle');
+  switchPart.target.onSelect('click'); assert.equal(requested, 1);
+  assert.equal(switchPart.toggleSlots[0].target, 1, 'Intent alone never changes host-authoritative target');
+  on = false; second = true; switchPart.redraw();
+  assert.equal(knob(-2), 49, 'Host update starts from displayed value');
+  tick(); assert.equal(knob(-2), 37, '200ms smooth tween is at midpoint after 100ms');
+  assert.equal(knob(-1), 134, 'Second slot advances independently at supplied scale');
+  on = true; switchPart.redraw(); assert.equal(knob(-2), 37, 'Reverse has no jump');
+  tick(); assert.equal(knob(-2), 43, 'Reverse interpolates from displayed midpoint');
+  tick(); assert.equal(knob(-2), 49, 'Reverse settles exactly ON');
+  assert.equal(knob(-1), 158, 'Second slot settles exactly ON');
+  const settledUploads = uploads; for (let i = 0; i < 5; i++) tick();
+  assert.equal(uploads, settledUploads, 'Settled toggles never redraw endlessly');
+  on = false; paused = true; switchPart.redraw(); const pausedUploads = uploads;
+  tick(); tick(); assert.equal(uploads, pausedUploads, 'Paused tween does not upload');
+  assert.equal(switchPart.toggleSlots[0].value, 1, 'Pause retains displayed position');
+  paused = false; tick(); assert.equal(knob(-2), 37, 'Resume continues tween');
+  reduced = true; tick(); assert.equal(knob(-2), 25, 'Reduced motion settles active tween');
+  on = true; locked = true; switchPart.redraw();
+  assert.equal(knob(-2), 49, 'Reduced motion host update snaps, locked ON remains ON');
+  assert.equal(switchPart.toggleSlots[0].target, 1, 'Lock does not rewrite supplied state');
+  reduced = false; showSecond = false; switchPart.redraw();
+  assert.equal(switchPart.toggleSlots.length, 1, 'Omitted drawing slots are released');
+  kit.remove(switchPart); tick(); assert.equal(switchPart.toggleSlots.length, 0, 'Removal releases toggle state');
+  toggle(g, 0, 0, true, { scale: 2, locked: true });
+  assert.deepEqual(arcs.at(-1).slice(0, 3), [78, 30, 24], 'Standalone direct drawing remains immediate and scaled');
+
+  // Native separate-handle bridge: frames/redraws preserve independent modal mutes.
+  const addTarget = menu.addTarget;
+  let registration;
+  menu.addTarget = function (...args) {
+    registration = addTarget.apply(this, args);
+    return { ...registration, get disabled() { return registration.disabled; }, set disabled(value) { registration.disabled = value; } };
+  };
+  const bridged = kit.add({ kind: 'plate', x: 800, y: 500, w: 80, h: 80, disabled: true, onSelect() { requested++; },
+    draw(g) { toggle(g, 0, 0, on); } });
+  menu.addTarget = addTarget;
+  assert.equal(registration.disabled, true, 'Initial disabled reaches native registration');
+  bridged.target.onSelect('click'); assert.equal(requested, 1, 'Disabled activation remains guarded');
+  bridged.set({ disabled: false }); assert.equal(registration.disabled, false, 'Explicit enable reaches bridge');
+  registration.disabled = true; on = false; bridged.redraw(); tick(); tick();
+  assert.equal(registration.disabled, true, 'Toggle animation does not clear native modal mute');
+  bridged.set({ label: 'Unrelated' }); assert.equal(registration.disabled, true, 'Unrelated patch preserves native modal mute');
+  bridged.set({ disabled: true }); assert.equal(registration.disabled, true);
+  bridged.set({ disabled: false }); assert.equal(registration.disabled, false);
+  kit.remove(bridged); tick(); assert.equal(bridged.toggleSlots.length, 0);
+
   button.target.arm = .9; tick(); assert.equal(button.holdProgress ?? 0, 0, 'Mouse never shows hold feedback');
   // Approved bd2462e native mouse dwell forwards raw input without camera-only feedback.
   button.target.onSelect('dwell'); assert.deepEqual(selections, ['dwell'], 'Native mouse dwell forwards once'); assert.equal(button.inner.scale[0], 1, 'Mouse dwell has no webcam bump');
@@ -320,7 +379,14 @@ try {
   const layer = kit.uiLayer;
   // Host-added camera layers are not erased during kit cleanup.
   camera.camera.layers = [...camera.camera.layers, 12345];
-  bars.dispose?.(); kit.dispose(); assert.equal(listeners.size, 0); assert.equal(menu.hands.targets.length, 0); assert.ok(removed > 0);
+  let disposalOn = false;
+  const disposalSwitch = kit.add({ kind: 'plate', x: 800, y: 500, w: 80, h: 80,
+    draw(g) { toggle(g, 0, 0, disposalOn); } });
+  disposalOn = true; disposalSwitch.redraw(); tick();
+  assert.equal(disposalSwitch.toggleSlots[0].value, .5, 'Disposal exercises active midpoint');
+  bars.dispose?.(); kit.dispose(); assert.equal(disposalSwitch.toggleSlots.length, 0, 'Disposal clears active toggle slots');
+  const disposedUploads = uploads; tick(); assert.equal(uploads, disposedUploads, 'Disposed animation has no update listener');
+  assert.equal(listeners.size, 0); assert.equal(menu.hands.targets.length, 0); assert.ok(removed > 0);
   assert.ok(!layers.layerList.includes(layer)); assert.deepEqual(camera.camera.layers, [worldLayer.id, 999, 12345]);
   assert.deepEqual(layers.layerList, [worldLayer, worldLayer, hitLayer, hitLayer]);
   explicit = createKit(menu, pc, { profile: 'vr', vrScale: { width: 2, height: 1, sideYawDegrees: 24 } });
