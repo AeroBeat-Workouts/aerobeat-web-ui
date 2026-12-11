@@ -33,10 +33,11 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     // The old VR subtitle already met TEXT_MIN. Use the existing larger BODY
     // size for headset instruction readability; measurement and painting agree.
     const subtitleSize = m.id === 'vr' ? m.BODY : m.TEXT_MIN;
-    const title = wrap(s.title, inner, m.H3, 700), subtitle = wrap(s.subtitle, inner, subtitleSize, 400, 'subtitle');
-    const titleExtra = Math.max(0, title.length - 1) * m.H3 * 1.25;
-    const subFirst = Math.max(100, 62 + titleExtra + m.H3 * .3 + subtitleSize);
-    const headerBottom = Math.max(24, title.length ? 62 + titleExtra + m.H3 * .3 : 24,
+    const titleSize = m.id === 'vr' ? m.H1 : m.H3, titleY = 62 + (titleSize - m.H3) * .95;
+    const title = wrap(s.title, inner, titleSize, 700), subtitle = wrap(s.subtitle, inner, subtitleSize, 400, 'subtitle');
+    const titleExtra = Math.max(0, title.length - 1) * titleSize * 1.25;
+    const subFirst = Math.max(100, titleY + titleExtra + titleSize * .3 + subtitleSize);
+    const headerBottom = Math.max(24, title.length ? titleY + titleExtra + titleSize * .3 : 24,
       subtitle.length ? subFirst + (subtitle.length - 1) * subtitleSize * 1.28 + subtitleSize * .3 : 24);
     const isCalibration = s.view === 'calibration', tracking = s.view === 'tracking';
     let ringY = Math.max(c.h / 2 + 25, headerBottom + 10 + 200);
@@ -82,7 +83,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const shape = [s.view, tracking ? Boolean(action) : action?.kind, ...Object.values(m), c.x, c.y, c.w, c.h, c.top, c.bottom,
       headerBottom, ringY, statusTop, statusH, noticeTop, noticeH, footerY, actionH, viewH, contentEnd,
       ringSize, guidance.length, label.length, error.length, Math.max(1, framing.length)];
-    return { m, c, top, inner, gap, title, subtitle, subtitleSize, subFirst, headerBottom, ringY, status, statusTop, statusH,
+    return { m, c, top, inner, gap, title, titleSize, titleY, subtitle, subtitleSize, subFirst, headerBottom, ringY, status, statusTop, statusH,
       notice, noticeTop, noticeH, action, actionW, actionLines, actionY: footerY, actionH, scroll, viewH, stops, shape,
       tracking, guidance, guidanceTop, ringSize, label, labelTop, error, errorTop, framing, framingTop, inlineAction };
   }
@@ -143,7 +144,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       } else panel = onboardingPanel(kit, 'calibration-panel', null, { title: '', subtitle: '' });
       const header = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-header', x: geo.c.x, y: geo.top + geo.headerBottom / 2,
         w: geo.c.w, h: geo.headerBottom, depth: 1.7, draw: g => {
-          textLines(g, geo.title, 40, 62, m.H3, 700);
+          textLines(g, geo.title, 40, geo.titleY, geo.titleSize, 700);
           textLines(g, geo.subtitle, 40, geo.subFirst, geo.subtitleSize, 400, 'left', true, geo.subtitleSize * 1.28, 'subtitle');
         } }), () => [snapshot.title, snapshot.subtitle]);
       const viewport = { x: geo.c.x - geo.c.w / 2 + 24, y: geo.top + 24, w: geo.c.w - 48, h: geo.viewH };

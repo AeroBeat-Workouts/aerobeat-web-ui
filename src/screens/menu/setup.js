@@ -29,19 +29,22 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
   }
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.centre, top = c.y - c.h / 2, inner = c.w - 48, gap = m.TARGET_GAP;
-    const title = wrap(s.title, c.w - 80, m.H3, 700), subtitle = wrap(s.subtitle, c.w - 80, m.TEXT_MIN, 400, 'subtitle');
-    const titleExtra = Math.max(0, title.length - 1) * m.H3 * 1.25;
-    const subY = Math.max(100, 62 + titleExtra + m.H3 * .3 + 12 + m.TEXT_MIN);
-    const headerH = Math.max(24, title.length ? 62 + titleExtra + m.H3 * .3 : 24,
-      subtitle.length ? subY + (subtitle.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3 : 24);
-    const nodes = [{ type: 'header', name: 'setup-header', x: c.x, y: headerH / 2, w: c.w, h: headerH, title, subtitle, subY }];
+    // Approved headset readability revision; flat/mobile keep their existing roles.
+    const titleSize = m.id === 'vr' ? m.H1 : m.H3, subtitleSize = m.id === 'vr' ? m.BODY : m.TEXT_MIN;
+    const labelSize = m.id === 'vr' ? m.H2 : m.H3, titleY = 62 + (titleSize - m.H3) * .95;
+    const title = wrap(s.title, c.w - 80, titleSize, 700), subtitle = wrap(s.subtitle, c.w - 80, subtitleSize, 400, 'subtitle');
+    const titleExtra = Math.max(0, title.length - 1) * titleSize * 1.25;
+    const subY = Math.max(100, titleY + titleExtra + titleSize * .3 + 12 + subtitleSize);
+    const headerH = Math.max(24, title.length ? titleY + titleExtra + titleSize * .3 : 24,
+      subtitle.length ? subY + (subtitle.length - 1) * subtitleSize * 1.3 + subtitleSize * .3 : 24);
+    const nodes = [{ type: 'header', name: 'setup-header', x: c.x, y: headerH / 2, w: c.w, h: headerH, title, subtitle, subY, titleSize, subtitleSize, titleY }];
     function card(name, action, value, w, baseH, index = 0) {
-      const label = wrap(value.label, w - 48, m.H3, 700), detail = wrap(value.detail, w - 48, m.TEXT_MIN);
-      const extra = Math.max(0, label.length - 1) * m.H3 * 1.25;
-      const detailY = 126 + extra;
-      const copyEnd = Math.max(label.length ? 92 + extra + m.H3 * .3 : 0,
+      const label = wrap(value.label, w - 48, labelSize, 700), detail = wrap(value.detail, w - 48, m.TEXT_MIN);
+      const extra = Math.max(0, label.length - 1) * labelSize * 1.25;
+      const detailY = 126 + extra + (labelSize - m.H3) * 1.3;
+      const copyEnd = Math.max(label.length ? 92 + extra + labelSize * .3 : 0,
         detail.length ? detailY + (detail.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3 : 0);
-      return { type: 'card', name, action, id: value.id, index, label, detail, detailY,
+      return { type: 'card', name, action, id: value.id, index, label, detail, detailY, labelSize,
         w, h: Math.max(m.TARGET_MIN, baseH, (copyEnd + 8) / .62),
         icon: action === 'selectInput' && value.kind === 'webcam' ? 'webcam' : 'headset' };
     }
@@ -179,15 +182,15 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     }
     function paint(g, W, H, n) {
       if (n.type === 'header') {
-        lines(g, n.title, 40, 62, m.H3, 700, 'left', palette.text, m.H3 * 1.25);
-        lines(g, n.subtitle, 40, n.subY, m.TEXT_MIN, 400, 'left', palette.mutedText, m.TEXT_MIN * 1.3, 'subtitle');
+        lines(g, n.title, 40, n.titleY, n.titleSize, 700, 'left', palette.text, n.titleSize * 1.25);
+        lines(g, n.subtitle, 40, n.subY, n.subtitleSize, 400, 'left', palette.mutedText, n.subtitleSize * 1.3, 'subtitle');
       } else if (n.type === 'card') {
         const selected = n.action === 'selectInput' && capability(n)?.selected === true;
         rr(g, 0, 0, W, H, 20); g.fillStyle = selected ? palette.selectedFill : palette.rowFill; g.fill();
         if (selected) { const stroke = strokeWidth(3, m); rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 19);
           g.strokeStyle = palette.highlight; g.lineWidth = stroke; g.stroke(); }
         glyph(g, n.icon, W / 2, H * .38, 34, selected ? palette.highlight : palette.text);
-        lines(g, n.label, W / 2, H * .38 + 92, m.H3, 700, 'center', palette.text, m.H3 * 1.25);
+        lines(g, n.label, W / 2, H * .38 + 92, n.labelSize, 700, 'center', palette.text, n.labelSize * 1.25);
         lines(g, n.detail, W / 2, H * .38 + n.detailY, m.TEXT_MIN, 400, 'center', palette.mutedText);
       } else if (n.type === 'button') {
         const primary = n.action === 'camera' && actionName(n) === 'allowCamera', disabled = blocked(n);
