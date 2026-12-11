@@ -145,7 +145,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       const header = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-header', x: geo.c.x, y: geo.top + geo.headerBottom / 2,
         w: geo.c.w, h: geo.headerBottom, depth: 1.7, draw: g => {
           textLines(g, geo.title, 40, geo.titleY, geo.titleSize, 700);
-          textLines(g, geo.subtitle, 40, geo.subFirst, geo.subtitleSize, 400, 'left', true, geo.subtitleSize * 1.28, 'subtitle');
+          textLines(g, geo.subtitle, 40, geo.subFirst, geo.subtitleSize, 400, 'left', m.id !== 'vr', geo.subtitleSize * 1.28, 'subtitle');
         } }), () => [snapshot.title, snapshot.subtitle]);
       const viewport = { x: geo.c.x - geo.c.w / 2 + 24, y: geo.top + 24, w: geo.c.w - 48, h: geo.viewH };
       function moving(it, y, burst = false, action = false) {

@@ -34,7 +34,7 @@ import { drawCalibrationArt } from './calibration-art.js';
  * @property {() => void} [onSelect]
  * @typedef {PartOptions & {
  *   id: string, alive: boolean, removing?: boolean, disabled?: boolean,
- *   target?: HitTarget, enabledAt?: number, redraw: () => void,
+ *   target?: HitTarget, enabledAt?: number, redraw: () => void, syncTargetDisabled: (explicit?: boolean) => void,
  *   glassMats: Array<{ setParameter: (name: string, value: number) => void }>,
  *   accent?: boolean, manualProg?: boolean, armSm?: number, done?: boolean,
  *   flash?: number, calibrationPanel?: boolean, celebratedAt?: number, fade?: number
@@ -90,8 +90,7 @@ function surface(kit, name, x, y, w, h, draw = null, extra = {}) {
  */
 function syncOnboardingEnabled(kit, it, enabled) {
   it.disabled = !enabled;
-  const target = kit.menu.hands.targets.find(t => t.name === it.id);
-  if (target) target.disabled = !enabled;
+  it.syncTargetDisabled(true);
   if (!enabled && it.target) { it.target.hover = false; it.target.arm = 0; }
   if (enabled && !it.enabledAt) it.enabledAt = performance.now();
 }

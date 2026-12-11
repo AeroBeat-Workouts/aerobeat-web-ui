@@ -183,7 +183,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     function paint(g, W, H, n) {
       if (n.type === 'header') {
         lines(g, n.title, 40, n.titleY, n.titleSize, 700, 'left', palette.text, n.titleSize * 1.25);
-        lines(g, n.subtitle, 40, n.subY, n.subtitleSize, 400, 'left', palette.mutedText, n.subtitleSize * 1.3, 'subtitle');
+        lines(g, n.subtitle, 40, n.subY, n.subtitleSize, 400, 'left', m.id === 'vr' ? palette.text : palette.mutedText, n.subtitleSize * 1.3, 'subtitle');
       } else if (n.type === 'card') {
         const selected = n.action === 'selectInput' && capability(n)?.selected === true;
         rr(g, 0, 0, W, H, 20); g.fillStyle = selected ? palette.selectedFill : palette.rowFill; g.fill();

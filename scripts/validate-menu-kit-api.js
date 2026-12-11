@@ -309,7 +309,8 @@ const parts = [];
 const menu = { xr: { active: false }, hands: { targets: [] }, app: { on() {}, off() {} },
   addTarget(name, entity, options) { const target = { name, entity, ...options }; this.hands.targets.push(target); return target; } };
 const kit = { menu, add(options) {
-  const part = { ...options, key: options.name, id: options.name, alive: true, glassMats: [], redraw() {} };
+  const part = { ...options, key: options.name, id: options.name, alive: true, glassMats: [], redraw() {},
+    syncTargetDisabled() { if (this.target) this.target.disabled = Boolean(this.disabled || this.hidden || this.removing || !this.alive || this.nativeTargetMutes); } };
   parts.push(part); return part;
 } };
 const oldWidth = globalThis.innerWidth, oldHeight = globalThis.innerHeight, initialDocument = globalThis.document;
@@ -1096,6 +1097,52 @@ try {
   }
   assert.equal(textDraws.at(-1)[0], 'Go', 'A no-icon minimum button must not ellipsize its short label');
 
+  // Onboarding must synchronize a setter-backed logical handle, not just its raw native registration.
+  {
+    const nativeMenu = { ...runtime, xr: { active: true }, hands: { targets: [] },
+      addTarget(name, entity, options) {
+        const raw = { name, entity, ...options, disabled: false, hover: true, arm: .7 };
+        this.hands.targets.push(raw);
+        let disabled = false;
+        return { name, entity, ...options,
+          get disabled() { return disabled; }, set disabled(value) { disabled = Boolean(value); raw.disabled = disabled; },
+          get hover() { return raw.hover; }, set hover(value) { raw.hover = value; },
+          get arm() { return raw.arm; }, set arm(value) { raw.arm = value; } };
+      } };
+    const nativeKit = api.createKit(nativeMenu, pc);
+    try {
+      let nextCalls = 0;
+      const shell = api.buildOnboarding({ kit: nativeKit, menu: nativeMenu }, { step: null, hideBack: true, canNext: false, onNext() { nextCalls++; } });
+      const next = shell.next, raw = nativeMenu.hands.targets.find(target => target.name === next.id);
+      assert.ok(raw && next.target !== raw, 'Logical handle and physical registration are deliberately distinct');
+      nativeKit.reveal(shell.parts); for (const part of shell.parts) part.show = part.want;
+      assert.deepEqual([next.disabled, next.target.disabled, raw.disabled], [true, true, true]);
+      raw.onSelect('ray'); assert.equal(nextCalls, 0);
+      shell.setCanNext(true);
+      assert.deepEqual([next.disabled, next.target.disabled, raw.disabled], [false, false, false], 'Enabling Next clears both logical and registered native eligibility');
+      raw.onSelect('ray'); assert.equal(nextCalls, 1, 'The actual registered native callback dispatches exactly once');
+      shell.setCanNext(false); raw.onSelect('ray'); assert.equal(nextCalls, 1);
+      next.hidden = true; shell.setCanNext(true);
+      assert.deepEqual([next.disabled, next.target.disabled, raw.disabled], [false, true, true], 'Explicit enable cannot bypass hidden ownership');
+      raw.onSelect('ray'); assert.equal(nextCalls, 1);
+      next.hidden = false; next.syncTargetDisabled();
+      next.target.disabled = true; next.redraw();
+      assert.ok(next.target.disabled && raw.disabled, 'Ordinary repaint preserves an independent native mute');
+      raw.onSelect('ray'); assert.equal(nextCalls, 1); next.target.disabled = false;
+      shell.setCanNext(false);
+      const modal = api.modalPopup({ kit: nativeKit, menu: nativeMenu }, { name: 'onboarding-owned-mute' });
+      const nested = api.modalPopup({ kit: nativeKit, menu: nativeMenu }, { name: 'onboarding-nested-mute' });
+      assert.equal(next.nativeTargetMutes, 2); shell.setCanNext(true);
+      assert.deepEqual([next.disabled, next.target.disabled, raw.disabled], [false, true, true], 'Enable under counted modal ownership remains ineligible');
+      raw.onSelect('ray'); assert.equal(nextCalls, 1);
+      nested.close(); assert.equal(next.nativeTargetMutes, 1); assert.ok(next.target.disabled && raw.disabled);
+      raw.onSelect('ray'); assert.equal(nextCalls, 1);
+      modal.close(); assert.equal(next.nativeTargetMutes, 0);
+      assert.deepEqual([next.disabled, next.target.disabled, raw.disabled], [false, false, false], 'Last modal release restores the now-enabled owner');
+      raw.onSelect('ray'); assert.equal(nextCalls, 2);
+    } finally { nativeKit.dispose(); }
+    assert.equal(nativeMenu.hands.targets.length, 0);
+  }
   // Onboarding paint/state regressions use native parts; no raster or consumer fidelity claim.
   const obRgb = color => color.startsWith('#') ? [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)) : color.match(/[\d.]+/g).slice(0, 3).map(Number);
   const obLuminance = color => obRgb(color).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; })
@@ -4181,6 +4228,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.ok(Math.abs(sx - 156 / 902) < 1e-9 && sx === sy && Math.abs(tx + glyphW / 2 - ring.w / 2) < 1e-8 && Math.abs(ty + glyphH / 2 - ring.h / 2) < 1e-8, `${profile}: supplied glyph itself is centered on both native ring axes after caption removal`);
                 const disc = centered.shapes.find(shape => shape.op === 'fill' && shape.color === api.palette.panelFill && shape.path[0]?.kind === 'arc'); assert.ok(disc);
                 assert.deepEqual(disc.path[0].p, [ring.w / 2, ring.h / 2]); assert.ok(tx >= 0 && ty >= 0 && tx + glyphW <= ring.w && ty + glyphH <= ring.h && Math.hypot(glyphW / 2, glyphH / 2) < disc.path[0].r, 'Entire canonical glyph bounds fit within centered fill disc');
+                assert.equal(header.text[1].color, profile === 'vr' ? api.palette.text : api.palette.mutedText, 'F2 Calibration VR subtitle uses readable primary ink; non-VR muted ink unchanged');
                 if (profile === 'vr') { assert.ok([...header.text, ...painted(status).text].every(t => t.size >= m.TEXT_MIN), 'Actual VR center-panel header/subtext/status ink never falls below Quest profile TEXT_MIN'); assert.equal(header.text[1].font, '300 38px "AeroBeat Barlow"', 'VR calibration-header supplied subtitle now uses existing BODY38 for readability, not a global floor reduction'); }
                 const captionTicks = updates.size, captionCalls = calls.length, captioned = api.calibrationPanel({ kit: scoped, state: { input: profile === 'vr' ? 'vr' : 'camera' } }, { name: 'calibration-legacy-caption-test', title: '', subtitle: '', caption: true });
                 try {
@@ -4402,6 +4450,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const header = paint(find('setup-header')).text;
                 assert.ok(header.filter(t => t.font.startsWith('700 ')).every(t => t.size === titleSize), 'F2 Setup VR H1 title; flat/mobile H3 unchanged');
                 assert.ok(header.filter(t => t.font.startsWith('300 ')).every(t => t.size === subtitleSize), 'F2 Setup VR BODY subtitle; flat/mobile TEXT_MIN unchanged');
+                assert.ok(header.filter(t => t.font.startsWith('300 ')).every(t => t.color === (profile === 'vr' ? api.palette.text : api.palette.mutedText)), 'F2 Setup VR subtitle uses readable primary ink; non-VR muted ink unchanged');
                 assert.equal(header[0].y, 62 + (titleSize - m.H3) * .95, 'F2 header baseline keeps enlarged title ink inside native viewport');
                 copy(find('setup-header'), source.title + (source.subtitle ?? ''));
                 for (const [name, value] of source.view === 'input' ? source.choices.map(choice => [`setup-${choice.id}`, choice]) : source.view === 'vr' ? [['enter-vr', source.entry]] : []) {
