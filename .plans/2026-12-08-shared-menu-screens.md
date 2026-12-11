@@ -16,7 +16,17 @@ Home card overlays remain visible while scrolling; the existing mask, not busy-s
 
 **Acceptance:** Preserve all65 existing required rows/evidence. Add functional/presentation rows for `preview-header35`, `preview-song-center35`, `home-mask35`, `provider-logo35`, plus `played-history35-functional`, in the same native tracker owned by session92. Existing structural tiers, token/diff/residual artifacts and human disposition remain. This written approval revises affected earlier header/editor/Home references only; stale images are not new goldens. Functional proof requires normal-host action/retention/input results; presentation proof requires real affected captures and applicable fidelity artifacts. Source-only checks cannot promote those rows. Actual-host owner813 is still running immutable controls33 suite89; leave those results intact.
 
-### 19:48 ET — current: provider slots pass; Home moving-frame continuity is the remaining functional gap
+### 20:23 ET — current: moving Home paint passes; investigate the static probe's sample direction
+
+Actual Home82 now proves current titles, completion marks and partial/busy input guards throughout native wheel and chevron travel, including final ready frames. The bounded result is16 passing assertions and one failure. The remaining failure is a static alpha sample after the new scroll offset: the left partial card reports an opaque outer sample; the right card fades correctly. Keep this state and the raw result. Do not reset the row merely to pass the older default-state check.
+
+Lead92 traced the supplied renderer and the existing test. The test chooses a boundary using the card center relative to the viewport center, but chooses its sampling direction relative to that boundary. A left partial card can therefore be sampled inward into fully visible artwork. The mirror case exists at the right boundary. This is a concrete defect in `checkScrollPeek`, not evidence that the UI producer leaks artwork. The exact82 geometry was not saved, so confirm the diagnosis in the same retained state. The source fade is symmetric, and these unframed Home plates do not use the suspected common theme frame.
+
+The complete diagnosis is preserved in the project review area as `home35-left-mask-diagnosis.md` and delivered to813/434. Requested correction: derive boundary and direction from the same side while keeping the complete40-pixel sweep, existing thresholds, all moving-frame paint and all input/mask checks. No product patch, new runner or healthy-suite repetition is proposed.
+
+Session92 tracker1179142 remains authoritative. HomeMask35 is pending this bounded confirmation; the four previously accepted new functional rows remain locally passed. All74 exact contracts and the separate fidelity/human/installed/physical/release gates remain.34 is still held until434's intake disposition. Source checks stay stopped.
+
+### 19:48 ET — provider slots pass; Home moving-frame continuity is the remaining functional gap
 
 The existing affected Content35 check with Search completes396 passing assertions and zero failures. Lead92 read its scope, current Preview draws, actual supported BeatSaver selection, both Search provider-slot assertions and saved exit0; Lead92 also viewed its actual1600×1000 Search capture. Both decoded brand images reach the existing22px result slots with truthful labels. Native Home return still preserves the shared roots.813 published the source/assets/tests as304e4f86; the frozen26b/DSM client remains unchanged. No kit repair was needed.
 
