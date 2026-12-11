@@ -1,6 +1,6 @@
 // @ts-check
 // Native Preview body; the supplied host kit, services and persistent bars outlive it.
-import { part, text, fitText, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palette, toggle,
+import { part, text, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palette, toggle,
   panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
   homeV2Chevron, strokeWidth, lockBadgeLayout, crownBadge, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 import { createPreviewContent } from './preview-content.js';
@@ -11,6 +11,10 @@ const modeIcon = choice => {
   return kind === 'mixed' ? 'mix' : ['flow', 'boxing', 'mix'].includes(kind) ? kind : null;
 };
 const hasTheme = theme => Boolean(theme && theme.available !== false && theme.name?.trim());
+const selectedMix = choices => choices.some(choice => choice.selected && modeIcon(choice) === 'mix');
+// Coupled highlights/art are presentation only; supplied host selected flags stay untouched.
+const presentedModeSelected = (choices, choice) => Boolean(choice.selected ||
+  (selectedMix(choices) && ['flow', 'boxing'].includes(modeIcon(choice))));
 
 const TABS = [{ key: 'modifiers', label: 'Modifiers' }, { key: 'workout', label: 'Settings' }, { key: 'playlist', label: 'Playlist' }];
 const HANDS = [{ value: 'off', label: 'Off', tip: 'Two Handed (default)' },
@@ -94,6 +98,30 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     const valueTop = side ? (h - pitch) / 2 : h - 20 - pitch;
     return { titles, h, titleTop: (h - titleH - (stacked ? m.TARGET_GAP + pitch : 0)) / 2,
       controlX, valueTop, controlTop: valueTop + (pitch - m.TARGET_HAND) / 2, controlH: m.TARGET_HAND };
+  }
+  function themeLayout(width, m) {
+    const controlX = modifierLayout({ kind: 'theme', label: 'Use Theme' }, width, m).controlX;
+    const textW = controlX - 27 - 12 - 120, pitch = m.TEXT_MIN * 1.3;
+    const lines = wholeLines('Use Theme', textW, m.TEXT_MIN);
+    return { controlX, textW, lines, pitch, h: Math.max(m.TARGET_MIN, m.TEXT_MIN * 2 + 28, lines.length * pitch + 24) };
+  }
+  const accessibility = choice => choice.kind === 'one-handed' || /^seated(?:\s+mode)?$/i.test(choice.label?.trim() ?? '');
+  function modeLayout(choices, width, m) {
+    const order = choices.map((_, i) => i), rank = { flow: 0, mix: 1, boxing: 2 };
+    if (order.length === 3 && order.every(i => modeIcon(choices[i]))) order.sort((a, b) => rank[modeIcon(choices[a])] - rank[modeIcon(choices[b])]);
+    const weight = i => modeIcon(choices[i]) === 'mix' ? .8 : 1;
+    const unit = (width - m.TARGET_GAP * (order.length - 1)) / order.reduce((sum, i) => sum + weight(i), 0);
+    const records = order.map(i => {
+      const choice = choices[i], kind = modeIcon(choice), small = kind === 'mix', w = unit * weight(i);
+      const right = choice.locked ? lockBadgeLayout(w, 128, m).left - 12 : w - 12;
+      const room = right - 12, gap = kind ? 8 : 0;
+      const art = kind ? Math.min(small ? 56 : 72, Math.max(24, room - gap - m.BODY)) : 0;
+      const textX = 12 + art + gap, textW = right - textX;
+      const lines = wholeLines(choice.label, textW, m.BODY);
+      return { i, kind, small, w, art, textX, textW, lines, copyH: lines.length * m.BODY * 1.3 };
+    });
+    const row = Math.max(m.TARGET_MIN + 32, 128, ...records.map(r => (Math.max(r.art, r.copyH) + 24) / (r.small ? .84 : 1)));
+    return records.map(record => ({ ...record, row, h: Math.max(m.TARGET_MIN, record.small ? row * .84 : row, record.copyH + 24) }));
   }
   function scoreLayout(progress, width, m) {
     const cellW = (width - 40 - m.TARGET_GAP) / 2;
@@ -289,9 +317,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const it = plate('preview-theme', x, y, W, H, (g, W, H) => {
         rowBackground(g, W, H); const t = view.theme, on = t.enabled && !t.locked;
         g.save(); if (!on) g.filter = 'grayscale(1)'; coverRect(g, t.artwork, 16, 12, 88, H - 24, 10); g.restore();
-        const controlX = modifierLayout({ kind: 'theme', label: 'Use Theme' }, W, m).controlX;
-        text(g, 'Use Theme', 120, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, max: controlX - 27 - 12 - 120 });
-        toggle(g, controlX - 27, (H - 30) / 2, on, { locked: t.locked });
+        const layout = themeLayout(W, m), textTop = (H - layout.lines.length * layout.pitch) / 2;
+        layout.lines.forEach((line, i) => text(g, line, 120, textTop + TEXT_MIN * .95 + i * layout.pitch,
+          { size: TEXT_MIN, max: layout.textW }));
+        toggle(g, layout.controlX - 27, (H - 30) / 2, on, { locked: t.locked });
       }, (p, input) => { if (!p.disabled && !view.theme.locked) invoke(actions.setUseTheme, !view.theme.enabled, p, input); },
       () => Object.values(view.theme), () => view.busy || view.theme.disabled || !actions.setUseTheme, () => [{ locked: view.theme.locked }]);
       it.label = 'Use Theme';
@@ -300,7 +329,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function modifiers(x, w) {
       panel('preview-modifiers', x, w, () => 'Modifiers');
-      list('preview-modifiers', x, w, top + 98, [...(hasTheme(view.theme) ? [theme] : []), ...view.modifiers.map((_, i) => {
+      const specs = view.modifiers.map((_, i) => {
         const read = () => view.modifiers[i], layout = modifierLayout(read(), w - 48, m);
         const unavailable = (hoverTarget = false) => {
           const c = read();
@@ -368,39 +397,47 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           hoverTip(kit, target, () => modifierTip(read())); return split ? [it, target] : [it];
         };
         return layout.h === rowH ? make : { height: layout.h, make };
-      })]);
+      });
+      list('preview-modifiers', x, w, top + 98, [
+        ...specs.filter((_, i) => accessibility(view.modifiers[i])),
+        ...(hasTheme(view.theme) ? [{ make: theme, height: themeLayout(w - 48, m).h }] : []),
+        ...specs.filter((_, i) => !accessibility(view.modifiers[i])),
+      ]);
     }
     function workout(x, w) {
       panel('preview-workout', x, w, () => 'Settings', () => view.message ?? '', () => [view.message]);
-      const modeH = Math.max(TARGET_MIN + 32, 128);
+      const modeH = Math.max(TARGET_MIN, ...modeLayout(view.modes, w - 48, m).map(record => record.h));
       const modes = (x, y, W, H) => {
-        const order = view.modes.map((_, i) => i);
-        const rank = { flow: 0, mix: 1, boxing: 2 };
-        if (order.length === 3 && order.every(i => modeIcon(view.modes[i]))) order.sort((a, b) => rank[modeIcon(view.modes[a])] - rank[modeIcon(view.modes[b])]);
-        const weight = i => modeIcon(view.modes[i]) === 'mix' ? .8 : 1;
-        const unit = (W - TARGET_GAP * (order.length - 1)) / order.reduce((sum, i) => sum + weight(i), 0);
         let left = x - W / 2;
-        return order.map(i => {
-          const read = () => view.modes[i], width = unit * weight(i), small = modeIcon(read()) === 'mix';
-          const h = small ? Math.max(TARGET_MIN, Math.round(modeH * .84)) : modeH;
-          const motion = { selected: read().selected, phase: 1, it: null, scope: activeScope };
+        return modeLayout(view.modes, W, m).map(({ i, w: width, h }) => {
+          const read = () => view.modes[i];
+          const motion = { selected: presentedModeSelected(view.modes, read()), phase: 1, it: null, scope: activeScope };
           const it = plate(`preview-mode-${read().id}`, left + width / 2, y - H / 2 + modeH / 2, width, h, (g, W, H) => {
             const c = read(), kind = modeIcon(c);
             rr(g, 0, 0, W, H, Math.min(28, H / 2)); g.fillStyle = '#0B4566'; g.fill();
-            if (c.selected) {
+            if (presentedModeSelected(view.modes, c)) {
               const line = strokeWidth(3, m); rr(g, line / 2, line / 2, W - line, H - line, Math.min(28, H / 2));
               g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke();
             }
-            const right = c.locked ? lockBadgeLayout(W, H, m).left - 12 : W - 12;
-            if (kind) drawPreviewModeIcon(g, kind, (12 + right) / 2, H / 2, Math.min(small ? 80 : 100, H - 24, right - 12), motion.phase);
-            else fitText(g, c.label, (12 + right) / 2, H / 2 + BODY * .36, { size: BODY, role: 'mode', align: 'center', color: '#FFFFFF', max: right - 12 });
+            const layout = modeLayout(view.modes, w - 48, m).find(record => record.i === i);
+            if (kind) drawPreviewModeIcon(g, kind, 12 + layout.art / 2, H / 2, layout.art, motion.phase);
+            const textTop = (H - layout.copyH) / 2;
+            layout.lines.forEach((line, j) => text(g, line, layout.textX, textTop + BODY * .95 + j * BODY * 1.3,
+              { size: BODY, color: '#FFFFFF', max: layout.textW }));
           }, (p, input) => {
             if (!p.disabled) {
               invoke(actions.selectMode, read().id, p, input);
               // Re-selecting the CURRENT host mode may replay art, never domain state.
-              if (!dead && !removed && it.alive && !it.removing && read().selected && !read().locked && !kit.reducedMotion) { motion.phase = 0; it.redraw(); }
+              if (!dead && !removed && it.alive && !it.removing && read().selected && !read().locked && !kit.reducedMotion) {
+                const coupled = modeIcon(read()) === 'mix';
+                for (const choice of view.modes) {
+                  if (choice.id !== read().id && !(coupled && ['flow', 'boxing'].includes(modeIcon(choice)))) continue;
+                  const replay = modeAnimations.get(choice.id);
+                  if (replay?.it.alive && !replay.it.removing) { replay.phase = 0; replay.it.redraw(); }
+                }
+              }
             }
-          }, () => Object.values(read()), () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }]);
+          }, () => [...Object.values(read()), presentedModeSelected(view.modes, read())], () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }]);
           it.label = read().label; motion.it = it; modeAnimations.set(read().id, motion);
           hoverTip(kit, it, () => read().reason ?? read().detail ?? read().label);
           left += width + TARGET_GAP;
@@ -437,7 +474,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       view: () => view, song, selectPresentation, closeSong, wholeLines, titleLayout });
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
     const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), ...s.modes.map(modeIcon), hasTheme(s.theme), '|', ...s.modifiers.map(c => c.id),
-      '|', ...s.modifiers.map(c => c.kind), '|', ...s.playlist.songs.map(c => c.id),
+      '|', ...s.modifiers.map(c => c.kind), ...s.modifiers.map(accessibility), '|', ...s.playlist.songs.map(c => c.id),
+      '|', ...modeLayout(s.modes, workoutInner, m).map(record => record.h),
       '|', ...s.modifiers.map(c => modifierLayout(c, slots[0].w - 48, m).h),
       '|', s.progress.kind === 'scores' ? 'scores' : 'copy',
       s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH];
@@ -559,12 +597,15 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       update(next) {
         const prior = view; view = next;
         try {
+          const enteredMix = selectedMix(next.modes) && !selectedMix(prior.modes);
           for (const choice of next.modes) {
             const motion = modeAnimations.get(choice.id);
             if (!motion) continue;
-            if (!choice.selected) motion.phase = 1;
-            else if (!motion.selected) motion.phase = kit.reducedMotion || reducedMotion?.matches ? 1 : 0;
-            motion.selected = choice.selected;
+            const selected = presentedModeSelected(next.modes, choice);
+            if (!selected) motion.phase = 1;
+            else if (!motion.selected || (enteredMix && ['flow', 'boxing'].includes(modeIcon(choice))))
+              motion.phase = kit.reducedMotion || reducedMotion?.matches ? 1 : 0;
+            motion.selected = selected;
           }
           const nextPlaylistShape = content.playlistShape(next, playlistInner);
           if (!same(playlistShape, nextPlaylistShape)) { present({}, true); playlistShape = nextPlaylistShape; }

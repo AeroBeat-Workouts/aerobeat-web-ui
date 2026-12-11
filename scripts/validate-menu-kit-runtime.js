@@ -5,7 +5,7 @@ import { bindMenuTheme } from '../src/menu-kit/theme-bindings.js';
 import { createKit, glyph, hairline, toggle } from '../src/menu-kit/kit.js';
 import { SIZE_PROFILES, menuLayout } from '../src/menu-kit/metrics.js';
 import { setTheme } from '../src/menu-kit/themes.js';
-import { buildHomeV2Bars, button as barButton, part } from '../src/menu-kit/bars.js';
+import { buildHomeV2Bars, button as barButton, part, disableTarget } from '../src/menu-kit/bars.js';
 import { modalPopup } from '../src/menu-kit/controls.js';
 import { keyboard } from '../src/menu-kit/text-entry.js';
 import { hoverTip } from '../src/menu-kit/v2-common.js';
@@ -248,6 +248,106 @@ try {
   bridged.set({ disabled: false }); assert.equal(registration.disabled, false);
   kit.remove(bridged); tick(); assert.equal(bridged.toggleSlots.length, 0);
 
+  //37.8: exercise the actual native kit Premium lifetime and public refresh helper.
+  let guardedSelections = 0;
+  const guarded = kit.add({ kind: 'plate', name: 'guarded-cta', x: 800, y: 500, w: 100, h: 80,
+    disabled: false, onSelect() { guardedSelections++; } });
+  const initiallyDisabled = kit.add({ kind: 'plate', name: 'initially-disabled-cta', x: 800, y: 600, w: 100, h: 80,
+    disabled: true, onSelect() { guardedSelections++; } });
+  const lockedSource = kit.add({ kind: 'plate', name: 'locked-boxing', x: 700, y: 400, w: 100, h: 80,
+    locked: true, onSelect() { throw new Error('Locked source cannot request protected action'); } });
+  tick();
+  lockedSource.target.onSelect('click');
+  assert.ok([...kit.items].some(it => it.key === 'premium-tip' && !it.removing));
+  assert.equal(guarded.disabled, false); assert.equal(guarded.target.disabled, true, 'Premium owns physical mute, not logical disabled');
+  disableTarget(menu, guarded, false);
+  assert.equal(guarded.target.disabled, true, 'Unrelated logical refresh cannot clear Premium mute');
+  guarded.target.onSelect('click'); assert.equal(guardedSelections, 0, 'Muted native dispatch cannot invoke CTA');
+  disableTarget(menu, guarded, true); disableTarget(menu, guarded, false);
+  assert.equal(guarded.target.disabled, true, 'Logical true-to-false remains muted until close');
+  initiallyDisabled.set({ disabled: false });
+  assert.equal(initiallyDisabled.target.disabled, true, 'Initially disabled target cannot escape an open Premium modal');
+  kit.showTip(lockedSource); // Reopening the same active tip must not stack a mute.
+  kit.hideTip(); kit.hideTip();
+  assert.equal(guarded.target.disabled, false); assert.equal(initiallyDisabled.target.disabled, false, 'Idempotent close restores current enabled state');
+  guarded.target.onSelect('click'); assert.equal(guardedSelections, 1);
+  initiallyDisabled.set({ disabled: true });
+  let modalSelections = 0;
+  const more = modalPopup({ kit, menu }, { name: 'guard-more', rows: [{ key: 'one', label: 'One' }],
+    onSelect() { modalSelections++; assert.equal(guarded.target.disabled, false, 'Modal restores owner before selection callback'); } });
+  for (let i = 0; i < 5; i++) tick();
+  disableTarget(menu, guarded, false);
+  guarded.target.onSelect('click'); assert.equal(guardedSelections, 1, 'More mute blocks native dispatch through unrelated refresh');
+  disableTarget(menu, guarded, true); disableTarget(menu, guarded, false);
+  initiallyDisabled.set({ disabled: false });
+  assert.equal(guarded.target.disabled, true); assert.equal(initiallyDisabled.target.disabled, true, 'More keeps changed logical enabled targets muted');
+  more.parts[1].target.onSelect('click');
+  assert.equal(modalSelections, 1); assert.equal(initiallyDisabled.target.disabled, false);
+  more.close(); assert.equal(guarded.target.disabled, false, 'Repeated More close does not corrupt claims');
+  const moreDisabled = modalPopup({ kit, menu }, { name: 'guard-more-disabled', rows: [{ key: 'one', label: 'One' }] });
+  disableTarget(menu, guarded, true); moreDisabled.close();
+  assert.equal(guarded.target.disabled, true, 'More close preserves current logical disabled');
+  disableTarget(menu, guarded, false);
+  // Both existing modal owners may close in either order without releasing the other.
+  const outerMore = modalPopup({ kit, menu }, { name: 'guard-more-outer', rows: [{ key: 'one', label: 'One' }], keepTargets: [lockedSource.id] });
+  lockedSource.target.onSelect('click');
+  assert.equal(outerMore.parts[1].target.disabled, true, 'Premium mutes existing More control');
+  outerMore.close();
+  assert.equal(guarded.target.disabled, true, 'Closing More first retains Premium ownership');
+  disableTarget(menu, guarded, true); disableTarget(menu, guarded, false);
+  kit.hideTip(); assert.equal(guarded.target.disabled, false, 'Last modal close restores current enabled state');
+  lockedSource.target.onSelect('click');
+  const innerMore = modalPopup({ kit, menu }, { name: 'guard-more-inner', rows: [{ key: 'one', label: 'One' }] });
+  kit.hideTip();
+  assert.equal(guarded.target.disabled, true, 'Closing Premium first retains More ownership');
+  disableTarget(menu, guarded, true); innerMore.close();
+  assert.equal(guarded.target.disabled, true, 'Last nested close preserves current disabled state');
+  disableTarget(menu, guarded, false);
+  guarded.target.disabled = true;
+  const externallyMuted = modalPopup({ kit, menu }, { name: 'guard-external', rows: [{ key: 'one', label: 'One' }] });
+  externallyMuted.close(); assert.equal(guarded.target.disabled, true, 'Existing independent physical mute survives modal close');
+  guarded.set({ disabled: false });
+  lockedSource.target.onSelect('click');
+  disableTarget(menu, guarded, true); kit.hideTip();
+  assert.equal(guarded.target.disabled, true, 'Close preserves newly logical-disabled owner');
+  disableTarget(menu, guarded, false);
+  lockedSource.target.onSelect('click'); guarded.hidden = true; kit.hideTip();
+  assert.equal(guarded.target.disabled, true, 'Close does not resurrect hidden owner');
+  guarded.hidden = false; guarded.set({ disabled: false });
+  lockedSource.target.onSelect('click'); kit.remove(guarded); kit.hideTip();
+  assert.equal(guarded.target.disabled, true, 'Close does not resurrect removing owner');
+  tick(); assert.equal(menu.hands.targets.some(t => t.name === guarded.id), false);
+  lockedSource.target.onSelect('click'); kit.remove(initiallyDisabled); tick(); kit.hideTip();
+  assert.equal(menu.hands.targets.some(t => t.name === initiallyDisabled.id), false, 'Close skips destroyed native registration');
+  kit.remove(lockedSource); tick();
+  // Combined API363: clearing a direct hidden guard must not become a stale
+  // 'external' mute on the next More open/close or Footer teardown.
+  const guardViewport = [globalThis.innerWidth, globalThis.innerHeight];
+  globalThis.innerWidth = 648; globalThis.innerHeight = 1000; // Native MOBILE overflow exposes More.
+  const guardFooter = buildHomeV2Bars({ kit, menu }, { navOption: 'a' });
+  kit.reveal(guardFooter, { delay: 0, stagger: 0 });
+  for (let i = 0; i < 5; i++) tick();
+  const footerHome = guardFooter.find(it => it.key === 'v2-nav-home');
+  const footerMore = guardFooter.find(it => it.key === 'v2-nav-more');
+  for (const field of ['disabled', 'hidden']) {
+    footerMore.target.onSelect('click'); assert.equal(guardFooter.isMoreOpen(), true);
+    footerHome[field] = true; guardFooter.closeMore();
+    assert.equal(footerHome.target.disabled, true, `More close retains current ${field} guard`);
+    footerHome[field] = false; disableTarget(menu, footerHome, false);
+    assert.equal(footerHome.target.disabled, false, `Same logical-false refresh clears finished ${field} guard`);
+  }
+  footerMore.target.onSelect('click');
+  assert.equal(footerHome.target.disabled, true);
+  guardFooter.dispose(); guardFooter.dispose();
+  assert.equal(guardFooter.isMoreOpen(), false);
+  assert.equal(footerHome.target.disabled, false, 'Footer teardown restores eligible targets');
+  for (const item of guardFooter) kit.remove(item);
+  for (let i = 0; i < 5; i++) tick();
+  for (const [index, key] of ['innerWidth', 'innerHeight'].entries()) {
+    if (guardViewport[index] === undefined) delete globalThis[key]; else globalThis[key] = guardViewport[index];
+  }
+  tick();
+
   button.target.arm = .9; tick(); assert.equal(button.holdProgress ?? 0, 0, 'Mouse never shows hold feedback');
   // Approved bd2462e native mouse dwell forwards raw input without camera-only feedback.
   button.target.onSelect('dwell'); assert.deepEqual(selections, ['dwell'], 'Native mouse dwell forwards once'); assert.equal(button.inner.scale[0], 1, 'Mouse dwell has no webcam bump');
@@ -384,7 +484,18 @@ try {
     draw(g) { toggle(g, 0, 0, disposalOn); } });
   disposalOn = true; disposalSwitch.redraw(); tick();
   assert.equal(disposalSwitch.toggleSlots[0].value, .5, 'Disposal exercises active midpoint');
-  bars.dispose?.(); kit.dispose(); assert.equal(disposalSwitch.toggleSlots.length, 0, 'Disposal clears active toggle slots');
+  let disposalSelections = 0, disposalClosed = false;
+  const disposalTarget = kit.add({ kind: 'plate', name: 'disposal-guard', x: 800, y: 500, w: 100, h: 80,
+    onSelect() { disposalSelections++; } });
+  tick();
+  modalPopup({ kit, menu }, { name: 'disposal-more', rows: [{ key: 'one', label: 'One' }], onClose() {
+    disposalClosed = true;
+    assert.equal(disposalTarget.target.disabled, true, 'Modal close during disposal cannot enable the native target');
+    disposalTarget.target.onSelect('click');
+    assert.equal(disposalSelections, 0, 'Native dispatch remains inert inside disposal cleanup');
+  } });
+  bars.dispose?.(); kit.dispose(); assert.equal(disposalClosed, true);
+  assert.equal(disposalSwitch.toggleSlots.length, 0, 'Disposal clears active toggle slots');
   const disposedUploads = uploads; tick(); assert.equal(uploads, disposedUploads, 'Disposed animation has no update listener');
   assert.equal(listeners.size, 0); assert.equal(menu.hands.targets.length, 0); assert.ok(removed > 0);
   assert.ok(!layers.layerList.includes(layer)); assert.deepEqual(camera.camera.layers, [worldLayer.id, 999, 12345]);

@@ -2478,8 +2478,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     console.log('Shared Search/Preview public native model/staged-lifetime checks passed (source-only).');
     // Focused mxq/afd paint recording stays inside this existing synthetic native fixture.
     const painted = it => {
-      const methods = ['save', 'restore', 'scale', 'translate', 'rotate', 'beginPath', 'arc', 'roundRect', 'moveTo', 'lineTo', 'fill', 'stroke', 'fillText'], saved = Object.fromEntries(methods.map(key => [key, draw[key]]));
-      const props = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'textAlign'], stack = [], shapes = [], artTransforms = []; let transform = [1, 1, 0, 0], path = [], canvasScale = true;
+      const methods = ['save', 'restore', 'scale', 'translate', 'rotate', 'beginPath', 'arc', 'roundRect', 'moveTo', 'lineTo', 'fill', 'stroke', 'clip', 'fillText'], saved = Object.fromEntries(methods.map(key => [key, draw[key]]));
+      const props = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'textAlign'], stack = [], shapes = [], clips = [], artTransforms = []; let transform = [1, 1, 0, 0], path = [], canvasScale = true;
       const point = (x, y) => [x * transform[0] + transform[2], y * transform[1] + transform[3]];
       draw.save = () => stack.push({ transform: transform.slice(), props: props.map(key => draw[key]) });
       draw.restore = () => { const s = stack.pop(); if (s) { transform = s.transform; props.forEach((key, i) => { draw[key] = s.props[i]; }); } };
@@ -2489,10 +2489,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       draw.beginPath = () => { path = []; }; draw.arc = (x, y, r) => path.push({ kind: 'arc', p: point(x, y), r: r * transform[0] });
       draw.roundRect = (x, y, w, h) => path.push({ kind: 'rect', p: point(x, y), w: w * transform[0], h: h * transform[1] });
       draw.moveTo = (x, y) => path.push({ kind: 'move', p: point(x, y) }); draw.lineTo = (x, y) => path.push({ kind: 'line', p: point(x, y) });
+      draw.clip = () => clips.push(path.slice());
       for (const op of ['fill', 'stroke']) draw[op] = nativePath => shapes.push({ op, color: draw[`${op}Style`], stroke: draw.lineWidth * Math.abs(transform[0]), path: path.slice(), ...(nativePath?.data ? { svg: nativePath.data } : {}) });
       const aligns = []; draw.fillText = function (...args) { aligns.push(this.textAlign); return saved.fillText.apply(this, args); };
       ink.length = 0;
-      try { it.redraw(); return { shapes, artTransforms, text: ink.map((t, i) => ({ ...t, align: aligns[i], size: Number(t.font.match(/([\d.]+)px/)?.[1]), width: t.value.length * Number(t.font.match(/([\d.]+)px/)?.[1]) * .5 })) }; }
+      try { it.redraw(); return { shapes, clips, artTransforms, text: ink.map((t, i) => ({ ...t, align: aligns[i], size: Number(t.font.match(/([\d.]+)px/)?.[1]), width: t.value.length * Number(t.font.match(/([\d.]+)px/)?.[1]) * .5 })) }; }
       finally { Object.assign(draw, saved); }
     };
     const actualBadge = (p, painting, metrics) => {
@@ -2517,7 +2518,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         for (const mode of modes) {
           const p = pick(`preview-mode-${mode.id}`), paint = painted(p), m = previewKit.metrics;
           if (mode.locked) actualBadge(p, paint, m);
-          assert.equal(paint.text.length, 0, 'Recognized mode uses art, not a visible text label');
+          assert.equal(paint.text.map(t => t.value).join('').replace(/\s/g, ''), mode.label.replace(/\s/g, ''), 'Recognized mode retains its complete visible host label beside art');
+          const icon = paint.artTransforms.find(t => typeof t[0] === 'number'); assert.ok(icon, 'Native icon transform is recorded');
+          const artRight = icon[2] + icon[0] * 50;
+          for (const t of paint.text) { assert.ok(t.size >= m.BODY); assert.ok(t.x >= artRight + 8 - .01, 'White mode art stays LEFT of label'); assert.ok(t.x + t.width <= (mode.locked ? api.lockBadgeLayout(p.w, p.h, m).left - 12 : p.w - 12) + .01); }
           const paths = paint.shapes.filter(s => s.svg); assert.ok(paths.length >= 2 && paths.every(s => s.op === 'fill' && s.color === '#FFFFFF'), 'Actual Path2D mode art is white');
           assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN, 'Art keeps full native target floors');
           p.target.onSelect('ray'); if (mode.locked) { assert.equal(calls.length, 1); upgrade(p); } else assert.deepEqual(calls.at(-1), ['mode', mode.id, p, 'ray']);
@@ -2542,7 +2546,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         try {
           const get = name => { const p = art.parts.find(p => p.name === name && p.alive && !p.removing); assert.ok(p, name); return p; };
           const advance = ms => { previewNow += ms; for (const fn of updates) if (!previewBefore.has(fn)) fn(.1); };
-          const pose = p => { const ink = painted(p); assert.equal(ink.text.length, 0); assert.ok(ink.shapes.filter(s => s.svg).every(s => s.color === '#FFFFFF')); return ink.artTransforms; };
+          const pose = p => { const ink = painted(p), label = facts.modes.find(mode => p.name === `preview-mode-${mode.id}`).label; assert.equal(ink.text.map(t => t.value).join('').replace(/\s/g, ''), label.replace(/\s/g, '')); assert.ok(ink.text.every(t => t.size >= previewKit.metrics.BODY)); assert.ok(ink.shapes.filter(s => s.svg).every(s => s.color === '#FFFFFF')); return ink.artTransforms; };
           const flow = get('preview-mode-opaque:flow'), mix = get('preview-mode-opaque:mix'), boxing = get('preview-mode-opaque:boxing');
           assert.ok(flow.x < mix.x && mix.x < boxing.x && mix.w < flow.w && mix.w < boxing.w);
           const rest = pose(flow), unselectedRest = pose(boxing), initialParts = art.parts.slice(), initialTargets = initialParts.map(p => p.target);
@@ -2560,8 +2564,22 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           previewReduced = true; advance(10); assert.deepEqual(pose(boxing), unselectedRest, 'Reduced motion settles active art');
           boxing.target.onSelect('ray'); start = uploads.length; advance(500); assert.equal(uploads.length, start, 'Reduced-motion reselect does not animate'); previewReduced = false;
           assert.ok(initialParts.every((p, i) => art.parts[i] === p && p.target === initialTargets[i]), 'Mode transitions/reselect retain every native part/target');
+          // Preview37 A2 coupled Mix is derived presentation, never extra domain selection.
+          const mixRest = pose(mix), coupled = [flow, mix, boxing], rests = [rest, mixRest, unselectedRest];
+          const highlighted = p => painted(p).shapes.some(s => s.op === 'stroke' && s.color === api.palette.highlight);
+          let n = intents.length, truth = JSON.stringify(facts); mix.show = mix.want = 1; mix.target.onSelect('ray');
+          assert.equal(intents.length, n + 1); assert.ok(intents.at(-1).every((value, i) => value === ['opaque:mix', mix, 'ray'][i]));
+          advance(190); assert.equal(highlighted(flow), false); assert.equal(highlighted(mix), false); assert.equal(JSON.stringify(facts), truth, 'Unacknowledged Mix intent never couples presentation or changes host flags');
+          facts = freezeHome({ ...facts, mode: 'opaque:mix', modes: facts.modes.map(c => ({ ...c, selected: c.id === 'opaque:mix' })) }); truth = JSON.stringify(facts); n = intents.length; art.update(facts);
+          assert.ok(coupled.every(highlighted), 'Acknowledged Mix highlights Flow AND Boxing as well as Mix');
+          advance(190); coupled.forEach((p, i) => assert.notDeepEqual(pose(p), rests[i], 'Acknowledged Mix starts all three finite arts, including previously highlighted Boxing'));
+          advance(190); coupled.forEach((p, i) => assert.deepEqual(pose(p), rests[i])); assert.equal(intents.length, n); assert.equal(JSON.stringify(facts), truth); assert.deepEqual(facts.modes.map(c => c.selected), [false, true, false], 'Only raw host Mix remains selected');
+          mix.target.onSelect('ray'); assert.equal(intents.length, n + 1); advance(190); coupled.forEach((p, i) => assert.notDeepEqual(pose(p), rests[i], 'Current Mix reselect may replay all three once')); advance(190);
+          start = uploads.length; advance(1000); assert.equal(uploads.length, start, 'Coupled reselect cannot loop');
+          for (const p of [flow, boxing]) { n = intents.length; p.target.onSelect('ray'); assert.equal(intents.length, n + 1); assert.ok(intents.at(-1).every((value, i) => value === [p === flow ? 'opaque:flow' : 'opaque:boxing', p, 'ray'][i])); assert.equal(JSON.stringify(facts), truth); }
+          advance(190); assert.ok(coupled.every(highlighted)); coupled.forEach((p, i) => assert.deepEqual(pose(p), rests[i], 'Flow/Boxing intent while Mix waits for host acknowledgement'));
           if (profile === 'mobile') { get('preview-tab-modifiers').show = 1; get('preview-tab-modifiers').target.onSelect('ray'); }
-          const theme = get('preview-theme'); assert.deepEqual(painted(theme).text.map(t => t.value), ['Use Theme']);
+          const theme = get('preview-theme'); assert.equal(painted(theme).text.map(t => t.value).join(' '), 'Use Theme', 'Full Theme title wraps at the unchanged native font floor');
           assert.equal(theme.scrollViewports[0], get('preview-mod-host-modifier').scrollViewports[0], 'Theme belongs to actual Modifiers region');
           assert.ok(theme.y < get('preview-mod-host-modifier').y); assert.equal(theme.toggleSlots[0].target, 1, 'Unlocked host-enabled theme remains ON'); kitTick(.1); kitTick(.1);
           for (const absent of [null, { ...facts.theme, available: false }, { ...facts.theme, name: '   ' }]) {
@@ -2570,6 +2588,30 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const held = art.parts.slice(), targets = held.map(p => p.target), idle = uploads.length; art.update({ ...facts, theme: absent }); assert.equal(uploads.length, idle); assert.ok(held.every((p, i) => art.parts[i] === p && p.target === targets[i]));
             art.update(facts); const restored = get('preview-theme'); assert.ok(restored.y < get('preview-mod-host-modifier').y, 'Theme restored to first slot');
           }
+          // Preview37 A2: model the wider bound-font advance from actual372px VR capture.
+          const savedMeasure = draw.measureText;
+          try {
+            draw.measureText = function (value) { const metrics = savedMeasure.call(this, value); return { ...metrics, width: metrics.width * 1.25 }; };
+            const base = previewModel.modifiers[0], ordered = [base,
+              { ...base, id: 'opaque:seated', label: 'Seated' },
+              { ...base, id: 'opaque:one-hand', kind: 'one-handed', hand: 'off', label: 'Host accessibility' },
+              { ...base, id: 'opaque:last-normal', label: 'Host normal modifier' }];
+            const callsBefore = intents.length; art.update({ ...facts, modifiers: ordered });
+            const seated = get('preview-mod-opaque:seated'), oneHand = get('preview-mod-opaque:one-hand'), theme = get('preview-theme');
+            const firstNormal = get('preview-mod-host-modifier'), lastNormal = get('preview-mod-opaque:last-normal');
+            assert.ok(seated.y < oneHand.y && oneHand.y < theme.y && theme.y < firstNormal.y && firstNormal.y < lastNormal.y,
+              'Accessibility precedes Theme; Theme is first normal modifier; both groups preserve supplied relative order');
+            assert.equal(new Set(art.parts.filter(p => p.name.startsWith('preview-mod-')).map(p => p.name)).size, 4, 'No modifier duplicated or inferred from IDs');
+            const painting = painted(theme), title = painting.text;
+            assert.equal(title.map(t => t.value).join(' '), 'Use Theme');
+            for (const t of title) { assert.equal(t.size, previewKit.metrics.TEXT_MIN); assert.ok(!t.value.includes('…')); assert.ok(t.x >= 120 && t.y - t.size >= 0 && t.y + t.size * .3 <= theme.h); }
+            const toggleBox = painting.shapes.find(s => s.op === 'fill' && s.path[0]?.kind === 'rect' && s.path[0].w === 54 && s.path[0].h === 30).path[0];
+            const normalToggle = painted(firstNormal).shapes.find(s => s.op === 'fill' && s.path[0]?.kind === 'rect' && s.path[0].w === 54 && s.path[0].h === 30).path[0];
+            assert.equal(toggleBox.p[0], normalToggle.p[0], 'Wrapped Theme keeps exact common controlX');
+            assert.ok(painting.clips.some(path => path[0]?.kind === 'rect' && path[0].w === 88), 'Theme thumbnail retains88px width');
+            if (profile === 'vr') { assert.equal(theme.w, 372); assert.equal(title.length, 2); assert.ok(theme.h > previewKit.metrics.TEXT_MIN * 2 + 28); }
+            assert.equal(intents.length, callsBefore, 'Reordering/reflow never invokes host actions');
+          } finally { draw.measureText = savedMeasure; }
         } finally { art.remove(); art.remove(); }
         assert.equal(updates.size, baseline, 'Mode art/theme topology callbacks clean up');
       } finally { previewKit.dispose(); globalThis.performance = previousPerformance; }
@@ -3584,7 +3626,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const retained = edge.parts.slice(), start = uploads.length; edge.update(full); assert.ok(retained.every((p, i) => edge.parts[i] === p)); assert.equal(uploads.length, start, 'Identical oversized native copy retains targets and zero uploads'); if (profile === 'mobile') { tap(get('preview-song-close')); tap(get('preview-tab-modifiers')); }
             const modifier = get('preview-mod-host-modifier'); if (modifier.scrollViewports) { let steps = 0; while (!wholeTarget(modifier)) { const down = get('preview-modifiers-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); } } for (const t of menu.hands.targets) t.hover = false; modifier.show = modifier.want = 1; modifier.target.hover = modifier.target.live = true; api.updateV2Common(scoped, .1); const tooltip = [...scoped.items].find(p => p.name === 'v2-tooltip'), tooltipInk = painted(tooltip).text; assert.ok(!tooltip.hidden && tooltipInk.length > 2); assert.equal(tooltipInk.map(t => t.value).join(''), reason); assert.ok(tooltipInk.every(t => t.size === m.TEXT_MIN && t.width <= tooltip.w - 48 + .001)); modifier.target.hover = false; api.updateV2Common(scoped, .1); assert.ok(tooltip.hidden);
             // Approved33: One-handed detail is ignored; real generic label height still stages atomically.
-            { const observed = 'Choose Left, Right or both hands', id = model.modifiers[8].id, name = `preview-mod-${id}`; let modifierFacts = freezeHome({ ...model, initialPanel: 'modifiers', modifiers: model.modifiers.map((c, i) => i === 8 ? { ...c, kind: 'one-handed', hand: 'off', label: 'One-handed', detail: observed } : c) }), attempted = modifierFacts;
+            { const observed = 'Choose Left, Right or both hands', id = model.modifiers[8].id, name = `preview-mod-${id}`; let modifierFacts = freezeHome({ ...model, initialPanel: 'modifiers', modifiers: model.modifiers.map((c, i) => i === 8 ? { ...c, kind: 'one-handed', hand: 'off', label: 'One-handed', detail: observed } : i < 8 ? { ...c, kind: undefined, label: 'Seated' } : c) }), attempted = modifierFacts;
               try {
                 edge.update(modifierFacts); if (profile === 'mobile') tap(get('preview-tab-modifiers')); let p = get(name), steps = 0, up = edge.parts.find(p => p.name === 'preview-modifiers-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); } steps = 0; while (!wholeTarget(p)) { const down = get('preview-modifiers-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); } assert.ok(steps > 0, 'Observed later modifier is reached through actual native paging AT REST');
                 // The single cycling hand row shows its current value, with no subtext height.
@@ -3724,8 +3766,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 expose35(); const cover = get35('preview-cover'), header = get35('preview-playlist-header');
                 assert.ok(cover.h > m.TARGET_MIN && cover.h <= 2 * m.TARGET_MIN && cover.w === cover.h, '35 enlarged square playlist art');
                 const completion = painted(cover).shapes.filter(s => s.path[0]?.kind === 'arc'); assert.ok(completion.some(s => s.path[0].p[0] === cover.w - 20 && s.path[0].p[1] === 20), '35 completion circle at art top-right');
-                const words = painted(header).text; for (const copy of [facts.playlist.creator, facts.playlist.length]) assert.ok(words.filter(t => t.font.startsWith('400 ')).map(t => t.value).join(' ').includes(copy), '35 supplied formatted creator/length retain regular weight');
-                for (const name of ['preview-bookmark', 'preview-share', 'preview-report']) { const p = get35(name); assert.ok(p.target && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.ok(painted(p).shapes.some(s => s.op === 'fill'), '35 header action has its native backing'); }
+                const words = painted(header).text; for (const copy of [facts.playlist.creator, facts.playlist.length]) assert.ok(words.filter(t => t.font.startsWith('400 ')).map(t => t.value).join('').replace(/\s+/g, '').includes(copy.replace(/\s+/g, '')), '35 complete supplied formatted creator/length retain regular weight through native wrapping');
+                // A2 correction4: real compact VR identity stays BESIDE enlarged art,
+                // independently of the three native action rows at the far right.
+                assert.equal(cover.h, 2 * m.TARGET_MIN, 'A2 preserves enlarged two-target artwork, never shrinks it to fit actions');
+                for (const t of words) assert.ok(t.size >= m.TEXT_MIN && t.x >= cover.w + m.TARGET_GAP / 2 - .01 && t.x + t.width <= header.w + .01 && t.y - t.size * .95 >= -.01 && t.y + t.size * .32 <= header.h + .01, 'A2 complete supplied identity stays at native floors and inside its measured header');
+                const headerActions = ['preview-bookmark', 'preview-share', 'preview-report'].map(get35);
+                for (const p of headerActions) { assert.ok(p.target && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.ok(painted(p).shapes.some(s => s.op === 'fill'), '35 header action has its native backing'); assert.ok(p.x - p.w / 2 >= header.x - header.w / 2 - .01 && p.x + p.w / 2 <= header.x + header.w / 2 + .01 && p.y - p.h / 2 >= header.y - header.h / 2 - .01 && p.y + p.h / 2 <= header.y + header.h / 2 + .01); }
+                for (let i = 0; i < headerActions.length; i++) for (const q of headerActions.slice(i + 1)) { const p = headerActions[i]; assert.ok(p.target !== q.target && (Math.abs(p.x - q.x) - (p.w + q.w) / 2 >= m.TARGET_GAP - .01 || Math.abs(p.y - q.y) - (p.h + q.h) / 2 >= m.TARGET_GAP - .01), 'A2 header actions remain distinct native targets with the full gap'); }
+                const longIdentity35 = facts; facts = freezeHome({ ...facts, playlist: { ...facts.playlist, name: 'Harbour Sprint', creator: 'AeroBeat', length: '22 min' } }); screen.update(facts); expose35();
+                const besideHeader35 = get35('preview-playlist-header'), besideCover35 = get35('preview-cover'), besideWords35 = painted(besideHeader35).text;
+                const title35 = besideWords35.filter(t => t.font.startsWith('700 ')); assert.equal(title35.map(t => t.value).join(' ').replace(/\s+/g, ''), 'HarbourSprint'); assert.ok(title35.every(t => t.color === api.palette.text && t.size >= m.TEXT_MIN));
+                if (profile === 'vr') {
+                  const starts = [title35[0], besideWords35.find(t => t.value === 'AeroBeat' && t.font.startsWith('400 ')), besideWords35.find(t => t.value === '22 min' && t.font.startsWith('400 '))];
+                  for (const t of starts) { assert.ok(t, 'A2 all three short supplied identity fields are complete'); assert.ok(t.x >= besideCover35.w + m.TARGET_GAP / 2 - .01 && besideHeader35.y - besideHeader35.h / 2 + t.y <= besideCover35.y + besideCover35.h / 2 + .01, 'A2 title, creator and duration all begin beside the actual VR cover'); }
+                  const right = get35('preview-bookmark').x - m.TARGET_MIN / 2 - (besideHeader35.x - besideHeader35.w / 2);
+                  for (const t of besideWords35) assert.ok(t.x + t.width <= right - m.TARGET_GAP / 2 + .01, 'A2 adjacent metadata never enters the independent native action column');
+                }
+                facts = longIdentity35; screen.update(facts); expose35();
                 intent35('preview-bookmark', 'setSaved', [facts.playlist.id, true]); intent35('preview-share', 'sharePlaylist', [facts.playlist.id]);
                 for (const [key, name] of [['setSaved', 'preview-bookmark'], ['sharePlaylist', 'preview-share'], ['reportPlaylist', 'preview-report']]) { const fn = callbacks[key]; callbacks[key] = undefined; screen.update(facts); const p = seek35(name), count = events.length; assert.ok(p.disabled && p.target.disabled); tap(p); assert.equal(events.length, count, '35 optional header callback stays inert'); callbacks[key] = fn; screen.update(facts); }
                 const knownSaved = facts; facts = freezeHome({ ...facts, playlist: { ...facts.playlist, saved: null } }); screen.update(facts); const unknownSaved = seek35('preview-bookmark'), unknownCount = events.length; assert.ok(unknownSaved.disabled); tap(unknownSaved); assert.equal(events.length, unknownCount, '35 unknown saved fact cannot invent toggle intent'); facts = knownSaved; screen.update(facts);

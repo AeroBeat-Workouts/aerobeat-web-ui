@@ -75,23 +75,28 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     });
   }
   function headerLayout(record, width, isPlaylist) {
-    const art = Math.min(2 * target, Math.max(target, (width - gap - target) / 2));
-    const beside = Math.max(target, width - art - gap), count = isPlaylist ? 3 : 2;
-    const columns = Math.max(1, Math.min(count, Math.floor((beside + gap) / (target + gap))));
+    const art = 2 * target, adjacent = width - art - gap, count = isPlaylist ? 3 : 2;
+    const compact = adjacent < count * target + (count - 1) * gap;
+    // A wrapped action band must not push identity below the cover. In compact
+    // headers the native actions form their own far-right column; text starts
+    // at the cover top. Its two non-interactive gutters each use half the gap;
+    // native action targets still retain the full profile gap between rows.
+    const columns = compact ? 1 : count, textX = art + (compact ? gap / 2 : gap);
+    const beside = width - textX - (compact ? target + gap / 2 : 0);
     const band = Math.ceil(count / columns) * (target + gap) - gap;
     const title = titleLayout(isPlaylist ? record.name : record.title, beside, m);
     const metadata = isPlaylist ? [record.creator, record.length] : [record.artist, sourceText(record.source), record.length, record.unavailableReason];
     const metadataLines = metadata.flatMap((value, index) => value == null || value === '' ? [] :
       lines(value, beside - (!isPlaylist && index === 1 && record.source?.logo ? size + 8 : 0)));
     const titleH = Math.max(title.size * 1.3, title.lines.length * title.size * 1.3);
-    const textTop = band + gap, metaTop = textTop + titleH + 8;
-    const h = Math.max(art, metaTop + metadataLines.length * pitch);
-    return { art, beside, columns, band, title, textTop, metaTop, metadataLines, h };
+    const textTop = compact ? 0 : band + gap, metaTop = textTop + titleH + 8;
+    const h = Math.max(art, band, metaTop + metadataLines.length * pitch);
+    return { art, beside, columns, band, title, textX, textTop, metaTop, metadataLines, h };
   }
   function header(kind, read, width) {
     const isPlaylist = kind === 'playlist', layout = headerLayout(read(), width, isPlaylist);
     return { height: layout.h, make: (x, y, W, H) => {
-      const top = y - H / 2, left = x - W / 2, tx = layout.art + gap;
+      const top = y - H / 2, left = x - W / 2, tx = layout.textX;
       const words = plate(`preview-${isPlaylist ? 'playlist' : 'song-editor'}-header`, x, y, W, H, g => {
         const record = read(), live = headerLayout(record, W, isPlaylist);
         live.title.lines.forEach((line, i) => text(g, line, tx, live.textTop + live.title.size * (.95 + i * 1.3),

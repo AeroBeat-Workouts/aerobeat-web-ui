@@ -587,12 +587,23 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       it.frameMat?.setParameter('uFace', it.tex);
       if (old) old.destroy();
     };
+    // Logical eligibility and temporary modal ownership share this native handle.
+    it.nativeTargetMutes = 0;
+    let ownedTargetDisabled;
+    it.syncTargetDisabled = (explicit = false) => {
+      if (!it.target) return;
+      const disabled = Boolean(disposed || it.disabled || it.hidden || it.removing || !it.alive || it.nativeTargetMutes);
+      // Clear a finished owner mute (e.g. hidden), but not an unchanged external mute.
+      if (explicit || disabled || disabled !== ownedTargetDisabled) it.target.disabled = disabled;
+      ownedTargetDisabled = disabled;
+      if (it.target.disabled) { it.target.hover = false; it.target.arm = 0; }
+    };
     it.set = (patch) => {
       Object.assign(it, patch);
       // Native picking must exclude disabled artwork before hover arbitration.
       // Only explicit state changes write the handle; frames/redraws must not
       // undo independent host or modal target mutes.
-      if (it.target && Object.prototype.hasOwnProperty.call(patch, 'disabled')) it.target.disabled = Boolean(it.disabled);
+      if (Object.prototype.hasOwnProperty.call(patch, 'disabled')) it.syncTargetDisabled(true);
       panelRendering(it); it.redraw(); sortParts();
     };
     reskinPart(it);
@@ -600,7 +611,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     if (o.onSelect) {
       it.target = menu.addTarget(it.id, root, {
         onSelect: (input) => {
-          if (!it.alive || it.show < 0.9 || it.want < 1 || it.disabled || it.selectionDisabled || it.hidden || it.removing) return;
+          if (disposed || !it.alive || it.show < 0.9 || it.want < 1 || it.disabled || it.target?.disabled || it.selectionDisabled || it.hidden || it.removing) return;
           // The host owns hit testing and activation. Never synthesize a click here.
           // Native mouse holds and camera wrists both emit dwell; only tracked wrists are webcam input.
           const origin = input === 'click' ? 'pointer' : input === 'ray' ? 'xr' : input === 'dwell' && menu.hands.tracking === true ? 'webcam' : input;
@@ -611,7 +622,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
         },
       });
       // Hosts may expose a setter-backed handle rather than the registration.
-      if (it.target) it.target.disabled = Boolean(it.disabled);
+      it.syncTargetDisabled();
     }
     root.enabled = false; items.add(it); placeOnPanel(it); sortParts(); return it;
   }
@@ -702,13 +713,29 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     // Keep this on the panel through its existing exit fade, not only while tip is open.
     panel.premiumPlacement = { source: it, parts: [panel, btn, close] };
     tip = { of: it, parts: [dim, panel, btn, close] };
-    tip.muted = menu.hands.targets.filter((t) => !t.disabled && t.name !== it.id && t.name !== btn.id && t.name !== close.id);
-    for (const t of tip.muted) t.disabled = true;
+    tip.muted = menu.hands.targets.filter(t => t.name !== it.id && t.name !== btn.id && t.name !== close.id)
+      .map(target => ({ target, owner: [...items].find(part => part.id === target.name), disabled: target.disabled }));
+    for (const row of tip.muted) {
+      const { target, owner } = row;
+      // Count only this modal's claim; initially disabled owners can change while open.
+      row.externalMute = Boolean(target.disabled && owner && !owner.disabled && !owner.hidden && !owner.removing && !owner.nativeTargetMutes);
+      if (owner) { owner.nativeTargetMutes++; owner.syncTargetDisabled(); }
+      else target.disabled = true;
+      target.hover = false; target.arm = 0;
+    }
   }
   function hideTip() {
     if (!tip) return;
     for (const p of tip.parts) remove(p);
-    for (const t of tip.muted ?? []) t.disabled = false;
+    for (const { target, owner, disabled, externalMute } of tip.muted ?? []) {
+      if (owner) {
+        owner.nativeTargetMutes--;
+        if (menu.hands.targets.includes(target)) {
+          owner.syncTargetDisabled();
+          if (externalMute) target.disabled = true;
+        }
+      } else if (menu.hands.targets.includes(target)) target.disabled = disabled;
+    }
     tip = null;
   }
   function remove(it) {

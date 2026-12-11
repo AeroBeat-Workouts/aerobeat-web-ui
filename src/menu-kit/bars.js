@@ -47,8 +47,13 @@ export function button(kit, name, x, y, w, h, label, onSelect, selected = false,
 export function disableTarget(menu, it, disabled) {
   const changed = it.disabled !== disabled;
   it.disabled = disabled;
-  const target = menu.hands.targets.find(t => t.name === it.id);
-  if (target) target.disabled = disabled;
+  // Reconcile complete kit-owner eligibility, including a changed hidden/motion
+  // guard, without overwriting an unchanged independent physical mute.
+  if (it.syncTargetDisabled) it.syncTargetDisabled();
+  else if (changed) {
+    const target = menu.hands.targets.find(t => t.name === it.id);
+    if (target) target.disabled = disabled || Boolean(it.hidden || it.removing || it.alive === false);
+  }
   if (disabled && it.target) { it.target.hover = false; it.target.arm = 0; }
   return changed;
 }

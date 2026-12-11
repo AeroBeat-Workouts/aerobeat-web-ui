@@ -11,9 +11,11 @@ const fraction = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value
 
 /** Sync a control's own disabled state without allocating another input target. */
 function sync(it, disabled) {
+  const changed = it.disabled !== Boolean(disabled);
   it.disabled = Boolean(disabled);
-  if (it.target) {
-    it.target.disabled = it.disabled || Boolean(it.hidden);
+  if (it.syncTargetDisabled) it.syncTargetDisabled();
+  else if (changed && it.target) {
+    it.target.disabled = it.disabled || Boolean(it.hidden || it.removing || it.alive === false);
     if (it.target.disabled) { it.target.hover = false; it.target.arm = 0; }
   }
 }
@@ -40,9 +42,15 @@ export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
   const { kit, menu = kit.menu } = ctx;
   const metrics = metricsFor(kit), { TARGET_MIN, TARGET_GAP } = metrics;
   labelSize ??= metrics.H3;
-  const muted = menu.hands.targets.filter(target => !target.disabled && !keepTargets.includes(target.name))
-    .map(target => ({ target, owner: [...kit.items].find(part => part.target === target || part.id === target.name) }));
-  for (const { target } of muted) { target.disabled = true; target.hover = false; target.arm = 0; }
+  const muted = menu.hands.targets.filter(target => !keepTargets.includes(target.name))
+    .map(target => ({ target, owner: [...kit.items].find(part => part.target === target || part.id === target.name), disabled: target.disabled }));
+  for (const row of muted) {
+    const { target, owner } = row;
+    row.externalMute = Boolean(target.disabled && owner && !owner.disabled && !owner.hidden && !owner.removing && !owner.nativeTargetMutes);
+    if (owner?.syncTargetDisabled) { owner.nativeTargetMutes++; owner.syncTargetDisabled(); }
+    else target.disabled = true;
+    target.hover = false; target.arm = 0;
+  }
   const width = Math.max(TARGET_MIN + PAD * 2, w);
   const h = PAD * 2 + rows.length * TARGET_MIN + Math.max(0, rows.length - 1) * TARGET_GAP;
   let open = true;
@@ -60,9 +68,16 @@ export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
     open = false;
     unregister();
     for (const part of parts) { sync(part, true); kit.remove(part); }
-    for (const { target, owner } of muted) {
-      if (!menu.hands.targets.includes(target)) continue;
-      if (!owner || (kit.items.has(owner) && owner.alive && !owner.disabled && !owner.hidden && !owner.removing)) target.disabled = false;
+    for (const { target, owner, disabled, externalMute } of muted) {
+      if (owner?.syncTargetDisabled) {
+        owner.nativeTargetMutes--;
+        if (menu.hands.targets.includes(target)) {
+          owner.syncTargetDisabled();
+          if (externalMute) target.disabled = true;
+        }
+      } else if (menu.hands.targets.includes(target)) {
+        target.disabled = Boolean(disabled || (owner && (!kit.items.has(owner) || !owner.alive || owner.disabled || owner.hidden || owner.removing)));
+      }
     }
     onClose?.();
   }
