@@ -3860,6 +3860,37 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, reportOptions: options })) } }); screen.update(facts); tap(seek35('preview-song-report', 'preview-editor')); expose35(); const songReason = seek35('preview-report-option-reason:host/A?', 'preview-report-options'); tap(songReason); event35('reportSong', [facts.playlist.songs[0].id, options[0].id], songReason); assert.ok(screen.parts.includes(songReason)); const oldReason = registeredSelections.get(songReason.target); closeOverlay35(); n = events.length; oldReason('ray'); assert.equal(events.length, n);
                 publishAudio({ playing: true, enabled: false }); const close = get35('preview-song-close'), staleClose = registeredSelections.get(close.target); tap(close); event35('setSongPreview', [facts.playlist.songs[0].id, false], close); n = events.length; staleClose('ray'); assert.equal(events.length, n, '35 canceled song callback inert'); expose35(); assert.ok(!get35('preview-workout').hidden, '35 Close returns Settings'); if (profile !== 'mobile') { assert.ok(get35('preview-workout') === settings, '35 Close retains native Settings after metadata reflow'); assert.ok(get35('preview-difficulty').target === settingsTarget, '35 original Difficulty target survives metadata reflow'); }
                 same35();
+                // A4: stop/cancel outgoing audio through actual native events, before retirement.
+                const beforeA4 = facts, audioCallbackA4 = callbacks.setSongPreview;
+                let liveStopA4 = false;
+                callbacks.setSongPreview = (...args) => { const p = args[2]; liveStopA4 = args[1] === false && screen.parts.includes(p) && p.alive && !p.removing && !p.hidden && !p.disabled; audioCallbackA4(...args); };
+                const stopA4 = p => {
+                  const count = events.length, snapshot = JSON.stringify(facts), raw = { source: 'A4 native ray' };
+                  liveStopA4 = false; p.show = p.want = 1; p.target.onSelect(raw);
+                  assert.equal(events.length, count + 1, 'A4 outgoing editor requests exactly one stop');
+                  const event = events.at(-1);
+                  assert.ok(event.length === 5 && event[0] === 'setSongPreview' && event[1] === facts.playlist.songs[0].id && event[2] === false && event[3] === p && event[4] === raw, 'A4 exact old song ID and initiating native part/raw input');
+                  assert.equal(liveStopA4, true, 'A4 initiating native part is live synchronously at stop');
+                  assert.equal(JSON.stringify(facts), snapshot, 'A4 stop never publishes domain truth');
+                };
+                const openA4 = () => { if (profile === 'mobile') tap(get35('preview-tab-playlist')); tap(seek35('preview-song-song:35/?')); expose35(); };
+                publishAudio({ playing: false, enabled: true }); openA4();
+                intent35('preview-song-preview', 'setSongPreview', [facts.playlist.songs[0].id, true], 'preview-editor');
+                assert.equal(facts.playlist.songs[0].audioPreview.playing, false, 'A4 requested play remains pending host acknowledgement');
+                stopA4(get35('preview-song-close')); expose35();
+                if (profile !== 'mobile') {
+                  const first = facts.playlist.songs[0];
+                  facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: [first, { ...first, id: 'opaque:A4/second?', title: 'Second host song' }] } }); screen.update(facts); expose35();
+                  for (const playing of [true, false]) {
+                    publishAudio({ playing, enabled: true }); openA4();
+                    if (!playing) intent35('preview-song-preview', 'setSongPreview', [first.id, true], 'preview-editor');
+                    const sameRow = seek35(`preview-song-${first.id}`), count = events.length; tap(sameRow); expose35(); assert.equal(events.length, count, 'A4 reselecting same song does not stop');
+                    const description = seek35('preview-song-description', 'preview-editor'); tap(description); expose35(); closeOverlay35(); assert.equal(events.length, count, 'A4 overlay-only transitions do not stop');
+                    stopA4(seek35('preview-song-opaque:A4/second?')); expose35();
+                    tap(get35('preview-song-close')); expose35();
+                  }
+                }
+                callbacks.setSongPreview = audioCallbackA4; facts = beforeA4; screen.update(facts); expose35();
                 const refreshFailures = [];
                 for (const overlay of ['description', 'report']) {
                   const complete = facts; if (profile === 'mobile') tap(get35('preview-tab-playlist'));

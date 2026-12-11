@@ -173,7 +173,12 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     } catch (error) { candidate?.remove(); Object.assign(ui, saved); throw error; }
     const prior = current; current = candidate; prior?.remove();
   }
-  function selectPresentation(patch) { current.present(patch); }
+  function selectPresentation(patch, part, input) {
+    if (Object.hasOwn(patch, 'song') && ui.song != null && patch.song !== ui.song && typeof actions.setSongPreview === 'function') {
+      actions.setSongPreview(ui.song, false, part, input);
+    }
+    current.present(patch);
+  }
   function buildBody(initial) {
     let view = initial, dead = false;
     const before = new Set(kit.items), owned = [], scopes = new Set(), modeAnimations = new Map();
@@ -495,9 +500,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           : simple('preview-progress', () => view.progress.label, () => view.progress.detail, null, () => progressValues(view.progress))]);
     }
     function closeSong(p, input) {
-      const selected = song();
-      if (selected?.audioPreview?.playing === true) invoke(actions.setSongPreview, selected.id, false, p, input);
-      selectPresentation({ song: null, overlay: null });
+      selectPresentation({ song: null, overlay: null }, p, input);
     }
     const content = createPreviewContent({ kit, menu, actions, ui, plate, list, setting, simple, invoke,
       frame: (name, x, y, w, h) => bind(part(kit, name, x, y, w, h), () => []),

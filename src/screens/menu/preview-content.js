@@ -154,7 +154,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     const read = () => playlistRecord().songs[index], layout = rowLayout(read(), width);
     return { height: layout.h, make: (x, y, W, H, viewport) => {
       const split = H > viewport.h;
-      const select = p => { if (!p.disabled) selectPresentation({ song: read().id, overlay: null }); };
+      const select = (p, input) => { if (!p.disabled) selectPresentation({ song: read().id, overlay: null }, p, input); };
       const it = plate(`preview-song-${read().id}${split ? '-copy' : ''}`, x, y, W, H, (g, W, H) => {
         const r = read(), live = rowLayout(r, W), tx = 16 + live.art + gap;
         rowBackground(g, W, H); coverRect(g, r.artwork, 16, 12, live.art, live.art, 12);

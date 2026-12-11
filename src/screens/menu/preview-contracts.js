@@ -64,6 +64,11 @@
  * Theme reason is optional
  * host hover copy, independent of enabled/locked/disabled and entitlement policy.
  * `busy` suppresses domain changes, never fabricates ready/play success.
+ * Editor Close or an outgoing editor song change requests the existing
+ * setSongPreview(oldSongId,false,part,input), even while playback is pending.
+ * The initiating native part/input is forwarded before retiring the editor.
+ * Hosts stop/cancel pending playback idempotently and own route/Workout cleanup.
+ * No player or audio asset policy lives in the kit.
  * Optional playlist.shuffled is a supplied display fact: only true is pressed.
  * Shuffle appears when its callback exists or a non-null shuffled fact is given;
  * omitting both preserves legacy geometry. Missing callback/busy disables it.
