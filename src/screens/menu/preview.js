@@ -106,22 +106,41 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     return { controlX, textW, lines, pitch, h: Math.max(m.TARGET_MIN, m.TEXT_MIN * 2 + 28, lines.length * pitch + 24) };
   }
   const accessibility = choice => choice.kind === 'one-handed' || /^seated(?:\s+mode)?$/i.test(choice.label?.trim() ?? '');
-  function modeLayout(choices, width, m) {
+  function modeLayout(choices, width, m, compact = false) {
     const order = choices.map((_, i) => i), rank = { flow: 0, mix: 1, boxing: 2 };
     if (order.length === 3 && order.every(i => modeIcon(choices[i]))) order.sort((a, b) => rank[modeIcon(choices[a])] - rank[modeIcon(choices[b])]);
-    const weight = i => modeIcon(choices[i]) === 'mix' ? .8 : 1;
-    const unit = (width - m.TARGET_GAP * (order.length - 1)) / order.reduce((sum, i) => sum + weight(i), 0);
-    const records = order.map(i => {
-      const choice = choices[i], kind = modeIcon(choice), small = kind === 'mix', w = unit * weight(i);
-      const right = choice.locked ? lockBadgeLayout(w, 128, m).left - 12 : w - 12;
-      const room = right - 12, gap = kind ? 8 : 0;
-      const art = kind ? Math.min(small ? 56 : 72, Math.max(24, room - gap - m.BODY)) : 0;
-      const textX = 12 + art + gap, textW = right - textX;
-      const lines = wholeLines(choice.label, textW, m.BODY);
-      return { i, kind, small, w, art, textX, textW, lines, copyH: lines.length * m.BODY * 1.3 };
+    measure.font = `700 ${m.BODY}px ${FONT}`;
+    const words = choices.map(choice => Math.ceil(Math.max(0, ...choice.label.split(/\s+/).map(word => measure.measureText(word).width))) + 1);
+    const gaps = Math.max(0, order.length - 1) * m.TARGET_GAP;
+    // Reserve complete bound-font words, artwork, padding and the native crown.
+    // A narrow phone may compact ART in the promoted row, never BODY or targets.
+    const minimums = scale => {
+      const records = order.map(i => {
+        const choice = choices[i], kind = modeIcon(choice), small = kind === 'mix';
+        const art = kind && !small ? Math.max(24, 72 * scale) : 0, gap = art ? 8 : 0;
+        const crown = choice.locked ? 128 - lockBadgeLayout(128, 128, m).left : 0;
+        return { i, kind, small, art, gap, crown, min: Math.max(m.TARGET_MIN, 24 + art + gap + crown + words[i]) };
+      });
+      const mix = records.find(record => record.small);
+      if (mix) for (const record of records) if (!record.small) record.min = Math.max(record.min, mix.min + m.TARGET_GAP);
+      return records;
+    };
+    let scale = 1, records = minimums(scale);
+    const required = () => gaps + records.reduce((sum, record) => sum + record.min, 0);
+    while (compact && required() > width && scale > 1 / 3) { scale = Math.max(1 / 3, scale - .1); records = minimums(scale); }
+    const fits = required() <= width + .001, extra = Math.max(0, width - required());
+    const weights = records.reduce((sum, record) => sum + (record.small ? .8 : 1), 0);
+    records = records.map(record => {
+      const w = record.min + extra * (record.small ? .8 : 1) / weights;
+      const textX = 12 + record.art + record.gap, textW = w - 12 - record.crown - textX;
+      // Known artwork keeps each supplied word intact; arbitrary fallback copy
+      // retains the existing full-copy long-word handling.
+      const lines = record.kind ? wrapLines(measure, choices[record.i].label, textW, { size: m.BODY, weight: 700 })
+        : wholeLines(choices[record.i].label, textW, m.BODY);
+      return { ...record, fits, w, textX, textW, lines, copyH: lines.length * m.BODY * 1.3 };
     });
-    const row = Math.max(m.TARGET_MIN + 32, 128, ...records.map(r => (Math.max(r.art, r.copyH) + 24) / (r.small ? .84 : 1)));
-    return records.map(record => ({ ...record, row, h: Math.max(m.TARGET_MIN, record.small ? row * .84 : row, record.copyH + 24) }));
+    const row = Math.max(m.TARGET_MIN + 32, 128, ...records.map(record => (Math.max(record.art, record.copyH) + 24) / (record.small ? .84 : 1)));
+    return records.map(record => ({ ...record, h: Math.max(m.TARGET_MIN, record.small ? row * .84 : row) }));
   }
   function scoreLayout(progress, width, m) {
     const cellW = (width - 40 - m.TARGET_GAP) / 2;
@@ -164,7 +183,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       scopes.add(scope); return scope;
     };
     let baseScope = makeScope();
-    const settingsScope = makeScope();
+    const settingsScope = makeScope(), modesScope = makeScope();
     let overlayScope = null, activeScope = baseScope;
     let bindings = baseScope.bindings, motions = baseScope.motions, moving = baseScope.moving;
     function inScope(scope, build) {
@@ -202,6 +221,15 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       ? [{ x: 220, w: 420 }, { x: 800, w: 620 }, { x: 1380, w: 420 }]
       : L.columns([420, 620, 420]);
     const workoutInner = (narrow ? slots[0].w : slots[1].w) - 48;
+    function modePresentation(snapshot) {
+      const inline = modeLayout(snapshot.modes, workoutInner, m), above = inline.some(record => !record.fits);
+      const left = slots[0].x - slots[0].w / 2, last = slots[slots.length - 1], right = last.x + last.w / 2;
+      const width = above ? right - left : workoutInner;
+      const records = above ? modeLayout(snapshot.modes, width, m, true) : inline;
+      return { above, width, x: (left + right) / 2, records, h: Math.max(TARGET_MIN, ...records.map(record => record.h)) };
+    }
+    const modeGeometry = modePresentation(view);
+    let modesTop = L.centre.top;
     let tab = ui.tab;
     const song = () => view.playlist.songs.find(s => s.id === ui.song);
     function invoke(fn, ...args) { if (!dead && !removed && !view.busy) fn?.(...args); }
@@ -404,12 +432,11 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         ...specs.filter((_, i) => !accessibility(view.modifiers[i])),
       ]);
     }
-    function workout(x, w) {
-      panel('preview-workout', x, w, () => 'Settings', () => view.message ?? '', () => [view.message]);
-      const modeH = Math.max(TARGET_MIN, ...modeLayout(view.modes, w - 48, m).map(record => record.h));
-      const modes = (x, y, W, H) => {
+    // One native builder/painter/intent path, whether in Settings or above the panes.
+    function modes(x, y, W, H) {
+        const modeH = modeGeometry.h;
         let left = x - W / 2;
-        return modeLayout(view.modes, W, m).map(({ i, w: width, h }) => {
+        return modeLayout(view.modes, W, m, modeGeometry.above).map(({ i, w: width, h }) => {
           const read = () => view.modes[i];
           const motion = { selected: presentedModeSelected(view.modes, read()), phase: 1, it: null, scope: activeScope };
           const it = plate(`preview-mode-${read().id}`, left + width / 2, y - H / 2 + modeH / 2, width, h, (g, W, H) => {
@@ -419,8 +446,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               const line = strokeWidth(3, m); rr(g, line / 2, line / 2, W - line, H - line, Math.min(28, H / 2));
               g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke();
             }
-            const layout = modeLayout(view.modes, w - 48, m).find(record => record.i === i);
-            if (kind) drawPreviewModeIcon(g, kind, 12 + layout.art / 2, H / 2, layout.art, motion.phase);
+            const layout = modePresentation(view).records.find(record => record.i === i);
+            if (layout.art) drawPreviewModeIcon(g, kind, 12 + layout.art / 2, H / 2, layout.art, motion.phase);
             const textTop = (H - layout.copyH) / 2;
             layout.lines.forEach((line, j) => text(g, line, layout.textX, textTop + BODY * .95 + j * BODY * 1.3,
               { size: BODY, color: '#FFFFFF', max: layout.textW }));
@@ -431,6 +458,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               if (!dead && !removed && it.alive && !it.removing && read().selected && !read().locked && !kit.reducedMotion) {
                 const coupled = modeIcon(read()) === 'mix';
                 for (const choice of view.modes) {
+                  if (modeIcon(choice) === 'mix') continue; // Plain Mix has no decorative artwork to replay.
                   if (choice.id !== read().id && !(coupled && ['flow', 'boxing'].includes(modeIcon(choice)))) continue;
                   const replay = modeAnimations.get(choice.id);
                   if (replay?.it.alive && !replay.it.removing) { replay.phase = 0; replay.it.redraw(); }
@@ -443,7 +471,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           left += width + TARGET_GAP;
           return it;
         });
-      };
+    }
+    function workout(x, w) {
+      panel('preview-workout', x, w, () => 'Settings', () => view.message ?? '', () => [view.message]);
       const scores = (x, y, W, H) => [plate('preview-progress', x, y, W, H, (g, width, h) => {
         rowBackground(g, width, h);
         const p = view.progress, layout = scoreLayout(p, width, m);
@@ -458,7 +488,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         });
       }, undefined, () => progressValues(view.progress))];
       const inner = w - 48;
-      list('preview-workout', x, w, top + 98, [{ make: modes, height: modeH },
+      list('preview-workout', x, w, top + 98, [...(modeGeometry.above ? [] : [{ make: modes, height: modeGeometry.h }]),
         setting('preview-difficulty', () => view.settings, actions.setDifficulty),
         setting('preview-charts', () => view.settings, actions.setCharts, true),
         view.progress.kind === 'scores' ? { make: scores, height: scoreLayout(view.progress, inner, m).h }
@@ -475,7 +505,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
     const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), ...s.modes.map(modeIcon), hasTheme(s.theme), '|', ...s.modifiers.map(c => c.id),
       '|', ...s.modifiers.map(c => c.kind), ...s.modifiers.map(accessibility), '|', ...s.playlist.songs.map(c => c.id),
-      '|', ...modeLayout(s.modes, workoutInner, m).map(record => record.h),
+      '|', modePresentation(s).above, ...modePresentation(s).records.flatMap(record => [record.w, record.h, record.art, record.textW]),
       '|', ...s.modifiers.map(c => modifierLayout(c, slots[0].w - 48, m).h),
       '|', s.progress.kind === 'scores' ? 'scores' : 'copy',
       s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH];
@@ -522,6 +552,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       }
       removeScope(overlayScope); overlayScope = candidate; overlayShape = nextShape;
       suspend(settingsScope, !!candidate || (narrow && ui.tab !== 'workout'));
+      suspend(modesScope, !!candidate);
       suspend(baseScope, narrow && !!candidate);
       refresh();
     }
@@ -531,8 +562,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           onSelect: key => { if (!scope.dead && !scope.hidden) selectPresentation({ tab: key }); } });
         if (narrow) {
           const section = switcher[0];
-          top = section.y + section.h / 2 + L.gap + 2 * PANEL_FRAME_OUTSET; height = bottom - top;
+          modesTop = section.y + section.h / 2 + L.gap + 2 * PANEL_FRAME_OUTSET;
         }
+        top = modesTop + (modeGeometry.above ? modeGeometry.h + L.gap + 2 * PANEL_FRAME_OUTSET : 0); height = bottom - top;
         if (!narrow || ui.tab === 'modifiers') modifiers(slots[0].x, slots[0].w);
         if (!narrow || ui.tab === 'playlist') content.playlist(narrow ? slots[0].x : slots[2].x, narrow ? slots[0].w : slots[2].w, top, bottom);
       });
@@ -579,6 +611,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     try {
       buildBase(baseScope);
+      if (modeGeometry.above) inScope(modesScope, () => modes(modeGeometry.x, modesTop + modeGeometry.h / 2, modeGeometry.width, modeGeometry.h));
       inScope(settingsScope, () => workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w));
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) { owned.push(it); baseScope.parts.push(it); }
       renderOverlay();
@@ -602,7 +635,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             const motion = modeAnimations.get(choice.id);
             if (!motion) continue;
             const selected = presentedModeSelected(next.modes, choice);
-            if (!selected) motion.phase = 1;
+            if (!selected || modeIcon(choice) === 'mix') motion.phase = 1;
             else if (!motion.selected || (enteredMix && ['flow', 'boxing'].includes(modeIcon(choice))))
               motion.phase = kit.reducedMotion || reducedMotion?.matches ? 1 : 0;
             motion.selected = selected;

@@ -47,8 +47,13 @@
  * busy/disabled===false, live current native part and a callback. No optimistic
  * retry/status/readiness is published. Removal releases only owned parts/tickers.
  *
- * All copy is host supplied. Null stays absent; no default input, instruction,
- * success or readiness is invented. Progress is a known normalized fraction, not
+ * All copy is host supplied. Existing subtitle is the calibration instruction
+ * seam, including any host-confirmed VR pose/grip prompt. It renders above the
+ * ring in the center panel at VR BODY size (otherwise TEXT_MIN), with matching
+ * measurement, complete wrapping and native scrolling. Null/empty adds no
+ * instruction or extra controls; this never lowers a global profile floor.
+ * Hosts supply exact input policy/copy; the UI never assumes grips are required.
+ * Null stays absent; no default input, instruction, success or readiness is invented. Progress is a known normalized fraction, not
  * time; null/non-finite paints no fill. Only locked===true requests the native
  * visual lock burst. Native caption is off; status uses the large H1 role.
  * Notice actions exist only in view notice and require available===true,

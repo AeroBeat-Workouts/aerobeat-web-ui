@@ -343,7 +343,7 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
     const disc = W * 0.7, cr = disc / 2;
     g.beginPath(); g.arc(r, r, cr - 1.5, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
     g.save(); g.translate((W - disc) / 2, (H - disc) / 2);
-    drawCalibrationArt(g, cr - 78, 5, 156, palette.text);
+    drawCalibrationArt(g, cr - 78, caption ? 5 : cr - 78, 156, palette.text);
     if (caption) T(g, it.done ? 'Calibrated' : 'Hold a T-pose', cr, disc - 40, { size: TEXT_MIN, align: 'center', color: palette.text, max: disc * 0.8 });
     g.restore();
   } });
