@@ -190,6 +190,25 @@ try {
     draw(g) { glyph(g, 'plus', 20, 20, 4); hairline(g, 0, 0, 30); } });
   assert.equal(button.w, 56); assert.equal(button.h, 56); assert.equal(strokes.at(-1), 2); assert.equal(fills.at(-1)[3], 2);
   tick(); const idleUploads = uploads; tick(); assert.equal(uploads, idleUploads, 'Idle feedback does not upload textures');
+  //37.11: normalized controller press dispatch is synchronous at the SDK boundary.
+  // This does not simulate native trigger edges or prove webcam hold duration.
+  const pressCalls = []; let dispatchingPress = false;
+  const pressPart = kit.add({ kind: 'plate', name: 'single-ray-press-contract', x: 800, y: 500, w: 80, h: 80,
+    onSelect(part, input) {
+      assert.ok(dispatchingPress, 'Enabled ray callback runs on the same dispatch stack, without a tick/timer');
+      pressCalls.push({ part, input });
+    } });
+  pressPart.show = pressPart.want = 1; pressPart.set({ disabled: false });
+  assert.ok(menu.hands.targets.includes(pressPart.target), 'Dispatch uses the actual registered kit target');
+  assert.equal(pressPart.target.arm, 0); assert.equal(pressPart.disabled, false); assert.equal(pressPart.target.disabled, false);
+  assert.equal(pressCalls.length, 0); dispatchingPress = true;
+  try { pressPart.target.onSelect('ray'); } finally { dispatchingPress = false; }
+  assert.equal(pressCalls.length, 1, 'One normalized ray press needs no SDK hold/arming threshold');
+  assert.ok(pressCalls[0].part === pressPart, 'Callback receives the exact current native part');
+  assert.equal(pressCalls[0].input, 'ray', 'Original normalized input is unchanged');
+  assert.equal(pressPart.target.arm, 0, 'Dispatch never fabricates arming');
+  kit.remove(pressPart);
+
   // Shared toggle: real kit draw/update/texture lifecycle, not a separate motion model.
   let on = true, second = false, showSecond = true, locked = false, requested = 0;
   const switchPart = kit.add({ kind: 'plate', x: 800, y: 500, w: 180, h: 80, noMat: true,
