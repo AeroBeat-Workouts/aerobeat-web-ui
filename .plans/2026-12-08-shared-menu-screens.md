@@ -16,7 +16,17 @@ Home card overlays remain visible while scrolling; the existing mask, not busy-s
 
 **Acceptance:** Preserve all65 existing required rows/evidence. Add functional/presentation rows for `preview-header35`, `preview-song-center35`, `home-mask35`, `provider-logo35`, plus `played-history35-functional`, in the same native tracker owned by session92. Existing structural tiers, token/diff/residual artifacts and human disposition remain. This written approval revises affected earlier header/editor/Home references only; stale images are not new goldens. Functional proof requires normal-host action/retention/input results; presentation proof requires real affected captures and applicable fidelity artifacts. Source-only checks cannot promote those rows. Actual-host owner813 is still running immutable controls33 suite89; leave those results intact.
 
-### 22:01 ET — current: separate34 is consumed; two real host-copy cuts remain
+### 22:17 ET — current: bounded producer slice complete and consumed; broader acceptance remains
+
+Separate34 and the approved two-string host repair are committed and pushed. Supplier remains `fc240d89cb1e4a6d5eccd5c101136ec98064331e`. Consumer source/client is `d4311c42c7ab456c7f5c16baff40e2c3c2306ac1`; documentation HEAD `ded12c11e00c202c7b23804b5782313dcf3e4aef` is the actual `origin/menu-layouts` tip. Lead92 verified that ancestry and remote tip. Normal isolated build122 exits0 and produces `index-B7gsSnC5.js`, SHA256 `b5eb88d5f7db96f0da1c970fca67db24363e739a489f294d835676c5dbc83d25`.
+
+The affected desktop and phone Upload check123 completes72 passing assertions, zero failures and saved exit0. Lead92 read all77 log lines and viewed the actual390×844 image. Both approved host strings are complete: “Choose a file and confirm rights” and “Mapped for Flow and Boxing after upload.” No geometry, font floor, supplier/control code or audit guard changed. The original120 result202/1 remains raw; its other healthy Create/Recordings visits remain attributed to the earlier Cikg client, not relabeled or repeated on B7. The old phone cuts were repaired, not waived.813 closed q0mkv/or2ns and pushed Dolt.
+
+The agreed35/34 producer changes are complete and consumed. Stop checks for this slice. No supplier regression or further supplier patch is requested.434 confirmed at22:17 that no approved producer-owned implementation priority remains. Keep this source slice parked and ready for broader acceptance/disposition;434 will notify92 when the next approved slice opens. Do not invent implementation, poll for new work or repeat healthy tests. This parking does not close or waive the broader pending contract rows.
+
+Session92's live tracker1192604 retains all74 exact contracts and their evidence levels. `screens-shared-authoring-media` remains pending because the focused checks do not prove all real services, game-capability disposition or complete parity artifacts. The broader font/audio, presentation/reference/token/diff/residual/human, installed/physical/performance/release and public/game gates remain separate. Earlier35 functional results remain historical on their real DSM/CHr builds. No whole-family acceptance or release is claimed.
+
+### 22:01 ET — separate34 is consumed; two real host-copy cuts remain
 
 813 completed the Exit fix and then consumed immutable producer `fc240d89cb1e4a6d5eccd5c101136ec98064331e` through the existing normal SDK path. Build118 exits0. The separate local client is `index-CikgUIcO.js`, SHA256 `240762229ccfdd5763e5f480b4a41e6f27fd37ae687535c267b2d2477033df98`, over consumer base4f58af04. This is actual34 consumption, not an assumption from the source tests. Consumer source, generated client and selector are not yet committed as a final coherent slice.
 
