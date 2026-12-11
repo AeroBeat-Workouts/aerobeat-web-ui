@@ -410,7 +410,10 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       it.frameMat.setParameter('uFrameSize', size);
       it.framedPlateMat.setParameter('uFrameSize', size);
       it.frameMat.setParameter('uColor', [color.r, color.g, color.b]);
-      it.frameMat.setParameter('uMode', frameMode(theme.border));
+      const mode = frameMode(theme.border);
+      // Opaque seasonal paint belongs on the exterior, not both visible slab caps.
+      it.frameMat.cull = mode === 1 || mode === 2 ? pc.CULLFACE_BACK : pc.CULLFACE_NONE;
+      it.frameMat.setParameter('uMode', mode);
       it.frameMat.setParameter('uTime', frameTime);
       it.frameMat.setParameter('uEnv', environmentTexture());
     }

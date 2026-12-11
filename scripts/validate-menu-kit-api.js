@@ -718,8 +718,9 @@ assert.match(FACE, /sd\(p,uFrameSize\*\.5-10\.,8\.\)>0\.\)discard/);
 assert.match(FRAME, /sd\(vLocal\.xy,halfSize-10\.,8\.\)<0\.\)discard/);
 assert.match(FRAME, /1\.-p\.y\/uFrameSize\.y/);
 assert.match(FRAME, /bool sourceRim=sd\(vLocal\.xy,halfSize,18\.\)<=0\./);
+assert.match(FRAME, /if\(uMode>\.5&&uMode<2\.5&&!sourceRim\)discard/, 'Seasonal modes replace rather than double the outer glass; source-only assertion, not pixel proof');
 assert.match(FRAME, /if\(sourceRim\)\{/);
-assert.equal((FRAME.match(/discard/g) ?? []).length, 2, 'Only inner opening and alpha discard; never crop the padded outer slab');
+assert.equal((FRAME.match(/discard/g) ?? []).length, 3, 'Inner opening, seasonal-only outer coverage and alpha; other modes retain the padded slab');
 assert.deepEqual(['christmas-lights', 'gold-sparkle', 'aero-bevel', 'aero-aurora', 'aero-droplets',
   'peppermint', 'confetti', 'white-lacquer', 'chrome-cobalt'].map(frameMode), [1, 2, 3, 4, 5, 0, 0, 0, 0]);
 
@@ -797,7 +798,7 @@ function unitLayerRuntime(runtime) {
 const pc = { Entity: UnitEntity, Vec3: UnitVec3, Mat4: mathPC.Mat4, ShaderMaterial: UnitMaterial, Layer: UnitLayer, SORTMODE_MANUAL: 1,
   Color: class { fromString(hex) {
     [this.r, this.g, this.b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return this;
-  } }, BLEND_PREMULTIPLIED: 'premultiplied' };
+  } }, BLEND_PREMULTIPLIED: 'premultiplied', CULLFACE_BACK: mathPC.CULLFACE_BACK, CULLFACE_NONE: mathPC.CULLFACE_NONE };
 // Retain every recorder call; reuse equal primitive payloads within the native suite's heap budget.
 const textDraws = [], shapeDraws = [], fontWrites = [], fontpayloadcache = new Map(), shapepayloadcache = new Map();
 const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, clip() {}, rect() {},
@@ -900,6 +901,8 @@ try {
         assert.deepEqual(it.framedPlateMat.params.get('uFrameSize'), dimensions[i]);
         assert.equal(it.frameMat.params.get('uFace'), it.tex); assert.equal(it.plateMat.params.get('uTex'), it.tex);
         assert.equal(it.frameMat.blendType, 'premultiplied');
+        assert.equal(it.frameMat.cull, ['christmas-lights', 'gold-sparkle'].includes(row.border) ? pc.CULLFACE_BACK : pc.CULLFACE_NONE,
+          'Seasonal paint renders exterior cap faces once; other frame styles retain their existing culling');
       }
     });
   }

@@ -31,8 +31,9 @@ void main(){
  vec2 halfSize=uFrameSize*.5;
  // The slab front is ahead of the face: remove its center at every depth.
  if(sd(vLocal.xy,halfSize-10.,8.)<0.)discard;
- // Keep the native padded slab intact; only its source-sized rim is decorated.
+ // Seasonal paint replaces the generic outer glass; other styles keep their padded slab.
  bool sourceRim=sd(vLocal.xy,halfSize,18.)<=0.;
+ if(uMode>.5&&uMode<2.5&&!sourceRim)discard;
  vec2 p=vLocal.xy+halfSize;vec3 N=normalize(vNormal);
  float bevel=pow(1.-abs(N.z),.7);float light=.62+.38*max(dot(N,normalize(vec3(-.4,.7,1.))),0.);
  // Cheap environment sampling, not physical refraction.
