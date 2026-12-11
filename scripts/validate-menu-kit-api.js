@@ -1020,7 +1020,7 @@ try {
   mode.target.onSelect('ray'); assert.deepEqual(modeAction, [mode, 'ray'], 'Icon-only patch preserves action and input origin');
   liveBars.update({ utilities: [{ id: 'mode', onSelect: (part, input) => { modeAction = ['updated', part, input]; } }] });
   mode.target.onSelect('click'); assert.deepEqual(modeAction, ['updated', mode, 'click']);
-  assert.equal(display.target, undefined); assert.equal(utility.icon, 'fullscreen');
+  assert.ok(display.target === undefined, 'Initially display-only utility must keep NO native target after callback publication'); assert.equal(utility.icon, 'fullscreen');
   assert.equal(runtime.hands.targets.length, targetCount); assert.equal(liveKit.items.size, partCount);
   assert.deepEqual(liveBars.map(part => [part, part.root, part.target, part.x, part.y, part.w, part.h]), identity);
   // Approved AR utility: host-owned on/off state and the existing native Pro-lock route.
@@ -2176,10 +2176,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const sameParts = firstHome.parts.slice();
         firstHome.update(homeModel);
         assert.deepEqual(firstHome.parts, sameParts, 'Unchanged snapshot preserves native parts/hold targets');
-        const card = firstHome.parts.find(part => part.name === 'v2-card-0-0');
-        assert.ok(card?.target, 'Canonical card keeps its native selection target');
+        const thumbnail = firstHome.parts.find(part => part.name === 'v2-card-0-0');
+        assert.ok(thumbnail?.target, 'Supplied playlist keeps its native roulette target');
+        thumbnail.show = thumbnail.want = 1; thumbnail.target.onSelect('pointer');
+        assert.equal(calls.length, 0, 'Selecting a thumbnail only focuses the local Hero, never starts navigation');
+        const card = firstHome.parts.find(part => part.name === 'v2-hero');
+        assert.ok(card?.target, 'One Hero keeps its native playlist selection target');
         card.show = card.want = 1; card.target.onSelect('pointer');
-        assert.deepEqual(calls.at(-1), ['playlist', homeCard.id, card, 'pointer'], 'Stable ID and native part/input reach the host synchronously');
+        assert.deepEqual(calls.at(-1), ['playlist', homeCard.id, card, 'pointer'], 'Hero stable ID and native part/input reach the host synchronously');
         const beforeUpdateCalls = calls.length;
         for (const status of ['loading', 'empty', 'error']) {
           firstHome.update({ ...homeModel, feed: { status, title: `Host ${status}`, detail: 'Host detail' } });
@@ -2219,13 +2223,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       const saved = { performance: globalThis.performance, width: globalThis.innerWidth, height: globalThis.innerHeight, camera: menu.context.camera, pxAt: menu.context.pxAt, xr: menu.xr.active, drawImage: draw.drawImage };
       let now = 1000; globalThis.performance = { now: () => now }; draw.drawImage = () => {};
       menu.context.camera = { ...saved.camera, camera: { ...saved.camera.camera, fov: 60 } }; menu.context.pxAt = () => .001;
-      const cards = Array.from({ length: 7 }, (_, i) => ({ ...homeCard, id: `overflow-${i}`, name: ['Short', 'Long supplied playlist', 'A very long supplied playlist title which must use measured ellipsis', 'Fourth playlist', 'Fifth playlist', 'Sixth playlist', 'Seventh playlist'][i], artwork: { width: 200, height: 120 }, completed: true }));
+      const cards = Array.from({ length: 7 }, (_, i) => ({ ...homeCard, id: `host:playlist/${i}?copy=opaque`, name: ['Short', 'Long supplied playlist', 'A very long supplied playlist title which must use measured ellipsis', 'Fourth playlist', 'Fifth playlist', 'Sixth playlist', 'Seventh playlist'][i], artwork: { width: 200, height: 120 }, completed: true }));
       const overflowing = freezeHome({ ...homeModel, rows: Array.from({ length: 3 }, (_, i) => ({ id: `overflow-row-${i}`, label: `Host row ${i}`, cards })), friends: { ...homeModel.friends, items: Array.from({ length: 12 }, (_, i) => ({ ...homeModel.friends.items[0], id: `friend-${i}`, name: `Host friend ${i}` })) } });
       const find = (s, name) => { const p = s.parts.find(it => it.name === name); assert.ok(p, name); return p; };
       const select = p => { assert.ok(p.target, `Native target ${p.name}`); p.show = p.want = 1; p.target.onSelect('pointer'); };
       const paint = p => {
-        const original = { arc: draw.arc, fillRect: draw.fillRect, drawImage: draw.drawImage }, record = { arcs: 0, strips: 0, images: 0 };
-        draw.arc = function (...args) { record.arcs++; return original.arc.apply(this, args); };
+        const original = { arc: draw.arc, stroke: draw.stroke, fillRect: draw.fillRect, drawImage: draw.drawImage }, record = { arcs: 0, strips: 0, images: 0, ringColors: [] }; let radius;
+        draw.arc = function (...args) { record.arcs++; radius = args[2]; return original.arc.apply(this, args); };
+        draw.stroke = function (...args) { if (radius === 11) record.ringColors.push(this.strokeStyle); radius = undefined; return original.stroke.apply(this, args); };
         draw.fillRect = function (...args) { if (this.fillStyle === api.palette.cover.strip) record.strips++; return original.fillRect.apply(this, args); };
         draw.drawImage = function (...args) { record.images++; return original.drawImage.apply(this, args); };
         ink.length = 0; try { p.redraw(); return { ...record, ink: ink.slice() }; } finally { Object.assign(draw, original); }
@@ -2236,7 +2241,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const homeKit = api.createKit(menu, pc, { profile });
           try {
             const persistent = homeKit.add({ kind: 'plate', name: 'overflow-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} }); api.hoverTip(homeKit, persistent, 'Host chrome');
-            const baseline = updates.size, before = new Set(updates), calls = [], model = { ...overflowing, view };
+            const baseline = updates.size, before = new Set(updates), calls = [], model = freezeHome({ ...overflowing, view });
             const s = createHomeScreen({ kit: homeKit, menu }, { model, actions: { openPlaylist: (...args) => calls.push(args), joinFriend() {} } });
             const tick = () => { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); };
             const settle = () => { for (let i = 0; i < 8; i++) tick(); };
@@ -2259,27 +2264,86 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const t of menu.hands.targets) t.hover = false; settle();
             };
             const checkCarousel = () => {
-              const panel = find(s, 'v2-workouts'), list = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name) && p.name.startsWith('v2-card-0-'));
-              if (view === undefined && profile !== 'mobile') { assert.equal(panel.w, homeKit.layout.columns([360, 760, 360])[1].w); assert.equal(panel.columns, profile === 'vr' ? 2 : 3); }
+              const panel = find(s, 'v2-workouts'), list = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
+              assert.equal(list.length, overflowing.rows.reduce((n, r) => n + r.cards.length, 0), 'All supplied occurrences share one strip');
+              if (profile !== 'mobile') assert.equal(panel.w, homeKit.layout.columns([360, 760, 360])[1].w);
+              assert.ok(panel.columns >= 1 && panel.columns <= 9, 'Approximate-nine fit preserves native target floors');
+              assert.equal(panel.carouselAxis, profile === 'mobile' ? 'y' : 'x');
+              const hero = find(s, 'v2-hero'); assert.equal(s.parts.filter(p => p.name === 'v2-hero').length, 1);
               assert.ok(list.length >= 4); let partial = 0;
               for (const p of list) {
-                assert.equal(p.peek - homeKit.metrics.TARGET_GAP, Math.max(api.INNER, homeKit.metrics.TARGET_GAP));
-                if (!p.hidden && p.peeking) { partial++; assert.ok(p.disabled && p.target.disabled); const r = paint(p); assert.equal(r.ink.length, 1, `${profile}: partial card keeps its masked caption`); assert.equal(r.strips, 1, `${profile}: partial card keeps its masked caption strip`); assert.equal(r.arcs, 2, `${profile}: partial card keeps its masked completion badge`); assert.equal(r.images, 1); const n = calls.length; select(p); assert.equal(calls.length, n); }
-                else if (!p.hidden) { const r = paint(p); assert.equal(r.ink.length, 1); assert.equal(Number(r.ink[0].font.match(/([\d.]+)px/)?.[1]), homeKit.metrics.BODY); if (p.readPlaylist().name.length > 40) assert.ok(r.ink[0].value.endsWith('…')); }
+                assert.equal(p.w, p.h, 'Rounded square native thumbnail'); assert.ok(p.w >= homeKit.metrics.TARGET_MIN);
+                if (!p.hidden && p.peeking) { partial++; assert.ok(p.disabled && p.target.disabled); const r = paint(p); assert.equal(r.ink.length, 0, `${profile}: partial art-only thumbnail has no tiny caption`); assert.equal(r.strips, 0, `${profile}: thumbnail has no caption strip`); assert.equal(r.arcs, 2, `${profile}: partial card keeps its masked completion badge`); assert.equal(r.images, 1); const n = calls.length; select(p); assert.equal(calls.length, n); }
+                else if (!p.hidden) { const r = paint(p); assert.equal(r.ink.length, 0, 'Art-only thumbnail uses full-title hover instead of tiny text'); assert.equal(r.images, 1); assert.equal(r.arcs, 2); }
               }
-              assert.ok(partial >= 1, `${profile}: visible artwork peek`);
-              const first = list[0], v = first.scrollViewports[0], prev = find(s, 'v2-row-prev-0'), next = find(s, 'v2-row-next-0');
-              assert.ok(v.x >= prev.x + prev.w / 2 && v.x + v.w <= next.x - next.w / 2, `${profile}: peeks do not overlap arrow touch bounds`);
+              const title = paint(hero).ink;
+              assert.ok(title.length && title.every(row => Number(row.font.match(/([\d.]+)px/)?.[1]) >= homeKit.metrics.BODY));
+              assert.equal(title.map(row => row.value).join(' '), hero.readPlaylist().name, 'Hero full title remains readable at BODY');
+              const first = list[0], v = first.scrollViewports[0], prev = find(s, 'v2-carousel-prev'), next = find(s, 'v2-carousel-next');
+              for (const arrow of [prev, next]) assert.ok(arrow.y - arrow.h / 2 >= v.y + v.h + homeKit.metrics.TARGET_GAP - .01, 'Arrow touch bounds do not overlap strip');
+              assert.ok(panel.carouselAxis === 'x' ? hero.y + hero.h / 2 + homeKit.metrics.TARGET_GAP <= v.y + .01 : hero.x + hero.w / 2 + homeKit.metrics.TARGET_GAP <= v.x + .01, 'Hero and strip stay disjoint');
               for (const p of [prev, next]) assert.ok(p.w >= homeKit.metrics.TARGET_MIN && p.h >= homeKit.metrics.TARGET_MIN);
               hoverAll();
             };
             expose(); checkCarousel();
+            // Home37B: public native strip gestures and local Hero selection, not host/GPU acceptance.
+            const panel = find(s, 'v2-workouts'), hero = find(s, 'v2-hero'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
+            const region = api.getScrollRegions(menu).find(r => r.owner === panel);
+            assert.ok(region, `${profile}: actual Workouts panel owns its registered region`);
+            assert.equal(region.axis, profile === 'mobile' ? 'y' : 'x');
+            for (const method of ['beginDrag', 'dragBy', 'endDrag', 'cancelDrag']) assert.equal(typeof region[method], 'function');
+            const coordinate = p => region.axis === 'x' ? p.x : p.y, viewport = region.viewports[0];
+            const leading = region.axis === 'x' ? viewport.x : viewport.y, center = leading + (region.axis === 'x' ? viewport.w : viewport.h) / 2;
+            const stride = coordinate(tiles[1]) - coordinate(tiles[0]), indexAtCenter = () => (center - coordinate(tiles[0])) / stride;
+            const finishCarousel = () => { for (let frame = 0; frame < 60; frame++) tick(); const at = indexAtCenter(); assert.ok(Math.abs(at - Math.round(at)) < .001, 'Finite throw/ease finishes at a real integer center within60x50ms'); const p = tiles[Math.round(at)]; assert.ok(!p.hidden && !p.disabled && !p.target.disabled, 'Settled center is a whole eligible native thumbnail'); return p; };
+            assert.ok(stride > 0 && region.contains(viewport.x + viewport.w / 2, viewport.y + viewport.h / 2));
+            const truth = JSON.stringify(model), initialIndex = Math.round(indexAtCenter()), focused = tiles[initialIndex + 1], initialHero = hero.readPlaylist();
+            assert.ok(!focused.hidden && !focused.disabled); const n = calls.length; select(focused);
+            assert.equal(calls.length, n, 'Thumbnail focus never opens a playlist/root route');
+            assert.equal(hero.readPlaylist(), initialHero, 'Hero is not promoted optimistically before finite local settlement');
+            tick(); assert.equal(hero.readPlaylist(), initialHero, 'In-flight local focus retains the old Hero');
+            assert.equal(finishCarousel(), focused); assert.equal(hero.readPlaylist(), focused.readPlaylist(), 'Actual settled thumbnail promotes the exact supplied record');
+            select(hero); assert.equal(calls.length, n + 1); assert.equal(calls.at(-1).length, 3);
+            assert.equal(calls.at(-1)[0], focused.readPlaylist().id); assert.equal(calls.at(-1)[1], hero); assert.equal(calls.at(-1)[2], 'pointer');
+            assert.equal(JSON.stringify(model), truth, 'Local focus/open never mutates frozen host truth');
+            for (const p of tiles) { const expected = Math.max(-55, Math.min(55, -(coordinate(p) - center) / stride * 12)); assert.ok(Math.abs(p.inner.node.getLocalEulerAngles().y - expected) < .001, 'Roulette yaw is on the actual native inner mesh, not metadata'); }
+            assert.ok(tiles.some(p => p.inner.node.getLocalEulerAngles().y > 1) && tiles.some(p => p.inner.node.getLocalEulerAngles().y < -1));
+            // Build a deliberate HALF-CROPPED native thumbnail instead of relying on incidental endpoint peeks.
+            const edge = tiles.find(p => !p.hidden && !p.disabled), priorHeroId = hero.readPlaylist().id;
+            let delta = coordinate(edge) - leading;
+            if (Math.abs(delta / stride - Math.round(delta / stride)) < .02) delta += edge.w * .17;
+            assert.equal(region.beginDrag(now), true); now += 20; assert.equal(region.dragBy(delta, now), true);
+            assert.ok(tiles.filter(p => !p.hidden).every(p => p.disabled && p.target.disabled), 'Direct drag mutes all actual native thumbnail selections');
+            const cancelledAt = indexAtCenter(), cancelledHeroTexture = hero.tex;
+            assert.ok(Math.abs(cancelledAt - Math.round(cancelledAt)) > .01, 'This is a REAL fractional content offset');
+            assert.equal(region.cancelDrag(), true);
+            assert.ok(!edge.hidden && edge.peeking && edge.disabled && edge.target.disabled, 'Half-cropped native thumbnail stays disabled after busyfalse cancellation');
+            assert.ok(tiles.some(p => !p.hidden && !p.peeking && !p.disabled), 'Cancellation ended busy gating without enabling the partial target');
+            const cancelledCalls = calls.length; select(edge); for (let frame = 0; frame < 60; frame++) tick();
+            assert.equal(calls.length, cancelledCalls); assert.ok(Math.abs(indexAtCenter() - cancelledAt) < .001, 'Partial callback is inert even after busyfalse');
+            assert.equal(hero.readPlaylist().id, priorHeroId); assert.equal(hero.tex, cancelledHeroTexture, 'Cancellation never invokes Hero onSettled, even to the same record');
+            select(focused); finishCarousel();
+            const throwStart = indexAtCenter(), throwHeroTexture = hero.tex, throwCalls = calls.length;
+            assert.equal(region.beginDrag(now), true); now += 20; assert.equal(region.dragBy(stride / 2, now), true); assert.equal(region.endDrag(now), true);
+            const releasedAt = indexAtCenter(); assert.ok(releasedAt > throwStart && Math.abs(releasedAt - Math.round(releasedAt)) > .01);
+            const promoted = finishCarousel(); assert.ok(indexAtCenter() > releasedAt, 'Recent real release produces actual finite throw travel before snap');
+            assert.equal(hero.readPlaylist(), promoted.readPlaylist()); assert.notEqual(hero.tex, throwHeroTexture); assert.equal(calls.length, throwCalls, 'Throw/snap promotion is local presentation, never a host open intent');
+            const [focusRow, focusCard] = promoted.name.match(/^v2-card-(\d+)-(\d+)$/).slice(1).map(Number);
+            for (const completed of [false, true, null]) {
+              const publication = freezeHome({ ...model, rows: model.rows.map((row, r) => ({ ...row, cards: row.cards.map((card, i) => r === focusRow && i === focusCard ? { ...card, completed } : card) })) });
+              s.update(publication); assert.equal(find(s, 'v2-hero'), hero); assert.equal(hero.readPlaylist().completed, completed);
+              for (const p of [hero, promoted]) { const r = paint(p); assert.equal(r.arcs, completed == null ? 0 : 2, 'Unknown completion never paints a fake ring'); assert.deepEqual(r.ringColors, completed == null ? [] : [completed ? api.palette.cover.check : api.palette.cover.checkOff], 'Known false/true completion uses its own supplied ring state'); }
+              assert.equal(calls.length, throwCalls);
+            }
+            s.update(model); assert.equal(JSON.stringify(model), truth); const idle = uploads.length;
+            for (let frame = 0; frame < 10; frame++) tick(); assert.equal(uploads.length, idle, 'Settled native strip/Hero has no idle texture uploads');
             const oldParts = s.parts.slice(), oldTargets = oldParts.map(p => p.target), row = model.rows[0];
             s.update({ ...model, rows: [{ ...row, cards: row.cards.map((c, i) => i === 0 ? { ...c, name: 'Host updated title' } : c) }, ...model.rows.slice(1)] });
             oldParts.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, oldTargets[i]); }); assert.equal(find(s, 'v2-card-0-0').readPlaylist().name, 'Host updated title');
             for (const direction of ['next', 'prev']) {
-              const arrow = find(s, `v2-row-${direction}-0`); let moves = 0;
-              while (!arrow.disabled && moves++ < cards.length) { select(arrow); tick(); const movingTiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name) && p.name.startsWith('v2-card-0-') && !p.hidden); assert.ok(movingTiles.every(p => p.disabled && p.target.disabled), 'Moving row tiles cannot select'); for (const p of movingTiles) { const r = paint(p), n = calls.length; assert.equal(r.ink.length, 1, '35 busy tile keeps masked caption painting'); assert.equal(r.strips, 1); assert.equal(r.arcs, 2); select(p); assert.equal(calls.length, n, '35 busy overlay painting never restores input'); } settle(); expose(); checkCarousel(); }
+              const arrow = find(s, `v2-carousel-${direction}`); let moves = 0;
+              const total = model.rows.reduce((n, row) => n + row.cards.length, 0);
+              while (!arrow.disabled && moves++ < total) { select(arrow); tick(); const movingTiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name) && !p.hidden); assert.ok(movingTiles.length && movingTiles.every(p => p.disabled && p.target.disabled), 'Moving roulette tiles cannot select'); for (const p of movingTiles) { const r = paint(p), n = calls.length; assert.equal(r.ink.length, 0, 'Busy thumbnail remains art only'); assert.equal(r.strips, 0); assert.equal(r.arcs, 2); select(p); assert.equal(calls.length, n, 'Busy painting never restores input'); } settle(); expose(); checkCarousel(); }
               assert.ok(arrow.disabled, `${profile}: horizontal ${direction} endpoint`);
             }
             if (profile === 'mobile') { select(find(s, 'v2-tab-community')); expose(); }
@@ -2298,22 +2362,32 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             checkFriends();
             for (const direction of ['down', 'up']) { const arrow = find(s, `v2-friends-${direction}`); let moves = 0; while (!arrow.disabled && moves++ < 12) { select(arrow); settle(); expose(); checkFriends(); } assert.ok(arrow.disabled); }
             if (profile === 'mobile') { select(find(s, 'v2-tab-workouts')); expose(); checkCarousel(); }
-            const current = s.parts.slice(); s.remove(); s.remove(); assert.ok(current.every(p => p.removing || !p.alive)); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, baseline);
+            const current = s.parts.slice(), retiringOwner = find(s, 'v2-workouts'), retiringRegion = api.getScrollRegions(menu).find(r => r.owner === retiringOwner);
+            assert.ok(retiringRegion); assert.equal(retiringRegion.beginDrag(now), true); now += 20; assert.equal(retiringRegion.dragBy(stride / 3, now), true);
+            const retiredHero = find(s, 'v2-hero'), retiredThumb = current.find(p => /^v2-card-\d+-\d+$/.test(p.name) && !p.hidden);
+            s.remove(); s.remove(); assert.ok(current.every(p => p.removing || !p.alive)); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, baseline);
+            assert.ok(!api.getScrollRegions(menu).some(r => current.includes(r.owner)), 'Removal prunes actual screen-owned gesture regions');
+            assert.equal(retiringRegion.beginDrag(now), false); assert.equal(retiringRegion.dragBy(stride, now + 20), false); assert.equal(retiringRegion.endDrag(now + 20), false); assert.equal(retiringRegion.scrollBy(stride), false); assert.equal(retiringRegion.cancelDrag(), false);
+            const staleCalls = calls.length, staleUploads = uploads.length; select(retiredHero); select(retiredThumb);
+            for (let frame = 0; frame < 10; frame++) tick(); assert.equal(calls.length, staleCalls); assert.equal(uploads.length, staleUploads, 'Removed drag/stale callbacks cannot keep painting or opening playlists');
           } finally { homeKit.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
         }
         // 72h: actual viewport-derived capacity, approved subpixel rounding and adjacent detail space.
-        for (const [width, height, expectedColumns] of [[1280, 800, 3], [1600, 1000, 3], [1920, 1080, 4], [2560, 1080, 7]]) {
+        for (const [width, height] of [[1280, 800], [1600, 1000], [1920, 1080], [2560, 1080]]) {
           globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = false; const scoped = api.createKit(menu, pc, { profile: 'desktop' });
           try {
             const chrome = scoped.add({ kind: 'plate', name: 'adjacent-home-host', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); api.hoverTip(scoped, chrome, 'Host'); const before = new Set(updates), m = scoped.metrics, samples = Array.from({ length: 10 }, (_, i) => ({ ...cards[i % cards.length], id: `adjacent:${i}`, name: `Host tile ${i}`, hover: { summary: 'Host eight-song summary', songs: Array.from({ length: 8 }, (_, j) => ({ id: `adjacent:song/${j}`, title: `Host song ${j}`, length: '3:00' })) } })), supplied = freezeHome({ ...overflowing, rows: overflowing.rows.map(row => ({ ...row, cards: samples })) });
             const s = createHomeScreen({ kit: scoped, menu }, { model: supplied, actions: { openPlaylist() {}, joinFriend() {} } }); s.reveal({ delay: 0 }); for (const p of s.parts) { p.show = p.want = 1; if (p.target) p.target.hover = false; } const panel = find(s, 'v2-workouts'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name)), first = tiles.find(p => p.name === 'v2-card-0-0'), v = first.inputViewports[0], nominal = Math.max(first.h * 1.3, m.TEXT_MIN * 9);
-            assert.equal(panel.columns, expectedColumns); assert.equal(panel.columns, Math.max(1, Math.floor((v.w + m.TARGET_GAP + .5) / (nominal + m.TARGET_GAP))), 'Approved0.5 capacity rounding, not a fixed column count or strict nominal162 token'); for (const row of supplied.rows.keys()) assert.equal(tiles.filter(p => p.name.startsWith(`v2-card-${row}-`) && !p.hidden && !p.disabled).length, expectedColumns);
-            for (const p of tiles.filter(p => !p.hidden)) { const crop = p.inputViewports.find(v => p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01); if (p.peeking) { assert.ok(p.disabled && p.target.disabled); const actual = paint(p); assert.equal(actual.ink.length, 1); assert.equal(actual.strips, 1); assert.equal(actual.arcs, 2); assert.equal(actual.images, 1); } else { assert.ok(crop && !p.disabled && !p.target.disabled && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.x - p.w / 2 >= crop.x - .01 && p.x + p.w / 2 <= crop.x + crop.w + .01 && p.y - p.h / 2 >= crop.y - .01 && p.y + p.h / 2 <= crop.y + crop.h + .01); assert.ok(paint(p).ink.every(t => Number(t.font.match(/([\d.]+)px/)?.[1]) === m.BODY)); } }
+            assert.ok(panel.columns >= 1 && panel.columns <= 9, 'Single approximate-nine strip preserves native floors');
+            assert.equal(tiles.length, supplied.rows.reduce((n, row) => n + row.cards.length, 0));
+            assert.equal(s.parts.filter(p => p.name === 'v2-hero').length, 1);
+            assert.equal(panel.columns, Math.max(1, Math.floor((v.w + m.TARGET_GAP) / (first.w + m.TARGET_GAP))), 'Capacity derives from actual square target geometry');
+            for (const p of tiles.filter(p => !p.hidden)) { const crop = p.inputViewports.find(v => p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01); if (p.peeking) { assert.ok(p.disabled && p.target.disabled); const actual = paint(p); assert.equal(actual.ink.length, 0); assert.equal(actual.strips, 0); assert.equal(actual.arcs, 2); assert.equal(actual.images, 1); } else { assert.ok(crop && !p.disabled && !p.target.disabled && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.x - p.w / 2 >= crop.x - .01 && p.x + p.w / 2 <= crop.x + crop.w + .01 && p.y - p.h / 2 >= crop.y - .01 && p.y + p.h / 2 <= crop.y + crop.h + .01); assert.ok(paint(p).ink.every(t => Number(t.font.match(/([\d.]+)px/)?.[1]) === m.BODY)); } }
             let fittedMiddle = false; for (const p of tiles.filter(p => !p.hidden && !p.disabled)) { for (const t of menu.hands.targets) t.hover = false; p.target.hover = p.target.live = true; for (let frame = 0; frame < 4; frame++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); } const hover = find(s, 'v2-playlist-card'), L = scoped.layout, vy = Math.tan(Math.PI / 6) / menu.context.pxAt(1), vx = vy * width / height, b = { left: Math.max(L.left, 800 - vx, panel.x - panel.w / 2) + api.INNER, right: Math.min(L.right, 800 + vx, panel.x + panel.w / 2) - api.INNER, top: Math.max(L.top, 500 - vy, panel.y - panel.h / 2) + api.INNER, bottom: Math.min(L.bottom, 500 + vy, panel.y + panel.h / 2) - api.INNER };
               assert.ok(!hover.hidden && hover.fade > .001 && hover.root.enabled, `${width}/${p.name}: no-space/missing hover must be reported, not blessed`); assert.ok(hover.x - hover.w / 2 >= b.left - .01 && hover.x + hover.w / 2 <= b.right + .01 && hover.y - hover.h / 2 >= b.top - .01 && hover.y + hover.h / 2 <= b.bottom + .01); assert.ok(Math.min(hover.x + hover.w / 2, p.x + p.w / 2) <= Math.max(hover.x - hover.w / 2, p.x - p.w / 2) + .001 || Math.min(hover.y + hover.h / 2, p.y + p.h / 2) <= Math.max(hover.y - hover.h / 2, p.y - p.h / 2) + .001);
               const right = p.x + p.w / 2 + m.TARGET_GAP + hover.w <= b.right, left = p.x - p.w / 2 - m.TARGET_GAP - hover.w >= b.left, above = p.y - p.h / 2 - m.TARGET_GAP - b.top, below = b.bottom - p.y - p.h / 2 - m.TARGET_GAP; if (right || left) assert.ok(Math.abs(hover.x - (p.x + (right ? 1 : -1) * (p.w / 2 + m.TARGET_GAP + hover.w / 2))) < .001, 'Preserve right-then-left priority'); else assert.ok(Math.abs(hover.y - (p.y + (below >= above ? 1 : -1) * (p.h / 2 + m.TARGET_GAP + hover.h / 2))) < .001);
-              const label = Math.round((m.BODY + m.TEXT_MIN) / 2), fixed = api.INNER * 2 + Math.round(m.H3 * 1.3) + Math.round(label * 1.4) + 8, rowH = Math.round(label * 1.5), room = right || left ? b.bottom - b.top : Math.max(above, below), rows = Math.min(6, Math.floor((room - fixed) / rowH)); assert.ok(rows >= 2); assert.ok(Math.abs(hover.h - (fixed + rows * rowH)) < .001, 'Detail rows fit the chosen adjacent space, not full panel height'); if (width === 1600 && p.name === 'v2-card-1-1') { assert.equal(rows, 3); assert.equal(hover.h, 217); fittedMiddle = true; }
+              const label = Math.round((m.BODY + m.TEXT_MIN) / 2), fixed = api.INNER * 2 + Math.round(m.H3 * 1.3) + Math.round(label * 1.4) + 8, rowH = Math.round(label * 1.5), room = right || left ? b.bottom - b.top : Math.max(above, below), rows = Math.min(6, Math.floor((room - fixed) / rowH)); assert.ok(rows >= 2); assert.ok(Math.abs(hover.h - (fixed + rows * rowH)) < .001, 'Detail rows fit the chosen adjacent space, not full panel height'); if (width === 1600) fittedMiddle = true;
             } if (width === 1600) assert.ok(fittedMiddle, 'The1600 middle row/column exercises three-detail-row adjacent fit'); s.remove(); s.remove(); assert.equal(updates.size, before.size);
           } finally { scoped.dispose(); } assert.ok(menu.hands.targets.length === 1 && menu.hands.targets[0] === hostTarget); assert.equal(updates.size, 0);
         }
@@ -2551,6 +2625,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       const crown = painting.shapes.find(s => s.op === 'stroke' && s.color === C.ink && s.path.length === 7 && s.path[0].kind === 'move'); assert.ok(crown, `${p.name}: unchanged native crown path`);
       assert.ok(crown.path.every(v => Math.hypot(v.p[0] - cx, v.p[1] - cy) + crown.stroke / 2 < extent)); return b;
     };
+    const modeRows = (flow, mix, boxing, settings, m) => {
+      const parts = [flow, mix, boxing], viewport = flow.scrollViewports?.[0];
+      assert.ok(viewport, 'Every mode belongs to the native Settings scroll viewport');
+      assert.ok(Math.abs(viewport.x - (settings.x - settings.w / 2 + 24)) < .01 && Math.abs(viewport.w - (settings.w - 48)) < .01 && Math.abs(viewport.y - (settings.y - settings.h / 2 + 98)) < .01, 'Actual mode crop is the existing center Settings native viewport');
+      for (const p of parts) {
+        assert.ok(p.scrollViewports?.[0] === viewport, 'All modes share Settings native clipping and paging');
+        assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN);
+        assert.ok(p.x - p.w / 2 >= settings.x - settings.w / 2 + 24 - .01 && p.x + p.w / 2 <= settings.x + settings.w / 2 - 24 + .01, 'Every mode stays horizontally INSIDE the same center panel');
+      }
+      assert.ok(mix.w < flow.w && mix.w < boxing.w, 'Plain Mix remains smaller than Flow/Boxing');
+      const rows = [...new Set(parts.map(p => p.y))].sort((a, b) => a - b);
+      if (rows.length === 1) assert.ok(flow.x < mix.x && mix.x < boxing.x && mix.h < flow.h, 'Fitting row retains Flow–Mix–Boxing order');
+      else {
+        assert.ok(Math.abs(mix.x - settings.x) < .01, 'Wrapped smaller Mix is centered INSIDE Settings');
+        if (rows.length === 2) assert.ok(flow.y === boxing.y && flow.x < boxing.x && mix.y > flow.y, 'Flow/Boxing share the first internal row, Mix is below');
+        else { assert.equal(rows.length, 3); assert.ok(flow.y < mix.y && mix.y < boxing.y, 'Individual fallback rows retain canonical order'); }
+        for (let i = 1; i < rows.length; i++) assert.ok(Math.max(...parts.filter(p => p.y === rows[i - 1]).map(p => p.y + p.h / 2)) + m.TARGET_GAP <= Math.min(...parts.filter(p => p.y === rows[i]).map(p => p.y - p.h / 2)) + .01, 'Internal wrapped rows preserve full native target gaps');
+      }
+      return rows.length;
+    };
     for (const profile of ['desktop', 'mobile', 'vr']) {
       let previewPaused = false, previewReduced = false;
       const previewKit = api.createKit(menu, pc, { profile, isMotionPaused: () => previewPaused, isReducedMotion: () => previewReduced }), kitTick = [...updates].at(-1), previousPerformance = globalThis.performance; let previewNow = 1000; globalThis.performance = { now: () => previewNow };
@@ -2577,7 +2671,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           p.target.onSelect('ray'); if (mode.locked) { assert.equal(calls.length, 1); upgrade(p); } else assert.deepEqual(calls.at(-1), ['mode', mode.id, p, 'ray']);
         }
         const flow = pick('preview-mode-host-mode:0'), mix = pick('preview-mode-host-mode:2'), boxing = pick('preview-mode-host-mode:1');
-        assert.ok(flow.x < mix.x && mix.x < boxing.x && mix.w < flow.w && mix.h < flow.h, 'Flow–Mix–Boxing order with smaller middle Mix');
+        modeRows(flow, mix, boxing, s.parts.find(p => p.name === 'preview-workout'), previewKit.metrics);
         if (profile === 'mobile') pick('preview-tab-modifiers').target.onSelect('ray');
         const theme = pick('preview-theme');
         let themeScrolls = 0; while (theme.hidden || theme.disabled) { assert.ok(themeScrolls++ < 8); const arrow = pick('preview-modifiers-down'); arrow.target.onSelect('ray'); for (let i = 0; i < 8; i++) { previewNow += 50; for (const fn of updates) if (!previewBefore.has(fn)) fn(); } }
@@ -2588,28 +2682,20 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const n = calls.length; theme.target.onSelect('pointer'); assert.equal(calls.length, n); upgrade(theme); assert.equal(upgrades.length, 3); assert.equal(source.theme.enabled, true);
         const retained = s.parts.slice(); s.update({ ...source, theme: { ...source.theme, locked: false } }); const unlocked = painted(theme), unlockedTrack = unlocked.shapes.find(s => s.op === 'fill' && s.path[0]?.kind === 'rect' && s.path[0].w === 54); assert.equal(unlockedTrack.path[0].p[0], api.lockBadgeLayout(theme.w, theme.h, previewKit.metrics).left - 12 - 54, 'Unlocked switch retains permanent common crown reserve'); theme.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['theme', false, theme, 'ray']);
         s.update({ ...source, busy: true }); const busyCount = calls.length, premiumCount = upgrades.length; for (const p of [theme, pick('preview-mode-host-mode:0')]) p.target.onSelect('ray'); assert.equal(calls.length, busyCount); assert.equal(upgrades.length, premiumCount); retained.forEach((p, i) => assert.equal(s.parts[i], p));
-        // Preview37 A3: same measured fit decides both narrow promotion and wide retention.
+        //37.16: actual bound-font fit changes internal rows, never promotes modes outside Settings.
         const fitSource = freezeHome({ ...source, busy: false, modes: source.modes.map(c => ({ ...c, label: c.id === 'host-mode:2' ? 'Mix' : c.label, locked: false })) });
         const checkModeRow = () => {
           const parts = fitSource.modes.map(c => pick(`preview-mode-${c.id}`)), settings = s.parts.find(p => p.name === 'preview-workout');
-          const above = parts[0].y < settings.y - settings.h / 2;
           for (const p of parts) { const label = fitSource.modes.find(c => p.name === `preview-mode-${c.id}`).label, ink = painted(p); assert.equal(ink.text.length, 1); assert.equal(ink.text[0].value, label); assert.equal(ink.text[0].size, previewKit.metrics.BODY); }
-          if (above) {
-            const end = Math.max(...parts.map(p => p.y + p.h / 2));
-            for (const panel of s.parts.filter(p => ['preview-modifiers', 'preview-workout', 'preview-playlist'].includes(p.name))) assert.ok(end + previewKit.metrics.TARGET_GAP <= panel.y - panel.h / 2 + .01, 'Promoted single mode row is ABOVE every remaining native body pane');
-            assert.ok(parts.every(p => !p.scrollViewports), 'Promoted row is not a duplicate clipped in-pane list');
-          } else for (const p of parts) assert.ok(p.x - p.w / 2 >= settings.x - settings.w / 2 + 24 - .01 && p.x + p.w / 2 <= settings.x + settings.w / 2 - 24 + .01, 'Measured whole words retain the original Settings pane when they fit');
-          return above;
+          return modeRows(parts[0], parts[2], parts[1], settings, previewKit.metrics);
         };
-        s.update(fitSource); const fitTruth = JSON.stringify(fitSource);
-        if (profile === 'vr') assert.equal(checkModeRow(), false, 'Text-only Mix now lets unlocked canonical whole words fit this VR38 pane without promotion');
-        else if (profile === 'desktop') assert.equal(checkModeRow(), false, 'Wide native BODY24 keeps its measured fitting in-pane row');
-        else checkModeRow();
+        s.update(fitSource); const fitTruth = JSON.stringify(fitSource), originalRows = checkModeRow();
         if (profile === 'desktop') {
-          const measureText = draw.measureText, oldFlow = pick('preview-mode-host-mode:0'), count = calls.length;
-          try { draw.measureText = function (value) { const result = measureText.call(this, value); return { ...result, width: result.width * 2 }; }; s.update(fitSource); assert.equal(checkModeRow(), true, 'Same viewport promotes when ACTUAL bound-font words no longer fit: no profile/viewport hardcode'); assert.notEqual(pick('preview-mode-host-mode:0'), oldFlow); oldFlow.show = oldFlow.want = 1; oldFlow.target.onSelect('ray'); assert.equal(calls.length, count, 'Staged placement retires old native mode callbacks'); }
+          assert.equal(originalRows, 1, 'Native BODY24 measured whole words fit the existing center pane');
+          const measureText = draw.measureText, oldFlow = pick('preview-mode-host-mode:0'), count = calls.length; let widthFactor = 2;
+          try { draw.measureText = function (value) { const result = measureText.call(this, value); return { ...result, width: result.width * widthFactor }; }; s.update(fitSource); assert.equal(checkModeRow(), 2, 'ACTUAL wider bound-font words wrap into internal Flow/Boxing + centered Mix rows'); assert.ok(pick('preview-mode-host-mode:0') !== oldFlow, 'Measured internal row-wrap rebuilds native parts'); oldFlow.show = oldFlow.want = 1; oldFlow.target.onSelect('ray'); assert.equal(calls.length, count, 'Staged internal layout retires old native mode callbacks'); widthFactor = 4; s.update(fitSource); assert.equal(checkModeRow(), 3, 'Still wider actual whole words fall back to individual native rows INSIDE Settings'); assert.equal(calls.length, count, 'Internal wrapping never emits mode intents'); }
           finally { draw.measureText = measureText; }
-          s.update(fitSource); assert.equal(checkModeRow(), false, 'Restored measured fit returns to one in-pane row');
+          s.update(fitSource); assert.equal(checkModeRow(), originalRows, 'Restored measured fit returns to the original internal row count');
         }
         assert.equal(JSON.stringify(fitSource), fitTruth, 'Responsive placement never rewrites host labels, IDs or selection');
         s.remove(); s.remove(); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
@@ -2622,7 +2708,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const advance = ms => { previewNow += ms; for (const fn of updates) if (!previewBefore.has(fn)) fn(.1); };
           const pose = p => { const ink = painted(p), label = facts.modes.find(mode => p.name === `preview-mode-${mode.id}`).label; assert.equal(ink.text.map(t => t.value).join('').replace(/\s/g, ''), label.replace(/\s/g, '')); assert.deepEqual(ink.text.flatMap(t => t.value.split(/\s+/)), label.split(/\s+/), 'Supplied multiword host labels wrap only BETWEEN whole words'); assert.ok(ink.text.every(t => t.size === previewKit.metrics.BODY)); const paths = ink.shapes.filter(s => s.svg); if (p.name === 'preview-mode-opaque:mix') { assert.equal(paths.length, 0); assert.equal(ink.artTransforms.length, 0, 'Mix stays plain before/during/after coupled art'); } else assert.ok(paths.length >= 2 && paths.every(s => s.color === '#FFFFFF')); return ink.artTransforms; };
           const flow = get('preview-mode-opaque:flow'), mix = get('preview-mode-opaque:mix'), boxing = get('preview-mode-opaque:boxing');
-          assert.ok(flow.x < mix.x && mix.x < boxing.x && mix.w < flow.w && mix.w < boxing.w);
+          modeRows(flow, mix, boxing, get('preview-workout'), previewKit.metrics);
           const rest = pose(flow), unselectedRest = pose(boxing), initialParts = art.parts.slice(), initialTargets = initialParts.map(p => p.target);
           let start = uploads.length; art.update(facts); advance(500); assert.equal(uploads.length, start, 'Initial/unchanged selected snapshot has no entrance animation');
           flow.show = flow.want = boxing.show = boxing.want = 1; const frozen = JSON.stringify(facts);
@@ -2710,6 +2796,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
             const settle = () => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); } };
             const capacity = (n, paging = false) => {
+              // Native input requires the parent viewport fully revealed too.
+              for (const p of s.parts) p.show = p.want = 1;
               const m = searchKit.metrics, panel = find('search-results'), top = panel.y - panel.h / 2 + 24 + m.TARGET_MIN + m.TARGET_GAP, bottom = panel.y + panel.h / 2 - 24, room = bottom - top, pitch = 100 + m.TARGET_GAP;
               const fits = n * pitch - m.TARGET_GAP + (paging ? m.TARGET_MIN + m.TARGET_GAP : 0) <= room + .5;
               const expected = Math.max(1, fits ? n : Math.floor((room - m.TARGET_MIN + .5) / pitch));
@@ -3143,6 +3231,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         let opened = 0, cleaned = 0;
         const actions = { chooseCountry: (...args) => calls.push(['choose', ...args]), requestQuery: (...args) => { calls.push(['query', ...args]); opened++; return () => { cleaned++; }; } };
         const screen = createCountryScreen({ kit: countryKit, menu }, { model: countryModel, actions });
+        // Native input exercises a settled presenter, not visible children of an unrevealed scroll owner.
+        screen.reveal(); for (const part of screen.parts) part.show = part.want;
         const find = (handle, name) => { const p = handle.parts.find(part => part.name === name); assert.ok(p, `${profile}: ${name}`); return p; };
         const select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
         const slots = screen.parts.filter(p => p.name.startsWith('country-row-')), field = find(screen, 'country-field');
@@ -3478,6 +3568,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             narrow('profile'); ink.length = 0; find('avatar-profile').redraw(); assert.ok(ink.some(t => t.value === 'Host Athlete')); assert.ok(ink.some(t => t.value === 'Host statistic'));
             live = { ...live, profile: { stats: [], activity: [] } }; s.update(live); const blank = painted(find('avatar-profile')).text; assert.ok(blank.every(t => t.value === ''), 'Unknown profile never invents identity/statistics/activity');
             narrow('edit'); select(find('avatar-tab-icon')); assert.ok(!s.parts.some(p => p.modelId));
+            // The icon tab installs a new scroll owner; native paging needs its current presenter revealed.
+            s.reveal(); for (const part of s.parts) part.show = part.want;
             const up = find('avatar-icons-up'), down = find('avatar-icons-down'); assert.ok(up.target && down.target); assert.equal(up.y, down.y); assert.ok(up.x < down.x);
             const entries = s.parts.filter(p => p.iconId), view = entries[0].scrollViewports[0]; for (const arrow of [up, down]) { assert.ok(arrow.w >= avatarKit.metrics.TARGET_MIN && arrow.h >= avatarKit.metrics.TARGET_MIN); assert.ok(arrow.y - arrow.h / 2 >= view.y + view.h + avatarKit.metrics.TARGET_GAP - .01 && arrow.y + arrow.h / 2 <= avatarKit.layout.centre.bottom - 24 + .01); }
             const first = find('avatar-icon-free:0'); select(first); assert.deepEqual(calls.at(-1), ['icon', 'free:0', first, 'ray']); const stable = s.parts.slice(), stableTargets = stable.map(p => p.target); uploaded = uploads.length; select(first); assert.equal(uploads.length, uploaded);
@@ -3531,7 +3623,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const chrome = scoped.add({ name: 'focused-search-host-chrome', kind: 'plate', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host'); const baseline = updates.size, before = new Set(updates), calls = []; let cleanups = 0;
             const model = freezeHome({ ...searchModel, typing: true, initialPanel: profile === 'mobile' ? 'filters' : 'results', results: Array.from({ length: 14 }, (_, i) => ({ ...searchModel.results[0], id: `focused:result/${i}` })), paging: { id: 'focused:page/host', canPrevious: true, canNext: true } });
             const actions = { selectResult: (...args) => calls.push(['result', ...args]), previousPage: (...args) => calls.push(['prev', ...args]), nextPage: (...args) => calls.push(['next', ...args]), requestQuery: (...args) => { calls.push(['query', ...args]); return () => { cleanups++; }; } };
-            const s = createSearchScreen({ kit: scoped, menu }, { model, actions }), find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${profile}/XR=${xr}: ${name}`); return p; }, select = p => { p.show = p.want = 1; p.target.onSelect('ray'); }, narrow = key => { if (profile === 'mobile') select(find(`search-tab-${key}`)); }, settle = () => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); } };
+            const s = createSearchScreen({ kit: scoped, menu }, { model, actions }), find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${profile}/XR=${xr}: ${name}`); return p; }, select = p => { p.show = p.want = 1; p.target.onSelect('ray'); }, narrow = key => { if (profile === 'mobile') select(find(`search-tab-${key}`)); s.reveal(); for (const part of s.parts) part.show = part.want; }, settle = () => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); } };
+            // Tab/result actions replace scroll owners; narrow() reveals the current body BEFORE input, never mid-motion.
             const field = find('search-field'), focused = painted(field); assert.ok(focused.shapes.some(shape => shape.op === 'stroke' && shape.color === api.palette.highlight)); const rectangles = [], fillRect = draw.fillRect; draw.fillRect = (x, y, w, h) => rectangles.push([x, y, w, h, draw.fillStyle]); try { field.redraw(); } finally { draw.fillRect = fillRect; } assert.ok(rectangles.some(r => r[2] === 2 && r[3] === 32 && r[4] === api.palette.highlight), 'Host typing paints the native focus ring AND caret, including flat VR-metric mode');
             narrow('results');
             if (xr) {
@@ -3607,24 +3700,21 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   if (profile === 'mobile') { const tab = probe.parts.find(p => p.name === `preview-tab-${key}`); assert.ok(tab?.target); tab.show = tab.want = 1; tab.target.onSelect('ray'); }
                   const panel = probe.parts.find(p => p.name === `preview-${key}`), label = key === 'workout' ? 'Settings' : 'Modifiers'; assert.ok(panel); measurements.length = 0; draw.textBaseline = 'middle'; const paint = painted(panel), heading = paint.text.find(t => t.value === label), measured = measurements.find(t => t.value === label); assert.ok(measured && measured.ascent === ascent && measured.font === `700 ${m.H2}px ${api.FONT}` && measured.baseline === 'alphabetic', `Preview/${profile}/${key}/ascent${ascent}: same exact H2 font/alphabetic Canvas measurement ${JSON.stringify(measured)}`); assert.ok(heading && heading.x === 24 && heading.y === Math.max(48, 24 + ascent) && heading.y - ascent >= 24 && heading.font === `700 ${m.H2}px ${api.FONT}`, `Preview/${profile}/${key}/ascent${ascent}: actual heading ink baseline ${JSON.stringify(heading)}`);
                   if (key === 'workout') { const detail = paint.text.find(t => t.value === 'ASCENT detail'); assert.ok(detail && detail.x === 24 && detail.y === 48 + m.TEXT_MIN + 10 && detail.size === m.TEXT_MIN, 'Title ascent never moves or shrinks the existing detail baseline'); }
-                  const row = probe.parts.find(p => p.name === (key === 'workout' ? `preview-mode-${model.modes[0].id}` : 'preview-theme')); assert.ok(row?.target && (key === 'workout' && !row.scrollViewports ? row.y + row.h / 2 + m.TARGET_GAP <= panel.y - panel.h / 2 + .001 : Math.abs(row.y - row.h / 2 - (panel.y - panel.h / 2 + 98)) < .001), `Preview/${profile}/${key}/ascent${ascent}: native98 in-pane or approved promoted row position ${JSON.stringify(row && { x: row.x, y: row.y, w: row.w, h: row.h, panelTop: panel.y - panel.h / 2 })}`); const geometry = [panel.x, panel.y, panel.w, panel.h, row.x, row.y, row.w, row.h]; if (positions.has(key)) assert.deepEqual(geometry, positions.get(key)); else positions.set(key, geometry); const retained = probe.parts.slice(), targets = retained.map(p => p.target), start = uploads.length; probe.update(probeModel); assert.equal(uploads.length, start, 'Identical ascent-case host snapshot uploads ZERO'); assert.ok(retained.every((p, i) => probe.parts[i] === p && p.target === targets[i]));
+                  const row = probe.parts.find(p => p.name === (key === 'workout' ? `preview-mode-${model.modes[0].id}` : 'preview-theme')); assert.ok(row?.target && row.scrollViewports?.length === 1 && Math.abs(row.y - row.h / 2 - (panel.y - panel.h / 2 + 98)) < .001, `Preview/${profile}/${key}/ascent${ascent}: first native row remains at98 INSIDE its own pane ${JSON.stringify(row && { x: row.x, y: row.y, w: row.w, h: row.h, panelTop: panel.y - panel.h / 2 })}`); const geometry = [panel.x, panel.y, panel.w, panel.h, row.x, row.y, row.w, row.h]; if (positions.has(key)) assert.deepEqual(geometry, positions.get(key)); else positions.set(key, geometry); const retained = probe.parts.slice(), targets = retained.map(p => p.target), start = uploads.length; probe.update(probeModel); assert.equal(uploads.length, start, 'Identical ascent-case host snapshot uploads ZERO'); assert.ok(retained.every((p, i) => probe.parts[i] === p && p.target === targets[i]));
                 } } finally { probe.remove(); } assert.equal(updates.size, baseline);
               } } finally { nativeTextAscent = savedAscent; draw.measureText = measure; draw.textBaseline = savedBaseline; }
             }
             const s = createPreviewScreen({ kit: scoped, menu }, { model, actions }); s.reveal({ delay: 0 }); const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } }, narrow = key => { if (profile === 'mobile') select(find(`preview-tab-${key}`)); };
             const whole = p => {
-               if (!p.scrollViewports) {
-                 assert.ok(model.modes.some(c => p.name === `preview-mode-${c.id}`), 'ONLY an actual known promoted mode may have no native scroll viewport');
-                 assert.equal(p.scrollViewports, undefined); assert.ok(p.alive && !p.removing && !p.hidden);
-                 const panes = s.parts.filter(q => ['preview-playlist', 'preview-workout', 'preview-modifiers'].includes(q.name)); assert.ok(panes.length > 0);
-                 const left = Math.min(...panes.map(q => q.x - q.w / 2)), right = Math.max(...panes.map(q => q.x + q.w / 2));
-                 assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.x - p.w / 2 >= left - .01 && p.x + p.w / 2 <= right + .01, 'Actual promoted target stays inside remaining body-pane horizontal span');
-                 assert.ok(p.y - p.h / 2 >= scoped.layout.centre.top - .01 && panes.every(q => p.y + p.h / 2 + m.TARGET_GAP <= q.y - q.h / 2 + .01), 'Actual promoted target is above ALL panes with its native gap');
-                 return true;
+               assert.ok(p.scrollViewports?.length === 1, 'Every mode/control is governed by its own native pane viewport; no promoted exemption');
+               if (model.modes.some(c => p.name === `preview-mode-${c.id}`)) {
+                 const settings = find('preview-workout');
+                 assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.x - p.w / 2 >= settings.x - settings.w / 2 + 24 - .01 && p.x + p.w / 2 <= settings.x + settings.w / 2 - 24 + .01, 'Every actual mode stays horizontally inside Settings');
+                 assert.ok(p.scrollViewports[0] === find('preview-difficulty').scrollViewports[0], 'Modes share the actual Settings native crop');
                }
                return p.scrollViewports.some(v => p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01 && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01);
              };
-            const seek = name => { if (name === 'preview-theme') narrow('modifiers'); const p = find(name); if (!p.scrollViewports) { assert.ok(whole(p)); return p; } const viewport = p.scrollViewports[0], list = s.parts.find(q => q.name === 'preview-theme')?.scrollViewports?.[0] === viewport ? 'preview-modifiers' : 'preview-workout'; narrow(list === 'preview-modifiers' ? 'modifiers' : 'workout'); const current = find(name), up = s.parts.find(p => p.name === `${list}-up`); let steps = 0; while (up && !up.disabled) { assert.ok(steps++ < 80); select(up); settle(); } steps = 0; while (!whole(current)) { const down = find(`${list}-down`); assert.ok(!down.disabled && steps++ < 80); select(down); settle(); } return current; };
+            const seek = name => { if (name === 'preview-theme') narrow('modifiers'); const p = find(name); assert.ok(p.scrollViewports?.length === 1, 'Reach every mode/control through its native pane, never a promoted bypass'); const viewport = p.scrollViewports[0], list = s.parts.find(q => q.name === 'preview-theme')?.scrollViewports?.[0] === viewport ? 'preview-modifiers' : 'preview-workout'; narrow(list === 'preview-modifiers' ? 'modifiers' : 'workout'); const current = find(name), up = s.parts.find(p => p.name === `${list}-up`); let steps = 0; while (up && !up.disabled) { assert.ok(steps++ < 80); select(up); settle(); } steps = 0; while (!whole(current)) { const down = find(`${list}-down`); assert.ok(!down.disabled && steps++ < 80); select(down); settle(); } return current; };
             const metadata = () => { for (const p of s.parts.filter(p => p.scrollViewports)) { const v = p.scrollViewports[0], rects = [], rect = draw.rect; draw.rect = (...args) => { rects.push(args); return rect.apply(draw, args); }; try { p.redraw(); } finally { draw.rect = rect; } const expected = [v.x - (p.x - p.w / 2), v.y - (p.y - p.h / 2), v.w, v.h]; assert.ok(rects.some(r => r.every((n, i) => Math.abs(n - expected[i]) < .001)), `${p.name}: exposed viewport is the real native clip rectangle`); } };
             // Approved25 design migration: mode detail is hover-only; internal workout key is unchanged.
             assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail'), 'Settings has no visible mode-detail row'); assert.ok(painted(find('preview-workout')).text.some(t => t.value === 'Settings')); if (profile === 'mobile') assert.deepEqual(painted(find('preview-tab-workout')).text.map(t => t.value), ['Settings']);
@@ -3659,6 +3749,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             // Read all long-row ink through the real tween/window, never a duplicate layout.
             const long = { ...model, modes: model.modes.map((c, i) => i === 1 ? { ...c, detail: 'Supplied movement description '.repeat(18) } : c), progress: { kind: 'scores', last: { label: 'Last', value: 'Host score', detail: 'Supplied last detail '.repeat(12) }, best: { label: 'Best', value: null, detail: 'Supplied best detail '.repeat(12) } } }; s.update(long);
             const walk = () => {
+              // Long-row publication stages a freshly revealed owner at SHOW0; settle CURRENT visibility before input.
+              s.reveal({ delay: 0 }); for (const part of s.parts) part.show = part.want;
               const up = find('preview-workout-up'); let steps = 0; while (!up.disabled) { assert.ok(steps++ < 80); select(up); settle(); }
               const rows = s.parts.filter(p => p.scrollViewports?.[0] === find('preview-progress').scrollViewports[0]), text = rows.flatMap(p => painted(p).text.map((t, i) => ({ p, t, key: `${p.id}/${i}` }))), seen = new Set(), v = rows[0].scrollViewports[0];
               const sample = () => { for (const { p, t, key } of text) { const y = p.y - p.h / 2 + t.y; if (y - t.size * .95 >= v.y - .5 && y + t.size * .2 <= v.y + v.h + .5) seen.add(key); } }; sample(); steps = 0;
@@ -3673,7 +3765,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             let staged = false, retired = 0; const remove = scoped.remove; scoped.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; scoped.remove = p => { if (old.includes(p)) { assert.ok(staged); retired++; } return remove(p); }; try { s.update(replacement); } finally { scoped.reveal = reveal; scoped.remove = remove; } assert.ok(staged); assert.equal(retired, old.length); assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length);
             const n = calls.length; for (const p of old.filter(p => p.target)) select(p); assert.equal(calls.length, n); const retiredParts = s.parts.slice(); s.remove(); s.remove(); assert.ok(retiredParts.every(p => p.removing || !p.alive)); assert.ok(chrome.alive && !chrome.removing); assert.equal(updates.size, baseline);
             // h1k/9xo/2m3: existing native tooltip/full-copy/scroll/fixed-header paths only.
-            const edge = createPreviewScreen({ kit: scoped, menu }, { model: { ...previewModel, initialPanel: 'playlist' }, actions }); edge.reveal({ delay: 0 }); const get = name => { const p = edge.parts.find(p => p.name === name); assert.ok(p, `${profile}: ${name}`); return p; }, tap = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); }, wholeTarget = p => !p.hidden && !p.disabled && !p.target?.disabled && (!p.scrollViewports || p.scrollViewports.some(v => p.x - p.w / 2 >= v.x - .001 && p.x + p.w / 2 <= v.x + v.w + .001 && p.y - p.h / 2 >= v.y - .001 && p.y + p.h / 2 <= v.y + v.h + .001));
+            // Revealed edge reflows install SHOW0/want1 owners: tap settles CURRENT visibility only, never motion/guards.
+            const edge = createPreviewScreen({ kit: scoped, menu }, { model: { ...previewModel, initialPanel: 'playlist' }, actions }); edge.reveal({ delay: 0 }); const get = name => { const p = edge.parts.find(p => p.name === name); assert.ok(p, `${profile}: ${name}`); return p; }, tap = p => { assert.ok(p.target); for (const part of edge.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, wholeTarget = p => !p.hidden && !p.disabled && !p.target?.disabled && (!p.scrollViewports || p.scrollViewports.some(v => p.x - p.w / 2 >= v.x - .001 && p.x + p.w / 2 <= v.x + v.w + .001 && p.y - p.h / 2 >= v.y - .001 && p.y + p.h / 2 <= v.y + v.h + .001));
             const skippedCount = get('preview-unavailable-count'), countInk = () => painted(get('preview-unavailable-count')).text.map(t => t.value).join(' '), countCalls = calls.length;
             assert.equal(countInk(), '0 songs unavailable / skipped', `${profile}: supplied zero paints the preserved list-top count`);
             assert.ok(!skippedCount.target && skippedCount.scrollViewports[0] === get('preview-song-host-song').scrollViewports[0]);
@@ -3725,7 +3818,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             // 25: explicit semantics with opaque IDs; controlled facts, not inferred toggles.
             {
-              const choices = [ ['one-handed', 'opaque:choice/A?', 'One-handed', 'Two Handed (default)'], ['lane-changes', 'opaque:choice/B?', 'Lane Changes', 'Only the center lane appears in front of you'], ['no-bombs', 'opaque:choice/C?', 'No Bombs', 'No bombs to avoid in your workout'], ['obstacles', 'opaque:choice/D?', 'Obstacles', 'Adds walls to dodge for an extra bit of workout'], ['knee-strikes', 'opaque:choice/E?', 'Knee Strikes', 'Reach up to grab the rings, then SMASH your knee on the incoming strike target'], ['playback-speed', 'opaque:choice/F?', 'Playback Speed', 'Speeds up the song for an extra fast workout'], [undefined, 'playback-speed', 'Opaque ordinary row', 'Host generic hover'] ];
+              const choices = [ ['one-handed', 'opaque:choice/A?', 'One-handed', 'Two Handed (default)'], ['lane-changes', 'opaque:choice/B?', 'Lane Changes', 'Only the center lane appears in front of you'], ['no-bombs', 'opaque:choice/C?', 'No Bombs', 'No bombs to avoid in your workout'], ['obstacles', 'opaque:choice/D?', 'Obstacles', 'Adds walls to dodge for an extra bit of workout'], ['knee-strikes', 'opaque:choice/E?', 'Knee Strikes', 'Reach up to grab the rings, then SMASH your knee on the incoming strike target'], ['playback-speed', 'opaque:choice/F?', 'Playback Speed', 'Change the song speed for an extra fast or slower workout'], [undefined, 'playback-speed', 'Opaque ordinary row', 'Host generic hover'] ];
               let valueFacts = freezeHome({ ...model, initialPanel: 'modifiers', modifiers: choices.map(([kind, id]) => ({ id, kind, label: kind ? 'HOST ignored title' : 'Opaque ordinary row', selected: true, disabled: false, locked: false, detail: kind === 'one-handed' ? 'Host hand detail' : 'MUST NOT PAINT SUBTEXT', reason: 'Host generic hover', hand: 'off', lane: 'off', options: ['off', '90', '360'].map(value => ({ value, disabled: false })), rate: 1 })) });
               try {
                 edge.update(valueFacts); if (profile === 'mobile') tap(get('preview-tab-modifiers'));
@@ -3811,7 +3904,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               let facts = freezeHome({ ...model, initialPanel: 'workout', settings: plain, playlist: { ...model.playlist, songs: [{ ...model.playlist.songs[0], title: 'Charts guard song', settings: plain }] } });
               const chartScreen = createPreviewScreen({ kit: scoped, menu }, { model: facts, actions }); chartScreen.reveal({ delay: 0 }); settle();
               const find = name => { const p = chartScreen.parts.find(q => q.name === name); assert.ok(p, `Charts33/${profile}: ${name}`); return p; };
-              const seek = (name, list) => { let p = find(name), n = 0; while (!wholeTarget(p)) { const down = find(`${list}-down`); assert.ok(!down.disabled && n++ < 160, `Charts33/${profile}: seek ${name}`); tap(down); settle(); p = find(name); } return p; };
+              // settle() advances owned scroll tickers, not kit reveal; current Charts owners still need show=want before input.
+              const seek = (name, list) => { for (const part of chartScreen.parts) part.show = part.want; let p = find(name), n = 0; while (!wholeTarget(p)) { const down = find(`${list}-down`); assert.ok(!down.disabled && n++ < 160, `Charts33/${profile}: seek ${name}`); tap(down); settle(); p = find(name); } return p; };
               const publish = (settings, mode = facts.mode) => { facts = freezeHome({ ...facts, mode, settings, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(song => ({ ...song, settings })) } }); chartScreen.update(facts); };
               try {
                 for (const editor of [false, true]) {
@@ -3968,7 +4062,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const shuffleActions = { ...actions, shuffle: (...args) => calls.push(['shuffle', ...args]) }; let facts = freezeHome({ ...legacyFacts, playlist: { ...legacyFacts.playlist, shuffled: null } });
               const preview = createPreviewScreen({ kit: scoped, menu }, { model: facts, actions: shuffleActions }); preview.reveal({ delay: 0 });
               const lookup = name => { const p = preview.parts.find(p => p.name === name); assert.ok(p, `Shuffle/${profile}: ${name}`); return p; }, ready = () => { const p = lookup('preview-workout-cta'); assert.ok(!p.disabled && !p.target.disabled, 'Only HOST busy/start facts gate Workout readiness'); assert.deepEqual(painted(p).text.map(t => t.value), [facts.start.label]); };
-              const seekNative = (name, list = 'preview-songs') => { let steps = 0, up = preview.parts.find(p => p.name === `${list}-up`); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); } const p = lookup(name); steps = 0; while (!wholeTarget(p)) { const down = lookup(`${list}-down`); assert.ok(!down.disabled && steps++ < 160, `${profile}/${name}: native whole target reachable`); tap(down); settle(); } return p; };
+              // Reorder/editor stages are already revealed but start SHOW0; settle this current owner before seeking.
+              const seekNative = (name, list = 'preview-songs') => { for (const part of preview.parts) part.show = part.want; let steps = 0, up = preview.parts.find(p => p.name === `${list}-up`); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); } const p = lookup(name); steps = 0; while (!wholeTarget(p)) { const down = lookup(`${list}-down`); assert.ok(!down.disabled && steps++ < 160, `${profile}/${name}: native whole target reachable`); tap(down); settle(); } return p; };
               for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
               let button = lookup('preview-shuffle'); const panel = lookup('preview-playlist'), head = lookup('preview-playlist-header'), firstSong = lookup('preview-song-shuffle:song/0');
               assert.equal(button.label, 'Shuffle Playlist'); assert.deepEqual([button.w, button.h], [m.TARGET_MIN, m.TARGET_MIN]); assert.ok(wholeTarget(button));
@@ -3997,7 +4092,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const held = preview.parts.slice(), heldTicks = updates.size, heldItems = new Set(scoped.items); scoped.reveal = (parts, options) => { reveal(parts, options); throw new Error('Shuffle reveal sentinel'); }; try { assert.throws(() => preview.update(freezeHome({ ...facts, playlist: { ...facts.playlist, id: 'shuffle:failed' } })), /Shuffle reveal sentinel/); } finally { scoped.reveal = reveal; } assert.ok(held.every((p, i) => preview.parts[i] === p && p.alive && !p.removing)); assert.ok([...scoped.items].filter(p => !heldItems.has(p)).every(p => p.removing || !p.alive)); assert.equal(updates.size, heldTicks); tap(button); assert.equal(calls.at(-1)[1], facts.playlist.id, 'Failed candidate cannot replace the current playlist binding');
               const editorRetained = button.target.onSelect; tap(seekNative(`preview-song-${facts.playlist.songs[0].id}`)); assert.equal(lookup('preview-shuffle'), button, 'Approved35 retains the playlist native parts while the center changes'); count = calls.length; if (profile === 'mobile') { assert.ok(button.hidden && button.disabled); editorRetained('ray'); assert.equal(calls.length, count, 'Mobile retained playlist is input-inert behind center'); } else assert.ok(!lookup('preview-playlist').hidden, 'Wide playlist remains visible'); assert.ok(painted(lookup('preview-song-difficulty')).text.some(t => t.value === 'Easy') && painted(lookup('preview-song-charts')).text.some(t => t.value === 'BeatSaver'), 'Editor reads the supplied reordered song overrides, not a local shuffle'); tap(seekNative('preview-song-close', 'preview-editor')); if (profile === 'mobile') tap(lookup('preview-tab-playlist')); button = lookup('preview-shuffle'); ready();
               if (profile === 'mobile') { const hiddenSelect = button.target.onSelect; tap(lookup('preview-tab-workout')); assert.ok(!preview.parts.some(p => p.name === 'preview-shuffle')); count = calls.length; hiddenSelect('ray'); assert.equal(calls.length, count); tap(lookup('preview-tab-playlist')); button = lookup('preview-shuffle'); ready(); }
-              facts = freezeHome({ ...facts, playlist: { ...facts.playlist, name: title } }); preview.update(facts); button = lookup('preview-shuffle'); const oversized = lookup('preview-playlist-header'), viewport = oversized.scrollViewports?.[0]; assert.ok(viewport && oversized.h > viewport.h, `Measured oversized header required, not assumed: ${profile}/${oversized.h}/${viewport?.h}`); let rewindSteps = 0; const up = lookup('preview-songs-up'); while (!up.disabled) { assert.ok(rewindSteps++ < 160); tap(up); settle(); } assert.ok(button.hidden && button.disabled && button.target.disabled, `Native top must genuinely hide and disable Shuffle: ${JSON.stringify({ profile, button: { x: button.x, y: button.y, w: button.w, h: button.h, hidden: button.hidden, disabled: button.disabled, targetDisabled: button.target.disabled }, viewport: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h } })}`); const hiddenSeen = button.hidden; count = calls.length; tap(button); assert.equal(calls.length, count, 'Actually hidden oversized-header Shuffle cannot dispatch'); let movingSeen = false, partialSeen = false, reached = false, steps = 0;
+              // Oversized-header reflow replaces this Shuffle presenter's owner; settle it before native paging.
+              facts = freezeHome({ ...facts, playlist: { ...facts.playlist, name: title } }); preview.update(facts); preview.reveal({ delay: 0 }); for (const part of preview.parts) part.show = part.want; button = lookup('preview-shuffle'); const oversized = lookup('preview-playlist-header'), viewport = oversized.scrollViewports?.[0]; assert.ok(viewport && oversized.h > viewport.h, `Measured oversized header required, not assumed: ${profile}/${oversized.h}/${viewport?.h}`); let rewindSteps = 0; const up = lookup('preview-songs-up'); while (!up.disabled) { assert.ok(rewindSteps++ < 160); tap(up); settle(); } assert.ok(button.hidden && button.disabled && button.target.disabled, `Native top must genuinely hide and disable Shuffle: ${JSON.stringify({ profile, button: { x: button.x, y: button.y, w: button.w, h: button.h, hidden: button.hidden, disabled: button.disabled, targetDisabled: button.target.disabled }, viewport: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h } })}`); const hiddenSeen = button.hidden; count = calls.length; tap(button); assert.equal(calls.length, count, 'Actually hidden oversized-header Shuffle cannot dispatch'); let movingSeen = false, partialSeen = false, reached = false, steps = 0;
               while (true) { if (wholeTarget(button)) { reached = true; break; } const down = lookup('preview-songs-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); assert.ok(button.disabled && button.target.disabled); movingSeen = true; count = calls.length; tap(button); assert.equal(calls.length, count, 'Native moving Shuffle cannot dispatch'); for (let frame = 0; frame < 25; frame++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); const v = button.scrollViewports[0], top = button.y - button.h / 2, bottom = button.y + button.h / 2; if (top < v.y && bottom > v.y || top < v.y + v.h && bottom > v.y + v.h) { partialSeen = true; assert.ok(button.disabled && button.target.disabled); const n = calls.length; tap(button); assert.equal(calls.length, n, 'Actual partial clip cannot dispatch Shuffle'); } } }
               assert.ok(hiddenSeen && movingSeen && partialSeen && reached, `Actual oversized hidden/motion/partial/whole Shuffle states observed: ${profile}/${hiddenSeen}/${movingSeen}/${partialSeen}/${reached}`); const same = preview.parts.slice(), samePaint = uploads.length; preview.update(facts); assert.ok(same.every((p, i) => preview.parts[i] === p)); assert.equal(uploads.length, samePaint); const removedSelect = button.target.onSelect; preview.remove(); preview.remove(); count = calls.length; const afterRemoval = uploads.length; removedSelect('ray'); preview.update(facts); settle(); assert.equal(calls.length, count); assert.equal(uploads.length, afterRemoval); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
             }
@@ -4021,7 +4117,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             try {
               const chrome = scoped.add({ name: 'workout-host-chrome', kind: 'plate', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host'); const baseline = updates.size, before = new Set(updates), calls = [], actions = Object.fromEntries((kind === 'pause' ? [...pauseKeys.map(([key]) => key), 'decreaseAudio', 'increaseAudio'] : ['playAgain', 'home']).map(key => [key, (...args) => calls.push([key, ...args])]));
               const s = create({ kit: scoped, menu }, { model, actions }); s.reveal({ delay: 0 });
-              const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
+              // Pause/Results reveal and staged reflows start owners SHOW0; settle current visibility before native input only.
+              const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
               const arrow = direction => s.parts.find(p => p.name === (kind === 'pause' ? `pause-body-${direction}` : `results-${direction}`));
               const whole = p => !p.scrollViewports || p.scrollViewports.every(v => p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01 && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01);
               const rewind = () => { let n = 0; while (arrow('up') && !arrow('up').disabled) { assert.ok(n++ < 160); select(arrow('up')); settle(); } };
@@ -4113,7 +4210,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             try {
               const chrome = scoped.add({ name: 'transition-host-chrome', kind: 'plate', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host'); const baseline = updates.size, before = new Set(updates), calls = [], actions = Object.fromEntries((kind === 'playing' ? ['pause'] : betweenKeys.map(([key]) => key)).map(key => [key, (...args) => calls.push([key, ...args])]));
               const s = create({ kit: scoped, menu }, { model, actions }); s.reveal({ delay: 0 });
-              const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
+              // Playing/Between staged owners remain SHOW0 without kit ticks; settle CURRENT visibility before native input.
+              const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
               const arrow = direction => s.parts.find(p => p.name === (kind === 'playing' ? `hud-${direction}` : `between-body-${direction}`)), footer = () => s.parts.filter(p => p.target && p !== arrow('up') && p !== arrow('down'));
               const rewind = () => { let n = 0; while (arrow('up') && !arrow('up').disabled) { assert.ok(n++ < 180); select(arrow('up')); settle(); } };
               const intent = expected => { const actual = calls.at(-1); assert.ok(actual?.length === expected.length && actual.every((v, i) => v === expected[i]), `${kind}/${profile}: exact synchronous named actual-ID/part/input request`); };
@@ -4202,7 +4300,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             try {
               const chrome = scoped.add({ kind: 'plate', name: 'calibration-confirmation-host-chrome', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host'); const baseline = updates.size, before = new Set(updates), calls = [], actions = Object.fromEntries((kind === 'calibration' ? ['inputSettings', 'enterVr', 'celebrationComplete'] : ['cancel', 'confirm']).map(key => [key, (...args) => calls.push([key, ...args])]));
               const s = create({ kit: scoped, menu }, { model, actions }); s.reveal({ delay: 0 });
-              const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
+              // Calibration/Confirmation stages reveal new SHOW0 owners; owned clock steps exclude kit reveal ticks.
+              const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); };
               const depthState = () => { if (kind !== 'calibration') return; const ring = s.parts.find(p => p.name === 'tpose-ring'), burst = s.parts.find(p => p.name === 'ob-celebrate'); if (ring) assert.equal(ring.depth, 1.75, 'Descriptor keeps the ACTUAL default rendered ring plane'); if (burst) assert.equal(burst.depth, 1.66, 'Existing explicit burst plane is unchanged'); for (const p of s.parts) { assert.ok(Number.isFinite(p.depth), `${p.name}: effective native plane is retained`); const position = p.root.getPosition(); assert.ok([p.base.x, p.base.y, p.base.z, position.x, position.y, position.z].every(Number.isFinite), `${p.name}: actual depth-consuming context keeps base/root finite`); } }; if (kind === 'calibration') { for (const fn of before) fn(.016); depthState(); }
               const step = (ms, sample) => { now += ms; for (const fn of [...animations.values()]) fn(); for (const fn of updates) if (!before.has(fn)) fn(); depthState(); sample?.(); }, settle = sample => { for (let i = 0; i < 24; i++) step(16, sample); };
               const arrow = direction => s.parts.find(p => p.name === (kind === 'calibration' ? `calibration-${direction}` : `confirm-body-${direction}`)), footer = () => s.parts.filter(p => p.target && p !== arrow('up') && p !== arrow('down'));
@@ -4355,7 +4454,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             try {
               let hostSelections = 0; const chrome = scoped.add({ kind: 'plate', name: 'host-owned-next', x: 800, y: 40, w: 100, h: 75, keep: true, noMat: true, onSelect() { hostSelections++; } }); api.hoverTip(scoped, chrome, 'Host'); const chromeTarget = chrome.target, baseline = updates.size, before = new Set(updates), calls = [], actions = { selectPreference: (...args) => calls.push(['selectPreference', ...args]), back: (...args) => calls.push(['back', ...args]) };
               const s = create({ kit: scoped, menu }, kind === 'device' ? { model, actions } : { model }); s.reveal({ delay: 0 });
-              const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, control = id => { const p = find(`device-privacy-${id}`); assert.equal(p.preferenceId, id); return p; }, select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
+              // Long Device/Age stages reveal fresh SHOW0 owners; settle only current visibility before native input.
+              const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, control = id => { const p = find(`device-privacy-${id}`); assert.equal(p.preferenceId, id); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); };
               const settle = sample => { for (let i = 0; i < 24; i++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } }, arrow = direction => s.parts.find(p => p.name === `${kind === 'device' ? 'device-privacy' : 'age-notice'}-${direction}`);
               const rewind = () => { let n = 0; while (arrow('up') && !arrow('up').disabled) { assert.ok(n++ < 180); select(arrow('up')); settle(); } }, seek = id => { rewind(); let n = 0; while (control(id).hidden || control(id).disabled) { assert.ok(arrow('down') && !arrow('down').disabled && n++ < 180, `${id}: whole enabled native target reachable at rest`); select(arrow('down')); settle(); } return control(id); };
               const paint = p => { const align = [], fillText = draw.fillText; draw.fillText = function (...args) { align.push(this.textAlign); return fillText.apply(this, args); }; try { const result = painted(p); assert.equal(result.text.length, align.length); result.text.forEach((t, i) => { t.align = align[i]; }); return result; } finally { draw.fillText = fillText; } }, textLeft = t => t.x - (t.align === 'center' ? t.width / 2 : t.align === 'right' ? t.width : 0), compact = value => String(value ?? '').replace(/\s+/g, '');
@@ -4442,7 +4542,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               let hostSelections = 0, requestBehavior; const chrome = scoped.add({ kind: 'plate', name: 'host-parent-next', x: 800, y: 40, w: 100, h: 75, keep: true, noMat: true, onSelect() { hostSelections++; } }); api.hoverTip(scoped, chrome, 'Host'); const chromeTarget = chrome.target, baseline = updates.size, before = new Set(updates), calls = [];
               const actions = Object.fromEntries(['privacy', 'guest', 'resend', 'changeEmail', 'playGuest', 'askAgain', 'setOption', 'openParentPortal', 'downloadData', 'deleteAccount', 'withdrawConsent', 'selectChild', 'cancel', 'confirm', 'selectInput', 'allowCamera', 'retryCamera', 'enterVr', 'signIn', 'switchAccount', 'setChecked', 'setCameraControls', 'selectProvider', 'selectCatalogSong', 'moveSong', 'removeSong', 'savePlaylist', 'selectSlot', 'changeTab', 'openPlayback', 'requestDelete', 'cancelDelete', 'confirmDelete', 'togglePlayback', 'seekBy', 'selectMoment'].map(key => [key, (...args) => calls.push([key, ...args])])); actions.requestEmail = (...args) => { calls.push(['requestEmail', ...args]); return requestBehavior?.(...args); }; if (kind === 'create') for (const key of ['requestQuery', 'requestName']) actions[key] = (...args) => { calls.push([key, ...args]); return requestBehavior?.(key, ...args); };
               s = create({ kit: scoped, menu }, kind === 'approved' ? { model } : { model, actions }); let live = model, long, dashboardPanel = kind === 'create' ? 'songs' : kind === 'recordings' ? 'summary' : 'child', targetNames = []; if (kind === 'create' || kind === 'recordings') { const held = s.parts.slice(), n = calls.length; for (const p of held.filter(p => p.target)) { p.show = p.want = 1; p.target.onSelect('ray'); } assert.equal(calls.length, n, 'Trusted native visibility NEVER bypasses actual factory pre-reveal guard'); assert.ok(held.every((p, i) => s.parts[i] === p)); } s.reveal({ delay: 0 });
-              const find = name => { const p = s.parts.find(p => p.name === name && (kind !== 'recordings' || !p.panel || p.panel.name === `rec-${dashboardPanel}`)); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); }, names = kind === 'email' ? ['u13-email-field', 'u13-privacy', 'u13-guest'] : ['u13-resend', 'u13-change', 'u13-guest'], intent = name => ({ 'u13-email-field': 'requestEmail', 'u13-privacy': 'privacy', 'u13-guest': kind === 'email' ? 'guest' : 'playGuest', 'u13-resend': 'resend', 'u13-change': 'changeEmail', 'u13-ask-again': 'askAgain' })[name];
+              // Post-reveal owners still start SHOW0 without kit ticks; settle current visibility, preserving the factory pre-reveal guard above.
+              const find = name => { const p = s.parts.find(p => p.name === name && (kind !== 'recordings' || !p.panel || p.panel.name === `rec-${dashboardPanel}`)); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, names = kind === 'email' ? ['u13-email-field', 'u13-privacy', 'u13-guest'] : ['u13-resend', 'u13-change', 'u13-guest'], intent = name => ({ 'u13-email-field': 'requestEmail', 'u13-privacy': 'privacy', 'u13-guest': kind === 'email' ? 'guest' : 'playGuest', 'u13-resend': 'resend', 'u13-change': 'changeEmail', 'u13-ask-again': 'askAgain' })[name];
               const settle = (sample, dt = 16, frames = 24) => { for (let i = 0; i < frames; i++) { now += dt; for (const [id, entry] of [...settling]) if (entry.at <= now) { settling.delete(id); entry.fn(); } for (const fn of [...animations.values()]) fn(); for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } }, arrow = direction => s.parts.find(p => p.name === `${kind === 'create' ? `create-${dashboardPanel}` : kind === 'recordings' ? `rec-${dashboardPanel}` : kind === 'email' ? 'parent-email' : kind === 'status' ? 'u13-status' : kind === 'approved' ? 'parent-approved' : kind === 'child' ? 'u13-child-list' : kind.startsWith('family-') ? 'family' : kind.startsWith('setup-') ? 'setup' : kind === 'music' ? 'rights' : kind === 'camera-controls' ? 'camera-menu-controls' : `u13-${dashboardPanel}`}-${direction}`), rewind = () => { let n = 0; while (arrow('up') && !arrow('up').disabled) { assert.ok(n++ < 180); select(arrow('up')); settle(); } }, seek = name => { rewind(); let n = 0; while (find(name).hidden || find(name).disabled) { assert.ok(arrow('down') && !arrow('down').disabled && n++ < 180, `${name}: full native target reachable at rest`); select(arrow('down')); settle(); } return find(name); };
               const paint = p => { const align = [], fillText = draw.fillText; draw.fillText = function (...args) { align.push(this.textAlign); return fillText.apply(this, args); }; try { const result = painted(p); assert.equal(result.text.length, align.length); result.text.forEach((t, i) => { t.align = align[i]; }); return result; } finally { draw.fillText = fillText; } }, compact = value => String(value ?? '').replace(/\s+/g, ''), textLeft = t => t.x - (t.align === 'center' ? t.width / 2 : t.align === 'right' ? t.width : 0), copyPart = name => s.parts.find(p => p.name === `${name}-copy` && (kind !== 'recordings' || !p.panel || p.panel.name === `rec-${dashboardPanel}`)) ?? find(name), copy = (p, expected) => assert.equal(compact(paint(p).text.map(t => t.value).join('')), compact(expected), `${p.name}: EVERY supplied character, no defaults or ellipsis`);
               const setupFontsF2 = source => {
@@ -4643,7 +4744,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             safety.update({ ...safeModel, athletes: safeModel.athletes.map(row => ({ ...row, enabled: undefined })) }); for (let i = 0; i < 3; i++) assert.ok(find(safety, `safety-athlete-${i}`).disabled);
             safety.update({ ...safeModel, selected: null, athletes: [], history: [], emptyMessage: undefined }); assert.ok(!safety.parts.some(p => p.target)); assert.ok(!safety.parts.some(p => p.name === 'safety-status' || p.name === 'safety-empty'));
-            const report = { ...safeModel, view: 'report', title: 'Report athlete', athletes: [], reasons: Array.from({ length: 12 }, (_, i) => ({ id: `host:reason/${i}`, label: `Reason ${i}`, enabled: i !== 4 })) }; safety.update(report); controlBounds(safety); const reasons = safety.parts.filter(p => p.safetyId), down = find(safety, 'safety-list-down'), reached = new Set(); let moves = 0;
+            const report = { ...safeModel, view: 'report', title: 'Report athlete', athletes: [], reasons: Array.from({ length: 12 }, (_, i) => ({ id: `host:reason/${i}`, label: `Reason ${i}`, enabled: i !== 4 })) }; safety.update(report);
+            // Safety's report view installs an unrevealed owner; present its current body before native paging.
+            safety.reveal({ delay: 0 }); for (const part of safety.parts) part.show = part.want;
+            controlBounds(safety); const reasons = safety.parts.filter(p => p.safetyId), down = find(safety, 'safety-list-down'), reached = new Set(); let moves = 0;
             for (const arrow of [find(safety, 'safety-list-up'), down]) { const v = reasons[0].scrollViewports[0]; assert.ok(arrow.y - arrow.h / 2 >= v.y + v.h + pageKit.metrics.TARGET_GAP - .01 && arrow.y + arrow.h / 2 <= pageKit.layout.centre.bottom - 24 + .01); }
             while (true) {
               for (const p of reasons) { const n = calls.length; if (!complete(p)) { assert.ok(p.hidden || p.disabled); select(p); assert.equal(calls.length, n); } else { reached.add(p.safetyId); select(p); const row = report.reasons.find(r => r.id === p.safetyId); if (row.enabled) assert.deepEqual(calls.at(-1), ['chooseReason', report.selected.id, row.id, p, 'ray']); else assert.equal(calls.length, n); } }
@@ -4662,6 +4766,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const dataActions = Object.fromEntries(['openLegal', 'openPolicy', 'openSharing', 'openDownload', 'openDeletion', 'reviewDeletion', 'confirmDeletion', 'done'].map(key => [key, (...args) => calls.push([key, ...args])]));
             const moreModel = freezeHome({ view: 'more', title: 'More', legalTitle: 'Legal', personalTitle: 'Your data', legal: [{ id: 'host:legal/duplicate', kind: 'legal', label: 'Terms', available: true }, { id: 'host:legal/duplicate', kind: 'legal', label: 'Licences', available: true }, { id: 'host:policy', kind: 'policy', label: 'Privacy policy', available: true }], personal: [{ id: 'host:sharing', kind: 'sharing', label: 'Sharing', available: true }, { id: 'host:download', kind: 'download', label: 'Download data', available: true }, { id: 'host:delete', kind: 'deletion', label: 'Delete account', available: true }], note: null });
             const data = createDataScreen({ kit: pageKit, menu }, { model: moreModel, actions: dataActions });
+            // More's initial owner is unrevealed; native paging operates on the presented current body.
+            data.reveal({ delay: 0 }); for (const part of data.parts) part.show = part.want;
             assert.equal(find(data, 'multiplayer-panel').w, profile === 'desktop' ? 1300 : pageKit.layout.centre.w); controlBounds(data);
             const entries = data.parts.filter(p => p.controlId), duplicate = entries.filter(p => p.controlId === 'host:legal/duplicate'); assert.equal(duplicate.length, 2); assert.notEqual(duplicate[0].target.name, duplicate[1].target.name);
             if (profile === 'mobile') assert.ok(find(data, 'host:sharing').y < duplicate[0].y, 'Narrow More preserves personal-first source order'); else { assert.ok(duplicate[0].x < pageKit.layout.centre.x && find(data, 'host:sharing').x > pageKit.layout.centre.x); }
@@ -4687,13 +4793,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.equal(find(data, 'multiplayer-panel').w, profile === 'desktop' ? 1300 : pageKit.layout.centre.w); for (const [id, action] of [['host:full-policy', 'openPolicy'], ['host:policy-done', 'done']]) { const p = find(data, id); select(p); assert.deepEqual(calls.at(-1), [action, id, p, 'ray']); assert.equal(p.y + p.h / 2, pageKit.layout.centre.bottom - 24); }
             // A single long paragraph must have intermediate scroll stops, not only row boundaries.
             for (const paragraphs of [[{ id: 'host:long-paragraph', text: 'Supplied policy words only. '.repeat(120) }], Array.from({ length: 20 }, (_, i) => ({ id: `host:paragraph-${i}`, text: `Host paragraph ${i} with supplied policy words.` }))]) {
-              data.update({ ...policy, paragraphs }); const down = find(data, 'privacy-policy-list-down'), up = find(data, 'privacy-policy-list-up'), textParts = data.parts.filter(p => paragraphs.some(row => row.id === p.name)), viewport = textParts[0].scrollViewports[0]; let rewind = 0; while (!up.disabled) { assert.ok(rewind++ < 100); select(up); settle(); } const y0 = textParts[0].y; let steps = 0;
+              // Long-prose publication reveals a fresh SHOW0 owner; settle its current visibility before native input.
+              data.update({ ...policy, paragraphs }); for (const part of data.parts) part.show = part.want; const down = find(data, 'privacy-policy-list-down'), up = find(data, 'privacy-policy-list-up'), textParts = data.parts.filter(p => paragraphs.some(row => row.id === p.name)), viewport = textParts[0].scrollViewports[0]; let rewind = 0; while (!up.disabled) { assert.ok(rewind++ < 100); select(up); settle(); } const y0 = textParts[0].y; let steps = 0;
               for (const arrow of [up, down]) assert.ok(arrow.y - arrow.h / 2 >= viewport.y + viewport.h + pageKit.metrics.TARGET_GAP - .01 && arrow.y + arrow.h / 2 + pageKit.metrics.TARGET_GAP <= find(data, 'host:policy-done').y - find(data, 'host:policy-done').h / 2 + .01);
               while (!down.disabled) { assert.ok(steps++ < 100); select(down); settle(); } assert.ok(steps > 1); assert.ok(textParts[0].y < y0); const last = textParts.at(-1); assert.ok(last.y + last.h / 2 <= viewport.y + viewport.h + .01, 'Final native stop reveals the complete last paragraph edge'); assert.ok(up.disabled === false);
               uploaded = uploads.length; data.update({ ...policy, paragraphs }); assert.equal(uploads.length, uploaded, 'Identical clipped prose publication retains textures');
             }
             // More's two long columns also keep every off-list/moving native control guarded.
-            const large = { ...moreModel, legal: Array.from({ length: 16 }, (_, i) => ({ id: `host:large-legal-${i}`, kind: 'legal', label: `Legal ${i}`, available: true })), personal: Array.from({ length: 12 }, (_, i) => ({ id: `host:large-personal-${i}`, kind: 'download', label: `Data ${i}`, available: true })) }; data.update(large); const controls = data.parts.filter(p => p.controlId), downArrows = data.parts.filter(p => /-down$/.test(p.name)); const visited = new Set();
+            const large = { ...moreModel, legal: Array.from({ length: 16 }, (_, i) => ({ id: `host:large-legal-${i}`, kind: 'legal', label: `Legal ${i}`, available: true })), personal: Array.from({ length: 12 }, (_, i) => ({ id: `host:large-personal-${i}`, kind: 'download', label: `Data ${i}`, available: true })) }; data.update(large);
+            // New long-column geometry stages another owner; current visibility must settle before either pager.
+            for (const part of data.parts) part.show = part.want;
+            const controls = data.parts.filter(p => p.controlId), downArrows = data.parts.filter(p => /-down$/.test(p.name)); const visited = new Set();
             for (const down of downArrows) { const up = find(data, down.name.replace(/-down$/, '-up')); let rewind = 0; while (!up.disabled) { assert.ok(rewind++ < 40); select(up); settle(); } let steps = 0; while (true) { for (const p of controls) if (complete(p)) visited.add(p.controlId); else { const n = calls.length; select(p); assert.equal(calls.length, n); } if (down.disabled) break; assert.ok(steps++ < 40); select(down); const n = calls.length; for (const p of controls) if (p.disabled) select(p); assert.equal(calls.length, n); settle(); } }
             assert.equal(visited.size, 28); uploaded = uploads.length; data.update(large); assert.equal(uploads.length, uploaded);
             data.remove(); data.remove(); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
@@ -4721,6 +4831,104 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { globalThis.performance = previousPerformance; }
     }
     console.log('Safety/Data public native views/host-facts/guarded intents/overflow/retained-paint/staged-rollback/scoped-lifetime checks passed (source-only).');
+    // Preview37 song-row audio/history: public presenter, actual native parts and existing recorder.
+    {
+      const saved = { performance: globalThis.performance, xr: menu.xr.active, width: globalThis.innerWidth, height: globalThis.innerHeight }; let now = 1000;
+      globalThis.performance = { now: () => now };
+      try { for (const [profile, width, height] of [['desktop', 1600, 1000], ['mobile', 390, 844], ['vr', 1280, 800]]) {
+        globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = profile === 'vr';
+        const scoped = api.createKit(menu, pc, { profile });
+        const chrome = scoped.add({ kind: 'plate', name: 'audio37-host-chrome', x: 800, y: 40, w: 100, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host');
+        const before = new Set(updates), baseline = updates.size, calls = [];
+        const source = { kind: 'provider', label: 'Host source', mapper: 'Host mapper', logo: null };
+        const records = [{ ...previewModel.playlist.songs[0], id: 'audio37:first', title: 'First song', artist: 'Host artist', length: '0:30', source, audioPreview: null, playedBefore: null },
+          { ...previewModel.playlist.songs[0], id: 'audio37:long', title: 'Long unbroken ' + 'SongTitle'.repeat(9), artist: 'Full supplied artist credits', length: '1:23', source: { ...source, mapper: 'Complete supplied mapper attribution' }, audioPreview: null, playedBefore: null }];
+        const base = freezeHome({ ...previewModel, initialPanel: 'playlist', modifiers: [], theme: null, playlist: { ...previewModel.playlist, completed: null, songs: records } });
+        const actions = { setSongPreview: (...args) => calls.push(args) }; let screen, facts = base;
+        const get = name => { const p = screen.parts.find(p => p.name === name); assert.ok(p, `${profile}: ${name}`); return p; };
+        const rowName = id => `preview-song-${id}`, audioName = id => `preview-song-row-preview-${id}`;
+        const rowCopy = id => screen.parts.find(p => p.name === `${rowName(id)}-copy`) ?? get(rowName(id));
+        const show = () => { for (const p of screen.parts) p.show = p.want = 1; };
+        const tap = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
+        const advance = () => { now += 50; for (const fn of updates) if (!before.has(fn)) fn(.05); };
+        const settle = () => { for (let i = 0; i < 10; i++) advance(); show(); };
+        const whole = p => { const v = p.scrollViewports[0]; return !p.hidden && p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01 && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01; };
+        const reset = list => { let steps = 0, up; while ((up = screen.parts.find(p => p.name === `${list}-up`)) && !up.disabled) { assert.ok(steps++ < 100); tap(up); settle(); } };
+        const seek = (name, list = 'preview-songs') => { reset(list); const p = get(name); let steps = 0; while (!whole(p)) { const down = get(`${list}-down`); assert.ok(!down.disabled && steps++ < 100, `${profile}: reach native ${name}`); tap(down); settle(); } return p; };
+        const pose = p => painted(p).shapes;
+        const playInk = p => pose(p).some(s => s.op === 'fill' && s.path.length === 3 && s.path[0].kind === 'move' && s.path[1].kind === 'line' && s.path[2].kind === 'line');
+        const history = (p, value) => { const shape = painted(p).shapes, circle = shape.filter(s => s.op === 'stroke' && s.path.length === 1 && s.path[0].kind === 'arc' && s.path[0].r === 11), check = shape.filter(s => s.op === 'stroke' && s.path.length === 3 && s.path[0].kind === 'move' && s.path[1].kind === 'line' && s.path[2].kind === 'line'); assert.equal(circle.length, typeof value === 'boolean' ? 1 : 0, 'Unknown history never borrows playlist/audio completion'); assert.equal(check.length, value === true ? 1 : 0); if (circle.length) assert.equal(circle[0].color, value ? api.palette.highlight : api.palette.mutedText); };
+        const publish = next => { facts = freezeHome(next); screen.update(facts); show(); };
+        const editorOpen = () => screen.parts.some(p => p.name === 'preview-song-editor');
+        const closeEditor = () => { if (editorOpen()) { tap(get('preview-song-close')); settle(); } };
+        const stage = next => {
+          const old = screen.parts.slice(), oldRows = old.filter(p => p.name.startsWith('preview-song-row-preview-') || records.some(r => p.name === rowName(r.id))), reveal = scoped.reveal, remove = scoped.remove; let revealed = false, retired = 0;
+          scoped.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); revealed = true; return reveal(parts, options); };
+          scoped.remove = p => { if (old.includes(p)) { assert.ok(revealed); retired++; } return remove(p); };
+          try { publish(next); } finally { scoped.reveal = reveal; scoped.remove = remove; }
+          assert.ok(revealed && retired > 0 && oldRows.every(p => !screen.parts.includes(p)), 'Audio topology stages new native playlist before old retirement');
+          const n = calls.length, start = uploads.length; for (const p of oldRows) tap(p); assert.equal(calls.length, n); assert.equal(uploads.length, start); assert.equal(editorOpen(), false, 'Stale row/edit/audio targets cannot act after replacement');
+        };
+        try {
+          screen = createPreviewScreen({ kit: scoped, menu }, { model: base, actions }); screen.reveal({ delay: 0 }); show();
+          assert.ok(!screen.parts.some(p => p.name.startsWith('preview-song-row-preview-'))); assert.equal(get(rowName(records[0].id)).w, get('preview-playlist').w - 48, 'Absent audio retains original full-width edit geometry');
+          const withAudio = freezeHome({ ...base, playlist: { ...base.playlist, songs: records.map(r => ({ ...r, audioPreview: { playing: false, enabled: true } })) } }); stage(withAudio);
+          let button = seek(audioName(records[0].id)), edit = get(rowName(records[0].id)), m = scoped.metrics;
+          assert.notEqual(button.target, edit.target); assert.ok(button.w >= m.TARGET_MIN && button.h >= m.TARGET_MIN && edit.w >= m.TARGET_MIN && edit.h >= m.TARGET_MIN);
+          assert.ok(Math.abs(button.x - button.w / 2 - (edit.x + edit.w / 2) - m.TARGET_GAP) < .001, 'Distinct row audio/edit targets retain the exact native gap');
+          assert.equal(button.label, 'Preview'); assert.equal(playInk(button), true); const playPose = pose(button), start = uploads.length, count = calls.length, snapshot = JSON.stringify(facts);
+          tap(button); assert.equal(calls.length, count + 1); assert.ok(calls.at(-1).length === 4 && calls.at(-1).every((v, i) => v === [records[0].id, true, button, 'ray'][i]));
+          assert.equal(editorOpen(), false, 'Audio hit never also opens the editor'); assert.equal(uploads.length, start, 'Row audio request never optimistically redraws'); assert.equal(JSON.stringify(facts), snapshot); assert.deepEqual(pose(button), playPose); history(rowCopy(records[0].id), null);
+          const editTexture = rowCopy(records[0].id).tex, audioTexture = button.tex;
+          publish({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map((r, i) => i ? r : { ...r, audioPreview: { playing: true, enabled: true } }) } });
+          assert.equal(get(audioName(records[0].id)), button); assert.notEqual(button.tex, audioTexture); assert.equal(rowCopy(records[0].id).tex, editTexture, 'Acknowledged playback does not invent history/metadata'); assert.notDeepEqual(pose(button), playPose, 'Stop art follows host acknowledgement'); assert.equal(playInk(button), false);
+          const stopStart = uploads.length, stopCount = calls.length; tap(button); assert.equal(calls.length, stopCount + 1); assert.ok(calls.at(-1).every((v, i) => v === [records[0].id, false, button, 'ray'][i])); assert.equal(uploads.length, stopStart);
+          tap(seek(rowName(records[0].id))); assert.equal(editorOpen(), true); const editorAudio = seek('preview-song-preview', 'preview-song-settings'); assert.equal(playInk(editorAudio), false, 'Editor reflects the same acknowledged stop fact');
+          const editorStart = uploads.length, editorCount = calls.length; tap(editorAudio); assert.equal(calls.length, editorCount + 1); assert.ok(calls.at(-1).every((v, i) => v === [records[0].id, false, editorAudio, 'ray'][i])); assert.equal(uploads.length, editorStart);
+          publish({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(r => ({ ...r, audioPreview: { playing: false, enabled: true } })) } }); closeEditor();
+          for (const [playedBefore, completed] of [[true, false], [false, true], [null, true], [null, null]]) {
+            // Native Close restores mobile Settings; history comparisons explicitly re-enter Playlist.
+            if (profile === 'mobile') { tap(get('preview-tab-playlist')); settle(); }
+            const old = screen.parts.slice(), targets = old.map(p => p.target); publish({ ...facts, playlist: { ...facts.playlist, completed, songs: facts.playlist.songs.map((r, i) => i ? r : { ...r, playedBefore }) } }); assert.ok(old.every((p, i) => screen.parts[i] === p && p.target === targets[i]));
+            seek(rowName(records[0].id)); history(rowCopy(records[0].id), playedBefore); history(get('preview-cover'), completed);
+            tap(get(rowName(records[0].id))); reset('preview-song-settings'); history(get('preview-song-cover'), playedBefore); closeEditor();
+          }
+          if (profile === 'mobile') { tap(get('preview-tab-playlist')); settle(); }
+          button = seek(audioName(records[0].id));
+          for (const reason of ['missing-callback', 'disabled-audio', 'unknown-playing', 'busy']) {
+            const callback = actions.setSongPreview; if (reason === 'missing-callback') actions.setSongPreview = undefined;
+            const prior = facts, guarded = { ...prior, busy: reason === 'busy', playlist: { ...prior.playlist, songs: prior.playlist.songs.map((r, i) => i ? r : { ...r, audioPreview: { playing: reason === 'unknown-playing' ? null : false, enabled: reason !== 'disabled-audio' } }) } };
+            publish(guarded); assert.equal(get(audioName(records[0].id)), button); assert.ok(button.disabled && button.target.disabled); const n = calls.length, start = uploads.length; tap(button); assert.equal(calls.length, n); assert.equal(uploads.length, start); assert.equal(editorOpen(), false);
+            actions.setSongPreview = callback; publish(prior); assert.ok(!button.disabled && !button.target.disabled);
+          }
+          // The original two rows fit mobile; only the motion phase needs extra host rows to require native overflow.
+          publish({ ...facts, playlist: { ...facts.playlist, songs: [...facts.playlist.songs, ...Array.from({ length: 8 }, (_, i) => ({ ...facts.playlist.songs[0], id: `audio37:motion/${i}` }))] } });
+          const down = get('preview-songs-down'); assert.ok(!down.disabled); const movingCount = calls.length; tap(down);
+          for (const p of screen.parts.filter(p => p.name.startsWith('preview-song-row-preview-'))) { assert.ok(p.disabled && p.target.disabled, 'Actual native scroll motion immediately mutes audio targets'); tap(p); } assert.equal(calls.length, movingCount); advance();
+          for (const p of screen.parts.filter(p => p.name.startsWith('preview-song-row-preview-') && !whole(p))) { assert.ok(p.disabled && p.target.disabled, 'Partial/hidden native audio target stays ineligible'); tap(p); } assert.equal(calls.length, movingCount); settle();
+          reset('preview-songs'); const copy = rowCopy(records[1].id), seen = new Map(), viewport = copy.scrollViewports[0]; let steps = 0;
+          while (true) {
+            for (const t of painted(copy).text) { assert.ok(t.size >= m.TEXT_MIN && t.x >= -.01 && t.x + t.width <= copy.w + .01); const y = copy.y - copy.h / 2 + t.y; if (y - t.size * .95 >= viewport.y - .01 && y + t.size * .32 <= viewport.y + viewport.h + .01) seen.set(t.y, t.value); }
+            const next = get('preview-songs-down'); if (next.disabled) break; assert.ok(steps++ < 100, 'Bounded full supplied song metadata remains reachable'); tap(next); settle();
+          }
+          const compact = value => value.replace(/\s+/g, ''), actual = [...seen].sort((a, b) => a[0] - b[0]).map(([, value]) => value).join(''), record = facts.playlist.songs[1];
+          assert.equal(compact(actual), compact(record.title + record.artist + ' · ' + record.length + record.source.label + ' · ' + record.source.mapper), 'Full title/artist/length/mapper survives reserved audio width and native scrolling');
+          const retained = screen.parts.slice(), targets = retained.map(p => p.target), idle = uploads.length; screen.update(freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(r => ({ ...r })) } })); settle(); assert.equal(uploads.length, idle); assert.ok(retained.every((p, i) => screen.parts[i] === p && p.target === targets[i]));
+          const add = scoped.add, reveal = scoped.reveal, old = screen.parts.slice(), ticks = updates.size;
+          for (const failure of ['allocation', 'reveal']) {
+            let at = 0, allocated = []; scoped.add = spec => { if (failure === 'allocation' && ++at === 4) throw new Error('Audio row allocation sentinel'); const p = add(spec); allocated.push(p); return p; };
+            scoped.reveal = failure === 'reveal' ? () => { throw new Error('Audio row reveal sentinel'); } : reveal;
+            try { assert.throws(() => screen.update(base), /Audio row (allocation|reveal) sentinel/); } finally { scoped.add = add; scoped.reveal = reveal; }
+            assert.ok(old.every((p, i) => screen.parts[i] === p && p.alive && !p.removing)); assert.ok(allocated.every(p => !p.alive || p.removing)); assert.equal(updates.size, ticks);
+          }
+          stage(base); assert.ok(!screen.parts.some(p => p.name.startsWith('preview-song-row-preview-'))); stage(withAudio);
+          const final = screen.parts.filter(p => p.target && (p.name.startsWith('preview-song-row-preview-') || records.some(r => p.name === rowName(r.id)))), n = calls.length;
+          screen.remove(); screen.remove(); for (const p of final) tap(p); screen.update(base); settle(); assert.equal(calls.length, n); assert.equal(updates.size, baseline);
+        } finally { screen?.remove(); scoped.dispose(); }
+        assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+      } } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; globalThis.innerWidth = saved.width; globalThis.innerHeight = saved.height; }
+      console.log('Preview37 song audio/history: 3 profiles, distinct native row/editor targets, acknowledged-only playback/history, unknown/busy/partial guards, full metadata and staged rollback/cleanup passed (source-only).');
+    }
     // Info37 extends this same public kit/native fixture, not another renderer.
     {
       const { createInfoScreen } = await import('../src/screens/menu/index.js');

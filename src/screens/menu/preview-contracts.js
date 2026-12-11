@@ -29,7 +29,7 @@
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
  * @typedef {Readonly<{id:string,label:string,disabled?:boolean}>} PreviewReportOption
  * @typedef {Readonly<{playing:boolean,enabled:boolean}>} PreviewAudio
- * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:CanvasImageSource|null,description?:string|null,audioPreview?:PreviewAudio|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
+ * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:CanvasImageSource|null,description?:string|null,audioPreview?:PreviewAudio|null,playedBefore?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
  * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean|null,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
@@ -69,6 +69,17 @@
  * The initiating native part/input is forwarded before retiring the editor.
  * Hosts stop/cancel pending playback idempotently and own route/Workout cleanup.
  * No player or audio asset policy lives in the kit.
+ * Optional song.audioPreview exposes the SAME host playback in the playlist row
+ * and center editor. Missing/null omits the action; unknown playing, enabled!==true,
+ * missing setSongPreview or busy disables it. Selection requests !playing through
+ * setSongPreview(songId,playing,part,input); only the next host snapshot changes art.
+ * Row Preview has its own native target, separated from the edit target by the
+ * profile target gap. Very narrow rows put Preview below the metadata instead.
+ * Optional song.playedBefore is host history, independent of playlist.completed,
+ * skipped, overrides and current audio. True paints a checked completion-style
+ * circle on the song row/editor cover, false an empty ring; null/missing omits it.
+ * Known row history also appears in its Click to change hover. Playback callbacks
+ * do not invent played history, completion, rights or readiness.
  * Optional playlist.shuffled is a supplied display fact: only true is pressed.
  * Shuffle appears when its callback exists or a non-null shuffled fact is given;
  * omitting both preserves legacy geometry. Missing callback/busy disables it.

@@ -7,6 +7,29 @@ import { createServer } from 'node:http';
 // Build on the SDK host; optionally run that exact built output on an assigned browser host.
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// Source-only asset/export checks also run before the existing built/browser path.
+const brand = await import('@aerobeat/web-ui/brand');
+assert.equal(brand.BRAND_LOGO_URL, new URL('../src/brand/01-wrist-trace.svg', import.meta.url).href);
+assert.equal(brand.BRAND_PROVIDER_LOGO_URL, new URL('../src/brand/provider-wrist-trace.svg', import.meta.url).href);
+const original = await readFile(new URL(brand.BRAND_LOGO_URL), 'utf8');
+assert.equal(original, await readFile(resolve(repo, 'design/assets/brand-mountain-pulse/01-wrist-trace.svg'), 'utf8'), 'Original selected SVG bytes remain unchanged');
+const provider = await readFile(new URL(brand.BRAND_PROVIDER_LOGO_URL), 'utf8');
+assert.match(provider, /viewBox="0 0 256 256"/);
+const selectedPath = original.match(/<path\b[^>]*\/>/g), providerPath = provider.match(/<path\b[^>]*\/>/g);
+assert.equal(selectedPath?.length, 1); assert.equal(providerPath?.length, 1);
+assert.equal(providerPath[0], selectedPath[0].replace('stroke="currentColor"', 'stroke="#FFFFFF"'), 'Provider preserves exact selected path geometry/stroke parameters and makes white explicit');
+assert.match(provider, /<rect x="0" y="0" width="256" height="256" rx="48" fill="#0B4566"\/>/, 'Bounded rounded-square backing uses existing dark ink');
+assert.deepEqual(brand.BRAND_TYPOGRAPHY, {
+  title: { family: 'AeroBeat Michroma', weight: 400, style: 'normal', skewDegrees: -12, simulatedSlant: true },
+  mode: { family: 'AeroBeat Exo 2', weight: 600, style: 'italic', skewDegrees: 0, simulatedSlant: false },
+  subtitle: { family: 'AeroBeat Barlow', weight: 300, style: 'normal', skewDegrees: 0, simulatedSlant: false },
+});
+for (const [role, path] of Object.entries({ title: 'michroma/Michroma-Regular.ttf', mode: 'exo2/Exo2-Italic[wght].ttf', subtitle: 'barlow/Barlow-Light.ttf' })) {
+  assert.equal(brand.BRAND_FONT_URLS[role], new URL(`../src/brand/fonts/${path}`, import.meta.url).href);
+}
+assert.match(await readFile(resolve(repo, 'src/menu-kit/index.js'), 'utf8'), /export \{[^}]*\bBRAND_PROVIDER_LOGO_URL\b[^}]*\} from '\.\.\/brand\/index\.js';/, 'Existing menu-kit entry re-exports provider URL');
+console.log('PASS brand source assets: provider URL, exact selected white path, bounded rounded-square backing; original SVG URL/bytes and typography/font URLs unchanged (source-only).');
+if (process.env.BRAND_SOURCE_ONLY === '1') process.exit(0);
 const evidence = resolve(process.env.BRAND_EVIDENCE || resolve(repo, '.tmp/brand-browser'));
 const fixture = resolve(repo, '.tmp/brand-browser-build');
 const prebuilt = process.env.BRAND_BUILT_DIR;

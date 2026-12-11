@@ -31,19 +31,23 @@ function reactionIcon(g, label, x, y, color) {
 export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
   const ui = { panel: model.initialPanel ?? 'workouts', community: model.initialCommunity ?? 'friends',
-    rowOffsets: [], firstRow: 0, friendsOffset: 0, activityOffset: 0 };
+    heroId: model.initialPlaylistId ?? null, carouselIndex: null, friendsOffset: 0, activityOffset: 0 };
   function install(next) {
-    const candidate = buildBody(next);
-    try { if (revealed) candidate.reveal(revealOptions); }
-    catch (error) { candidate.remove(); throw error; }
+    const previousUI = { ...ui };
+    let candidate;
+    try { candidate = buildBody(next); if (revealed) candidate.reveal(revealOptions); }
+    catch (error) { candidate?.remove(); Object.assign(ui, previousUI); throw error; }
     const old = current; current = candidate; old?.remove();
   }
   function refresh() { if (!removed) install(current.model); }
 
   function buildBody(initial) {
-    let snapshot = initial, dead = false, playlistCard = null, workoutRowMotion = null;
+    let snapshot = initial, dead = false, playlistCard = null;
     const before = new Set(kit.items), owned = [], motions = new Set(), scrollParts = new Set(), hoverCards = new Set(), bindings = [];
     const m = kit.metrics, L = kit.layout, narrow = m.id === 'mobile';
+    // Orientation is a live viewport fact, independent of the selected text profile.
+    const isPortrait = () => !menu.xr.active && (globalThis.innerWidth ?? L.width) < (globalThis.innerHeight ?? L.height);
+    const portrait = isPortrait();
     const { TEXT_MIN, BODY, H2, H3, TARGET_MIN, TARGET_GAP } = m;
     const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2), CARD_GAP = TARGET_GAP;
     const BAND_TOP = L.centre.top + (narrow ? NARROW.sectionH + L.centre.top - (L.headerY + L.headerH / 2) : 0);
@@ -100,24 +104,51 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         it.peeking = it.peekPartial = !inside && !it.hidden;
       };
     }
-    function drawPlaylistTile(g, W, H, p) {
-      g.save(); rr(g, 0, 0, W, H, 15); g.clip();
+    function heroTitleLines(g, value, width, size) {
+      g.save(); g.font = `700 ${size}px ${FONT}`;
+      const lines = wrapLines(g, value, width, { size, weight: 700 }).flatMap(line => {
+        if (g.measureText(line).width <= width) return [line];
+        const chunks = []; let chunk = '';
+        for (const char of line) {
+          if (chunk && g.measureText(chunk + char).width > width) { chunks.push(chunk); chunk = ''; }
+          chunk += char;
+        }
+        if (chunk) chunks.push(chunk);
+        return chunks;
+      });
+      g.restore(); return lines;
+    }
+    function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
+      g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
+      g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
       if (p.artwork) coverRect(g, p.artwork, 0, 0, W, H);
-      const sc = palette.cover, strip = Math.max(44, TEXT_MIN * 2 + 8), size = BODY;
-      g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
-      text(g, clipped(g, p.name, W - 24, size), 12, H - strip / 2 + size * 0.36, { size, color: sc.text });
-      const cx = W - 22, cy = 22;
-      g.beginPath(); g.arc(cx, cy, 15, 0, Math.PI * 2); g.fillStyle = sc.fill; g.globalAlpha = sc.alpha; g.fill(); g.globalAlpha = 1;
-      g.beginPath(); g.arc(cx, cy, 11, 0, Math.PI * 2); g.strokeStyle = p.completed ? sc.check : sc.checkOff; g.lineWidth = stroke(2.4); g.stroke();
-      if (p.completed) { g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx - 1.5, cy + 5); g.lineTo(cx + 7, cy - 6); g.stroke(); }
+      const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
+      if (!thumbnail) {
+        // Keep the entire Hero title at BODY, including a supplied unbroken name.
+        const lines = hero ? heroTitleLines(g, p.name, W - 2 * INNER, size) : [clipped(g, p.name, W - 24, size)];
+        const lineH = size * 1.25, strip = hero ? lines.length * lineH + 2 * INNER : Math.max(44, TEXT_MIN * 2 + 8);
+        g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
+        lines.forEach((line, i) => text(g, line, hero ? INNER : 12,
+          hero ? H - strip + INNER + size + i * lineH : H - strip / 2 + size * .36, { size, color: sc.text }));
+      }
+      // Missing history is not an uncompleted playlist. Only known booleans paint a ring.
+      if (typeof p.completed === 'boolean') {
+        const cx = W - 22, cy = 22;
+        g.beginPath(); g.arc(cx, cy, 15, 0, Math.PI * 2); g.fillStyle = sc.fill; g.globalAlpha = sc.alpha; g.fill(); g.globalAlpha = 1;
+        g.beginPath(); g.arc(cx, cy, 11, 0, Math.PI * 2); g.strokeStyle = p.completed ? sc.check : sc.checkOff; g.lineWidth = stroke(2.4); g.stroke();
+        if (p.completed) { g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx - 1.5, cy + 5); g.lineTo(cx + 7, cy - 6); g.stroke(); }
+      }
+      if (focused) { const sw = stroke(3); rr(g, sw / 2, sw / 2, W - sw, H - sw, Math.min(16, W / 5)); g.strokeStyle = palette.highlight; g.lineWidth = sw; g.stroke(); }
       g.restore();
     }
-    const cardValues = p => [p.name, p.artwork, p.completed, p.disabled];
-    function tile(name, x, y, w, h, read, panel) {
+    const cardValues = p => [p.id, p.name, p.artwork, p.completed, p.disabled];
+    function tile(name, x, y, w, h, read, panel, options = {}) {
       const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7,
         // Paint the complete tile; the mover clips/fades overlays with the artwork.
-        draw: (g, W, H) => drawPlaylistTile(g, W, H, read()),
-        onSelect: (part, input) => { const p = read(); if (!p.disabled) invoke(actions.openPlaylist, p.id, part, input); } });
+        draw: (g, W, H) => drawPlaylistTile(g, W, H, read(), { ...options, focused: options.focused?.() }),
+        onSelect: (part, input) => { const p = read(); if (!p.disabled) {
+          if (options.focus) options.focus(); else invoke(actions.openPlaylist, p.id, part, input);
+        } } });
       it.playlist = read(); it.readPlaylist = read; it.hoverPanel = panel; hoverCards.add(it);
       return bind(it, () => cardValues(read()));
     }
@@ -166,77 +197,70 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     function workouts(width) {
       const panel = part(kit, 'v2-workouts', 800, bandMid(), width, BAND_H);
       if (snapshot.feed.status !== 'ready') { feedState('v2-feed-state', 800, width, () => snapshot.feed, snapshot.feed.status === 'error'); return; }
-      const rows = snapshot.rows, two = snapshot.view === 'two-rows';
-      const arrowX = [800 - width / 2 + 48, 800 + width / 2 - 48], peek = CARD_GAP + Math.max(INNER, TARGET_GAP);
-      // Reserve a visible image band beyond the card gap, without touching arrow targets.
-      const firstLeft = arrowX[0] + TARGET_MIN / 2 + peek + 1;
-      const right = arrowX[1] - TARGET_MIN / 2 - peek - 1;
-      const cardH = two ? 170 : 120, authoredStep = two ? 290 : 210, viewW = right - firstLeft;
-      // Match native row rounding at subpixel capacity boundaries (four at 1920).
-      const minW = Math.max(cardH * 1.3, TEXT_MIN * 9), count = Math.max(1, Math.floor((viewW + CARD_GAP + 0.5) / (minW + CARD_GAP)));
-      const cardW = (viewW - (count - 1) * CARD_GAP) / count, step = cardW + CARD_GAP;
-      panel.columns = count;
-      const floor = BAND_TOP + BAND_H - INNER, compact = !two && 270 + dy + 2 * authoredStep + cardH > floor, rowStep = compact ? 190 : authoredStep;
-      const cardBottom = s => 270 + dy + s * rowStep + cardH, vScroll = two || compact;
-      const rowCount = vScroll ? Math.min(3, rows.length) : Math.min(rows.length, rows.filter((_, s) => cardBottom(s) <= floor).length);
-      const shown = Math.min(rowCount, !vScroll ? rowCount : cardBottom(2) <= floor ? 3 : Math.max(1, [0, 1, 2].filter(s => cardBottom(s) + TARGET_GAP + TARGET_MIN + 3 <= floor).length));
-      const viewports = Array.from({ length: shown }, (_, s) => ({ x: firstLeft, y: 270 + dy + s * rowStep, w: viewW, h: cardH }));
-      const slots = [], rowParts = rows.map(() => []), rowMotions = [];
-      let vertical = null;
-      ui.firstRow = Math.max(0, Math.min(ui.firstRow, rowCount - shown));
-      const updateSlots = () => {
-        slots.forEach(({ title, arrows }, slot) => {
-          const r = (vScroll ? ui.firstRow : 0) + slot, motion = rowMotions[r];
-          if (!vertical?.busy && title.rowIndex !== r) { title.redraw(); title.rowIndex = r; }
-          arrows.forEach((it, i) => {
-            const disabled = Boolean(vertical?.busy || motion.busy || (i === 0 ? motion.target === 0 : motion.target >= motion.limit()));
-            if (disableTarget(menu, it, disabled)) it.redraw();
-            it.hidden = motion.limit() <= 0;
-          });
-        });
-        vertical?.arrows.forEach((it, i) => {
-          const disabled = vertical.busy || rowMotions.some(m => m.busy) || (i === 0 ? vertical.target === 0 : vertical.target >= vertical.limit());
-          if (disableTarget(menu, it, disabled)) it.redraw();
-        });
+      // Flatten only the presentation: keep every supplied occurrence and its native ID.
+      const cards = snapshot.rows.flatMap((row, r) => row.cards.map((_, i) => ({ r, i })));
+      if (!cards.length) { feedState('v2-feed-state', 800, width, () => ({ ...snapshot.feed, status: 'empty' })); return; }
+      const readAt = index => { const { r, i } = cards[index]; return snapshot.rows[r].cards[i]; };
+      const innerW = width - 2 * INNER, innerH = BAND_H - 2 * INNER;
+      const left = 800 - innerW / 2, top = BAND_TOP + INNER, bottom = top + innerH;
+      const axis = portrait ? 'y' : 'x';
+      // Aim for nine art-only squares, but never shrink the native target/gap floors.
+      const stripLength = portrait ? innerH - TARGET_MIN - TARGET_GAP : innerW;
+      const side = Math.max(TARGET_MIN, (stripLength - 8 * CARD_GAP) / 9);
+      const stride = side + CARD_GAP, stripW = portrait ? Math.max(side, 2 * TARGET_MIN + TARGET_GAP) : innerW;
+      const stripX = portrait ? left + innerW - stripW / 2 : 800;
+      const stripTop = portrait ? top : bottom - TARGET_MIN - TARGET_GAP - side;
+      const viewport = [{ x: portrait ? stripX - side / 2 : left, y: stripTop, w: portrait ? side : innerW, h: portrait ? stripLength : side }];
+      const v = viewport[0], center = portrait ? v.y + v.h / 2 : v.x + v.w / 2;
+      const visible = Math.max(1, Math.floor((stripLength + CARD_GAP) / stride));
+      const heroW = portrait ? innerW - stripW - TARGET_GAP : innerW;
+      const heroH = portrait ? innerH : stripTop - TARGET_GAP - top;
+      const heroX = portrait ? left + heroW / 2 : 800, heroY = top + heroH / 2;
+      let selected = cards.findIndex((_, i) => readAt(i).id === ui.heroId);
+      if (selected < 0) selected = ui.carouselIndex == null ? Math.floor((cards.length - 1) / 2)
+        : Math.max(0, Math.min(cards.length - 1, Math.round(ui.carouselIndex)));
+      const initial = selected;
+      ui.heroId = readAt(selected).id; ui.carouselIndex = initial;
+      panel.columns = visible; panel.carouselAxis = axis;
+      const hero = tile('v2-hero', heroX, heroY, heroW, heroH, () => readAt(selected), panel, { hero: true });
+      const heroBinding = bindings.find(b => b.it === hero);
+      const heroPlace = kitMovingPart(ctx, hero, [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
+      const moving = [];
+      const promote = value => {
+        if (dead || removed) return;
+        const previous = selected;
+        selected = Math.max(0, Math.min(cards.length - 1, Math.round(value)));
+        ui.heroId = readAt(selected).id; ui.carouselIndex = selected;
+        hero.playlist = readAt(selected); heroBinding.previous = cardValues(readAt(selected)); hero.redraw();
+        heroPlace(heroX, heroY);
+        if (!actions.openPlaylist || readAt(selected).disabled) disableTarget(menu, hero, true);
+        moving[previous]?.it.redraw(); if (previous !== selected) moving[selected]?.it.redraw();
       };
-      const renderRow = r => {
-        const motion = rowMotions[r], y = 270 + dy + (r - (vScroll ? vertical?.value ?? ui.firstRow : 0)) * rowStep + cardH / 2;
-        rowParts[r].forEach(({ place, absolute }) => place(firstLeft + cardW / 2 + (absolute - motion.value) * step, y, Boolean(motion.busy || vertical?.busy)));
-      };
-      for (let r = 0; r < rowCount; r++) {
-        const total = rows[r].cards.length, limit = Math.max(0, total - count);
-        const offset = Math.max(0, Math.min(limit, ui.rowOffsets[r] ?? 0)); ui.rowOffsets[r] = offset;
-        rowMotions[r] = scrollMotion(offset, limit, n => { ui.rowOffsets[r] = n; }, () => { renderRow(r); updateSlots(); },
-          { axis: 'x', viewports: () => {
-            const top = 270 + dy + (r - (vScroll ? vertical?.value ?? ui.firstRow : 0)) * rowStep;
-            return viewports.filter(v => top >= v.y - .01 && top + cardH <= v.y + v.h + .01)
-              .map(v => ({ x: v.x, y: top, w: v.w, h: cardH }));
-          }, pixelsPerUnit: step, owner: panel, depth: 1.7 });
-        for (let absolute = 0; absolute < total; absolute++) {
-          const read = () => snapshot.rows[r].cards[absolute];
-          const it = tile(`v2-card-${r}-${absolute}`, 800, 330 + dy, cardW, cardH, read, panel); it.scrollList = 0;
-          const place = peekMover(it, viewports, peek, () => ({ axis: 'x', offset: rowMotions[r].value * step, contentSize: total * step - CARD_GAP }), () => !actions.openPlaylist || read().disabled);
-          rowParts[r].push({ absolute, place });
-        }
-      }
-      viewports.forEach((v, slot) => {
-        const title = bind(part(kit, `v2-row-${slot}`, 800, 218 + dy + slot * rowStep + (rowStep - 20) / 2, width, rowStep - 20, g => {
-          const r = (vScroll ? ui.firstRow : 0) + slot;
-          text(g, snapshot.rows[r].label, firstLeft - (800 - width / 2), 36, { size: 34 });
-        }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [snapshot.rows[(vScroll ? ui.firstRow : 0) + slot]?.label]);
-        const arrows = [chevron(`v2-row-prev-${slot}`, arrowX[0], v.y + cardH / 2, 'left', false, () => rowMotions[(vScroll ? ui.firstRow : 0) + slot].move(-1)),
-          chevron(`v2-row-next-${slot}`, arrowX[1], v.y + cardH / 2, 'right', false, () => rowMotions[(vScroll ? ui.firstRow : 0) + slot].move(1))];
-        slots.push({ title, arrows });
+      const motion = scrollMotion(initial, cards.length - 1, value => { ui.carouselIndex = value; }, (value, busy) => {
+        moving.forEach(({ it, place }, index) => {
+          const distance = index - value;
+          place(portrait ? stripX : center + distance * stride, portrait ? center + distance * stride : stripTop + side / 2, busy);
+          // Real native child-mesh pose; keep the root/crop/hit region conservative.
+          it.inner.setLocalEulerAngles(0, Math.max(-55, Math.min(55, -distance * 12)), 0);
+        });
+        heroPlace(heroX, heroY);
+        if (!actions.openPlaylist || readAt(selected).disabled) disableTarget(menu, hero, true);
+      }, { axis, viewports: viewport, pixelsPerUnit: stride, owner: panel, depth: 1.7, snap: true, onSettled: promote });
+      cards.forEach(({ r, i }, index) => {
+        const read = () => snapshot.rows[r].cards[i];
+        const it = tile(`v2-card-${r}-${i}`, portrait ? stripX : center + (index - initial) * stride,
+          portrait ? center + (index - initial) * stride : stripTop + side / 2, side, side, read, panel,
+          { thumbnail: true, focused: () => selected === index, focus: () => motion.scrollTo(index) });
+        it.scrollList = 0;
+        const padding = (stripLength - side) / 2;
+        const place = peekMover(it, viewport, 0, () => ({ axis, offset: motion.value * stride,
+          contentSize: 2 * padding + cards.length * stride - CARD_GAP }), () => read().disabled);
+        moving.push({ it, place });
       });
-      if (vScroll && rowCount) {
-        vertical = scrollMotion(ui.firstRow, rowCount - shown, n => { ui.firstRow = n; }, () => { for (let r = 0; r < rowCount; r++) renderRow(r); updateSlots(); },
-          { axis: 'y', viewports: [{ x: 800 - width / 2, y: 270 + dy, w: width, h: (shown - 1) * rowStep + cardH }], pixelsPerUnit: rowStep, owner: panel, depth: 1.7 });
-        workoutRowMotion = vertical;
-        const y = 270 + dy + (shown - 1) * rowStep + cardH + TARGET_GAP + TARGET_MIN / 2 + 3;
-        vertical.arrows = [chevron('v2-rows-up', 750, y, 'up', false, () => { if (!rowMotions.some(m => m.busy)) vertical.move(-1); }),
-          chevron('v2-rows-down', 850, y, 'down', false, () => { if (!rowMotions.some(m => m.busy)) vertical.move(1); })];
-        vertical.paint();
-      } else { for (let r = 0; r < rowCount; r++) renderRow(r); updateSlots(); }
+      const arrowsY = bottom - TARGET_MIN / 2, arrowStep = TARGET_MIN + TARGET_GAP;
+      motion.arrows = [chevron('v2-carousel-prev', stripX - arrowStep / 2, arrowsY, portrait ? 'up' : 'left', false, () => motion.move(-1)),
+        chevron('v2-carousel-next', stripX + arrowStep / 2, arrowsY, portrait ? 'down' : 'right', false, () => motion.move(1))];
+      motion.paint();
     }
     function activityEntry(room) {
       const build = (nameRow, tileH) => {
@@ -439,7 +463,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     // Structural comparison uses only layout/content identities, never image serialization.
     function structure(s) {
-      return [m.id, L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, ui.community, s.view, s.feed.status,
+      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, ui.community, s.feed.status,
         ...s.rows.flatMap(r => [r.id, r.cards.length, ...r.cards.map(p => p.id)]), s.friends.status,
         ...s.friends.items.flatMap(p => [p.id, p.online]), s.activity.status,
         ...s.activity.items.flatMap(a => [a.id, a.playlist?.id, a.achievementId, a.achievementId ? a.event : null, a.achievementId ? a.name : null])];

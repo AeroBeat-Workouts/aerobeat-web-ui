@@ -5,7 +5,8 @@ import { bindMenuTheme } from '../src/menu-kit/theme-bindings.js';
 import { createKit, glyph, hairline, toggle } from '../src/menu-kit/kit.js';
 import { SIZE_PROFILES, menuLayout } from '../src/menu-kit/metrics.js';
 import { setTheme } from '../src/menu-kit/themes.js';
-import { buildHomeV2Bars, button as barButton, part, disableTarget } from '../src/menu-kit/bars.js';
+import { buildHomeV2Bars, header, button as barButton, part, disableTarget } from '../src/menu-kit/bars.js';
+import { headerUtilities } from '../src/menu-kit/index.js';
 import { modalPopup } from '../src/menu-kit/controls.js';
 import { keyboard } from '../src/menu-kit/text-entry.js';
 import { hoverTip } from '../src/menu-kit/v2-common.js';
@@ -49,6 +50,133 @@ const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
   }
   motions.clear(); assert.equal(getScrollRegions(menu).length, 0);
 }
+// Native region/motion ABI, deterministic host event times (no DOM/event shim).
+{
+  const savedPerformance = globalThis.performance;
+  let clock = 0;
+  globalThis.performance = { now: () => clock };
+  try {
+    function fixture({ snap = false, initial = 0, limit = 50, stops } = {}) {
+      const menu = {}, motions = new Set(), paints = [], commits = [], settled = [];
+      const owner = { alive: true, show: 1, want: 1 };
+      const motion = scrollMotion(menu, initial, limit, value => commits.push(value),
+        (value, busy) => { assert.ok(Number.isFinite(value)); paints.push({ value, busy }); }, motions, owner,
+        { axis: 'x', owner, viewports: [{ x: 0, y: 0, w: 500, h: 200 }],
+          ...(stops ? { stops } : { pixelsPerUnit: 100 }), snap, onSettled: value => settled.push(value) });
+      return { menu, motions, paints, commits, settled, owner, motion, region: motion.region };
+    }
+    function finish(f, hz = 60) {
+      let frames = 0;
+      while (f.motion.busy && frames++ < hz * 5) { clock += 1000 / hz; f.motion.tick(clock); }
+      assert.equal(f.motion.busy, false, 'Motion always finishes within a finite frame bound');
+      assert.ok(frames < hz * 5);
+    }
+    const finishes = [];
+    for (const hz of [20, 60, 120]) {
+      clock = 0; const f = fixture({ initial: 10 });
+      f.motion.reset(10); assert.equal(f.settled.length, 0, 'Reset is not a completed user motion');
+      assert.equal(f.region.beginDrag(), true); assert.equal(f.motion.busy, true);
+      assert.equal(f.paints.at(-1).busy, true, 'Begin mutes native selection even before travel');
+      for (let n = 1; n <= hz / 5; n++) {
+        clock = n * 1000 / hz;
+        assert.equal(f.region.dragBy(500 / hz, clock), true);
+        assert.ok(Math.abs(f.motion.value - (10 + n * 5 / hz)) < 1e-9, 'Drag is direct, not a tween');
+        assert.equal(f.paints.at(-1).busy, true);
+      }
+      assert.equal(f.region.endDrag(clock), true); assert.equal(f.motion.throwing, true);
+      finish(f, hz); finishes.push(f.motion.value);
+      assert.equal(f.settled.length, 1); assert.equal(f.settled[0], f.motion.value);
+      assert.notEqual(f.motion.value, Math.round(f.motion.value), 'Legacy regions retain fractional resting offsets');
+      const count = f.paints.length;
+      for (let n = 0; n < 10; n++) f.motion.tick(clock += 1000 / hz);
+      assert.equal(f.paints.length, count, 'Settled motion has no idle paints/uploads');
+    }
+    assert.ok(Math.max(...finishes) - Math.min(...finishes) < .012, '20/60/120Hz sampled throw endpoints agree within 1.2 design pixels');
+    clock = 0;
+    {
+      const f = fixture(); f.region.beginDrag(0); f.region.dragBy(50, 20);
+      f.region.endDrag(101); assert.equal(f.motion.throwing, false, 'Hold >80ms does not invent a flick');
+      assert.equal(f.motion.value, .5); assert.equal(f.settled.length, 1);
+      f.region.beginDrag(200); f.region.dragBy(50, 220); f.region.endDrag(300);
+      assert.equal(f.motion.throwing, true, 'Exactly80ms release is eligible'); f.region.cancelDrag();
+      f.region.beginDrag(400); f.region.dragBy(50, 420); f.region.dragBy(0, 440); f.region.endDrag(440);
+      assert.equal(f.motion.throwing, false, 'Zero movement sample cannot replay old velocity');
+      f.region.beginDrag(500); f.region.dragBy(50, 600); f.region.endDrag(600);
+      assert.equal(f.motion.throwing, false, 'A long sample cannot invent an instantaneous flick');
+    }
+    {
+      const f = fixture({ initial: 2 }); f.region.beginDrag(0); f.region.dragBy(10, 20); f.region.endDrag(20);
+      const before = f.motion.value;
+      f.motion.tick(10000);
+      const expected = before + (.5 * 220 * (1 - Math.exp(-50 / 220))) / 100;
+      assert.ok(Math.abs(f.motion.value - expected) < 1e-9, 'Stalled throw advances at most50ms');
+      const at = f.motion.value; f.region.cancelDrag(); f.motion.tick(20000);
+      assert.equal(f.motion.value, at); assert.equal(f.motion.busy, false); assert.equal(f.settled.length, 0);
+    }
+    {
+      const f = fixture({ limit: 2, stops: [0, 40, 140] });
+      f.region.beginDrag(0); f.region.dragBy(90, 20);
+      assert.equal(f.motion.value, 1.5, 'Drag uses real nonuniform pixel stop mapping');
+      f.region.dragBy(1000, 40); assert.equal(f.motion.value, 2);
+      f.region.endDrag(40); clock = 40; finish(f); assert.equal(f.motion.value, 2);
+      f.region.beginDrag(clock); f.region.dragBy(-10000, clock + 20); assert.equal(f.motion.value, 0);
+      f.region.endDrag(clock + 20); clock += 20; finish(f); assert.equal(f.motion.value, 0);
+      assert.equal(f.region.scrollBy(-1), false, 'Boundary bubbling remains false');
+    }
+    for (const snap of [false, true]) {
+      clock = 0; const f = fixture({ snap });
+      assert.equal(f.settled.length, 0);
+      f.region.scrollBy(135); finish(f);
+      assert.equal(f.motion.value, snap ? 1 : 1.35, 'Snap is opt-in; wheel retains legacy fractional semantics otherwise');
+      assert.deepEqual(f.settled, [f.motion.value]);
+      f.motion.scrollTo(2.7); clock += 16; f.motion.tick(clock); f.motion.scrollTo(4.2); finish(f);
+      assert.equal(f.motion.value, snap ? 4 : 4.2); assert.equal(f.settled.length, 2, 'Retarget emits only the final settlement');
+      f.motion.reset(1.2); assert.equal(f.settled.length, 2, 'Reset never invokes onSettled or automatic snap');
+      f.region.beginDrag(clock); f.region.dragBy(51, clock + 20); f.region.endDrag(clock + 101); clock += 101; finish(f);
+      assert.equal(f.motion.value, snap ? 2 : 1.71, 'Stale hold still snaps Home, without throwing');
+      assert.equal(f.settled.length, 3);
+      f.region.beginDrag(clock); f.region.dragBy(50, clock + 20); f.region.endDrag(clock + 20); clock += 20;
+      assert.equal(f.motion.throwing, true); finish(f);
+      if (snap) assert.equal(f.motion.value, Math.round(f.motion.value), 'Fast drag/throw snaps only after finite release travel');
+      assert.equal(f.settled.length, 4);
+      f.region.beginDrag(clock); f.region.dragBy(-40, clock + 20); f.region.endDrag(clock + 20); clock += 20;
+      assert.equal(f.motion.throwing, true); f.motion.scrollTo(3.4); finish(f);
+      assert.equal(f.motion.value, snap ? 3 : 3.4, 'Explicit retarget interrupts the throw without stale release velocity');
+      assert.equal(f.settled.length, 5);
+    }
+    for (const mutation of [f => { f.owner.disabled = true; }, f => { f.owner.hidden = true; },
+      f => { f.owner.removing = true; }, f => { f.owner.want = 0; }, f => { f.owner.show = .5; },
+      f => { f.owner.alive = false; }, f => { f.motions.clear(); }]) {
+      clock = 0; const f = fixture({ snap: true });
+      f.region.beginDrag(0); f.region.dragBy(50, 20); mutation(f); f.motion.tick(30);
+      assert.equal(f.motion.dragging, false); assert.equal(f.motion.busy, false);
+      assert.equal(f.paints.at(-1).busy, true, 'Ineligible owner keeps native hit targets muted');
+      assert.equal(f.region.beginDrag(40), false); assert.equal(f.region.dragBy(100, 50), false);
+      assert.equal(f.region.endDrag(50), false); assert.equal(f.region.scrollBy(100), false);
+      assert.equal(f.region.contains(10, 10), false); assert.equal(f.region.viewports.length, 0);
+      assert.equal(getScrollRegions(f.menu).length, 0); assert.equal(f.settled.length, 0, 'Invalidation/cancel cannot promote a Hero');
+    }
+    {
+      const f = fixture(); f.region.beginDrag(0); f.region.dragBy(50, 20);
+      f.owner.hidden = true; f.motion.tick(30); f.owner.hidden = false; f.motion.tick(40);
+      assert.equal(f.motion.busy, false); assert.equal(f.paints.at(-1).busy, false, 'Returning owner releases only the temporary gesture mute');
+      assert.equal(f.settled.length, 0); const count = f.paints.length;
+      f.motion.tick(50); assert.equal(f.paints.length, count, 'Recovery unmutes once, never idle paints');
+    }
+    {
+      clock = 0; const f = fixture();
+      assert.equal(f.region.beginDrag(NaN), false); assert.equal(f.region.dragBy(10, 10), false);
+      f.region.beginDrag(10); assert.equal(f.region.dragBy(NaN, 20), false);
+      assert.equal(f.region.dragBy(20, NaN), false); assert.equal(f.region.dragBy(20, 9), false);
+      assert.equal(f.region.endDrag(NaN), false); f.region.cancelDrag();
+      assert.equal(f.motion.scrollTo(NaN), false); f.motion.tick(NaN);
+      assert.equal(f.motion.value, 0); assert.equal(f.settled.length, 0);
+      f.motion.move(1); clock = 300; f.motion.tick(clock);
+      // A stalled fixed tween also advances only50ms per frame.
+      assert.ok(f.motion.value > 0 && f.motion.value < 1); finish(f); assert.equal(f.motion.value, 1);
+    }
+  } finally { globalThis.performance = savedPerformance; }
+}
 class ShaderMaterial {
   constructor() { this.params = new Map(); this.depthBias = 0; this.slopeDepthBias = 0; this.depthTest = true; this.depthWrite = true; }
   setParameter(key, value) { this.params.set(key, value); }
@@ -90,8 +218,8 @@ const mesh = (positions = [-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0]) => {
 };
 bindMenuTheme({ C: { ink: '#0B4566', cloud: '#F6F9FC', lagoon: '#29A8B5', sun: '#FFD978' }, FONT: 'Test',
   VS: 'vertex', FS_TEX: 'texture', FS_GLASS_TINT: 'glass', sphereMesh, torusMesh, roundedBox });
-const strokes = [], dashes = [], fills = [], arcs = [], tracks = [];
-const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect(...v) { tracks.push(v); }, fill() {}, arc(...v) { arcs.push(v); }, moveTo() {}, lineTo() {}, closePath() {},
+const strokes = [], dashes = [], fills = [], arcs = [], tracks = [], paths = [];
+const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect(...v) { tracks.push(v); }, fill(path) { if (path?.data) paths.push(['fill', path.data]); }, arc(...v) { arcs.push(v); }, moveTo() {}, lineTo() {}, closePath() {},
   rect() {}, clip() {}, translate() {}, rotate() {}, ellipse() {}, quadraticCurveTo() {},
   createLinearGradient() { return { addColorStop() {} }; },
   stroke() { strokes.push(this.lineWidth); }, setLineDash(v) { dashes.push(v); }, fillRect(...v) { fills.push(v); },
@@ -266,6 +394,107 @@ try {
   bridged.set({ disabled: true }); assert.equal(registration.disabled, true);
   bridged.set({ disabled: false }); assert.equal(registration.disabled, false);
   kit.remove(bridged); tick(); assert.equal(bridged.toggleSlots.length, 0);
+
+  //37.9: the public utility-only composition is the same native header loop.
+  for (const profile of ['desktop', 'mobile', 'vr']) {
+    const utilityKit = createKit(menu, pc, { profile });
+    const nativeBefore = new Set(menu.hands.targets);
+    try {
+      const events = [], upgrades = [], utilities = Object.freeze([
+        Object.freeze({ id: 'ar', icon: 'show-surroundings', selected: true, onSelect: (...args) => events.push(args) }),
+        Object.freeze({ id: 'fullscreen', icon: 'fullscreen', disabled: true, locked: true, onSelect: (...args) => events.push(args) }),
+        Object.freeze({ id: 'readonly', icon: 'volume' }),
+      ]);
+      const only = headerUtilities({ kit: utilityKit }, utilities);
+      assert.deepEqual(only.map(it => it.key), ['v2-utility-ar', 'v2-utility-fullscreen', 'v2-utility-readonly']);
+      const fullscreenTarget = only[1].target, readonly = only[2], readonlyRoot = readonly.root;
+      assert.ok(fullscreenTarget, 'Fullscreen is explicitly interactive from creation');
+      assert.ok(readonly.target === undefined, 'Initially display-only utility has NO native target');
+      assert.ok([...utilityKit.items].every(it => !['v2-header-bg', 'v2-top-bar'].includes(it.key)), 'Utility-only does not allocate account/background');
+      const full = header({ kit: utilityKit }, profile === 'mobile', { account: { label: 'Host' }, utilities });
+      const geometry = it => [it.key, it.kind, it.noMat, it.x, it.y, it.w, it.h, it.depth, it.locked];
+      assert.deepEqual(only.map(geometry), full.filter(it => it.key.startsWith('v2-utility-')).map(geometry), `${profile}: utility-only geometry equals full header`);
+      assert.ok(only.every(it => it.w >= utilityKit.metrics.TARGET_MIN && it.h >= utilityKit.metrics.TARGET_MIN));
+      const paint = it => {
+        const lists = [strokes, dashes, fills, arcs, tracks, paths], starts = lists.map(list => list.length);
+        it.redraw(); return lists.map((list, i) => list.slice(starts[i]));
+      };
+      for (const [i, it] of only.entries()) assert.deepEqual(paint(it), paint(full[i + 2]), 'Shared selected/SVG native draw calls match');
+      utilityKit.reveal(only, { delay: 0, stagger: 0 });
+      for (let i = 0; i < 5; i++) tick();
+      const ar = only[0], identity = [ar.target, ar.root, ...geometry(ar)];
+      ar.target.onSelect('click'); assert.deepEqual(events, [[ar, 'click']], 'Original part/input forwarded without changing host selection');
+      const initialPaint = paint(ar), updatedEvents = [];
+      const replacement = (...args) => updatedEvents.push(args);
+      const patch = Object.freeze({ utilities: Object.freeze([Object.freeze({ id: 'ar', icon: 'fullscreen', selected: false, onSelect: replacement, disabled: true })]) });
+      only.update(patch); full.update(patch);
+      assert.notDeepEqual(paint(ar), initialPaint, 'Public update changes live SVG and selected outline');
+      assert.deepEqual(paint(ar), paint(full[2]), 'Full header delegates the same live utility update');
+      assert.equal(ar.target.disabled, true); ar.target.onSelect('ray'); assert.equal(updatedEvents.length, 0, 'Updated disabled reaches native registration');
+      assert.equal(utilities[0].selected, true); assert.equal(utilities[0].icon, 'show-surroundings', 'Frozen host display record is unchanged');
+      only.update({ utilities: [{ id: 'ar', disabled: false }] });
+      ar.target.onSelect('click'); assert.deepEqual(updatedEvents, [[ar, 'click']], 'Updated callback receives the original retained native part/input');
+      const mute = modalPopup({ kit: utilityKit, menu }, { rows: [{ key: 'one', label: 'One' }] });
+      only.update({ utilities: [{ id: 'ar', disabled: true }] });
+      only.update({ utilities: [{ id: 'ar', disabled: false }] });
+      ar.target.onSelect('click'); assert.equal(updatedEvents.length, 1, 'Utility update retains modal/native guards through true-to-false');
+      mute.close();
+      only.update({ utilities: [{ id: 'ar', locked: true, selected: true }] });
+      assert.equal(ar.locked, true);
+      full.update({ utilities: [{ id: 'ar', locked: true, selected: true }] });
+      assert.deepEqual(paint(ar), paint(full[2]), 'Live crown and suppressed selected art match the normal header');
+      ar.set({ selectionDisabled: true }); ar.target.onSelect('click');
+      assert.ok(![...utilityKit.items].some(it => it.key === 'premium-tip' && !it.removing), 'Motion/selection guard precedes Premium');
+      ar.set({ selectionDisabled: false });
+      utilityKit.onUpgrade = source => upgrades.push(source);
+      ar.target.onSelect('dwell');
+      assert.ok(![...utilityKit.items].some(it => it.key === 'premium-tip' && !it.removing), 'Locked passive dwell never opens Upgrade');
+      ar.target.onSelect('ray'); assert.equal(updatedEvents.length, 1, 'Locked utility never invokes protected host action');
+      for (let i = 0; i < 5; i++) tick();
+      const upgrade = [...utilityKit.items].find(it => it.key === 'premium-upgrade' && !it.removing);
+      assert.ok(upgrade); upgrade.target.onSelect('click'); assert.deepEqual(upgrades, [ar], 'Existing Upgrade route receives original utility');
+      only.update({ utilities: [{ id: 'ar', locked: false }] }); ar.target.onSelect('ray'); assert.deepEqual(updatedEvents.at(-1), [ar, 'ray']);
+      assert.deepEqual([ar.target, ar.root, ...geometry(ar)], identity, 'Public updates retain native utility identity and geometry');
+      assert.equal(only[1].target.disabled, true, 'Initial explicit disabled is retained until patched');
+      assert.equal(only[1].locked, true, 'Initial supplied lock is retained until patched');
+      const initiallyDisabledEvents = events.length; only[1].target.onSelect('click');
+      assert.equal(events.length, initiallyDisabledEvents, 'Initially disabled interactive utility cannot invoke its callback');
+      // Initial topology is fixed: replace/null/restore callbacks, never invent a target for display-only copy.
+      only.update({ utilities: [{ id: 'fullscreen', disabled: false, locked: false, onSelect: replacement }] });
+      assert.ok(only[1].target === fullscreenTarget, 'Callback replacement retains the SAME initially interactive target');
+      only[1].target.onSelect('click'); assert.deepEqual(updatedEvents.at(-1), [only[1], 'click'], 'Replacement callback uses the original native registration');
+      only.update({ utilities: [{ id: 'fullscreen', onSelect: null }] });
+      assert.ok(only[1].target === fullscreenTarget, 'Null callback retains the SAME native target');
+      const withoutCallback = updatedEvents.length;
+      only[1].target.onSelect('click'); assert.equal(updatedEvents.length, withoutCallback, 'Explicit callback clearing suppresses the previous action');
+      only.update({ utilities: [{ id: 'fullscreen', onSelect: replacement }] });
+      assert.ok(only[1].target === fullscreenTarget, 'Restored callback retains the SAME native target');
+      only[1].target.onSelect('ray'); const restoredEvent = updatedEvents.at(-1);
+      assert.ok(restoredEvent?.length === 2 && restoredEvent[0] === only[1] && restoredEvent[1] === 'ray', 'Restored callback receives the actual retained part/input');
+      const readonlyTargetCount = menu.hands.targets.length;
+      only.update({ utilities: [{ id: 'readonly', onSelect: replacement }] });
+      assert.ok(only[2] === readonly && readonly.root === readonlyRoot && readonly.target === undefined, 'Callback publication keeps initial display-only topology and NO native target');
+      assert.equal(menu.hands.targets.length, readonlyTargetCount, 'Display-only callback publication creates no lazy native registration');
+      const bars = buildHomeV2Bars({ kit: utilityKit, menu }, { utilities });
+      const retained = bars.find(it => it.key === 'v2-utility-ar'), previous = [retained, retained.target, retained.root, ...geometry(retained)];
+      bars.update({ utilities: [{ id: 'ar', icon: 'fullscreen', selected: false, locked: true, disabled: true, onSelect: replacement }] });
+      assert.equal(retained.locked, true); assert.equal(retained.target.disabled, true);
+      bars.update({ utilities: [{ id: 'ar', locked: false, disabled: false }] });
+      for (let i = 0; i < 5; i++) tick();
+      retained.target.onSelect('ray'); assert.deepEqual(updatedEvents.at(-1), [retained, 'ray'], 'Normal bars use the same live callback/disabled binding');
+      assert.deepEqual([retained, retained.target, retained.root, ...geometry(retained)], previous, 'Normal bar updates retain target and geometry after extraction');
+      bars.dispose();
+      for (const it of [...only, ...full, ...bars]) utilityKit.remove(it);
+      for (let i = 0; i < 5; i++) tick();
+      assert.ok([...only, ...full, ...bars].every(it => !it.alive && !menu.hands.targets.includes(it.target)), 'Host removal cleans all utility-only/full-header targets');
+      const removedUploads = uploads;
+      only.update({ utilities: [{ id: 'ar', disabled: false, locked: false }] });
+      assert.equal(uploads, removedUploads, 'Updating a removed utility cannot revive or redraw it');
+    } finally {
+      utilityKit.dispose();
+      assert.deepEqual(new Set(menu.hands.targets), nativeBefore, 'Utility kit disposal releases all native targets');
+    }
+  }
 
   //37.8: exercise the actual native kit Premium lifetime and public refresh helper.
   let guardedSelections = 0;
@@ -450,6 +679,18 @@ try {
   popup.close(); tick(); assertPolicy();
   const place = movingPart({ menu }, settingsRow, { x: 500, y: 400, w: 600, h: 200 });
   for (const y of [450, 390, 200, 450]) { place(800, y); tick(); assertPolicy(); }
+  // Drive the actual moving part/native registration through the new region ABI.
+  const dragMotions = new Set();
+  const rowMotion = scrollMotion(menu, 0, 2, () => {}, (value, busy) => place(800, 450 - value * 20, busy), dragMotions, settings,
+    { axis: 'y', owner: settings, viewports: [{ x: 500, y: 400, w: 600, h: 200 }], pixelsPerUnit: 100 });
+  assert.equal(rowMotion.region.beginDrag(0), true);
+  assert.equal(settingsRow.disabled, true); assert.equal(settingsRow.target.disabled, true, 'Direct drag mutes the actual native hit registration');
+  rowMotion.region.dragBy(100, 20); rowMotion.region.endDrag(101);
+  assert.equal(settingsRow.disabled, false); assert.equal(settingsRow.target.disabled, false, 'Stationary fully visible row is eligible again');
+  rowMotion.region.beginDrag(200); rowMotion.region.dragBy(100, 220); rowMotion.region.endDrag(301);
+  assert.equal(settingsRow.disabled, true); assert.equal(settingsRow.target.disabled, true, 'Settling never enables a partially clipped native row');
+  dragMotions.clear(); assert.equal(rowMotion.region.beginDrag(400), false, 'A stale native region cannot restart input');
+  place(800, 450);
   settingsRow.set({ disabled: true }); tick(); settingsRow.set({ disabled: false }); tick(); assertPolicy();
   settingsRow.locked = true; settingsRow.target.onSelect('click'); tick();
   assert.ok([...kit.items].some(it => it.key === 'premium-tip'));

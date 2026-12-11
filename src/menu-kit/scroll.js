@@ -15,7 +15,7 @@ export function getScrollRegions(menu) {
   if (!entries) return [];
   const result = [];
   for (const entry of entries) {
-    if (entry.expired()) entries.delete(entry);
+    if (entry.expired()) { entry.region.cancelDrag(); entries.delete(entry); }
     else if (entry.active() && entry.region.viewports.length) result.push(entry.region);
   }
   const area = r => Math.min(...r.viewports.map(v => v.w * v.h));
@@ -31,8 +31,13 @@ function registerRegion(menu, motion, motions, config) {
     throw new RangeError('Scroll region needs its pixel stops or positive pixelsPerUnit');
   const owner = config.owner ?? motion.owner;
   const expired = () => Boolean((motions && !motions.has(motion)) || owner?.alive === false);
-  const active = () => !expired() && motion.limit() > 0 && !(owner &&
-    (owner.hidden || owner.removing || owner.want === 0 || owner.show < .99));
+  const eligible = () => !expired() && motion.limit() > 0 && !(owner &&
+    (owner.disabled || owner.hidden || owner.removing || owner.want === 0 || owner.show < .99));
+  motion.eligible = eligible;
+  const active = () => {
+    if (eligible()) return true;
+    motion.cancelDrag(true); return false;
+  };
   const viewports = () => {
     const value = typeof config.viewports === 'function' ? config.viewports() : config.viewports;
     return (value ?? []).filter(v => v && Number.isFinite(v.x) && Number.isFinite(v.y) && v.w > 0 && v.h > 0);
@@ -71,12 +76,22 @@ function registerRegion(menu, motion, motions, config) {
       if (!active() || !Number.isFinite(delta) || delta === 0) return false;
       return motion.scrollTo(toValue(toPixels(motion.target) + delta));
     },
+    // Positive deltas are design-pixel scroll travel, NOT pointer movement.
+    // Hosts own pointer/XR capture, event times and gesture cleanup.
+    beginDrag(now = performance.now()) {
+      return active() && motion.beginDrag(now, toPixels, toValue);
+    },
+    dragBy(deltaPixels, now = performance.now()) {
+      return active() && motion.dragBy(deltaPixels, now);
+    },
+    endDrag(now = performance.now()) { return active() && motion.endDrag(now); },
+    cancelDrag() { return motion.cancelDrag(!eligible()); },
   });
   let entries = REGIONS.get(menu);
   if (!entries) REGIONS.set(menu, entries = new Set());
   // Quiet hosts still replace screens: do not retain every retired body until
   // the next wheel/stick/drag asks for regions. Reuse the existing lifetime test.
-  for (const entry of entries) if (entry.expired()) entries.delete(entry);
+  for (const entry of entries) if (entry.expired()) { entry.region.cancelDrag(); entries.delete(entry); }
   entries.add({ region, expired, active });
   return region;
 }
@@ -121,57 +136,137 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
   };
 }
 
-/** One 300ms tween per viewport, with at most 50ms progress per stalled frame.
+/** One motion per viewport, at most50ms progress per stalled frame.
  * Host calls tick(now), owns its optional Set and commits offsets through commit(next).
+ * Region options snap:true and onSettled(value) opt into rounded/index resting
+ * positions and a final presentation callback. Neither construction nor reset
+ * notifies. Wheel/retarget retains its70ms ease; arrow travel remains300ms.
+ * Drag velocity is sampled in design px/ms (capped at3), recent release <=80ms
+ * uses analytic220ms exponential decay, stopping at .02px/ms or1200ms elapsed.
+ * No event listeners, independent ticker, timers or domain state are created.
  */
 export function scrollMotion(menu, initial, limit, commit, apply, scrollMotions, owner, region) {
-  const m = { owner, region: null, continuous: false, value: initial, target: initial, busy: false, arrows: [], start: 0, lastTick: 0, from: initial,
+  let pending = false, sampleTime = 0, velocity = 0, throwTime = 0, muted = false;
+  let toPixels = value => value, toValue = pixels => pixels;
+  const clamp = value => Math.max(0, Math.min(m.limit(), value));
+  const eligible = () => m.eligible ? m.eligible() : !(owner &&
+    (owner.alive === false || owner.disabled || owner.hidden || owner.removing || owner.want === 0));
+  const m = { owner, region: null, eligible: null, dragging: false, throwing: false,
+    continuous: false, value: initial, target: initial, busy: false, arrows: [], start: 0, lastTick: 0, from: initial,
     limit: typeof limit === 'function' ? limit : () => limit,
-    paint() {
-      apply(m.value, m.busy);
+    paint(mute = false) {
+      muted = mute;
+      apply(m.value, m.busy || mute);
       const lim = m.limit();
       m.arrows.forEach((it, i) => {
-        const disabled = m.busy || (i === 0 ? m.target <= 0 : m.target >= lim);
+        const disabled = mute || m.busy || (i === 0 ? m.target <= 0 : m.target >= lim);
         if (disableTarget(menu, it, disabled)) it.redraw();
       });
     },
+    // Cancellation never snaps/notifies. Invalid owners retain muted hit targets.
+    cancelDrag(mute = false) {
+      const wasBusy = m.busy || m.dragging || m.throwing;
+      const prior = m.target;
+      m.dragging = m.throwing = m.busy = m.continuous = false;
+      pending = false; velocity = 0; m.target = m.value = clamp(m.value);
+      if (prior !== m.target) commit(m.target);
+      if (wasBusy) m.paint(mute);
+      return wasBusy;
+    },
     reset(value) {
-      m.value = m.target = m.from = Math.max(0, Math.min(m.limit(), value));
-      m.busy = false; m.continuous = false; commit(m.target); m.paint();
+      m.value = m.target = m.from = Number.isFinite(value) ? clamp(value) : 0;
+      m.busy = m.continuous = m.dragging = m.throwing = false;
+      pending = false; velocity = 0; commit(m.target); m.paint();
+    },
+    // One callback after actual completed travel, never construction/reset/cancel.
+    complete(now) {
+      m.dragging = m.throwing = false; velocity = 0;
+      const snapped = region?.snap === true ? clamp(Math.round(m.value)) : m.value;
+      if (Math.abs(snapped - m.value) > .001) {
+        m.target = snapped; m.continuous = m.busy = true;
+        m.lastTick = now; pending = true; commit(snapped); m.paint(); return;
+      }
+      m.value = m.target = snapped; m.busy = m.continuous = false;
+      m.paint();
+      if (pending) { pending = false; region?.onSettled?.(m.value); }
     },
     // Continuous input may retarget in flight; arrows keep their existing tween.
     scrollTo(value) {
-      const next = Math.max(0, Math.min(m.limit(), value));
-      if (!Number.isFinite(next) || next === m.target) return false;
-      if (!m.busy) m.lastTick = performance.now();
+      if (!eligible()) { m.cancelDrag(true); return false; }
+      if (!Number.isFinite(value)) return false;
+      const next = clamp(value);
+      if (next === m.target) return false;
+      const now = performance.now();
+      if (!m.busy || m.dragging || m.throwing) m.lastTick = now;
+      m.dragging = m.throwing = false; velocity = 0;
       m.target = next; m.continuous = true; m.busy = m.value !== next;
-      commit(next); m.paint(); return true;
+      pending = true; commit(next);
+      if (m.busy) m.paint(); else m.complete(now);
+      return true;
     },
     move(delta) {
-      if (m.busy) return;
-      const next = Math.max(0, Math.min(m.limit(), m.target + delta));
+      if (!eligible()) { m.cancelDrag(true); return; }
+      if (m.busy || !Number.isFinite(delta)) return;
+      const next = clamp(m.target + delta);
       if (next === m.target) return;
-      m.from = m.value; m.target = next; m.lastTick = m.start = performance.now(); m.busy = true; m.continuous = false;
+      m.from = m.value; m.target = next; m.lastTick = m.start = performance.now();
+      m.busy = true; m.continuous = false; pending = true;
       commit(next); m.paint();
     },
+    beginDrag(now, pixels, value) {
+      if (!eligible() || !Number.isFinite(now)) return false;
+      toPixels = pixels; toValue = value;
+      m.dragging = m.busy = true; m.throwing = m.continuous = false;
+      m.target = m.value; velocity = 0; sampleTime = m.lastTick = now;
+      commit(m.target); m.paint(); return true;
+    },
+    dragBy(deltaPixels, now) {
+      if (!m.dragging || !eligible() || !Number.isFinite(deltaPixels) || !Number.isFinite(now) || now < sampleTime) return false;
+      const previous = toPixels(m.value), next = clamp(toValue(previous + deltaPixels));
+      const travelled = toPixels(next) - previous, dt = now - sampleTime;
+      // Long/zero-time samples cannot invent an instantaneous release flick.
+      velocity = dt > 0 && dt <= 80 ? Math.max(-3, Math.min(3, travelled / dt)) : 0;
+      sampleTime = now; m.lastTick = now;
+      if (next === m.value) return false;
+      m.value = m.target = next; pending = true; commit(next); m.paint(); return true;
+    },
+    endDrag(now) {
+      if (!m.dragging || !eligible() || !Number.isFinite(now) || now < sampleTime) return false;
+      m.dragging = false;
+      if (now - sampleTime <= 80 && Math.abs(velocity) >= .02) {
+        m.throwing = m.busy = true; throwTime = 0; m.lastTick = now;
+      } else m.complete(now);
+      return true;
+    },
     tick(now) {
-      if (!m.busy) return;
+      if (!eligible()) { m.cancelDrag(true); return; }
+      // A temporarily hidden/disabled owner can return; release its one-shot
+      // gesture mute once, without restarting travel or emitting settlement.
+      if (muted) m.paint();
+      if (!m.busy || m.dragging || !Number.isFinite(now) || now <= m.lastTick) return;
+      const dt = Math.min(50, now - m.lastTick);
+      if (m.throwing) {
+        m.lastTick = now; throwTime += dt;
+        const decay = Math.exp(-dt / 220), pixels = toPixels(m.value);
+        const next = clamp(toValue(pixels + velocity * 220 * (1 - decay)));
+        m.value = m.target = next; velocity *= decay; commit(next);
+        if (next === 0 || next === m.limit() || Math.abs(velocity) < .02 || throwTime >= 1200) m.complete(now);
+        else m.paint();
+        return;
+      }
       if (m.continuous) {
-        // Retargeted wheel/stick/drag travel keeps a short, frame-rate independent
-        // response instead of restarting a 300ms ease on every input sample.
-        const dt = Math.min(50, Math.max(0, now - m.lastTick));
         m.lastTick = now;
         m.value += (m.target - m.value) * (1 - Math.exp(-dt / 70));
-        if (Math.abs(m.target - m.value) < .001) { m.value = m.target; m.busy = false; }
-        m.paint(); return;
+        if (Math.abs(m.target - m.value) < .001) { m.value = m.target; m.complete(now); }
+        else m.paint();
+        return;
       }
       // Preserve visible travel after a render stall; ordinary frame timing is unchanged.
       m.start += Math.max(0, now - m.lastTick - 50);
       m.lastTick = now;
       const p = Math.min(1, Math.max(0, (now - m.start) / 300)), ease = p * p * (3 - 2 * p);
       m.value = m.from + (m.target - m.from) * ease;
-      if (p === 1) m.busy = false;
-      m.paint();
+      if (p === 1) m.complete(now); else m.paint();
     },
   };
   scrollMotions?.add(m);
@@ -184,7 +279,7 @@ export function attachScrollTicker(menu, motions, parts) {
   const tick = () => {
     const now = performance.now();
     for (const motion of motions) {
-      if (motion.owner && !motion.owner.alive) motions.delete(motion);
+      if (motion.owner && !motion.owner.alive) { motion.cancelDrag?.(true); motions.delete(motion); }
       else motion.tick(now);
     }
     // Keep moving planes on clip coordinates, not the kit's hover lift.

@@ -16,6 +16,9 @@ export const BRAND_TYPOGRAPHY = Object.freeze({
 /** URL of the unchanged selected monochrome wrist-trace SVG. */
 export const BRAND_LOGO_URL = new URL('./01-wrist-trace.svg', import.meta.url).href;
 
+/** Provider-only white selected mark on a high-contrast rounded-square backing. */
+export const BRAND_PROVIDER_LOGO_URL = new URL('./provider-wrist-trace.svg', import.meta.url).href;
+
 /** Immutable role-to-URL record for the three unchanged local TrueType binaries. */
 export const BRAND_FONT_URLS = Object.freeze({
   title: new URL('./fonts/michroma/Michroma-Regular.ttf', import.meta.url).href,
