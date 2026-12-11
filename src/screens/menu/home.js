@@ -240,8 +240,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         moving.forEach(({ it, place }, index) => {
           const distance = index - value;
           place(portrait ? stripX : center + distance * stride, portrait ? center + distance * stride : stripTop + side / 2, busy);
-          // Real native child-mesh pose; keep the root/crop/hit region conservative.
-          it.inner.setLocalEulerAngles(0, Math.max(-55, Math.min(55, -distance * 12)), 0);
+          // VR slides stay on the masked cockpit plane; flat keeps its roulette pose.
+          it.inner.setLocalEulerAngles(0, m.id === 'vr' ? 0 : Math.max(-55, Math.min(55, -distance * 12)), 0);
         });
         heroPlace(heroX, heroY);
         if (!actions.openPlaylist || readAt(selected).disabled) disableTarget(menu, hero, true);
@@ -491,8 +491,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         else if (ui.panel === 'community') community(L.centre.x, L.centre.w);
         else workouts(L.centre.w);
       } else {
-        const slots = m.id === 'vr' ? [{ x: 220, w: 360 }, { x: 800, w: 760 }, { x: 1380, w: 360 }]
-          : L.columns([360, Math.max(760, L.width - 2 * L.inset - 2 * L.columnGutter - 720), 360]);
+        const slots = L.columns([360, m.id === 'vr' ? 760 : Math.max(760, L.width - 2 * L.inset - 2 * L.columnGutter - 720), 360]);
         stats(slots[0].x, slots[0].w); workouts(slots[1].w); community(slots[2].x, slots[2].w);
       }
       if (hoverCards.size) playlistCard = { part: kit.add({ kind: 'plate', name: 'v2-playlist-card', x: 800, y: 500, w: 400, h: 200, depth: 1.55, order: 500,

@@ -102,9 +102,10 @@ function registerRegion(menu, motion, motions, config) {
 export function movingPart({ menu }, it, viewports, scrollParts) {
   // Keep viewport records live: Search/Preview move the same window on tab changes.
   viewports = Array.isArray(viewports) ? viewports : [viewports];
-  const draw = it.draw, origin = { x: it.x, y: it.y, base: it.base.clone() };
+  const ctx = menu.context;
+  const draw = it.draw, origin = { x: it.x, y: it.y, base: ctx.worldAt(it.x, it.y, it.depth) };
   let lastCrop = null;
-  const ctx = menu.context, dx = ctx.worldAt(it.x + 1, it.y, it.depth).sub(it.base), dy = ctx.worldAt(it.x, it.y + 1, it.depth).sub(it.base);
+  const dx = ctx.worldAt(it.x + 1, it.y, it.depth).sub(origin.base), dy = ctx.worldAt(it.x, it.y + 1, it.depth).sub(origin.base);
   it.draw = (g, W, H, item) => {
     g.save(); g.beginPath();
     for (const v of viewports) g.rect(v.x - (item.x - W / 2), v.y - (item.y - H / 2), v.w, v.h);
@@ -121,7 +122,16 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
   return (x, y, busy = false, absent = false) => {
     it.x = x; it.y = y;
     const ox = x - origin.x, oy = y - origin.y;
-    it.base.set(origin.base.x + dx.x * ox + dy.x * oy, origin.base.y + dx.y * ox + dy.y * oy, origin.base.z + dx.z * ox + dy.z * oy);
+    const panel = it.panelProjected && it.containingPanel;
+    if (panel) {
+      // Match the live cockpit plane, not the child's authored camera depth.
+      // A projected base subtracted from worldAt(child.depth) invents Z travel.
+      it.base.set(x - panel.x, panel.y - y, 0);
+      panel.root.getWorldTransform().transformVector(it.base, it.base);
+      it.base.add(panel.base);
+    } else {
+      it.base.set(origin.base.x + dx.x * ox + dy.x * oy, origin.base.y + dx.y * ox + dy.y * oy, origin.base.z + dx.z * ox + dy.z * oy);
+    }
     const left = x - it.w / 2, top = y - it.h / 2;
     it.hidden = absent || !viewports.some(v => left < v.x + v.w && left + it.w > v.x && top < v.y + v.h && top + it.h > v.y);
     const full = viewports.some(v => left >= v.x - 0.01 && left + it.w <= v.x + v.w + 0.01 && top >= v.y - 0.01 && top + it.h <= v.y + v.h + 0.01);

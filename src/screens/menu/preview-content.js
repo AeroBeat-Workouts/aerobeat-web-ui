@@ -86,7 +86,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   function headerLayout(record, width, isPlaylist) {
     const art = 2 * target, adjacent = width - art - gap, count = isPlaylist ? 3 : 2;
-    const compact = adjacent < count * target + (count - 1) * gap;
+    const compact = m.id === 'vr' || adjacent < count * target + (count - 1) * gap;
+    // VR keeps the independent action column even after its panels widen.
     // A wrapped action band must not push identity below the cover. In compact
     // headers the native actions form their own far-right column; text starts
     // at the cover top. Its two non-interactive gutters each use half the gap;

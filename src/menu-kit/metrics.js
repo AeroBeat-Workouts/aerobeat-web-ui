@@ -44,6 +44,8 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, project
   const metrics = menuMetrics(menu, profile, viewport), vr = metrics.id === 'vr', mobile = metrics.id === 'mobile';
   const widthScale = vr ? vrScale.width ?? VR_UI_SCALE.width : 1;
   const heightScale = vr ? vrScale.height ?? VR_UI_SCALE.height : 1;
+  // Widen the default only; explicit public width overrides keep their contract.
+  const widthGrowth = vr && vrScale.width == null ? 1.5 : 1;
   if (![widthScale, heightScale].every(v => Number.isFinite(v) && v > 0)) throw new RangeError('VR UI scale must be positive and finite');
   const inset = 24, headerH = 102, footerH = 124, gap = metrics.TARGET_GAP;
   const screenW = viewport?.width ?? (typeof innerWidth === 'number' ? innerWidth : mobile ? 648 : 1600);
@@ -52,7 +54,8 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, project
   const aspect = screenW / screenH;
   // Match the existing host camera: flat desktop fits the 1600x1000 frame;
   // MOBILE fits at least648x1000; tall phones extend height to retain width-fit.
-  const width = vr ? 1600 * widthScale : mobile ? 600 + 2 * inset : Math.max(1600, 1000 * aspect);
+  // Default VR grows from its existing 2400px frame, not from desktop.
+  const width = vr ? 1600 * widthScale * widthGrowth : mobile ? 600 + 2 * inset : Math.max(1600, 1000 * aspect);
   const height = vr ? 1000 * heightScale : mobile ? Math.max(1000, width / aspect) : Math.max(1000, 1600 / aspect);
   const left = 800 - width / 2, top = 500 - height / 2;
   const headerY = top + inset + headerH / 2;
@@ -61,17 +64,19 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, project
   // not a nominal face gap that the two 12px rims consume.
   let centreTop = headerY + headerH / 2 + gap + 2 * PANEL_FRAME_OUTSET;
   let centreBottom = footerY - footerH / 2 - gap - 2 * PANEL_FRAME_OUTSET;
-  const panelW = metrics.id === 'mobile' ? 600 : 760 + (vr ? width - 1600 : 0);
+  const authoredPanelW = mobile ? 600 : 760 + (vr ? 1600 * widthScale - 1600 : 0);
+  const panelW = authoredPanelW * widthGrowth;
   const sideYawDegrees = vr ? vrScale.sideYawDegrees ?? VR_UI_SCALE.sideYawDegrees : 0;
   if (!Number.isFinite(sideYawDegrees)) throw new RangeError('VR side yaw must be finite');
   if (vr && sideYawDegrees !== 0 && projection) {
     const q = projection.pxPerDepth, rim = PANEL_FRAME_OUTSET;
     if (!Number.isFinite(q) || q <= 0) throw new RangeError('Menu projection scale must be positive and finite');
     const angle = sideYawDegrees * Math.PI / 180;
-    // Any side panel contained in centre is at most panelW wide. Use that full
-    // width, not today's narrower consumer columns. Native slab half extents
-    // are (w/2+rim, h/2+rim, rim); rotation brings both x and z toward the eye.
-    const extent = (panelW / 2 + rim) * Math.abs(Math.sin(angle)) + rim * Math.abs(Math.cos(angle));
+    // Default VR's widest side is Avatar's authored530px face, widened uniformly.
+    // Its inner hinge sweeps the FULL face width toward the eye; the wide centre
+    // faces forward. Explicit width overrides retain the legacy half-box reserve.
+    const extent = ((widthGrowth > 1 ? 530 * widthGrowth : panelW / 2) + rim)
+      * Math.abs(Math.sin(angle)) + rim * Math.abs(Math.cos(angle));
     const near = 1 - q * extent, far = 1 + q * extent;
     if (near <= 0) throw new RangeError('VR panel frame reaches the projection eye plane');
     // Project the bars' inward-most slab bounds, including their +/-rim depth.
@@ -90,22 +95,32 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, project
     h: centreBottom - centreTop, top: centreTop, bottom: centreBottom,
     left: 800 - panelW / 2, right: 800 + panelW / 2 };
   const columnGutter = gap + 2 * PANEL_FRAME_OUTSET;
-  /** Centre flat authored face widths with the same native outline gap as bars.
-   * VR coordinates are nominal only; retain the existing projected placement.
-   * Shrink widths proportionally only when needed to retain the frame's insets.
-   * Slots use face bounds, like centre; native rims extend outside those bounds.
+  /** Centre authored face widths with space for both native outlines.
+   * Default VR uniformly widens existing faces; explicit overrides keep fitting.
+   * Slots use face bounds; the kit hinges side faces at their inner edge.
    * @param {number[]} [widths] */
-  function columns(widths = [panelW]) {
+  function columns(widths = [authoredPanelW]) {
     if (!Array.isArray(widths) || !widths.length || widths.some(w => !Number.isFinite(w) || w <= 0)) {
       throw new RangeError('Column widths must be positive and finite');
     }
-    const gutters = columnGutter * (widths.length - 1), available = width - 2 * inset - gutters;
+    const requested = widths.reduce((sum, w) => sum + w, 0);
+    let gutter = columnGutter;
+    if (widthGrowth > 1 && sideYawDegrees !== 0 && projection && widths.length > 1) {
+      const q = projection.pxPerDepth, rim = PANEL_FRAME_OUTSET;
+      const angle = sideYawDegrees * Math.PI / 180;
+      // Reserve perspective motion of the two adjacent native rims as well as
+      // their face gap. The inner hinge stays on the centre's world-depth plane.
+      const reach = (requested * widthGrowth + columnGutter * (widths.length - 1)) / 2 + rim;
+      const rimDepth = rim * (Math.abs(Math.sin(angle)) + Math.abs(Math.cos(angle)));
+      gutter += q * (rim + rimDepth) * reach / (1 - q * rim);
+    }
+    const gutters = gutter * (widths.length - 1), available = width - 2 * inset - gutters;
     if (available <= 0) throw new RangeError('Column gutters exceed the menu frame');
-    const requested = widths.reduce((sum, w) => sum + w, 0), scale = Math.min(1, available / requested);
+    const scale = widthGrowth > 1 ? widthGrowth : Math.min(1, available / requested);
     let cursor = 800 - (requested * scale + gutters) / 2;
     return widths.map(requestedWidth => {
       const w = requestedWidth * scale, left = cursor;
-      cursor += w + columnGutter;
+      cursor += w + gutter;
       return { ...centre, x: left + w / 2, w, left, right: left + w };
     });
   }

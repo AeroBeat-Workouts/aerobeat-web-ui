@@ -160,7 +160,7 @@ export const NAV_ITEMS = Object.freeze([
   ['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'],
   ['lobby', 'Lobby', 'friends'], ['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['settings', 'Settings', 'settings'],
 ].map(navItem));
-// More is a measured overflow fallback, not a mandatory desktop/VR destination.
+// Desktop keeps the full catalog when it fits; VR always ends with native More.
 export const NAV_OPTIONS = {
   a: { label: 'Nav A', items: [...NAV_ITEMS.slice(0, 4), navItem(['more', 'More', 'more'])], more: NAV_ITEMS.slice(4) },
   b: { label: 'Nav B', items: [...NAV_ITEMS.slice(0, 4), navItem(['more', 'More', 'more'])], more: NAV_ITEMS.slice(4) },
@@ -181,12 +181,20 @@ export function navLayout(narrow, { navOption, items, more, profile = narrow ? '
   let size = preferredSize;
   while (size > m.TEXT_MIN && needed(expanded, size) > W) size--;
   const fits = needed(expanded, size) <= W;
-  const rows = fits ? expanded : base.some(row => row.key === 'more') ? base : variant.items;
-  if (!fits) { size = preferredSize; while (size > m.TEXT_MIN && needed(rows, size) > W) size--; }
+  let rows = fits ? expanded : base.some(row => row.key === 'more') ? base : variant.items;
+  let hidden = fits ? [] : overflow;
+  if (m.id === 'vr' && expanded.length) {
+    // Use the desktop's ordered destinations, retaining a real final More even
+    // when every destination could fit. Dropped destinations stay in that order.
+    rows = [...expanded.slice(0, -1), navItem(['more', 'More', 'more'])];
+    hidden = expanded.slice(-1);
+    while (rows.length > 1 && needed(rows, m.TEXT_MIN) > W) hidden.unshift(rows.splice(rows.length - 2, 1)[0]);
+  }
+  if (!fits || m.id === 'vr') { size = preferredSize; while (size > m.TEXT_MIN && needed(rows, size) > W) size--; }
   if (needed(rows, size) > W) throw new RangeError('Navigation does not fit the available profile width');
   const widths = widthsAt(rows, size), spare = W - needed(rows, size);
   let x = 800 - W / 2 + INNER;
-  return { W, size, gap: m.TARGET_GAP, profile: m.id, more: fits ? [] : overflow, items: rows.map((row, i) => {
+  return { W, size, gap: m.TARGET_GAP, profile: m.id, more: hidden, items: rows.map((row, i) => {
     const w = widths[i] + spare / rows.length, item = { ...row, x: x + w / 2, w };
     x += w + m.TARGET_GAP; return item;
   }) };

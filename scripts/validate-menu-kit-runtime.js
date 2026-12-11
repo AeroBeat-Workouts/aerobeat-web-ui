@@ -606,14 +606,14 @@ try {
   menu.hands.tracking = false; tick(); assert.equal(button.holdProgress, 0); assert.equal(button.inner.scale[0], 1);
   const panel = kit.add({ kind: 'panel', name: 'side', x: 300, y: 500, w: 500, h: 600, depth: 1.8 });
   const child = kit.add({ kind: 'plate', name: 'side-child', x: 380, y: 470, w: 90, h: 90, depth: 1.69, noMat: true, onSelect() {} });
-  const centre = kit.add({ kind: 'panel', name: 'centre', x: 800, y: 500, w: 400, h: 600, depth: 1.8 });
+  const centre = kit.add({ kind: 'panel', name: 'centre', x: 800 + 1e-13, y: 500, w: 400, h: 600, depth: 1.8 });
   const centred = kit.add({ kind: 'plate', name: 'centre-child', x: 800, y: 500, w: 80, h: 80, depth: 1.7, onSelect() {} });
   const calibration = kit.add({ kind: 'plate', name: 'art', noMat: true, x: 800, y: 440, w: 150, h: 150, depth: 1.79, draw() {} });
   const corner = kit.add({ kind: 'pill', name: 'corner', corner: true, x: 800, y: 640, w: 120, h: 80, depth: 1.7, onSelect() {} });
   const ring = kit.add({ kind: 'ring', name: 'ring', x: 1300, y: 500, w: 120 });
   tick(); assertPolicy(); after(child, panel); after(centred, centre); after(calibration, centre);
   menu.xr.active = true; tick();
-  assert.equal(kit.profile, 'vr'); assert.equal(kit.metrics, SIZE_PROFILES.VR); assert.equal(kit.layout.width, 2400);
+  assert.equal(kit.profile, 'vr'); assert.equal(kit.metrics, SIZE_PROFILES.VR); assert.equal(kit.layout.width, 3600);
   const liveBounds = kit.layout;
   sameLayout(liveBounds, menuLayout(menu, { projection: { pxPerDepth } }), 'Live kit supplies real host projection');
   assert.ok(liveBounds.centre.h < menuLayout(menu).centre.h);
@@ -627,9 +627,28 @@ try {
   assert.equal(child.containingPanel, panel); assert.equal(child.target.entity, child.root);
   assert.equal(panel.root.yaw, 16); assert.equal(child.root.yaw, 16); assert.equal(centre.root.yaw, 0);
   const angle = 16 * Math.PI / 180;
+  const innerEdge = panel.root.getWorldTransform().transformPoint(new Vec3(panel.w / 2, 0, 0));
+  const expectedInnerEdge = menu.context.worldAt(panel.x + panel.w / 2, panel.y, panel.depth);
+  assert.ok(Math.hypot(innerEdge.x - expectedInnerEdge.x, innerEdge.y - expectedInnerEdge.y, innerEdge.z - expectedInnerEdge.z) < .000001,
+    'The actual native side root hinges at its inner edge on the center-depth plane');
   const delta = new Vec3(child.base.x - panel.base.x, child.base.y - panel.base.y, child.base.z - panel.base.z);
   assert.ok(Math.abs(delta.x * Math.sin(angle) + delta.z * Math.cos(angle)) < 1e-10, 'Side target remains on native yawed plane');
   assert.equal(child.px, panel.px); assert.equal(centred.base.z, centre.base.z); assert.equal(calibration.base.z, centre.base.z);
+  // Scrolling must not subtract a projected panel base from an authored-depth
+  // camera point. Check the pose before the kit can repair a second writer.
+  for (const item of [child, centred]) {
+    const owner = item.containingPanel, start = { x: item.x, y: item.y };
+    const place = movingPart({ menu }, item, { x: owner.x - owner.w / 2, y: owner.y - owner.h / 2, w: owner.w, h: owner.h });
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [20, -20]]) {
+      place(start.x + dx, start.y + dy);
+      const local = new Mat4().invert(owner.root.getWorldTransform()).transformPoint(item.root.getPosition());
+      assert.ok(Math.abs(local.z) < .001 && Math.abs(local.x - (item.x - owner.x)) < .001 && Math.abs(local.y - (owner.y - item.y)) < .001,
+        'Horizontal and vertical scrolling stay on the live native panel plane before the kit tick');
+      const before = item.root.getPosition().clone(); tick();
+      assert.ok(before.distance(item.root.getPosition()) < .000001, 'Kit and scrolling agree on the same pose; no alternating Z writers');
+    }
+    place(start.x, start.y); tick();
+  }
   const rootBefore = child.root, targetBefore = child.target, planeBefore = child.base.clone();
   const geometryBefore = [...kit.items].flatMap(it => it.renders.map(row => row.instance.mesh));
   for (const name of ['frutiger-aero--aero-aurora', 'winter-holidays--christmas-lights', 'frutiger-aqua']) {

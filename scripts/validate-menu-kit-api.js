@@ -74,7 +74,8 @@ for (const profile of Object.values(api.SIZE_PROFILES)) {
     assert.ok(Math.abs((slots[0].left + slots.at(-1).right) / 2 - 800) < 1e-9);
     for (let i = 0; i < slots.length; i++) {
       assert.equal(slots[i].y, layout.centre.y); assert.equal(slots[i].h, layout.centre.h);
-      assert.ok(slots[i].w <= widths[i]);
+      if (profile.id === 'vr') assert.equal(slots[i].w, widths[i] * 1.5, 'VR uniformly widens each current panel by 50%, without shrinking it back');
+      else assert.ok(slots[i].w <= widths[i]);
       if (i) assert.ok(Math.abs(slots[i].left - outset - (slots[i - 1].right + outset) - layout.gap) < 1e-9,
         'Adjacent native frame outlines have the same design-pixel gap as the bars');
     }
@@ -86,7 +87,7 @@ assert.equal(api.STROKE_MIN, 2);
 assert.equal(api.strokeWidth(7, api.SIZE_PROFILES.VR), 7);
 assert.throws(() => api.menuMetrics({}, 'unknown'), /Unknown/);
 const vrLayout = api.menuLayout({}, { profile: 'vr' });
-assert.deepEqual([vrLayout.width, vrLayout.height, vrLayout.centre.w, vrLayout.sideYawDegrees], [2400, 1500, 1560, 16]);
+assert.deepEqual([vrLayout.width, vrLayout.height, vrLayout.centre.w, vrLayout.sideYawDegrees], [3600, 1500, 2340, 16]);
 assert.equal(api.menuLayout({}, { profile: 'desktop', vrScale: { width: 2, height: 2 } }).width, 1600);
 assert.equal(api.menuLayout({}, { profile: 'vr', vrScale: { width: 1, height: 1 } }).centre.w, 760);
 
@@ -104,7 +105,7 @@ function projectedSlabY(y, w, h, yaw, q) {
   }
   return { top: Math.min(...values), bottom: Math.max(...values) };
 }
-for (const vrScale of [{}, { width: 1, height: 1, sideYawDegrees: 8 },
+for (const vrScale of [{ width: 1.5 }, { width: 1, height: 1, sideYawDegrees: 8 },
   { width: 1.8, height: 1.6, sideYawDegrees: 24 }, { width: 1.5, height: 2, sideYawDegrees: -16 }]) {
   for (const q of [.0005, .001, .0012]) {
     const options = { profile: 'vr', vrScale }, nominal = api.menuLayout({}, options);
@@ -128,6 +129,34 @@ for (const vrScale of [{}, { width: 1, height: 1, sideYawDegrees: 8 },
     assert.equal(layout.metrics, api.SIZE_PROFILES.VR, 'All profile fonts, targets and gaps remain unchanged');
     for (const key of ['width', 'height', 'headerY', 'headerH', 'footerY', 'footerH', 'inset', 'gap']) assert.equal(layout[key], nominal[key]);
     assert.equal(layout.centre.w, nominal.centre.w);
+  }
+}
+// Wider default: test the actual hinged columns, not a yawed full-width center.
+for (const q of [.0005, .001, .0012]) {
+  const L = api.menuLayout({}, { profile: 'vr', projection: { pxPerDepth: q } });
+  const header = projectedSlabY(L.headerY, L.centre.w, L.headerH, 0, q);
+  const footer = projectedSlabY(L.footerY, L.centre.w, L.footerH, 0, q);
+  for (const widths of [[420, 620, 420], [470, 580, 470], [530, 460, 530], [360, 760, 360], [450, 600, 450]]) {
+    const slots = L.columns(widths);
+    assert.deepEqual(slots.map(s => s.w), widths.map(w => w * 1.5));
+    const bounds = slots.map(s => {
+      const yaw = Math.abs(s.x - 800) <= 1e-9 ? 0 : Math.sign(800 - s.x) * L.sideYawDegrees;
+      const a = yaw * Math.PI / 180, hinge = yaw ? Math.sign(800 - s.x) * s.w / 2 : 0;
+      const xs = [], ys = [], rim = api.PANEL_FRAME_OUTSET;
+      for (const x of [-s.w / 2 - rim, s.w / 2 + rim]) for (const y of [-s.h / 2 - rim, s.h / 2 + rim]) for (const z of [-rim, rim]) {
+        const depth = 1 - q * (-(x - hinge) * Math.sin(a) + z * Math.cos(a));
+        assert.ok(depth > 0, 'Actual hinged slab stays ahead of the eye plane');
+        xs.push(800 + (s.x - 800 + hinge + (x - hinge) * Math.cos(a) + z * Math.sin(a)) / depth);
+        ys.push(500 + (s.y - 500 + y) / depth);
+      }
+      return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+    });
+    for (const b of bounds) {
+      assert.ok(b.top - header.bottom >= L.gap - 1e-9, 'Actual hinged column retains the25px header gap');
+      assert.ok(footer.top - b.bottom >= L.gap - 1e-9, 'Actual hinged column retains the25px footer gap');
+    }
+    for (let i = 1; i < bounds.length; i++) assert.ok(bounds[i].left - bounds[i - 1].right >= L.gap - 1e-9,
+      'Actual hinged native column rims retain the25px horizontal gap');
   }
 }
 for (const profile of ['mobile', 'desktop', 'vr']) {
@@ -1007,7 +1036,7 @@ try {
     account: { get label() { return accountLabel; } }, utilities: [utility, { id: 'display', icon: 'volume' }],
     items: [{ key: 'one', label: 'One', icon: 'home' }, { key: 'two', label: 'Two', icon: 'search' }], selected: 'one' });
   assert.ok(Array.isArray(liveBars));
-  const one = liveBars.find(part => part.key === 'v2-nav-one'), two = liveBars.find(part => part.key === 'v2-nav-two');
+  const one = liveBars.find(part => part.key === 'v2-nav-one'), overflowNav = liveBars.find(part => part.key === 'v2-nav-more');
   const mode = liveBars.find(part => part.key === 'v2-utility-mode'), display = liveBars.find(part => part.key === 'v2-utility-display');
   const identity = liveBars.map(part => [part, part.root, part.target, part.x, part.y, part.w, part.h]);
   const targetCount = runtime.hands.targets.length, partCount = liveKit.items.size;
@@ -1017,7 +1046,7 @@ try {
   liveBars.update({ selected: 'two', utilities: [{ id: 'mode', icon: 'headset' }, { id: 'display', onSelect() { throw new Error('Display-only gained a target'); } }] });
   assert.ok(textDraws.some(([text]) => text === 'After'), 'Account getters stay live');
   textDraws.length = 0; one.redraw(); assert.deepEqual(textDraws.at(-1), ['One', api.palette.text]);
-  two.redraw(); assert.deepEqual(textDraws.at(-1), ['Two', api.palette.highlight]);
+  overflowNav.redraw(); assert.deepEqual(textDraws.at(-1), ['More', api.palette.highlight], 'Selecting a supplied overflow destination highlights the retained VR More control');
   shapeDraws.length = 0; mode.redraw(); assert.notDeepEqual(shapeDraws, originalIcon, 'Updated icon reaches real draw path');
   for (const part of liveBars) part.show = part.want = 1;
   mode.target.onSelect('ray'); assert.deepEqual(modeAction, [mode, 'ray'], 'Icon-only patch preserves action and input origin');
@@ -1753,8 +1782,11 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
       const tip = parts.find(it => it.name === 'v2-tooltip'); tip.redraw();
       assert.ok(ink.some(draw => draw.value === expected), `Native hover paints ${expected}`);
       const corners = assertInside(tip), sourceCorners = projectedCorners(part);
-      assert.ok(Math.max(...corners.map(p => p.y)) <= Math.min(...sourceCorners.map(p => p.y)) + 1e-5,
-        'Top-edge tooltip flips below its live source and stays inside the actual camera viewport');
+      // The wider VR header can reach both the top and right viewport edges.
+      // Existing placement legitimately chooses the left side there, not below.
+      const separate = ['x', 'y'].some(axis => Math.max(...corners.map(p => p[axis])) <= Math.min(...sourceCorners.map(p => p[axis])) + 1e-5
+        || Math.min(...corners.map(p => p[axis])) >= Math.max(...sourceCorners.map(p => p[axis])) - 1e-5);
+      assert.ok(separate, `Top-edge tooltip fits the actual viewport without covering its live source: ${JSON.stringify({ name: part.name, source: sourceCorners, tip: corners })}`);
       assert.ok(tip.w >= expected.length * 15 + 48);
     };
     hover(profile, 'Personal Settings');
@@ -1838,9 +1870,9 @@ console.log('Bar sizing, profile nav/name parity, native tooltip default/edge/st
         texture(canvas) { const value = { width: canvas.width, height: canvas.height, destroyed: 0, destroy() { this.destroyed++; } }; uploads.push(value); return value; } },
       app: { root, on(type, fn) { events.add(fn); }, off(type, fn) { events.delete(fn); } },
       addTarget(name, entity, options) { const target = { name, entity, ...options, arm: 0 }; this.hands.targets.push(target); return target; } };
-    // Deliberately use an unscaled VR area for the constrained More lifecycle
-    // journey. The normal1.5x area must expose all seven destinations below.
-    native = api.createKit(unitLayerRuntime(runtime), pc, { vrScale: { width: 1, height: 1 } });
+    // Keep a deliberately constrained 640px VR footer for the three-row More
+    // lifecycle journey. Normal VR retains the desktop catalog with final More.
+    native = api.createKit(unitLayerRuntime(runtime), pc, { vrScale: { width: .925, height: 1 } });
     const tick = () => { for (let i = 0; i < 5; i++) for (const fn of [...events]) fn(.1); };
     // Synthetic dispatcher honors native disabled flags instead of bypassing the input registry.
     const select = part => { if (!part.target.disabled) part.target.onSelect('ray'); };
@@ -1853,8 +1885,8 @@ console.log('Bar sizing, profile nav/name parity, native tooltip default/edge/st
       for (const narrow of [false, true]) {
         const profile = narrow ? 'mobile' : 'vr', m = api.SIZE_PROFILES[profile.toUpperCase()];
         runtime.xr.active = !narrow;
-        const layout = api.navLayout(narrow, { navOption, profile, width: narrow ? 600 : 760 });
-        assert.equal(layout.W, narrow ? 600 : 760);
+        const layout = api.navLayout(narrow, { navOption, profile, width: narrow ? 600 : 640 });
+        assert.equal(layout.W, narrow ? 600 : 640);
         assert.ok(layout.size >= m.TEXT_MIN && layout.size <= m.H3);
         assert.deepEqual(layout.items.map(row => row.key), expected[navOption].items.map(([key]) => key), 'Insufficient space uses the documented five-item fallback');
         ink.length = 0;
@@ -1878,12 +1910,15 @@ console.log('Bar sizing, profile nav/name parity, native tooltip default/edge/st
     assert.deepEqual(seven, ['home', 'search', 'library', 'lobby', 'create', 'recordings', 'settings']);
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const expanded = api.navLayout(profile === 'mobile', { profile, width: 1560 });
-      assert.deepEqual(expanded.items.map(row => row.key), seven, 'All seven destinations appear when measured copy and targets fit');
-      assert.deepEqual(expanded.more, []);
+      assert.deepEqual(expanded.items.map(row => row.key), profile === 'vr' ? [...seven.slice(0, -1), 'more'] : seven,
+        'VR retains desktop destination order and always ends with More; other profiles show the full fitting catalog');
+      assert.deepEqual(expanded.more.map(row => row.key), profile === 'vr' ? seven.slice(-1) : []);
+      assert.deepEqual([...expanded.items.filter(row => row.key !== 'more').map(row => row.key), ...expanded.more.map(row => row.key)], seven,
+        'No desktop destination is lost or reordered when moved into More');
       assert.ok(expanded.size >= api.SIZE_PROFILES[profile.toUpperCase()].TEXT_MIN);
     }
     const expandedFooter = api.bottom({ kit: native, menu: runtime }, false, { width: 1560 });
-    assert.deepEqual(expandedFooter.slice(1).map(part => part.key), seven.map(key => `v2-nav-${key}`));
+    assert.deepEqual(expandedFooter.slice(1).map(part => part.key), [...seven.slice(0, -1), 'more'].map(key => `v2-nav-${key}`));
     assert.equal(expandedFooter.isMoreOpen(), false);
     expandedFooter.dispose(); for (const part of expandedFooter) native.remove(part); tick();
     const choices = [], bars = api.buildHomeV2Bars({ kit: native, menu: runtime }, {
@@ -1904,7 +1939,7 @@ console.log('Bar sizing, profile nav/name parity, native tooltip default/edge/st
     select(home); assert.deepEqual(choices, [], 'Muted navigation cannot click through');
     ink.length = 0; more.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight, 'Open More is highlighted');
     const popup = [...native.items].find(part => part.key === 'v2-more');
-    assert.deepEqual([popup.x, popup.y, popup.w, popup.h], [Math.min(more.x, 990), 670.5, 380, 323], 'More anchors above the common footer within its width');
+    assert.deepEqual([popup.x, popup.y, popup.w, popup.h], [Math.min(more.x, native.layout.centre.right - 190), 670.5, 380, 323], 'More anchors above the common footer within its width');
     const popupRows = [...native.items].filter(part => part.key.startsWith('v2-more-'));
     assert.deepEqual(popupRows.map(part => part.key), ['v2-more-create', 'v2-more-recordings', 'v2-more-settings']);
     assert.ok(popupRows.every(part => part.w === 332 && part.h === api.SIZE_PROFILES.VR.TARGET_MIN));
@@ -2309,8 +2344,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             select(hero); assert.equal(calls.length, n + 1); assert.equal(calls.at(-1).length, 3);
             assert.equal(calls.at(-1)[0], focused.readPlaylist().id); assert.equal(calls.at(-1)[1], hero); assert.equal(calls.at(-1)[2], 'pointer');
             assert.equal(JSON.stringify(model), truth, 'Local focus/open never mutates frozen host truth');
-            for (const p of tiles) { const expected = Math.max(-55, Math.min(55, -(coordinate(p) - center) / stride * 12)); assert.ok(Math.abs(p.inner.node.getLocalEulerAngles().y - expected) < .001, 'Roulette yaw is on the actual native inner mesh, not metadata'); }
-            assert.ok(tiles.some(p => p.inner.node.getLocalEulerAngles().y > 1) && tiles.some(p => p.inner.node.getLocalEulerAngles().y < -1));
+            for (const p of tiles) { const expected = profile === 'vr' ? 0 : Math.max(-55, Math.min(55, -(coordinate(p) - center) / stride * 12)); assert.ok(Math.abs(p.inner.node.getLocalEulerAngles().y - expected) < .001, 'Actual VR inner meshes remain coplanar; flat roulette retains its native yaw'); }
+            if (profile !== 'vr') assert.ok(tiles.some(p => p.inner.node.getLocalEulerAngles().y > 1) && tiles.some(p => p.inner.node.getLocalEulerAngles().y < -1));
             // Build a deliberate HALF-CROPPED native thumbnail instead of relying on incidental endpoint peeks.
             const edge = tiles.find(p => !p.hidden && !p.disabled), priorHeroId = hero.readPlaylist().id;
             let delta = coordinate(edge) - leading;
@@ -2648,9 +2683,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       }
       return rows.length;
     };
-    for (const profile of ['desktop', 'mobile', 'vr']) {
+    // Exercise the wider default AND retain the actual372px legacy VR wrap case.
+    for (const { profile, vrScale } of [{ profile: 'desktop' }, { profile: 'mobile' }, { profile: 'vr' }, { profile: 'vr', vrScale: { width: 1.5 } }]) {
       let previewPaused = false, previewReduced = false;
-      const previewKit = api.createKit(menu, pc, { profile, isMotionPaused: () => previewPaused, isReducedMotion: () => previewReduced }), kitTick = [...updates].at(-1), previousPerformance = globalThis.performance; let previewNow = 1000; globalThis.performance = { now: () => previewNow };
+      const previewKit = api.createKit(menu, pc, { profile, vrScale, isMotionPaused: () => previewPaused, isReducedMotion: () => previewReduced }), kitTick = [...updates].at(-1), previousPerformance = globalThis.performance; let previewNow = 1000; globalThis.performance = { now: () => previewNow };
       try {
         const chrome = previewKit.add({ kind: 'plate', name: 'critic-preview-chrome', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(previewKit, chrome, 'Chrome'); const baseline = updates.size, previewBefore = new Set(updates), calls = [], upgrades = [];
         previewKit.onUpgrade = (...args) => upgrades.push(args);
@@ -2772,7 +2808,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const normalToggle = painted(firstNormal).shapes.find(s => s.op === 'fill' && s.path[0]?.kind === 'rect' && s.path[0].w === 54 && s.path[0].h === 30).path[0];
             assert.equal(toggleBox.p[0], normalToggle.p[0], 'Wrapped Theme keeps exact common controlX');
             assert.ok(painting.clips.some(path => path[0]?.kind === 'rect' && path[0].w === 88), 'Theme thumbnail retains88px width');
-            if (profile === 'vr') { assert.equal(theme.w, 372); assert.equal(title.length, 2); assert.ok(theme.h > previewKit.metrics.TEXT_MIN * 2 + 28); }
+            if (profile === 'vr') { assert.equal(theme.w, vrScale ? 372 : 582); assert.equal(title.length, vrScale ? 2 : 1); if (vrScale) assert.ok(theme.h > previewKit.metrics.TEXT_MIN * 2 + 28); else assert.ok(theme.h >= previewKit.metrics.TARGET_MIN); }
             assert.equal(intents.length, callsBefore, 'Reordering/reflow never invokes host actions');
           } finally { draw.measureText = savedMeasure; }
         } finally { art.remove(); art.remove(); }
@@ -3821,8 +3857,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             // 25: explicit semantics with opaque IDs; controlled facts, not inferred toggles.
             {
-              const choices = [ ['one-handed', 'opaque:choice/A?', 'One-handed', 'Two Handed (default)'], ['lane-changes', 'opaque:choice/B?', 'Lane Changes', 'Only the center lane appears in front of you'], ['no-bombs', 'opaque:choice/C?', 'No Bombs', 'No bombs to avoid in your workout'], ['obstacles', 'opaque:choice/D?', 'Obstacles', 'Adds walls to dodge for an extra bit of workout'], ['knee-strikes', 'opaque:choice/E?', 'Knee Strikes', 'Reach up to grab the rings, then SMASH your knee on the incoming strike target'], ['playback-speed', 'opaque:choice/F?', 'Playback Speed', 'Change the song speed for an extra fast or slower workout'], [undefined, 'playback-speed', 'Opaque ordinary row', 'Host generic hover'] ];
-              let valueFacts = freezeHome({ ...model, initialPanel: 'modifiers', modifiers: choices.map(([kind, id]) => ({ id, kind, label: kind ? 'HOST ignored title' : 'Opaque ordinary row', selected: true, disabled: false, locked: false, detail: kind === 'one-handed' ? 'Host hand detail' : 'MUST NOT PAINT SUBTEXT', reason: 'Host generic hover', hand: 'off', lane: 'off', options: ['off', '90', '360'].map(value => ({ value, disabled: false })), rate: 1 })) });
+              const choices = [ ['one-handed', 'opaque:choice/A?', 'One-handed', 'Two Handed (default)'], ['lane-changes', 'opaque:choice/B?', 'Lane Changes', 'Only the center lane appears in front of you'], ['no-bombs', 'opaque:choice/C?', 'No Bombs', 'No bombs to avoid in your workout'], ['obstacles', 'opaque:choice/D?', 'Obstacles', 'Adds walls to dodge for an extra bit of workout'], ['knee-strikes', 'opaque:choice/E?', 'Knee Strikes', 'Reach up to grab the rings, then SMASH your knee on the incoming strike target'], ['playback-speed', 'opaque:choice/F?', 'Playback Speed', 'Change the song speed for an extra fast or slower workout'], [undefined, 'playback-speed', 'Opaque ordinary row', 'Host generic hover'], [undefined, 'opaque:seated/G?', 'Seated', 'Adjusts the workout for playing in a seated position'] ];
+              let valueFacts = freezeHome({ ...model, initialPanel: 'modifiers', modifiers: choices.map(([kind, id]) => ({ id, kind, label: id === 'opaque:seated/G?' ? 'Seated Mode' : kind ? 'HOST ignored title' : 'Opaque ordinary row', selected: true, disabled: false, locked: false, detail: kind === 'one-handed' ? 'Host hand detail' : 'MUST NOT PAINT SUBTEXT', reason: 'Host generic hover', hand: 'off', lane: 'off', options: ['off', '90', '360'].map(value => ({ value, disabled: false })), rate: 1 })) });
               try {
                 edge.update(valueFacts); if (profile === 'mobile') tap(get('preview-tab-modifiers'));
                 for (const [kind, id, title, tip] of choices) {
@@ -4626,7 +4662,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 live = { ...model, typing: true }; s.update(model); targeted(live, ['u13-email-field']); assert.ok(s.parts.some(p => p.name === 'u13-parent-info') && s.parts.some(p => p.name === 'u13-privacy'), 'Flat focus retains explanatory body and secondary controls even at VR metrics'); const rectangles = [], fillRect = draw.fillRect; draw.fillRect = (...args) => { rectangles.push([...args, draw.fillStyle]); return fillRect.apply(draw, args); }; try { paint(find('u13-email-field')); } finally { draw.fillRect = fillRect; } assert.ok(rectangles.some(r => r[2] === 3 && r[3] === m.BODY && r[4] === api.palette.highlight), 'Actual native focused field paints its caret');
                 menu.xr.active = true; stage(live); assert.deepEqual(s.parts.map(p => p.name).sort(), ['ob-panel', 'parent-email-header', 'u13-email-field'].sort(), 'Only ACTUAL XR typing suppresses secondary copy/choices'); const xrField = find('u13-email-field'), headerEnd = Math.max(62, 24 + m.H3 * .95) + m.H3 * .3; assert.ok(Math.abs(xrField.y - scoped.layout.centre.top - (Math.max(125 - xrField.h / 2, headerEnd + 16) + xrField.h / 2)) < .001, 'XR nominal125 field respects full live-role title clearance'); const hiddenInk = paint(find('parent-email-header')).text; assert.equal(compact(hiddenInk.map(t => t.value).join('')), compact(model.title)); menu.xr.active = false; stage(model);
                 const nulls = { ...model, title: null, subtitle: null, email: null, placeholder: null, status: null, info: [], note: null, privacy: { ...model.privacy, label: null }, guest: { ...model.guest, label: null } }; stage(nulls); for (const p of s.parts) copy(p, null); live = nulls; native(seek('u13-email-field'), 'requestEmail', null); live = { ...nulls, placeholder: 'Host placeholder' }; s.update(live); copy(find('u13-email-field'), live.placeholder); assert.ok(paint(find('u13-email-field')).text.every(t => t.size === m.BODY && t.color === api.palette.mutedText && t.font.startsWith('400 '))); for (const name of ['u13-privacy', 'u13-guest']) assert.ok(find(name).disabled && find(name).target.disabled);
-                long = { ...model, title: 'HOSTPARENTTITLE'.repeat(18), subtitle: 'HOSTSUBTITLE'.repeat(20), email: 'HOSTEMAILDRAFTTOKEN'.repeat(64), status: 'HOSTSTATUSTOKEN'.repeat(18), info: ['Host supplied full information '.repeat(24)], note: 'HOSTNOTETOKEN'.repeat(24), privacy: { ...model.privacy, label: 'HOSTPRIVACYTOKEN'.repeat(24) }, guest: { ...model.guest, label: 'HOSTGUESTTOKEN'.repeat(24) } }; stage(long); live = long; assert.ok(copyPart('u13-email-field') !== find('u13-email-field') && find('u13-email-field').h === m.TARGET_MIN, `Actual ParentEmail split-field diagnostic: ${JSON.stringify({ kind, profile, xr: menu.xr.active, metrics: scoped.metrics, initialField: { name: field.name, h: field.h, w: field.w }, field: { name: find('u13-email-field').name, h: find('u13-email-field').h, w: find('u13-email-field').w, viewports: (find('u13-email-field').scrollViewports ?? []).map(v => ({ x: v.x, y: v.y, w: v.w, h: v.h })) }, copy: { name: copyPart('u13-email-field').name, h: copyPart('u13-email-field').h, w: copyPart('u13-email-field').w, viewports: (copyPart('u13-email-field').scrollViewports ?? []).map(v => ({ x: v.x, y: v.y, w: v.w, h: v.h })) }, sameIdentity: copyPart('u13-email-field') === find('u13-email-field'), emailCharacters: long.email.length, matchingParts: s.parts.filter(p => p.name.includes('email-field')).map(p => p.name) })}`); copy(find('parent-email-header'), long.title + long.subtitle); copy(copyPart('u13-email-field'), long.email); copy(find('u13-email-status'), long.status); copy(find('u13-parent-info'), long.info.join('') + long.note); copy(copyPart('u13-privacy'), long.privacy.label); copy(copyPart('u13-guest'), long.guest.label);
+                long = { ...model, title: 'HOSTPARENTTITLE'.repeat(18), subtitle: 'HOSTSUBTITLE'.repeat(20), email: 'HOSTEMAILDRAFTTOKEN'.repeat(profile === 'vr' ? 128 : 64), status: 'HOSTSTATUSTOKEN'.repeat(18), info: ['Host supplied full information '.repeat(24)], note: 'HOSTNOTETOKEN'.repeat(24), privacy: { ...model.privacy, label: 'HOSTPRIVACYTOKEN'.repeat(24) }, guest: { ...model.guest, label: 'HOSTGUESTTOKEN'.repeat(24) } }; stage(long); live = long; assert.ok(copyPart('u13-email-field') !== find('u13-email-field') && find('u13-email-field').h === m.TARGET_MIN, `Actual ParentEmail split-field diagnostic: ${JSON.stringify({ kind, profile, xr: menu.xr.active, metrics: scoped.metrics, initialField: { name: field.name, h: field.h, w: field.w }, field: { name: find('u13-email-field').name, h: find('u13-email-field').h, w: find('u13-email-field').w, viewports: (find('u13-email-field').scrollViewports ?? []).map(v => ({ x: v.x, y: v.y, w: v.w, h: v.h })) }, copy: { name: copyPart('u13-email-field').name, h: copyPart('u13-email-field').h, w: copyPart('u13-email-field').w, viewports: (copyPart('u13-email-field').scrollViewports ?? []).map(v => ({ x: v.x, y: v.y, w: v.w, h: v.h })) }, sameIdentity: copyPart('u13-email-field') === find('u13-email-field'), emailCharacters: long.email.length, matchingParts: s.parts.filter(p => p.name.includes('email-field')).map(p => p.name) })}`); copy(find('parent-email-header'), long.title + long.subtitle); copy(copyPart('u13-email-field'), long.email); copy(find('u13-email-status'), long.status); copy(find('u13-parent-info'), long.info.join('') + long.note); copy(copyPart('u13-privacy'), long.privacy.label); copy(copyPart('u13-guest'), long.guest.label);
               } else {
                 const title = find('u13-pending-title'), subtitle = find('u13-pending-subtitle'), status = find('u13-pending-status'), ti = paint(title).text[0], si = paint(subtitle).text[0], pi = paint(status).text; copy(title, model.title); copy(subtitle, model.subtitle); copy(status, model.paragraphs.map(p => p.text).join('')); assert.deepEqual([ti.size, ti.color, ti.font.startsWith('700 ')], [m.H3, api.palette.text, true]); assert.deepEqual([si.size, si.color, si.font], [m.TEXT_MIN, api.palette.mutedText, api.textFont({ size: m.TEXT_MIN, role: 'subtitle' })]); assert.deepEqual(pi.map(t => [t.size, t.color, t.font.startsWith('700 ')]), [[m.BODY, api.palette.highlight, true], [m.TEXT_MIN, api.palette.mutedText, false]]); assert.ok(paint(status).shapes.some(s => s.op === 'fill' && s.color === api.palette.rowFill)); assert.ok(Math.abs(title.y - title.h / 2 + ti.y - c.top - Math.max(62, 24 + m.H3 * .95)) < .001 && Math.abs(subtitle.y - subtitle.h / 2 + si.y - c.top - 100) < .001);
                 const resend = find('u13-resend'), change = find('u13-change'), guest = find('u13-guest'); assert.ok(Math.abs(resend.y - resend.h / 2 - (status.y + status.h / 2) - m.TARGET_GAP) < .001 && Math.abs(resend.y - change.y) < .001 && Math.abs(resend.x + resend.w / 2 + m.TARGET_GAP - (change.x - change.w / 2)) < .001); assert.ok(Math.abs(guest.y - guest.h / 2 - (resend.y + resend.h / 2) - m.TARGET_GAP) < .001 && Math.abs(guest.w - (c.w - 48)) < .001); for (const name of names) native(seek(name), intent(name)); identical({ ...model, paragraphs: model.paragraphs.map(p => ({ ...p })), controls: model.controls.map(row => row.map(p => ({ ...p }))) });

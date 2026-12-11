@@ -39,8 +39,10 @@ const MODIFIER_COPY = {
   'knee-strikes': { title: 'Knee Strikes', tip: 'Reach up to grab the rings, then SMASH your knee on the incoming strike target' },
   'playback-speed': { title: 'Playback Speed', tip: 'Change the song speed for an extra fast or slower workout' },
 };
-const modifierTitle = c => MODIFIER_COPY[c.kind]?.title ?? c.label;
-const modifierTip = c => c.kind === 'one-handed' ? HANDS.find(hand => hand.value === c.hand)?.tip ?? c.reason ?? ''
+const isSeated = c => /^seated(?:\s+mode)?$/i.test(c.label?.trim() ?? '');
+const modifierTitle = c => isSeated(c) ? 'Seated' : MODIFIER_COPY[c.kind]?.title ?? c.label;
+const modifierTip = c => isSeated(c) ? 'Adjusts the workout for playing in a seated position'
+  : c.kind === 'one-handed' ? HANDS.find(hand => hand.value === c.hand)?.tip ?? c.reason ?? ''
   : c.kind === 'lane-changes' ? LANES.find(option => option.value === c.lane)?.tip ?? c.reason ?? ''
     : MODIFIER_COPY[c.kind]?.tip ?? c.reason ?? c.detail ?? c.label;
 const DIFFICULTIES = ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'];
@@ -105,7 +107,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     const lines = wholeLines('Use Theme', textW, m.TEXT_MIN);
     return { controlX, textW, lines, pitch, h: Math.max(m.TARGET_MIN, m.TEXT_MIN * 2 + 28, lines.length * pitch + 24) };
   }
-  const accessibility = choice => choice.kind === 'one-handed' || /^seated(?:\s+mode)?$/i.test(choice.label?.trim() ?? '');
+  const accessibility = choice => choice.kind === 'one-handed' || isSeated(choice);
   function modeLayout(choices, width, m) {
     const order = choices.map((_, i) => i), rank = { flow: 0, mix: 1, boxing: 2 };
     if (order.length === 3 && order.every(i => modeIcon(choices[i]))) order.sort((a, b) => rank[modeIcon(choices[a])] - rank[modeIcon(choices[b])]);
@@ -233,9 +235,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     const { TEXT_MIN, BODY, H2, TARGET_MIN, TARGET_GAP } = m;
     const narrow = m.id === 'mobile', bottom = L.centre.bottom, rowH = Math.max(TARGET_MIN, TEXT_MIN * 2 + 28);
     let top = L.centre.top, height = bottom - top;
-    const slots = narrow ? [L.centre] : menu.xr.active
-      ? [{ x: 220, w: 420 }, { x: 800, w: 620 }, { x: 1380, w: 420 }]
-      : L.columns([420, 620, 420]);
+    const slots = narrow ? [L.centre] : L.columns([420, 620, 420]);
     const workoutInner = (narrow ? slots[0].w : slots[1].w) - 48;
     function modePresentation(snapshot) {
       const records = modeLayout(snapshot.modes, workoutInner, m);

@@ -445,15 +445,18 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     const panel = vr ? panelFor(it) : null;
     if (!panel && !it.panelProjected) { panelRendering(it); return; }
     const owner = panel ?? it, depth = owner.depth ?? 1.75;
-    const px = ctx.pxAt(depth), origin = ctx.worldAt(owner.x, owner.y, depth);
-    const right = ctx.worldAt(owner.x + 1, owner.y, depth), down = ctx.worldAt(owner.x, owner.y + 1, depth);
+    // Symmetric column sums can be800±1e-13; that is still the front-facing center.
+    const yaw = panel && Math.abs(panel.x - 800) > 1e-9 ? Math.sign(800 - panel.x) * layout().sideYawDegrees : 0;
+    // Hinge each side at its inner face edge on the centre's world-depth plane.
+    const hinge = yaw ? Math.sign(800 - owner.x) * owner.w / 2 : 0;
+    const px = ctx.pxAt(depth), origin = ctx.worldAt(owner.x + hinge, owner.y, depth);
+    const right = ctx.worldAt(owner.x + hinge + 1, owner.y, depth), down = ctx.worldAt(owner.x + hinge, owner.y + 1, depth);
     const rx = right.x - origin.x, ry = right.y - origin.y, rz = right.z - origin.z;
     const dx = down.x - origin.x, dy = down.y - origin.y, dz = down.z - origin.z;
     // Camera-facing normal, in design-pixel world units. Use the host's camera basis.
     const nx = dy * rz - dz * ry, ny = dz * rx - dx * rz, nz = dx * ry - dy * rx;
     const normalScale = px / (Math.hypot(nx, ny, nz) || 1);
-    const yaw = panel && panel.x !== 800 ? Math.sign(800 - panel.x) * layout().sideYawDegrees : 0;
-    const a = yaw * Math.PI / 180, x = it.x - owner.x, y = it.y - owner.y;
+    const a = yaw * Math.PI / 180, x = it.x - owner.x - hinge, y = it.y - owner.y;
     it.base.x = origin.x + x * (rx * Math.cos(a) - nx * normalScale * Math.sin(a)) + y * dx;
     it.base.y = origin.y + x * (ry * Math.cos(a) - ny * normalScale * Math.sin(a)) + y * dy;
     it.base.z = origin.z + x * (rz * Math.cos(a) - nz * normalScale * Math.sin(a)) + y * dz;

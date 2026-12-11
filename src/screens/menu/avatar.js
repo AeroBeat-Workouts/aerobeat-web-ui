@@ -17,7 +17,7 @@ export function createAvatarScreen({ kit, menu = kit.menu }, { model, actions })
     const m = kit.metrics, L = kit.layout, c = L.centre, narrow = m.id === 'mobile';
     const gap = c.top - (L.headerY + L.headerH / 2), top = narrow ? c.top + NARROW.sectionH + gap : c.top;
     const slots = narrow ? [{ x: c.x, w: c.w }, { x: c.x, w: c.w }, { x: c.x, w: c.w }]
-      : m.id === 'vr' ? [{ x: 285, w: 530 }, { x: 800, w: 460 }, { x: 1315, w: 530 }] : L.columns([530, 460, 530]);
+      : L.columns([530, 460, 530]);
     return { m, c, narrow, top, bottom: c.bottom, slots,
       shape: sig([m, c.x, c.w, top, c.bottom, slots, narrow ? narrowTab : '', tab, s.figure?.style,
         s.models.map(x => x.id), s.colours.map(x => [x.id, x.options.map(v => v.id)]), s.sections.map(x => [x.id, x.kind, x.icons.map(v => v.id)])]) };

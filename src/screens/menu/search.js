@@ -295,7 +295,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
         if (ui.panel === 'filters') filters(800, L.centre.w);
         else if (ui.panel === 'detail') detail(800, L.centre.w); else results(800, L.centre.w);
       } else {
-        const columns = m.id === 'vr' ? [{ x: 255, w: 470 }, { x: 800, w: 580 }, { x: 1345, w: 470 }] : L.columns([470, 580, 470]);
+        const columns = L.columns([470, 580, 470]);
         filters(columns[0].x, columns[0].w); results(columns[1].x, columns[1].w); detail(columns[2].x, columns[2].w);
       }
       capture(); refresh(); stopTicker = attachScrollTicker(menu, motions, movers);
