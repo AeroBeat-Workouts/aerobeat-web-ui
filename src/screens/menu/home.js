@@ -204,18 +204,28 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const innerW = width - 2 * INNER, innerH = BAND_H - 2 * INNER;
       const left = 800 - innerW / 2, top = BAND_TOP + INNER, bottom = top + innerH;
       const axis = portrait ? 'y' : 'x';
-      // Aim for nine art-only squares, but never shrink the native target/gap floors.
-      const stripLength = portrait ? innerH - TARGET_MIN - TARGET_GAP : innerW;
-      const side = Math.max(TARGET_MIN, (stripLength - 8 * CARD_GAP) / 9);
-      const stride = side + CARD_GAP, stripW = portrait ? Math.max(side, 2 * TARGET_MIN + TARGET_GAP) : innerW;
+      // Freeze the original nine-slot geometry before spending only the strip's
+      // former arrow-row space. The Hero must not move or shrink as tiles grow.
+      const baselineLength = portrait ? innerH - TARGET_MIN - TARGET_GAP : innerW;
+      const baselineSide = Math.max(TARGET_MIN, (baselineLength - 8 * CARD_GAP) / 9);
+      const stripW = portrait ? Math.max(baselineSide, 2 * TARGET_MIN + TARGET_GAP) : innerW;
       const stripX = portrait ? left + innerW - stripW / 2 : 800;
-      const stripTop = portrait ? top : bottom - TARGET_MIN - TARGET_GAP - side;
-      const viewport = [{ x: portrait ? stripX - side / 2 : left, y: stripTop, w: portrait ? side : innerW, h: portrait ? stripLength : side }];
-      const v = viewport[0], center = portrait ? v.y + v.h / 2 : v.x + v.w / 2;
-      const visible = Math.max(1, Math.floor((stripLength + CARD_GAP) / stride));
+      const stripTop = portrait ? top : bottom - TARGET_MIN - TARGET_GAP - baselineSide;
       const heroW = portrait ? innerW - stripW - TARGET_GAP : innerW;
       const heroH = portrait ? innerH : stripTop - TARGET_GAP - top;
       const heroX = portrait ? left + heroW / 2 : 800, heroY = top + heroH / 2;
+      const endSpace = TARGET_MIN + TARGET_GAP;
+      const stripLength = (portrait ? innerH : innerW) - 2 * endSpace;
+      // Portrait width is limited by the unchanged Hero's existing side rail;
+      // landscape grows down from its old top to the existing inner bottom.
+      const side = Math.max(TARGET_MIN, Math.min(2 * baselineSide,
+        portrait ? stripW : bottom - stripTop, stripLength));
+      const stride = side + CARD_GAP;
+      const viewport = [{ x: portrait ? stripX - side / 2 : left + endSpace,
+        y: portrait ? top + endSpace : stripTop,
+        w: portrait ? side : stripLength, h: portrait ? stripLength : side }];
+      const v = viewport[0], center = portrait ? v.y + v.h / 2 : v.x + v.w / 2;
+      const visible = Math.max(1, Math.floor((stripLength + CARD_GAP) / stride));
       let selected = cards.findIndex((_, i) => readAt(i).id === ui.heroId);
       if (selected < 0) selected = ui.carouselIndex == null ? Math.floor((cards.length - 1) / 2)
         : Math.max(0, Math.min(cards.length - 1, Math.round(ui.carouselIndex)));
@@ -257,9 +267,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           contentSize: 2 * padding + cards.length * stride - CARD_GAP }), () => read().disabled);
         moving.push({ it, place });
       });
-      const arrowsY = bottom - TARGET_MIN / 2, arrowStep = TARGET_MIN + TARGET_GAP;
-      motion.arrows = [chevron('v2-carousel-prev', stripX - arrowStep / 2, arrowsY, portrait ? 'up' : 'left', false, () => motion.move(-1)),
-        chevron('v2-carousel-next', stripX + arrowStep / 2, arrowsY, portrait ? 'down' : 'right', false, () => motion.move(1))];
+      const arrowsY = stripTop + side / 2;
+      motion.arrows = [chevron('v2-carousel-prev', portrait ? stripX : left + TARGET_MIN / 2,
+        portrait ? top + TARGET_MIN / 2 : arrowsY, portrait ? 'up' : 'left', false, () => motion.move(-1)),
+      chevron('v2-carousel-next', portrait ? stripX : left + innerW - TARGET_MIN / 2,
+        portrait ? bottom - TARGET_MIN / 2 : arrowsY, portrait ? 'down' : 'right', false, () => motion.move(1))];
       motion.paint();
     }
     function activityEntry(room) {

@@ -2314,7 +2314,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const panel = find(s, 'v2-workouts'), list = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
               assert.equal(list.length, overflowing.rows.reduce((n, r) => n + r.cards.length, 0), 'All supplied occurrences share one strip');
               if (profile !== 'mobile') assert.equal(panel.w, homeKit.layout.columns([360, 760, 360])[1].w);
-              assert.ok(panel.columns >= 1 && panel.columns <= 9, 'Approximate-nine fit preserves native target floors');
+              assert.ok(panel.columns >= 1 && panel.columns <= 9, 'Enlarged strip capacity preserves native target floors');
               assert.equal(panel.carouselAxis, profile === 'mobile' ? 'y' : 'x');
               const hero = find(s, 'v2-hero'); assert.equal(s.parts.filter(p => p.name === 'v2-hero').length, 1);
               assert.ok(list.length >= 4); let partial = 0;
@@ -2327,8 +2327,27 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               assert.ok(title.length && title.every(row => Number(row.font.match(/([\d.]+)px/)?.[1]) >= homeKit.metrics.BODY));
               assert.equal(title.map(row => row.value).join(' '), hero.readPlaylist().name, 'Hero full title remains readable at BODY');
               const first = list[0], v = first.scrollViewports[0], prev = find(s, 'v2-carousel-prev'), next = find(s, 'v2-carousel-next');
-              for (const arrow of [prev, next]) assert.ok(arrow.y - arrow.h / 2 >= v.y + v.h + homeKit.metrics.TARGET_GAP - .01, 'Arrow touch bounds do not overlap strip');
-              assert.ok(panel.carouselAxis === 'x' ? hero.y + hero.h / 2 + homeKit.metrics.TARGET_GAP <= v.y + .01 : hero.x + hero.w / 2 + homeKit.metrics.TARGET_GAP <= v.x + .01, 'Hero and strip stay disjoint');
+              const m = homeKit.metrics, gap = m.TARGET_GAP, vertical = panel.carouselAxis === 'y';
+              if (vertical) {
+                assert.ok(prev.y + prev.h / 2 + gap <= v.y + .01 && next.y - next.h / 2 - gap >= v.y + v.h - .01, 'Vertical arrows sit at strip ends with the native gap');
+                for (const arrow of [prev, next]) assert.ok(Math.abs(arrow.x - (v.x + v.w / 2)) < .01, 'Vertical arrows align with the strip');
+              } else {
+                assert.ok(prev.x + prev.w / 2 + gap <= v.x + .01 && next.x - next.w / 2 - gap >= v.x + v.w - .01, 'Horizontal arrows sit at strip ends with the native gap');
+                for (const arrow of [prev, next]) assert.ok(Math.abs(arrow.y - (v.y + v.h / 2)) < .01, 'Horizontal arrows align with the strip');
+              }
+              // Approved37.23 changes the strip, NOT the already accepted Hero geometry.
+              const innerW = panel.w - 2 * api.INNER, innerH = panel.h - 2 * api.INNER;
+              const oldLength = vertical ? innerH - m.TARGET_MIN - gap : innerW;
+              const oldSide = Math.max(m.TARGET_MIN, (oldLength - 8 * gap) / 9);
+              const oldStripW = vertical ? Math.max(oldSide, 2 * m.TARGET_MIN + gap) : innerW;
+              const oldHeroW = vertical ? innerW - oldStripW - gap : innerW;
+              const oldHeroH = vertical ? innerH : innerH - m.TARGET_MIN - 2 * gap - oldSide;
+              const oldHero = [panel.x - innerW / 2 + oldHeroW / 2, panel.y - innerH / 2 + oldHeroH / 2, oldHeroW, oldHeroH];
+              [hero.x, hero.y, hero.w, hero.h].forEach((n, i) => assert.ok(Math.abs(n - oldHero[i]) < .01, 'Hero retains exact pre37.23 position and size'));
+              assert.ok(first.w >= oldSide * 1.75 - .01 && first.w <= oldSide * 2 + .01, 'Thumbnails grow to about twice their previous size without shrinking Hero');
+              assert.ok(v.x >= panel.x - panel.w / 2 + api.INNER - .01 && v.x + v.w <= panel.x + panel.w / 2 - api.INNER + .01 && v.y >= panel.y - panel.h / 2 + api.INNER - .01 && v.y + v.h <= panel.y + panel.h / 2 - api.INNER + .01, 'Enlarged strip remains inside the native panel padding');
+              if (!vertical) assert.ok(Math.abs(v.y - (hero.y + hero.h / 2 + gap)) < .01, 'Horizontal thumbnail growth starts at the old strip top and extends downward');
+              assert.ok(vertical ? hero.x + hero.w / 2 + gap <= v.x + .01 : hero.y + hero.h / 2 + gap <= v.y + .01, 'Hero and strip stay disjoint');
               for (const p of [prev, next]) assert.ok(p.w >= homeKit.metrics.TARGET_MIN && p.h >= homeKit.metrics.TARGET_MIN);
               hoverAll();
             };
