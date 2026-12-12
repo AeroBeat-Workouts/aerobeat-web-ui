@@ -2,6 +2,10 @@
 
 **Date:** 2026-12-08
 
+## Resumed — December 11, 22:41 ET
+
+Coordinator434 explicitly released quiet: the Pico update was deferred. This lane remains on the old Core and gpt-6.1-sol medium; new children must use Astra low. The goal is resumed at revision274. Continue in the approved order: Home37.23 actual QA through813/872, then Preview action rows37.25, then HUD37.21. No children or product runs were active during the hold. Producer product687f01a and checkpoint55db0d1 remain published and tracked-clean, with the three unrelated untracked files retained. A resumed handoff asked813 for any collected Home before-after artifacts and split Preview diagnostic facts; do not launch duplicate QA while the existing owner is active. Memory search is healthy local-vector and supports the single-presenter ownership rule; older thumbnail-caption preferences are superseded by the explicit current Home iteration.
+
 ## Migration checkpoint — December 11, 21:34 ET
 
 Coordinator434 relayed Derrick's approved Pico migration at22:00, with quiescence by21:50 and a move to Astra6.3 medium. **No new children or test/build/browser runs will start before the Coordinator resumes this lane after the update.** This is a non-terminal checkpoint, not a completed delivery. The Coordinator will pause/resume the active goal; do not bypass that hold.
