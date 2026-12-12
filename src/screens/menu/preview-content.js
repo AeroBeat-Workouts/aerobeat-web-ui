@@ -230,8 +230,17 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       g.save(); g.translate(labelled ? 12 : (W - target) / 2, 0); iconPaint(g, playing ? 'stop' : 'play', target, H); g.restore();
       if (labelled) text(g, 'Preview', target + 24, H / 2 + size * .36, { size, max: W - target - 40 });
     }, (p, input) => { if (!p.disabled && !blocked()) invoke(actions.setSongPreview, read().id, !read().audioPreview.playing, p, input); },
-    () => [read().id, read().audioPreview?.playing, read().audioPreview?.enabled], blocked);
-    it.label = 'Preview'; hoverTip(kit, it, () => read().audioPreview?.playing === true ? 'Stop Preview' : 'Preview'); return it;
+    () => [read().id, read().audioPreview?.playing, read().audioPreview?.enabled],
+    // Known unavailable audio retains native hover, like a disabled Lane choice.
+    // Busy/unknown/missing actions and native motion/visibility still mute the target.
+    () => busy() || !read()?.id || !callable('setSongPreview') || typeof read().audioPreview?.enabled !== 'boolean'
+      || typeof read().audioPreview?.playing !== 'boolean',
+    () => [{ selectionDisabled: blocked(), greyed: blocked(), baseFade: blocked() ? .5 : 1 }]);
+    it.label = 'Preview'; hoverTip(kit, it, () => {
+      const audio = read().audioPreview;
+      return audio?.enabled === false && typeof audio.reason === 'string' && audio.reason.trim()
+        ? audio.reason : audio?.playing === true ? 'Stop Preview' : 'Preview';
+    }); return it;
   }
   function previewControl() {
     return { height: target, make: (x, y, W, H) => [audioButton('preview-song-preview', song, x, y, W, H)] };

@@ -4946,8 +4946,49 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           for (const reason of ['missing-callback', 'disabled-audio', 'unknown-playing', 'busy']) {
             const callback = actions.setSongPreview; if (reason === 'missing-callback') actions.setSongPreview = undefined;
             const prior = facts, guarded = { ...prior, busy: reason === 'busy', playlist: { ...prior.playlist, songs: prior.playlist.songs.map((r, i) => i ? r : { ...r, audioPreview: { playing: reason === 'unknown-playing' ? null : false, enabled: reason !== 'disabled-audio' } }) } };
-            publish(guarded); assert.equal(get(audioName(records[0].id)), button); assert.ok(button.disabled && button.target.disabled); const n = calls.length, start = uploads.length; tap(button); assert.equal(calls.length, n); assert.equal(uploads.length, start); assert.equal(editorOpen(), false);
+            publish(guarded); assert.equal(get(audioName(records[0].id)), button);
+            if (reason === 'disabled-audio') { assert.ok(!button.disabled && !button.target.disabled); assert.equal(button.selectionDisabled, true, 'Known unavailable Preview retains hover but blocks native activation'); }
+            else assert.ok(button.disabled && button.target.disabled);
+            const n = calls.length, start = uploads.length, flash = button.flash, scale = { ...button.inner.scale };
+            for (const input of ['click', 'ray', 'dwell']) button.target.onSelect(input);
+            assert.equal(calls.length, n); assert.equal(uploads.length, start); assert.equal(editorOpen(), false);
+            assert.equal(button.flash, flash); assert.deepEqual({ ...button.inner.scale }, scale, 'Unavailable Preview rejects before native selection feedback');
             actions.setSongPreview = callback; publish(prior); assert.ok(!button.disabled && !button.target.disabled);
+          }
+          // The same host reason reaches both retained native audio targets; this is
+          // source-level target hover input, not a rendered physical-ray proof.
+          {
+            const prior = facts;
+            const audioFacts = audioPreview => ({ ...prior, playlist: { ...prior.playlist, songs: prior.playlist.songs.map((r, i) => i ? r : { ...r, audioPreview }) } });
+            const hoverCopy = (p, expected) => {
+              assert.ok(whole(p) && !p.target.disabled);
+              for (const target of menu.hands.targets) target.hover = false;
+              p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1);
+              const tip = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
+              assert.ok(tip && !tip.hidden); assert.equal(painted(tip).text.map(t => t.value).join(' '), expected);
+              p.target.hover = false; api.updateV2Common(scoped, .1);
+            };
+            for (const editor of [false, true]) {
+              publish(audioFacts({ playing: false, enabled: true }));
+              if (editor) { tap(seek(rowName(records[0].id))); assert.equal(editorOpen(), true); }
+              const p = seek(editor ? 'preview-song-preview' : audioName(records[0].id), editor ? 'preview-song-settings' : 'preview-songs');
+              const target = p.target;
+              for (const [reason, playing, expected] of [['Preview unavailable', false, 'Preview unavailable'], ['Updated host reason', false, 'Updated host reason'], [null, false, 'Preview'], ['  ', true, 'Stop Preview']]) {
+                publish(audioFacts({ playing, enabled: false, reason }));
+                assert.equal(get(p.name), p); assert.equal(p.target, target); assert.equal(p.selectionDisabled, true);
+                hoverCopy(p, expected);
+                const n = calls.length, flash = p.flash, scale = { ...p.inner.scale };
+                for (const input of ['click', 'ray', 'dwell']) p.target.onSelect(input);
+                assert.equal(calls.length, n); assert.equal(p.flash, flash); assert.deepEqual({ ...p.inner.scale }, scale);
+                assert.equal(editorOpen(), editor);
+              }
+              publish(audioFacts({ playing: false, enabled: true, reason: 'Stale unavailable reason' }));
+              assert.equal(p.selectionDisabled, false); hoverCopy(p, 'Preview');
+              const n = calls.length; tap(p); assert.equal(calls.length, n + 1, 'Host re-enabling retains original Preview intent');
+              if (editor) closeEditor();
+              if (profile === 'mobile') { tap(get('preview-tab-playlist')); settle(); }
+            }
+            publish(prior);
           }
           // The original two rows fit mobile; only the motion phase needs extra host rows to require native overflow.
           publish({ ...facts, playlist: { ...facts.playlist, songs: [...facts.playlist.songs, ...Array.from({ length: 8 }, (_, i) => ({ ...facts.playlist.songs[0], id: `audio37:motion/${i}` }))] } });

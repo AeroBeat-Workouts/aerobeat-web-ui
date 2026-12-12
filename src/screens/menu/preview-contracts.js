@@ -28,7 +28,7 @@
  * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean}>} PreviewSettings
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
  * @typedef {Readonly<{id:string,label:string,disabled?:boolean}>} PreviewReportOption
- * @typedef {Readonly<{playing:boolean,enabled:boolean}>} PreviewAudio
+ * @typedef {Readonly<{playing:boolean,enabled:boolean,reason?:string|null}>} PreviewAudio
  * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:CanvasImageSource|null,description?:string|null,audioPreview?:PreviewAudio|null,playedBefore?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
  * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean|null,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
@@ -73,6 +73,12 @@
  * and center editor. Missing/null omits the action; unknown playing, enabled!==true,
  * missing setSongPreview or busy disables it. Selection requests !playing through
  * setSongPreview(songId,playing,part,input); only the next host snapshot changes art.
+ * Optional audioPreview.reason is host display copy for enabled:false, distinct
+ * from the song's chart unavailableReason. Nonempty reason overrides Preview/Stop
+ * Preview hover only while unavailable; enabled audio ignores stale reason copy.
+ * Known unavailable audio keeps native hover but selectionDisabled rejects before
+ * flash or callback. Busy/unknown/missing-action and native visibility/motion/modal
+ * guards still mute input. No audio availability or network failure is inferred.
  * Row Preview has its own native target, separated from the edit target by the
  * profile target gap. Very narrow rows put Preview below the metadata instead.
  * Optional song.playedBefore is host history, independent of playlist.completed,
