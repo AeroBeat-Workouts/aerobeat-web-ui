@@ -160,7 +160,7 @@ export const NAV_ITEMS = Object.freeze([
   ['home', 'Home', 'home'], ['search', 'Search', 'search'], ['library', 'Library', 'library'],
   ['lobby', 'Lobby', 'friends'], ['create', 'Create', 'create'], ['recordings', 'Recordings', 'record'], ['settings', 'Settings', 'settings'],
 ].map(navItem));
-// Desktop keeps the full catalog when it fits; VR always ends with native More.
+// Keep the ordered catalog when it fits; VR uses More only for two or more hidden destinations.
 export const NAV_OPTIONS = {
   a: { label: 'Nav A', items: [...NAV_ITEMS.slice(0, 4), navItem(['more', 'More', 'more'])], more: NAV_ITEMS.slice(4) },
   b: { label: 'Nav B', items: [...NAV_ITEMS.slice(0, 4), navItem(['more', 'More', 'more'])], more: NAV_ITEMS.slice(4) },
@@ -184,11 +184,15 @@ export function navLayout(narrow, { navOption, items, more, profile = narrow ? '
   let rows = fits ? expanded : base.some(row => row.key === 'more') ? base : variant.items;
   let hidden = fits ? [] : overflow;
   if (m.id === 'vr' && expanded.length) {
-    // Use the desktop's ordered destinations, retaining a real final More even
-    // when every destination could fit. Dropped destinations stay in that order.
-    rows = [...expanded.slice(0, -1), navItem(['more', 'More', 'more'])];
-    hidden = expanded.slice(-1);
-    while (rows.length > 1 && needed(rows, m.TEXT_MIN) > W) hidden.unshift(rows.splice(rows.length - 2, 1)[0]);
+    rows = expanded; hidden = [];
+    if (!fits && expanded.length > 1) {
+      // A lone destination replaces More directly. If the whole catalog cannot
+      // fit at the floor, retain room for More with at least two hidden entries.
+      const retained = Math.max(0, expanded.length - 2);
+      rows = [...expanded.slice(0, retained), navItem(['more', 'More', 'more'])];
+      hidden = expanded.slice(retained);
+      while (rows.length > 1 && needed(rows, m.TEXT_MIN) > W) hidden.unshift(rows.splice(rows.length - 2, 1)[0]);
+    }
   }
   if (!fits || m.id === 'vr') { size = preferredSize; while (size > m.TEXT_MIN && needed(rows, size) > W) size--; }
   if (needed(rows, size) > W) throw new RangeError('Navigation does not fit the available profile width');
@@ -234,8 +238,8 @@ export function bottom(ctx, narrow, options = {}) {
       else {
         const w = 380, h = INNER * 2 + rows.length * m.TARGET_MIN + (rows.length - 1) * m.TARGET_GAP;
         popup = modalPopup({ ...ctx, menu: ctx.menu ?? kit.menu }, { name: 'v2-more',
-          x: Math.min(it.x, 800 + layout.W / 2 - w / 2), y: y - bounds.footerH / 2 - 20 - h / 2, w, rows,
-          selected: options.selected, labelSize: m.H3, keepTargets: [it.id], onSelect: key => options.onSelect?.(key),
+          x: Math.min(it.x, 800 + layout.W / 2 - w / 2), y: y - bounds.footerH / 2 - Math.max(20, m.TARGET_GAP) - h / 2, w, rows,
+          selected: options.selected, labelSize: m.H3, frontFacing: m.id === 'vr', keepTargets: [it.id], onSelect: key => options.onSelect?.(key),
           onClose: () => { popup = null; redrawAnchor(); } });
       }
       redrawAnchor();

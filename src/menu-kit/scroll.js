@@ -8,7 +8,9 @@ const REGIONS = new WeakMap();
 
 /** Live eligible native scroll regions, smallest viewport first for nested routing.
  * Host converts wheel/stick/drag input to design-frame pixels and calls scrollBy.
- * Positive deltas move content up/left; false permits boundary bubbling.
+ * Positive deltas move content up/left. Choose the innermost hovered area once
+ * and consume its input even when scrollBy returns false (at an end or zero range).
+ * A false result means no travel, never permission to chain to a parent/page.
  */
 export function getScrollRegions(menu) {
   const entries = REGIONS.get(menu);
@@ -31,7 +33,7 @@ function registerRegion(menu, motion, motions, config) {
     throw new RangeError('Scroll region needs its pixel stops or positive pixelsPerUnit');
   const owner = config.owner ?? motion.owner;
   const expired = () => Boolean((motions && !motions.has(motion)) || owner?.alive === false);
-  const eligible = () => !expired() && motion.limit() > 0 && !(owner &&
+  const eligible = () => !expired() && motion.limit() >= 0 && !(owner &&
     (owner.disabled || owner.hidden || owner.removing || owner.want === 0 || owner.show < .99));
   motion.eligible = eligible;
   const active = () => {
@@ -224,7 +226,7 @@ export function scrollMotion(menu, initial, limit, commit, apply, scrollMotions,
       commit(next); m.paint();
     },
     beginDrag(now, pixels, value) {
-      if (!eligible() || !Number.isFinite(now)) return false;
+      if (!eligible() || !(m.limit() > 0) || !Number.isFinite(now)) return false;
       toPixels = pixels; toValue = value;
       m.dragging = m.busy = true; m.throwing = m.continuous = false;
       m.target = m.value; velocity = 0; sampleTime = m.lastTick = now;

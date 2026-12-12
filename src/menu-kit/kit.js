@@ -446,7 +446,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     if (!panel && !it.panelProjected) { panelRendering(it); return; }
     const owner = panel ?? it, depth = owner.depth ?? 1.75;
     // Symmetric column sums can be800±1e-13; that is still the front-facing center.
-    const yaw = panel && Math.abs(panel.x - 800) > 1e-9 ? Math.sign(800 - panel.x) * layout().sideYawDegrees : 0;
+    const yaw = panel && !panel.frontFacing && Math.abs(panel.x - 800) > 1e-9 ? Math.sign(800 - panel.x) * layout().sideYawDegrees : 0;
     // Hinge each side at its inner face edge on the centre's world-depth plane.
     const hinge = yaw ? Math.sign(800 - owner.x) * owner.w / 2 : 0;
     const px = ctx.pxAt(depth), origin = ctx.worldAt(owner.x + hinge, owner.y, depth);
@@ -485,6 +485,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
    * @param {boolean} [o.locked] Completed selection shows the Premium prompt.
    * @param {boolean} [o.corner] Prominent white pill action.
    * @param {boolean} [o.overlay] Foreground UI ignores world depth, including future reskins.
+   * @param {boolean} [o.frontFacing] Keep this panel and its children on the camera-facing plane, for example a footer popover.
    * @param {boolean} [o.accent]
    * @param {number} [o.depth] Metres from the eye, default 1.75.
    * @param {object} [o.panel] Explicit containing panel (including controls outside its bounds).

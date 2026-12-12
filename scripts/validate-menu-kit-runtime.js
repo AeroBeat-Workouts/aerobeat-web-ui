@@ -71,6 +71,55 @@ const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
       assert.equal(f.motion.busy, false, 'Motion always finishes within a finite frame bound');
       assert.ok(frames < hz * 5);
     }
+    // Discovery is independent of travel: hosts consume the first hovered region,
+    // including at an end or when fully fitted. This is not a host input-router test.
+    {
+      const menu = {}, motions = new Set();
+      function nested(name, viewport, initial, limit) {
+        const owner = { alive: true, show: 1, want: 1, x: 0, y: 0, root: new GraphNode(name) };
+        return scrollMotion(menu, initial, limit, () => {}, () => {}, motions, owner,
+          { axis: 'y', owner, viewports: [viewport], pixelsPerUnit: 100 });
+      }
+      const outer = nested('outer', { x: 0, y: 0, w: 500, h: 400 }, 0, 10);
+      const fitted = nested('fitted', { x: 130, y: 120, w: 80, h: 60 }, 0, 0);
+      const inner = nested('inner-at-end', { x: 100, y: 100, w: 200, h: 150 }, 2, 2);
+      const regions = getScrollRegions(menu);
+      assert.ok(regions.length === 3 && regions[0] === fitted.region && regions[1] === inner.region && regions[2] === outer.region,
+        'Nested discovery is smallest-first, including zero range');
+      assert.equal(getScrollRegions(menu).find(r => r.contains(150, 140)), fitted.region, 'Fully fitted innermost area remains the hovered choice');
+      const rayPoint = fitted.region.rayToDesign({ origin: new Vec3(150, -140, 1), direction: new Vec3(0, 0, -1) });
+      assert.ok(rayPoint && fitted.region.contains(rayPoint.x, rayPoint.y), 'Zero-range native plane remains ray-discoverable');
+      assert.equal(fitted.region.scrollBy(100), false);
+      fitted.owner.hidden = true;
+      assert.equal(getScrollRegions(menu).find(r => r.contains(150, 140)), inner.region, 'An eligible inner area stays discoverable at its end');
+      assert.equal(inner.region.scrollBy(100), false);
+      assert.equal(inner.busy, false); assert.equal(outer.value, 0); assert.equal(outer.busy, false);
+      assert.equal(getScrollRegions(menu).find(r => r.contains(20, 20)), outer.region, 'Outer-only hover remains independently discoverable');
+      motions.clear(); assert.equal(getScrollRegions(menu).length, 0, 'Retired nested descriptors are removed');
+    }
+    {
+      const f = fixture({ limit: 0 });
+      const regions = getScrollRegions(f.menu);
+      assert.ok(regions.length === 1 && regions[0] === f.region, 'Live zero-range viewport remains discoverable');
+      for (const delta of [-100, 100]) assert.equal(f.region.scrollBy(delta), false);
+      assert.equal(f.region.beginDrag(0), false, 'No-range drag cannot start a native control mute');
+      assert.equal(f.motion.beginDrag(0, n => n, n => n), false, 'Direct motion entry also rejects no-range drag');
+      assert.equal(f.region.dragBy(100, 20), false); assert.equal(f.region.endDrag(20), false);
+      f.motion.move(1); f.motion.tick(30); assert.equal(f.region.cancelDrag(), false);
+      assert.equal(f.motion.value, 0); assert.equal(f.motion.target, 0);
+      assert.equal(f.motion.busy, false); assert.equal(f.motion.dragging, false); assert.equal(f.motion.throwing, false);
+      assert.deepEqual(f.paints, [], 'Zero-range gestures never paint/busy-mute controls');
+      assert.deepEqual(f.commits, []); assert.deepEqual(f.settled, [], 'No travel cannot emit settlement');
+    }
+    for (const mutation of [f => { f.owner.disabled = true; }, f => { f.owner.hidden = true; },
+      f => { f.owner.removing = true; }, f => { f.owner.want = 0; }, f => { f.owner.show = .5; },
+      f => { f.owner.alive = false; }, f => { f.motions.clear(); }]) {
+      const f = fixture({ limit: 0 }); mutation(f);
+      assert.equal(getScrollRegions(f.menu).length, 0, 'Zero range never bypasses owner/lifecycle eligibility');
+      assert.equal(f.region.contains(10, 10), false); assert.equal(f.region.viewports.length, 0);
+      assert.equal(f.region.beginDrag(0), false); assert.equal(f.region.scrollBy(100), false);
+      assert.deepEqual(f.paints, []); assert.deepEqual(f.commits, []); assert.deepEqual(f.settled, []);
+    }
     const finishes = [];
     for (const hz of [20, 60, 120]) {
       clock = 0; const f = fixture({ initial: 10 });
@@ -121,7 +170,7 @@ const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
       f.region.endDrag(40); clock = 40; finish(f); assert.equal(f.motion.value, 2);
       f.region.beginDrag(clock); f.region.dragBy(-10000, clock + 20); assert.equal(f.motion.value, 0);
       f.region.endDrag(clock + 20); clock += 20; finish(f); assert.equal(f.motion.value, 0);
-      assert.equal(f.region.scrollBy(-1), false, 'Boundary bubbling remains false');
+      assert.equal(f.region.scrollBy(-1), false, 'Boundary reports no travel, not permission to chain');
     }
     for (const snap of [false, true]) {
       clock = 0; const f = fixture({ snap });
@@ -664,6 +713,16 @@ try {
   const modalRow = kit.add({ kind: 'plate', name: 'modal-row', overlay: true, x: 800, y: 500, w: 100, h: 80, depth: 1.25, order: 490, onSelect() {} });
   tick(); assert.equal(modalRow.containingPanel, modal); assert.equal(modalRow.base.z, -1.3); assert.equal(centre.base.z, -1.8);
   after(modalRow, modal); after(modal, centred);
+  {
+    const footerPopup = kit.add({ kind: 'panel', name: 'footer-popup', frontFacing: true, overlay: true, x: 1400, y: 800, w: 380, h: 123, depth: 1.3, order: 480 });
+    const footerRow = kit.add({ kind: 'plate', name: 'footer-popup-row', panel: footerPopup, overlay: true, x: 1400, y: 800, w: 332, h: 75, depth: 1.25, order: 490, onSelect() {} });
+    tick();
+    assert.equal(footerPopup.root.yaw, 0); assert.equal(footerRow.root.yaw, 0, 'Off-center footer popup children do not acquire cockpit side yaw');
+    assert.equal(footerRow.containingPanel, footerPopup); assert.equal(footerRow.base.z, footerPopup.base.z);
+    assert.ok(footerPopup.base.distance(menu.context.worldAt(footerPopup.x, footerPopup.y, footerPopup.depth)) < .000001, 'Footer popup uses the native camera-facing projection without a side hinge');
+    assert.equal(footerRow.target.entity, footerRow.root, 'The existing native target stays on the same popup plane');
+    kit.remove(footerRow); kit.remove(footerPopup); tick();
+  }
   const nested = kit.add({ kind: 'panel', name: 'nested', x: 800, y: 500, w: 180, h: 180, depth: 1.3, order: 480 });
   const nestedRow = kit.add({ kind: 'plate', name: 'nested-row', x: 800, y: 500, w: 80, h: 80, depth: 1.05, order: 490, noMat: true });
   tick(); assert.equal(nestedRow.containingPanel, nested); assert.equal(nestedRow.base.z, -1.3); after(nested, modal); after(nestedRow, nested);

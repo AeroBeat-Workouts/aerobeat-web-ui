@@ -38,7 +38,7 @@ function rowPaint(g, W, H, { label, icon, selected, primary, labelSize = BODY },
  * Selection closes/restores input before calling onSelect(key). No backdrop or input loop.
  */
 export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
-  rows = [], selected, labelSize, keepTargets = [], onSelect, onClose } = {}) {
+  rows = [], selected, labelSize, frontFacing = false, keepTargets = [], onSelect, onClose } = {}) {
   const { kit, menu = kit.menu } = ctx;
   const metrics = metricsFor(kit), { TARGET_MIN, TARGET_GAP } = metrics;
   labelSize ??= metrics.H3;
@@ -54,7 +54,7 @@ export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
   const width = Math.max(TARGET_MIN + PAD * 2, w);
   const h = PAD * 2 + rows.length * TARGET_MIN + Math.max(0, rows.length - 1) * TARGET_GAP;
   let open = true;
-  const panel = kit.add({ kind: 'panel', name, x, y, w: width, h, depth: 1.3, order: 480, overlay: true,
+  const panel = kit.add({ kind: 'panel', name, x, y, w: width, h, depth: 1.3, order: 480, overlay: true, frontFacing,
     draw: (g, W, H) => fillPanel(g, W, H) });
   const parts = [panel, ...rows.map((row, i) => plate(kit, {
     name: `${name}-${row.key}`, x, y: y - h / 2 + PAD + TARGET_MIN / 2 + i * (TARGET_MIN + TARGET_GAP),

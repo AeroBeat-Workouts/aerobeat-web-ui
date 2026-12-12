@@ -1036,7 +1036,7 @@ try {
     account: { get label() { return accountLabel; } }, utilities: [utility, { id: 'display', icon: 'volume' }],
     items: [{ key: 'one', label: 'One', icon: 'home' }, { key: 'two', label: 'Two', icon: 'search' }], selected: 'one' });
   assert.ok(Array.isArray(liveBars));
-  const one = liveBars.find(part => part.key === 'v2-nav-one'), overflowNav = liveBars.find(part => part.key === 'v2-nav-more');
+  const one = liveBars.find(part => part.key === 'v2-nav-one'), two = liveBars.find(part => part.key === 'v2-nav-two');
   const mode = liveBars.find(part => part.key === 'v2-utility-mode'), display = liveBars.find(part => part.key === 'v2-utility-display');
   const identity = liveBars.map(part => [part, part.root, part.target, part.x, part.y, part.w, part.h]);
   const targetCount = runtime.hands.targets.length, partCount = liveKit.items.size;
@@ -1046,7 +1046,7 @@ try {
   liveBars.update({ selected: 'two', utilities: [{ id: 'mode', icon: 'headset' }, { id: 'display', onSelect() { throw new Error('Display-only gained a target'); } }] });
   assert.ok(textDraws.some(([text]) => text === 'After'), 'Account getters stay live');
   textDraws.length = 0; one.redraw(); assert.deepEqual(textDraws.at(-1), ['One', api.palette.text]);
-  overflowNav.redraw(); assert.deepEqual(textDraws.at(-1), ['More', api.palette.highlight], 'Selecting a supplied overflow destination highlights the retained VR More control');
+  two.redraw(); assert.deepEqual(textDraws.at(-1), ['Two', api.palette.highlight], 'A lone remaining supplied destination is shown and highlighted directly, not hidden behind More');
   shapeDraws.length = 0; mode.redraw(); assert.notDeepEqual(shapeDraws, originalIcon, 'Updated icon reaches real draw path');
   for (const part of liveBars) part.show = part.want = 1;
   mode.target.onSelect('ray'); assert.deepEqual(modeAction, [mode, 'ray'], 'Icon-only patch preserves action and input origin');
@@ -1871,7 +1871,7 @@ console.log('Bar sizing, profile nav/name parity, native tooltip default/edge/st
       app: { root, on(type, fn) { events.add(fn); }, off(type, fn) { events.delete(fn); } },
       addTarget(name, entity, options) { const target = { name, entity, ...options, arm: 0 }; this.hands.targets.push(target); return target; } };
     // Keep a deliberately constrained 640px VR footer for the three-row More
-    // lifecycle journey. Normal VR retains the desktop catalog with final More.
+    // lifecycle journey. Normal fitting VR shows the complete catalog directly.
     native = api.createKit(unitLayerRuntime(runtime), pc, { vrScale: { width: .925, height: 1 } });
     const tick = () => { for (let i = 0; i < 5; i++) for (const fn of [...events]) fn(.1); };
     // Synthetic dispatcher honors native disabled flags instead of bypassing the input registry.
@@ -1910,15 +1910,23 @@ console.log('Bar sizing, profile nav/name parity, native tooltip default/edge/st
     assert.deepEqual(seven, ['home', 'search', 'library', 'lobby', 'create', 'recordings', 'settings']);
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const expanded = api.navLayout(profile === 'mobile', { profile, width: 1560 });
-      assert.deepEqual(expanded.items.map(row => row.key), profile === 'vr' ? [...seven.slice(0, -1), 'more'] : seven,
-        'VR retains desktop destination order and always ends with More; other profiles show the full fitting catalog');
-      assert.deepEqual(expanded.more.map(row => row.key), profile === 'vr' ? seven.slice(-1) : []);
+      assert.deepEqual(expanded.items.map(row => row.key), seven,
+        'Every profile shows the full fitting catalog, including direct Settings instead of a one-entry More');
+      assert.deepEqual(expanded.more.map(row => row.key), []);
       assert.deepEqual([...expanded.items.filter(row => row.key !== 'more').map(row => row.key), ...expanded.more.map(row => row.key)], seven,
         'No desktop destination is lost or reordered when moved into More');
       assert.ok(expanded.size >= api.SIZE_PROFILES[profile.toUpperCase()].TEXT_MIN);
     }
+    for (const width of [640, 760, 900, 1200, 1560]) {
+      const layout = api.navLayout(false, { profile: 'vr', width });
+      assert.ok(layout.more.length === 0 || layout.more.length >= 2, 'VR never wraps exactly one destination in More');
+      assert.equal(layout.items.at(-1).key, layout.more.length ? 'more' : 'settings');
+      assert.deepEqual([...layout.items.filter(row => row.key !== 'more').map(row => row.key), ...layout.more.map(row => row.key)], seven);
+    }
+    const twoOverflow = api.navLayout(false, { profile: 'vr', width: 760 });
+    assert.deepEqual(twoOverflow.more.map(row => row.key), ['recordings', 'settings'], 'Two overflowing destinations retain one final More');
     const expandedFooter = api.bottom({ kit: native, menu: runtime }, false, { width: 1560 });
-    assert.deepEqual(expandedFooter.slice(1).map(part => part.key), [...seven.slice(0, -1), 'more'].map(key => `v2-nav-${key}`));
+    assert.deepEqual(expandedFooter.slice(1).map(part => part.key), seven.map(key => `v2-nav-${key}`));
     assert.equal(expandedFooter.isMoreOpen(), false);
     expandedFooter.dispose(); for (const part of expandedFooter) native.remove(part); tick();
     const choices = [], bars = api.buildHomeV2Bars({ kit: native, menu: runtime }, {
@@ -1939,7 +1947,8 @@ console.log('Bar sizing, profile nav/name parity, native tooltip default/edge/st
     select(home); assert.deepEqual(choices, [], 'Muted navigation cannot click through');
     ink.length = 0; more.redraw(); assert.equal(ink.at(-1).color, api.palette.highlight, 'Open More is highlighted');
     const popup = [...native.items].find(part => part.key === 'v2-more');
-    assert.deepEqual([popup.x, popup.y, popup.w, popup.h], [Math.min(more.x, native.layout.centre.right - 190), 670.5, 380, 323], 'More anchors above the common footer within its width');
+    assert.deepEqual([popup.x, popup.y, popup.w, popup.h], [Math.min(more.x, native.layout.centre.right - 190), native.layout.footerY - native.layout.footerH / 2 - native.metrics.TARGET_GAP - 323 / 2, 380, 323], 'More anchors above the common footer with the full profile gap');
+    assert.equal(popup.frontFacing, true, 'VR footer popover keeps its footer-facing native plane rather than the side-panel hinge');
     const popupRows = [...native.items].filter(part => part.key.startsWith('v2-more-'));
     assert.deepEqual(popupRows.map(part => part.key), ['v2-more-create', 'v2-more-recordings', 'v2-more-settings']);
     assert.ok(popupRows.every(part => part.w === 332 && part.h === api.SIZE_PROFILES.VR.TARGET_MIN));
