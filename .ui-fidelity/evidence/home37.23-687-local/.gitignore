@@ -1,0 +1,4 @@
+# Original bytes remain in the owning QA artifact folders.
+# Large lossless decodes are local supporting images, not new goldens.
+*-reference.png
+*-real.png

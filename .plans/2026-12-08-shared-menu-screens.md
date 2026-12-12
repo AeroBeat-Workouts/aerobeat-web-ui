@@ -2,6 +2,17 @@
 
 **Date:** 2026-12-08
 
+## Current checkpoint — December 11, 23:12 ET
+
+**Home37.23 has actual before/after evidence and its one fresh review. Layout is GO WITH FOLLOW-UPS; functional QA is not complete.** Exact local-built687 normal mockc6cb appGByKft0q (3194764bytes, SHA256f26e8bc67ab2146a973a3776fceed89768888bdd95d525a74c16f35aebe32497) produced matched1600×1000flat before/after and genuine nativeXR captures/video. The public page has advanced to later documentation commits, so this is not installed687 evidence. Fresh Astra-low reviewer `d8d5ffaf-6b37-418e-b1b5-b41bbe18b757` completed read-only review. It found no demonstrated visual defect or actionable complexity. Flat and XR Hero geometry is identical; thumbnails doubled downward, end chevrons are clear, and fewer whole tiles are the approved delta. Parent opened the actual before/after flat images and XR after.
+
+- Actual capture roots: `/home/derrick/.dsh/projects/aerobeat/.review/vr-preshell-20261211/home-687-before-flat/` and sibling `home-687-after/`. NativeXR raw31pass/1fail then abort: enabled Next never acquired hover in6seconds; no trigger was forced.
+- QA813 repeated unchanged687 at32pass/1fail and retained `home-687-aim-diagnostic/shots/xr-layout-aim-failure.json`: the ray is on the correct Next coordinates, but a logically disabled partial thumbnail wins physical hover. Its native rectangle overlaps the end arrow. The mock's detached addTarget return is not forwarding disabled state to the separately registered hand target. SDK already writes that existing disabled property (`kit.js597–632`); no supplier geometry/API patch is indicated. QA813 owns the host bridge diagnosis/repair and actual recheck in the serial D window, at most23:30. Do not force eligibility or shift controls to hide it. Keep both raw failures.
+- The same one reviewer will inspect the affected actual repair result if needed. Do not create a second reviewer or competing browser. Preview action rows and HUD remain queued after Home QA.
+- Required fidelity support now has partial native geometry parity, original/real/diff/composite images and advisory region metrics in `.ui-fidelity/evidence/home37.23-687-local/report.md`. Flat changed4.1806875%, XR3.0329375% at channel threshold40, no masks/crop/resize. These are advisory against an explicitly superseded old strip reference, not a new5% acceptance criterion. Font/color/radius facts, canonical1280×800mirror coverage, updated approved imagery and human disposition remain missing. Reference-update follow-up `aerobeat-web-ui-xqm.37.28` records the approved old-golden delta without adding an acceptance row or product feature. **Formal fidelity stays INVALID/INCOMPLETE.** No image metric promotes a golden or input result.
+- Native tracker1360731 preserves104required/levels/frozenbuild,0current/19ever. Existing Home functional row is FAIL with actual incomplete-input evidence; presentation is INVALID, not passed. All physical/fidelity/B/cursors and More/snap/entry gaps remain open.
+- All local shell jobs are collected; fresh reviewer finished without edits/runs. No parent browser/hardware claim. Exact next action: receive QA813's existing bridge cause/fix and actual negative-control/Next input proof, retain old failures, then have the same reviewer inspect affected evidence. Source checks are already green; do not rerun them or commission new audits in lieu of this real boundary check.
+
 ## Resumed — December 11, 22:41 ET
 
 Coordinator434 explicitly released quiet: the Pico update was deferred. This lane remains on the old Core and gpt-6.1-sol medium; new children must use Astra low. The goal is resumed at revision274. Continue in the approved order: Home37.23 actual QA through813/872, then Preview action rows37.25, then HUD37.21. No children or product runs were active during the hold. Producer product687f01a and checkpoint55db0d1 remain published and tracked-clean, with the three unrelated untracked files retained. A resumed handoff asked813 for any collected Home before-after artifacts and split Preview diagnostic facts; do not launch duplicate QA while the existing owner is active. Memory search is healthy local-vector and supports the single-presenter ownership rule; older thumbnail-caption preferences are superseded by the explicit current Home iteration.
@@ -1243,8 +1254,16 @@ ui_fidelity:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
     files: [design/menu-layouts/index.html, design/menu-layouts/src/main.js, design/menu-layouts/src/screens-avatar-v2.js, design/menu-layouts/src/screens-search-v2.js, design/menu-layouts/src/screens-preview-v2.js, design/menu-layouts/src/screens-account.js, design/menu-layouts/src/screens-multiplayer.js, design/menu-layouts/src/screens-country.js, design/menu-layouts/src/screens-weekly-goal.js, design/menu-layouts/src/screens-theme-v2.js, .plans/2026-12-08-charts-provider.md]
     approved: 2026-12-11 # Latest bounded Derrick amendment via434; no acceptance inferred.
-    revision: quest3-dec11-1717-planar-pagers-uniform-current-vr-widths-cockpit-nav-more-seated
+    revision: dec11-2000-home-downward-strip-and-1958-direct-single-overflow
     amendments:
+      - approved: '2026-12-11T20:00:00-05:00'
+        authority: Derrick explicit approval relayed by Coordinator434
+        revision: home-downward-twofold-thumbnails-end-chevrons-unchanged-hero
+        scope: grow Home thumbnails downward about2x for truthful completion circle/check; preserve exact current Hero size and position; end chevrons, narrower viewport and fewer whole tiles permitted; real flat/VR before-after and one fresh reviewer required; affected old nine-small-tile reference is stale, not accepted
+      - approved: '2026-12-11T19:58:00-05:00'
+        authority: Derrick clarification relayed by Coordinator434
+        revision: direct-single-overflow-more-only-two-or-more
+        scope: show one overflow destination directly, today Settings; More appears only for2+hidden destinations; fixedbar plus overflow stays complete ordered and nonduplicated; supersedes mandatory-final-More language in older17:17 amendment
       - approved: '2026-12-11T17:17:00-05:00'
         authority: Derrick Quest3 feedback relayed by Coordinator434; current-VR width baseline clarified17:24
         revision: planar-vr-pagers-uniform-current-widths-inner-hinge-trailing-more-seated-description
