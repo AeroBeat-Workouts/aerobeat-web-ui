@@ -2,7 +2,22 @@
 
 **Date:** 2026-12-08
 
-## Current checkpoint — December 11, 21:00 ET
+## Migration checkpoint — December 11, 21:34 ET
+
+Coordinator434 relayed Derrick's approved Pico migration at22:00, with quiescence by21:50 and a move to Astra6.3 medium. **No new children or test/build/browser runs will start before the Coordinator resumes this lane after the update.** This is a non-terminal checkpoint, not a completed delivery. The Coordinator will pause/resume the active goal; do not bypass that hold.
+
+- All local jobs and child work are finished and collected. No browser, server, hardware claim or file-write window is held. Children are stored/ready, not running. Do not wake them for a migration acknowledgement.
+- Product HEAD is `687f01a318d1bbd802a216f10846ef0be4b792df`, tree `2317b864840e590b780b3a5ad78c85ddfb0b8df3`; origin is verified. It includes the Home strip iteration, c5 Preview reason and8a8b nav/scroll repair. Existing source API206/runtime204/JSDoc/SDK checks pass. The tracked tree is clean before this checkpoint-only edit; three unrelated untracked files remain protected.
+- Home37.23 is **ready for actual QA**, not accepted. QA813/872 own matching real flat/VR before-after and input checks, then one new fresh reviewer. Candidate687 is published; do not consume private source or invent a width fixture. Before material: QA813's8a8bR3 VR captures; Root467's possible flat8a8b `03-home.png` in its preview-native-9f run, subject to matching viewport/profile. Root retains immutable8a8b andc5 builds.
+- Default8a8b review is **GO WITH FOLLOW-UPS**, raw65pass/2fail retained. Two-or-more-item More remains unexercised37.26; snap sampling and entry eligibility remain37.27. Formal fidelity is INVALID/INCOMPLETE; physical acceptance and frozen counts are unchanged.
+- Preview37.24 actual mockc6cb/UIc5 new failure is still unclassified. The old driver uses one combined check: a click point was found, physical interactive is false, the audio model equals a two-field disabled object, and the post-click model is unchanged. No per-clause/feedback facts were retained. Known disabled Preview is intentionally hoverable with native selectionDisabled guarding activation. QA813 must retain separate actual facts in the next ordinary run; neither waive the result nor patch source speculatively.
+- Latest game4e58/UI687 is68pass/3fail, not all green. Root467 owns the repeated mode-flow readiness diagnosis and its worker's bounded driver repair. The leading stale `mode-flow` versus `preview-mode-flow` key hypothesis is not yet proven. Home687 does not edit calibration or those keys.
+- Preview action-row37.25 and HUD37.21 have not started. Resume them only after Home QA ordering is satisfied. Root owns true formatted multiplier facts, separate from Combo; HUD still needs the immutable two-panel comparison and Derrick's choice.
+- Native acceptance tracker revision1349327 retains104required rows and evidence levels: frozen0current/19ever. Home references now reflect the approved20:00 iteration; no pass was promoted. Active goal `goal-b96e596c-e6ef-4dd9-b907-9e685faa4d1e` revision272 remains active until Coordinator pause. Hourly timer237 revision7 remains armed; scheduled wait241 revision0 is a ready-for-QA deferral. Native pauses/holds take precedence over both.
+
+**Exact resume point:** read this checkpoint, the owning Beads37.23/24/26/27 and current Git status. Collect any new813/872/467 milestones. If actual687 flat+VR artifacts are ready, send them to **one new** reviewer, not prior criticc23 or coderdeff1. If they are not ready, retain the ready-for-QA state without launching duplicate tests or moving to later visual work. Do not alter P0/RC4 or relabel source results as actual acceptance.
+
+## Prior checkpoint — December 11, 21:00 ET
 
 **Published source:** `c5dbdea204d32696b383bcad4dd202c59efa5a2f` / tree `934f67b52edad482e785684ba35e206de806d54b` is origin-verified and tracked-clean. This includes the nav/scroll repair `8a8b502` plus the optional guarded Preview unavailable-reason hover. Full existing source checks pass. Root and mock owners have the exact pins; source checks are not actual acceptance.
 
