@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 1:53 PM ET
+## Active — December 13, 2:09 PM ET
+
+7b / `.37.21` — VR type correction `e7c562a` is with Root467 for recapture. 7941 has the four movie paths. C19’s Flow90 `mix467c/flow-1797182370547/b7aa/cue-250-left.png` shows the separate A score covering the turn arrow. Verify B during a turn, not just straight play.
+
+**Webcam diagnosis:** In `181812/hud-3.png` the note starts at x470 while Pause extends to about x613. The entire card sits inward, not just its text. The SDK positions the panel against a 40° menu frame, but the renderer applies a 48° gameplay camera. At 1600×1000 the predicted face spans x179–604, matching the image. Nose compensation corrects translation, not the wider field of view. The VR type change cannot affect this. The SDK now uses the flat camera and design-pixel scale to reclaim the extra width without shrinking text or changing gameplay. `npm run check:menu-kit` passed projected bounds (face x33–458), Pause and first score in source. The initial fixture copied the kit and missed its allocation sentinel; inheriting the kit restored the live rollback check. Root467 to verify motion, clipping and dwell in the real game. Camera pitch and other note paths remain unverified.
+
+### December 13, 1:53 PM ET
 
 7b — C19 verified all four comparison halves against the originals and recommends B for layout choice only. The VR multiplier and caption are too small. A VR (`183016`, frame 9 at 2.361 seconds) shows a note over Score. No score collision appeared in 19 B frames. Both VR movies start without values. Notes cross song details in both webcam movies and Pause in B at song time 12.642 seconds. Clear stills do not establish clearance in motion.
 

@@ -4379,7 +4379,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const scoped = api.createKit(menu, pc, { profile }), m = scoped.metrics, L = scoped.layout, model = kind === 'playing' ? playingModel : betweenModel, create = kind === 'playing' ? createPlayingScreen : createBetweenScreen;
             try {
               const chrome = scoped.add({ name: 'transition-host-chrome', kind: 'plate', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host'); const baseline = updates.size, before = new Set(updates), calls = [], actions = Object.fromEntries((kind === 'playing' ? ['pause'] : betweenKeys.map(([key]) => key)).map(key => [key, (...args) => calls.push([key, ...args])]));
-              const s = create({ kit: scoped, menu }, { model, actions }); s.reveal({ delay: 0 });
+              const webcam = kind === 'playing' && profile === 'desktop';
+              const kit = webcam ? { __proto__: scoped, ctx: { ...scoped.ctx, camera: { camera: { fov: 48, aspectRatio: 1.6 } },
+                pxAt: depth => 2 * depth * Math.tan(20 * Math.PI / 180) / 1000 } } : scoped;
+              const s = create({ kit, menu }, { model, actions }); s.reveal({ delay: 0 });
               // Playing/Between staged owners remain SHOW0 without kit ticks; settle CURRENT visibility before native input.
               const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
               const arrow = direction => s.parts.find(p => p.name === (kind === 'playing' ? `hud-${direction}` : `between-body-${direction}`)), footer = () => s.parts.filter(p => p.target && p !== arrow('up') && p !== arrow('down'));
@@ -4394,6 +4397,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               metadata(); bounds(); let live = model, long, replacement;
               if (kind === 'playing') {
                 const score = find('hud-score'), feedback = find('hud-feedback'), panel = find('hud-panel'), song = find('hud-song'), pause = find('hud-pause'), scoreInk = painted(score).text;
+                if (webcam) {
+                  assert.equal(pause.x, panel.x);
+                  const screenX = x => 800 + (x - 800) * Math.tan(20 * Math.PI / 180) / Math.tan(24 * Math.PI / 180);
+                  assert.ok(screenX(panel.x - panel.w / 2) >= 24 && screenX(pause.x + pause.w / 2) < 460);
+                }
                 assert.equal(score.panel, panel); assert.equal(song.panel, panel); assert.equal(score.noMat, true); assert.equal(score.hudPlate, true);
                 assert.deepEqual([score.x, score.w, score.depth, song.depth], [panel.x, panel.w, panel.depth, panel.depth]);
                 assert.ok(Math.abs(score.y + score.h / 2 - (song.y - song.h / 2)) < .001);

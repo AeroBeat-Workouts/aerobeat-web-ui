@@ -32,7 +32,14 @@ export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }
   }
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, min = m.TEXT_MIN, title = Math.max(30, min);
-    const w = Math.min(520, L.width - 2 * L.inset), x = m.id === 'mobile' ? L.centre.x : Math.max(L.left + L.inset + w / 2, Math.min(300, L.right - L.inset - w / 2));
+    const w = Math.min(520, L.width - 2 * L.inset);
+    let x = m.id === 'mobile' ? L.centre.x : Math.max(L.left + L.inset + w / 2, Math.min(300, L.right - L.inset - w / 2));
+    // Flat gameplay widens the camera while worldAt still uses menu design pixels.
+    const camera = m.id === 'desktop' && kit.ctx.camera?.camera;
+    if (camera && !camera.horizontalFov && camera.fov > 0 && camera.fov < 180 && camera.aspectRatio > 0) {
+      const halfWidth = camera.aspectRatio * Math.tan(camera.fov * Math.PI / 360) / kit.ctx.pxAt(1);
+      if (Number.isFinite(halfWidth)) x -= Math.max(0, halfWidth - L.width / 2);
+    }
     const ink = [], put = (value, px, y, width, size, weight = 400, tone = 'muted', align = 'left') => {
       const lines = wrap(value, width, size, weight);
       lines.forEach((text, i) => ink.push({ text, x: px, y: y + i * size * 1.25, size, weight, tone, align }));
