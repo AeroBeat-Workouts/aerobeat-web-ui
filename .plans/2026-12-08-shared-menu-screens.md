@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 1:12 AM ET
+## Active — December 13, 1:23 AM ET
+
+4a (.37.27): the old connection blocker is gone. In emulated XR, Mix’s description covered Upgrade even though the Premium input checks passed. The shared tooltip now clears immediately while the Premium panel is present, including its exit fade. The source suite passed with held hover, Close and restored descriptions. Before/after: `.review/preview25-1212/hud/out/{xr-premium,xr-clear}/premium-open.png`.
+
+Both local runs finished 79/1. All nine cards were inert during motion. Premium muted 51 of 52 tracked Preview controls (Mix is the trigger), rejected a background Seated press and restored the original eligibility on Close. The remaining failure is raw target flags on invisible entry, not a demonstrated invisible selection. Final SDK `2f44a9f` rebuild in sibling `xr-clear-final` repeated 79/1 with zero bad motion frames. Two fresh reviewers (f0ef3f92 and aa411578) confirmed unobstructed Upgrade and Close with the ray still on Mix. Neither found an actionable Premium defect. Upgrade activation was not exercised. Next: reconcile the raw entry flags with QA813; retain the failure without inferring click-through. More, game integration and physical Quest are separate and still open.
+
+### December 13, 1:12 AM ET
 
 4a (.37.27): a fresh emulated trigger inside Seated’s eventual bounds while invisible produced no hit, hover or preference change. The same target (#199) toggled off → on → off after reveal. Moving to Flow and back restored the Seated description. Isolated SDK d477d0a run: 76/1, evidence `.review/preview25-1212/hud/out/xr-reentry/{entry.json,check.log}`. First attempt 74/2 had sampled a tooltip already under the pointer; actual leave and reentry restored the original assertion. The remaining raw flag failure is real but did not cause an invisible activation in this test. QA813 has the trace. Next: correlate carousel targets with local motion and test independent modal mutes. No physical Quest claim.
 
