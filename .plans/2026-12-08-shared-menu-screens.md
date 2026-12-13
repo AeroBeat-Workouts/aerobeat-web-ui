@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 12:10 PM ET
+## Active — December 13, 1:11 PM ET
+
+7b — The unified panel now has a populated local VR capture after Resume (`.37.21`). Lead92 checked Root467’s `local-20261213-180053/hud.json` and `hud-3.png` under the game checkout’s `.tmp/integration-e2e`. Game `f6f29637+`, UI `9cd56d50`, bundle `87778d58`: values were absent at 2.924 seconds, then Score 0, Combo ×0 and Multiplier x1 at 4.503, 6.134 and 7.693 seconds. The cyan controller covers part of the multiplier label, song details and Pause. Latest `121352-game` shows Resume succeeded but its screenshot precedes score publication.
+
+Next: Root467 has the comparison pins for matching Silver Screen views with controllers clear: separate panels `3025a75a` and unified `9cd56d50`. The private `c5dbdea` recording uses the same separate-panel presenter but a different playlist. Compare matched captures before Derrick chooses. No installed or fidelity verdict.
+
+### December 13, 12:10 PM ET
 
 5/8 — Lead92 corrected the README for `.37.36`. Search focuses native input in XR; only name and email use in-world keys. `npm run check:menu-kit` passed, including focus and cleanup. Game `2b89fdd9` passes the shared request through `search-v2.js`. Next device check: open Search by controller, type and submit with the Quest keyboard, then confirm cleanup on exit.
 
