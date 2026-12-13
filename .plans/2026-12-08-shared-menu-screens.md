@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 11:17 AM ET
+## Active — December 13, 11:24 AM ET
+
+4 — Closed `.37.30` for shared panel geometry only. Setup, Calibration and Settings use Home’s centre column in VR and retain their flat geometry (`fdd4dc0`). The menu API passed. The two reviewers recorded below requested no product changes. I checked the settled Setup, locked Calibration, Home and direct Settings captures in `../.review/preview25-1212/hud/out/xr-registration-scroll/` (81 passed, 0 failed). The centre panel edges align across all four views. The top and bottom bars clear the centre panel. This does not establish physical aiming or golden acceptance.
+
+Next: Root467’s game binding is needed for the wrist video. Home still needs game categories and completion data, navigation checks and physical confirmation of carousel motion. Keep `.37.23`, `.37.34` and dependent `.37.25` open.
+
+### December 13, 11:17 AM ET
 
 7a — Supplier checks complete for `aerobeat-web-ui-xqm.37.25` and `.37.29`. Closed `.37.29`. Keep `.37.25` open until Home dependencies `.37.23` and `.37.34` close. QA813’s layout build `1a1ca4c2` with UI `3025a75a` passed 413/0. The old visibility test assumed every cover scrolls. The corrected test checks fixed covers against the visible playlist panel. I inspected both header PNGs: Morning Mix has a gold check, Lagoon Drive an empty ring. Both artworks are fully inside the panel. One trusted click on unavailable Song audio showed hover but no flash, playback or model change across 11 frames.
 
