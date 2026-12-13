@@ -2,7 +2,34 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 2:26 AM ET
+## Active — December 13, 9:29 AM ET
+
+4a (`aerobeat-web-ui-xqm.37.27`): Ready for integration. Rebuilt local IWER `../.review/preview25-1212/hud/out/xr-registration-scroll/check.log` 81/0. Lines 100–102: Seated #199 missed while hidden, hovered without activation at 23% reveal and toggled twice when visible. Lines 122–128: no jointly eligible hidden, masked or partial targets. The two handles are asserted independently at source only. Premium rejected background input and Close restored eligibility. This does not cover More, card-local busy state, mask pixels, all negative presses, physical Quest or installed game acceptance.
+
+Fresh QA children verified running, then reviewed the local trace, screenshot and change: `f7b88d67-9138-40fd-9225-87d04a18a75e` checked entry flags versus presses; `d19cd98d-a438-4893-b07f-ded42cfded85` checked scrolling and modal restoration and reran the API suite. Neither found an actionable product regression. If more trace detail is needed, include both handle flags in existing rows. No special path for redundant writes on failed Premium fit without an observed issue. Next: QA813 check in the consuming build. Root467 still owns the real wrist binding.
+
+### December 13, 9:26 AM ET
+
+4a: The first local XR run (`xr-registration`) passed 81/0, including the separate hidden guard. Source tests then exposed a stale mute on the last Theme row. The revised SDK leaves scrolling visibility to the scroll owner. It mutes only during non-rendered reveal frames, failed Premium placement and retirement. Initial registration still reflects logical state before the first frame; muting at construction broke the existing host contract. The Preview and Country paging fixtures now supply the 50 ms they advance to frame callbacks instead of producing `NaN` reveal progress. All existing assertions remain. `npm run check:menu-kit` and `node --max-old-space-size=256 scripts/validate-menu-kit-runtime.js` passed. Check the rebuilt XR journey and independent reviews next.
+
+### December 13, 9:19 AM ET
+
+4a (`aerobeat-web-ui-xqm.37.27`): QA813 confirmed that the hidden registration check stands independently of actual hits. Lead92 owns the SDK correction. Next: check both native handles during delayed entry, visible recovery and removal, then repeat the local XR journey in the available browser window. Root467 still owns the game wrist binding.
+
+### Entry diagnosis before repair
+
+- **Problem:** Hidden targets must not advertise live input. Open Preview in XR and sample Seated during the panel delay, then after reveal.
+- **Observed symptom:** `FAIL hidden: naturally observed logical/physical guards` (local `xr-partial/check.log`, 80/1). At zero reveal the root is off but registration remains enabled. This is not an invisible activation.
+- **Root cause:** `createKit` registers a target before switching off its root. `reveal` sets show to zero and requests entry. During the delay `update` skips hidden roots without syncing eligibility. Removal also changes the requested state before destruction without syncing it.
+- **Evidence:** `kit.js` 607–641, 755–758, 806–824, 935–942. The guard samples flags, not geometry. Log lines 99–102 show #199 missed while hidden, hovered without activation at 0.1965 and toggled twice when visible.
+- **Alternatives:** A stale host handle is less likely because both flags agree. A projection leak is least likely: no hidden hit rectangle or press occurred.
+- **Failed approaches:** Settling snap timing and clearing Premium descriptions addressed other failures. Neither changed registration. Negative presses alone cannot establish the separate invariant.
+- **Verification test:** Observe the raw registration and distinct handle before and after real update ticks, with modal and external mutes intact. Repeat the same XR guard and press checks without changing their predicates.
+- **Corrective action:** Include non-rendered entry and retiring targets in SDK eligibility; restore through the existing ownership check as soon as visible. Keep partial hover and activation thresholds separate.
+- **Related files/components:** `src/menu-kit/kit.js`, `scripts/validate-menu-kit-api.js`, host native target setters.
+- **Remaining uncertainty:** Check host timing with the local XR run. Physical aiming still needs headset testing.
+
+### December 13, 2:26 AM ET
 
 5a (`aerobeat-web-ui-xqm.37.22`): The runtime suite now sends wheel and arrow events through the shared router with three nested lists. A fully fitted list consumed reverse input. A list at its end consumed forward input. Neither moved the list behind it. Reverse and outer-only wheel checks confirmed both movable lists still responded. `node --max-old-space-size=256 scripts/validate-menu-kit-runtime.js` passed. This is source coverage only; nested input in the game and Quest remain open.
 

@@ -1152,7 +1152,15 @@ try {
       const shell = api.buildOnboarding({ kit: nativeKit, menu: nativeMenu }, { step: null, hideBack: true, canNext: false, onNext() { nextCalls++; } });
       const next = shell.next, raw = nativeMenu.hands.targets.find(target => target.name === next.id);
       assert.ok(raw && next.target !== raw, 'Logical handle and physical registration are deliberately distinct');
-      nativeKit.reveal(shell.parts); for (const part of shell.parts) part.show = part.want;
+      nativeKit.reveal(shell.parts);
+      shell.setCanNext(true);
+      const registration = () => [next.root.enabled, next.target.disabled, raw.disabled];
+      assert.equal(next.disabled, false, 'Next is logically enabled throughout delayed entry');
+      tick(.05);
+      assert.deepEqual(registration(), [false, true, true], 'Panel delay keeps both handles muted');
+      for (let frame = 0; frame < 12; frame++) tick(.05);
+      assert.deepEqual(registration(), [true, false, false], 'Visible Next releases the entry mute');
+      shell.setCanNext(false);
       assert.deepEqual([next.disabled, next.target.disabled, raw.disabled], [true, true, true]);
       raw.onSelect('ray'); assert.equal(nextCalls, 0);
       shell.setCanNext(true);
@@ -1177,6 +1185,8 @@ try {
       modal.close(); assert.equal(next.nativeTargetMutes, 0);
       assert.deepEqual([next.disabled, next.target.disabled, raw.disabled], [false, false, false], 'Last modal release restores the now-enabled owner');
       raw.onSelect('ray'); assert.equal(nextCalls, 2);
+      nativeKit.remove(next.revealPanel);
+      assert.deepEqual(registration(), [true, true, true], 'Exit mutes the panel member before its artwork disappears');
     } finally { nativeKit.dispose(); }
     assert.equal(nativeMenu.hands.targets.length, 0);
   }
@@ -2629,7 +2639,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             if (label === 'Preview' && part.scrollViewports) {
               const savedPerformance = globalThis.performance; let now = savedPerformance.now();
               globalThis.performance = { now: () => now };
-              const settle = () => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) fn(); } };
+              const settle = () => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) fn(.05); } };
               const whole = () => !part.hidden && part.scrollViewports.some(v => part.x - part.w / 2 >= v.x - .01 && part.x + part.w / 2 <= v.x + v.w + .01 && part.y - part.h / 2 >= v.y - .01 && part.y + part.h / 2 <= v.y + v.h + .01);
               try {
                 const list = name.startsWith('preview-song-') && name !== 'preview-song-host-song' ? 'preview-editor' : 'preview-songs';
@@ -3332,7 +3342,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const countryKit = api.createKit(menu, pc, { profile }), priorXr = menu.xr.active, priorPerformance = globalThis.performance; let countryNow = 1000;
       globalThis.performance = { now: () => countryNow };
-      const settleCountry = () => { for (let frame = 0; frame < 8; frame++) { countryNow += 50; for (const fn of updates) fn(); } };
+      const settleCountry = () => { for (let frame = 0; frame < 8; frame++) { countryNow += 50; for (const fn of updates) fn(.05); } };
       try {
         menu.xr.active = false;
         const persistent = countryKit.add({ kind: 'plate', name: 'host-country-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });

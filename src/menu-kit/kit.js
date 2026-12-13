@@ -606,7 +606,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     let ownedTargetDisabled;
     it.syncTargetDisabled = (explicit = false) => {
       if (!it.target) return;
-      const disabled = Boolean(disposed || it.disabled || it.hidden || it.removing || !it.alive || it.nativeTargetMutes);
+      const disabled = Boolean(disposed || it.disabled || it.hidden || it.renderMuted || it.removing || !it.alive || it.nativeTargetMutes);
       // Clear a finished owner mute (e.g. hidden), but not an unchanged external mute.
       if (explicit || disabled || disabled !== ownedTargetDisabled) it.target.disabled = disabled;
       ownedTargetDisabled = disabled;
@@ -622,6 +622,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     };
     reskinPart(it);
     it.redraw();
+    root.enabled = false;
     if (o.onSelect) {
       it.target = menu.addTarget(it.id, root, {
         onSelect: (input) => {
@@ -638,7 +639,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       // Hosts may expose a setter-backed handle rather than the registration.
       it.syncTargetDisabled();
     }
-    root.enabled = false; items.add(it); placeOnPanel(it); sortParts(); return it;
+    items.add(it); placeOnPanel(it); sortParts(); return it;
   }
 
   /** Default white mat, icon, label and sub-line, plus a crown if locked. */
@@ -753,8 +754,10 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     tip = null;
   }
   function remove(it) {
-    it.want = 0; it.removing = true;
-    if (it.revealPanel === it) for (const member of items) if (member.revealPanel === it) { member.want = 0; member.removing = true; }
+    it.want = 0; it.removing = true; it.syncTargetDisabled();
+    if (it.revealPanel === it) for (const member of items) {
+      if (member !== it && member.revealPanel === it) remove(member);
+    }
   }
   function destroy(it) {
     if (!it.alive) return;
@@ -766,6 +769,16 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       if (menu.removeTarget) menu.removeTarget(it.id);
       else { const h = menu.hands.targets.find((t) => t.name === it.id); if (h) { h.disabled = true; menu.hands.targets.splice(menu.hands.targets.indexOf(h), 1); } }
     }
+  }
+
+  // Only a change in rendered eligibility may release a native mute. A normal
+  // visible frame must not overwrite an independent host mute.
+  function setRendered(it, visible) {
+    // Scroll masks own `hidden` and can change it between reveal ticks.
+    it.root.enabled = visible && !it.hidden;
+    if (!it.target || Boolean(it.renderMuted) === !visible) return;
+    it.renderMuted = !visible;
+    it.syncTargetDisabled();
   }
 
   /** Fit the complete rendered Premium group, including its external close ball,
@@ -783,7 +796,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     }
     const fit = fitTooltip(ctx, pc, source, panel.depth, origin, offsets, metrics().TARGET_GAP);
     for (const part of parts) {
-      if (!fit) { part.root.enabled = false; continue; }
+      if (!fit) { setRendered(part, false); continue; }
       const position = part.root.getPosition().clone().sub(origin).mulScalar(fit.scale).add(fit.position);
       const scale = part.root.getLocalScale().clone().mulScalar(fit.scale);
       part.root.setPosition(position); part.root.setLocalScale(scale);
@@ -817,9 +830,8 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       if (owner && it !== owner) it.show = it.removing && !owner.removing ? 0 : owner.show;
       else if (!owner) it.show = it.want;
       if (it.removing && it.show <= 0) { destroy(it); continue; }
-      const vis = it.show > 0.001 && !it.hidden;
-      it.root.enabled = vis;
-      if (!vis) continue;
+      setRendered(it, it.show > 0.001);
+      if (!it.root.enabled) continue;
       const t = it.target;
       if (t && it.show < 0.99 && t.hover) t.blocked = true;
       const hover = t && t.hover && t.live && !it.disabled ? 1 : 0;
