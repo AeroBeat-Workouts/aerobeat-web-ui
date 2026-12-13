@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 11:58 AM ET
+## Active — December 13, 12:10 PM ET
+
+5/8 — Lead92 corrected the README for `.37.36`. Search focuses native input in XR; only name and email use in-world keys. `npm run check:menu-kit` passed, including focus and cleanup. Game `2b89fdd9` passes the shared request through `search-v2.js`. Next device check: open Search by controller, type and submit with the Quest keyboard, then confirm cleanup on exit.
+
+5a — Root467’s local `result12.jsonl` (game `f6f29637+`, UI `a02a698`) confirms Archive stayed still when input was elsewhere and moved with wheel, arrow and drag. Report remained open through input and closed normally. The run did not measure parent or page offsets. Root467 still owns the nested endpoint check. No installed credit.
+
+### December 13, 11:58 AM ET
 
 Lead92 resumed the same UI goal after a context-compaction error. No SDK change was needed. Next: verify nested scrolling against game input evidence (`.37.22`); the Latest run below has no named scroll checks. Root467 owns the requested wrist video and populated VR score display after Resume. Device checks and independent review remain open.
 
