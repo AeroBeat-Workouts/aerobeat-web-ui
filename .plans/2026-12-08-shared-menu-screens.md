@@ -2,7 +2,25 @@
 
 **Date:** 2026-12-08
 
-## Active — December 12, 22:48 ET
+## Active — December 12, 23:10 ET
+
+.34 shared implementation ready for host builds. One carousel opens the centered playlist directly, keeps the XR plane stable and reads each category from the host row. The first portrait side reserve left 88px for art and wrapped Host Mix into four fragments. The camera also cropped the right detail margin on tall screens. Reserve detail height below the tile where possible and use a proportional side split in short portrait. Menu API, runtime, JSDoc and diff checks now pass, including nine direct selections, category updates, drag, snap and adjacent hover. Source only. Next: 813/467 host adoption and flat/VR captures for fresh review, including margins, hover and motion. Continue .25 and .29 while awaiting host evidence.
+
+### December 12, 23:02 ET
+
+.33 copy pushed 3442871, existing ID and polarity preserved. .34 uses host row labels and one strip of directly selectable cards. Sent the three-by-three category contract to 813/467. Coder 346db73e-8a9c-467a-ab5a-52eb33dfbe2d verified running, returned the Home regression migration and found a desktop hover failure. Lead92 owns the presenter fix and host handoff.
+
+Problem: `hoverAll` must show adjacent details without covering the hovered tile.
+Observed symptom: `desktop/undefined/v2-card-1-1: actual no-space/missing hover is NOT accepted` at validate-menu-kit-api.js:2336.
+Root cause: workouts fills the cross axis; updatePlaylistCard rejects the source because the minimum detail rectangle cannot fit.
+Evidence: desktop hover on the center tile yields 429×598 at (800,489), panel interior x446–1154/y190–788. Each side has 139px before gaps vs minimum 360; above and below have zero. Direct opening works, so gesture routing is unlikely to explain this failure.
+Failed approaches: first full-height design only; delaying hover did not create space.
+Corrective action: reserve measured adjacent room on the cross axis while retaining axial centering and masks.
+Verification test: rerun check:menu-kit across all profiles, including hover bounds, direct opens and settled arrows. If geometry fits but visibility still fails, inspect target live flags and timing.
+Related files/components: home.js workouts and updatePlaylistCard, validate-menu-kit-api.js.
+Remaining uncertainty: actual camera framing and density need flat and VR captures.
+
+### December 12, 22:48 ET
 
 Preview and native search shipped to Root467 for integration at 2675e57. The Latest-only .37.37 picker accepts both primary wrists. Menu API checks passed for all five choices across three profiles and both Confirm corners on desktop, including loss, changed bounds and disposal. Runtime and JSDoc passed. Next: Root467 integrates and records both sides for review; two new reviewers must inspect the real result before handoff. No release or physical proof. Lead92 proceeds to .37.33–34 with host-provided modifier copy and category data.
 

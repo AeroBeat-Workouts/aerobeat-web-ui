@@ -2249,19 +2249,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         for (const method of ['reveal', 'update', 'remove']) assert.equal(typeof firstHome[method], 'function');
         assert.ok(!firstHome.parts.some(part => /top-bar|bottom-bar/.test(part.name)), 'Host owns persistent chrome');
         assert.ok(firstHome.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite native body geometry`);
-        assert.ok(ink.some(row => row.value === homeCard.name), `${profile}: supplied caption is painted through the normal title strip`);
+        assert.ok(ink.some(row => row.value === homeCard.name), `${profile}: expected ${homeCard.name}; painted ${JSON.stringify(ink.map(t => t.value))}; tiles ${JSON.stringify(firstHome.parts.filter(p => p.readPlaylist).map(p => [p.w,p.h]))}`);
         if (profile !== 'mobile') assert.ok(ink.some(row => row.value === '—'), 'Unknown real statistics are not fixture zeros');
         const sameParts = firstHome.parts.slice();
         firstHome.update(homeModel);
         assert.deepEqual(firstHome.parts, sameParts, 'Unchanged snapshot preserves native parts/hold targets');
-        const thumbnail = firstHome.parts.find(part => part.name === 'v2-card-0-0');
-        assert.ok(thumbnail?.target, 'Supplied playlist keeps its native roulette target');
-        thumbnail.show = thumbnail.want = 1; thumbnail.target.onSelect('pointer');
-        assert.equal(calls.length, 0, 'Selecting a thumbnail only focuses the local Hero, never starts navigation');
-        const card = firstHome.parts.find(part => part.name === 'v2-hero');
-        assert.ok(card?.target, 'One Hero keeps its native playlist selection target');
+        const card = firstHome.parts.find(part => part.name === 'v2-card-0-0');
+        assert.ok(card?.target, 'Supplied playlist keeps its native carousel target');
         card.show = card.want = 1; card.target.onSelect('pointer');
-        assert.deepEqual(calls.at(-1), ['playlist', homeCard.id, card, 'pointer'], 'Hero stable ID and native part/input reach the host synchronously');
+        assert.equal(calls.length, 1);
+        assert.deepEqual(calls.at(-1), ['playlist', homeCard.id, card, 'pointer'], 'Card stable ID and native part/input reach the host synchronously');
         const beforeUpdateCalls = calls.length;
         for (const status of ['loading', 'empty', 'error']) {
           firstHome.update({ ...homeModel, feed: { status, title: `Host ${status}`, detail: 'Host detail' } });
@@ -2306,20 +2303,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       const find = (s, name) => { const p = s.parts.find(it => it.name === name); assert.ok(p, name); return p; };
       const select = p => { assert.ok(p.target, `Native target ${p.name}`); p.show = p.want = 1; p.target.onSelect('pointer'); };
       const paint = p => {
-        const original = { arc: draw.arc, stroke: draw.stroke, fillRect: draw.fillRect, drawImage: draw.drawImage }, record = { arcs: 0, strips: 0, images: 0, ringColors: [] }; let radius;
+        const original = { arc: draw.arc, stroke: draw.stroke, fillRect: draw.fillRect, drawImage: draw.drawImage }, record = { arcs: 0, strips: 0, images: 0, ringColors: [], focused: false }; let radius;
         draw.arc = function (...args) { record.arcs++; radius = args[2]; return original.arc.apply(this, args); };
-        draw.stroke = function (...args) { if (radius === 11) record.ringColors.push(this.strokeStyle); radius = undefined; return original.stroke.apply(this, args); };
+        draw.stroke = function (...args) { if (radius === 11) record.ringColors.push(this.strokeStyle); else if (this.strokeStyle === api.palette.highlight) record.focused = true; radius = undefined; return original.stroke.apply(this, args); };
         draw.fillRect = function (...args) { if (this.fillStyle === api.palette.cover.strip) record.strips++; return original.fillRect.apply(this, args); };
         draw.drawImage = function (...args) { record.images++; return original.drawImage.apply(this, args); };
         ink.length = 0; try { p.redraw(); return { ...record, ink: ink.slice() }; } finally { Object.assign(draw, original); }
       };
       try {
-        for (const profile of ['desktop', 'mobile', 'vr']) for (const view of [undefined, 'two-rows']) {
+        const nine = freezeHome({ ...overflowing, rows: ['Recommended', 'Popular', 'New to you'].map((label, r) => ({
+          id: `category-${r}`, label, cards: cards.slice(0, 3).map((card, i) => ({ ...card, id: `playlist:${r}/${i}`, name: `Host workout ${r}-${i}` })),
+        })) });
+        for (const profile of ['desktop', 'mobile', 'vr']) for (const feed of [nine, overflowing]) for (const view of [undefined, 'two-rows']) {
           globalThis.innerWidth = profile === 'mobile' ? 390 : 1600; globalThis.innerHeight = profile === 'mobile' ? 844 : 1000; menu.xr.active = profile === 'vr';
           const homeKit = api.createKit(menu, pc, { profile });
           try {
             const persistent = homeKit.add({ kind: 'plate', name: 'overflow-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} }); api.hoverTip(homeKit, persistent, 'Host chrome');
-            const baseline = updates.size, before = new Set(updates), calls = [], model = freezeHome({ ...overflowing, view });
+            const baseline = updates.size, before = new Set(updates), calls = [], model = freezeHome({ ...feed, view });
+            const opened = new Set();
             const s = createHomeScreen({ kit: homeKit, menu }, { model, actions: { openPlaylist: (...args) => calls.push(args), joinFriend() {} } });
             const tick = () => { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); };
             const settle = () => { for (let i = 0; i < 8; i++) tick(); };
@@ -2336,28 +2337,38 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.ok(Math.min(hover.x + hover.w / 2, p.x + p.w / 2) - Math.max(hover.x - hover.w / 2, p.x - p.w / 2) <= .001 || Math.min(hover.y + hover.h / 2, p.y + p.h / 2) - Math.max(hover.y - hover.h / 2, p.y - p.h / 2) <= .001, `${profile}/${view}/${p.name}: hover must not intersect its OWN source`);
                 assert.ok(hover.x - hover.w / 2 >= b.left - .01 && hover.x + hover.w / 2 <= b.right + .01 && hover.y - hover.h / 2 >= b.top - .01 && hover.y + hover.h / 2 <= b.bottom + .01, `${profile}/${view}/${p.name}: hover ${JSON.stringify([hover.x, hover.y, hover.w, hover.h])} outside panel/camera ${JSON.stringify(b)}`);
                 const caption = paint(p), words = paint(hover).ink;
-                assert.ok(caption.ink.every(it => Number(it.font.match(/([\d.]+)px/)?.[1]) === homeKit.metrics.BODY), `${profile}: one live BODY caption size`);
+                assert.ok(caption.ink.every(it => Number(it.font.match(/([\d.]+)px/)?.[1]) >= homeKit.metrics.TEXT_MIN), `${profile}: captions respect text floor`);
                 if (p.readPlaylist().name === 'Long supplied playlist') assert.ok(words.some(it => it.value === p.readPlaylist().name), `${profile}: hover restores full supplied caption`);
               }
               for (const t of menu.hands.targets) t.hover = false; settle();
             };
             const checkCarousel = () => {
               const panel = find(s, 'v2-workouts'), list = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
-              assert.equal(list.length, overflowing.rows.reduce((n, r) => n + r.cards.length, 0), 'All supplied occurrences share one strip');
+              assert.deepEqual(list.map(p => p.name), model.rows.flatMap((row, r) => row.cards.map((_, i) => `v2-card-${r}-${i}`)));
+              assert.equal(api.getScrollRegions(menu).filter(r => r.owner === panel).length, 1);
+              assert.ok(!s.parts.some(p => p.name === 'v2-hero'));
               if (profile !== 'mobile') assert.equal(panel.w, homeKit.layout.columns([360, 760, 360])[1].w);
-              assert.ok(panel.columns >= 1 && panel.columns <= 9, 'Enlarged strip capacity preserves native target floors');
               assert.equal(panel.carouselAxis, profile === 'mobile' ? 'y' : 'x');
-              const hero = find(s, 'v2-hero'); assert.equal(s.parts.filter(p => p.name === 'v2-hero').length, 1);
-              assert.ok(list.length >= 4); let partial = 0;
               for (const p of list) {
                 if (profile === 'vr') assert.ok(p.panel === panel, `${p.name} stays on the workouts plane even outside the visible strip`);
-                assert.equal(p.w, p.h, 'Rounded square native thumbnail'); assert.ok(p.w >= homeKit.metrics.TARGET_MIN);
-                if (!p.hidden && p.peeking) { partial++; assert.ok(p.disabled && p.target.disabled); const r = paint(p); assert.equal(r.ink.length, 0, `${profile}: partial art-only thumbnail has no tiny caption`); assert.equal(r.strips, 0, `${profile}: thumbnail has no caption strip`); assert.equal(r.arcs, 2, `${profile}: partial card keeps its masked completion badge`); assert.equal(r.images, 1); const n = calls.length; select(p); assert.equal(calls.length, n); }
-                else if (!p.hidden) { const r = paint(p); assert.equal(r.ink.length, 0, 'Art-only thumbnail uses full-title hover instead of tiny text'); assert.equal(r.images, 1); assert.equal(r.arcs, 2); }
+                assert.ok(Math.min(p.w, p.h) >= homeKit.metrics.TARGET_MIN);
+                if (p.hidden) continue;
+                const result = paint(p), n = calls.length;
+                assert.equal(result.images, 1); assert.equal(result.arcs, 2);
+                if (p.peeking) {
+                  assert.ok(p.disabled && p.target.disabled); select(p); assert.equal(calls.length, n); continue;
+                }
+                const clip = p.inputViewports[0];
+                assert.ok(p.x - p.w / 2 >= clip.x - .01 && p.x + p.w / 2 <= clip.x + clip.w + .01 &&
+                  p.y - p.h / 2 >= clip.y - .01 && p.y + p.h / 2 <= clip.y + clip.h + .01, `${p.name}: fully contained before opening`);
+                const [r, i] = p.name.split('-').slice(2).map(Number), row = model.rows[r], card = row.cards[i];
+                const title = result.ink.filter(t => t.value !== row.label);
+                assert.ok(result.ink.some(t => t.value === row.label), `${p.name}: supplied category`);
+                assert.equal(title.map(t => t.value).join(' '), card.name, `${p.name}: full supplied title`);
+                assert.ok(title.every(t => Number(t.font.match(/([\d.]+)px/)?.[1]) === homeKit.metrics.BODY));
+                assert.ok(!p.disabled && !p.target.disabled); select(p);
+                assert.equal(calls.length, n + 1); assert.deepEqual(calls.at(-1), [card.id, p, 'pointer']); opened.add(p.name);
               }
-              const title = paint(hero).ink;
-              assert.ok(title.length && title.every(row => Number(row.font.match(/([\d.]+)px/)?.[1]) >= homeKit.metrics.BODY));
-              assert.equal(title.map(row => row.value).join(' '), hero.readPlaylist().name, 'Hero full title remains readable at BODY');
               const first = list[0], v = first.scrollViewports[0], prev = find(s, 'v2-carousel-prev'), next = find(s, 'v2-carousel-next');
               const m = homeKit.metrics, gap = m.TARGET_GAP, vertical = panel.carouselAxis === 'y';
               if (vertical) {
@@ -2367,25 +2378,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.ok(prev.x + prev.w / 2 + gap <= v.x + .01 && next.x - next.w / 2 - gap >= v.x + v.w - .01, 'Horizontal arrows sit at strip ends with the native gap');
                 for (const arrow of [prev, next]) assert.ok(Math.abs(arrow.y - (v.y + v.h / 2)) < .01, 'Horizontal arrows align with the strip');
               }
-              // Approved37.23 changes the strip, NOT the already accepted Hero geometry.
-              const innerW = panel.w - 2 * api.INNER, innerH = panel.h - 2 * api.INNER;
-              const oldLength = vertical ? innerH - m.TARGET_MIN - gap : innerW;
-              const oldSide = Math.max(m.TARGET_MIN, (oldLength - 8 * gap) / 9);
-              const oldStripW = vertical ? Math.max(oldSide, 2 * m.TARGET_MIN + gap) : innerW;
-              const oldHeroW = vertical ? innerW - oldStripW - gap : innerW;
-              const oldHeroH = vertical ? innerH : innerH - m.TARGET_MIN - 2 * gap - oldSide;
-              const oldHero = [panel.x - innerW / 2 + oldHeroW / 2, panel.y - innerH / 2 + oldHeroH / 2, oldHeroW, oldHeroH];
-              [hero.x, hero.y, hero.w, hero.h].forEach((n, i) => assert.ok(Math.abs(n - oldHero[i]) < .01, 'Hero retains exact pre37.23 position and size'));
-              assert.ok(first.w >= oldSide * 1.75 - .01 && first.w <= oldSide * 2 + .01, 'Thumbnails grow to about twice their previous size without shrinking Hero');
+              assert.equal(s.parts.filter(p => /^v2-carousel-(prev|next)$/.test(p.name)).length, 2);
               assert.ok(v.x >= panel.x - panel.w / 2 + api.INNER - .01 && v.x + v.w <= panel.x + panel.w / 2 - api.INNER + .01 && v.y >= panel.y - panel.h / 2 + api.INNER - .01 && v.y + v.h <= panel.y + panel.h / 2 - api.INNER + .01, 'Enlarged strip remains inside the native panel padding');
-              if (!vertical) assert.ok(Math.abs(v.y - (hero.y + hero.h / 2 + gap)) < .01, 'Horizontal thumbnail growth starts at the old strip top and extends downward');
-              assert.ok(vertical ? hero.x + hero.w / 2 + gap <= v.x + .01 : hero.y + hero.h / 2 + gap <= v.y + .01, 'Hero and strip stay disjoint');
+
               for (const p of [prev, next]) assert.ok(p.w >= homeKit.metrics.TARGET_MIN && p.h >= homeKit.metrics.TARGET_MIN);
               hoverAll();
             };
             expose(); checkCarousel();
-            // Home37B: public native strip gestures and local Hero selection, not host/GPU acceptance.
-            const panel = find(s, 'v2-workouts'), hero = find(s, 'v2-hero'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
+            // Exercise the shared snap through the registered native gesture region.
+            const panel = find(s, 'v2-workouts'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
             const region = api.getScrollRegions(menu).find(r => r.owner === panel);
             assert.ok(region, `${profile}: actual Workouts panel owns its registered region`);
             assert.equal(region.axis, profile === 'mobile' ? 'y' : 'x');
@@ -2393,57 +2394,64 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const coordinate = p => region.axis === 'x' ? p.x : p.y, viewport = region.viewports[0];
             const leading = region.axis === 'x' ? viewport.x : viewport.y, center = leading + (region.axis === 'x' ? viewport.w : viewport.h) / 2;
             const stride = coordinate(tiles[1]) - coordinate(tiles[0]), indexAtCenter = () => (center - coordinate(tiles[0])) / stride;
-            const finishCarousel = () => { for (let frame = 0; frame < 60; frame++) tick(); const at = indexAtCenter(); assert.ok(Math.abs(at - Math.round(at)) < .001, 'Finite throw/ease finishes at a real integer center within60x50ms'); const p = tiles[Math.round(at)]; assert.ok(!p.hidden && !p.disabled && !p.target.disabled, 'Settled center is a whole eligible native thumbnail'); return p; };
+            const finishCarousel = () => {
+              for (let frame = 0; frame < 60; frame++) tick();
+              const at = indexAtCenter(), p = tiles[Math.round(at)];
+              assert.ok(Math.abs(at - Math.round(at)) < .001, 'Finite throw/ease finishes at a real integer center within 60x50ms');
+              assert.ok(!p.hidden && !p.disabled && !p.target.disabled, 'Settled center is a whole eligible native card');
+              assert.deepEqual(tiles.filter(t => paint(t).focused).map(t => t.name), [p.name], 'Only the snapped center is selected');
+              return p;
+            };
             assert.ok(stride > 0 && region.contains(viewport.x + viewport.w / 2, viewport.y + viewport.h / 2));
-            const truth = JSON.stringify(model), initialIndex = Math.round(indexAtCenter()), focused = tiles[initialIndex + 1], initialHero = hero.readPlaylist();
-            assert.ok(!focused.hidden && !focused.disabled); const n = calls.length; select(focused);
-            assert.equal(calls.length, n, 'Thumbnail focus never opens a playlist/root route');
-            assert.equal(hero.readPlaylist(), initialHero, 'Hero is not promoted optimistically before finite local settlement');
-            tick(); assert.equal(hero.readPlaylist(), initialHero, 'In-flight local focus retains the old Hero');
-            assert.equal(finishCarousel(), focused); assert.equal(hero.readPlaylist(), focused.readPlaylist(), 'Actual settled thumbnail promotes the exact supplied record');
-            select(hero); assert.equal(calls.length, n + 1); assert.equal(calls.at(-1).length, 3);
-            assert.equal(calls.at(-1)[0], focused.readPlaylist().id); assert.equal(calls.at(-1)[1], hero); assert.equal(calls.at(-1)[2], 'pointer');
-            assert.equal(JSON.stringify(model), truth, 'Local focus/open never mutates frozen host truth');
-            for (const p of tiles) { const expected = profile === 'vr' ? 0 : Math.max(-55, Math.min(55, -(coordinate(p) - center) / stride * 12)); assert.ok(Math.abs(p.inner.node.getLocalEulerAngles().y - expected) < .001, 'Actual VR inner meshes remain coplanar; flat roulette retains its native yaw'); }
-            if (profile !== 'vr') assert.ok(tiles.some(p => p.inner.node.getLocalEulerAngles().y > 1) && tiles.some(p => p.inner.node.getLocalEulerAngles().y < -1));
-            // Build a deliberate HALF-CROPPED native thumbnail instead of relying on incidental endpoint peeks.
-            const edge = tiles.find(p => !p.hidden && !p.disabled), priorHeroId = hero.readPlaylist().id;
+            const truth = JSON.stringify(model);
+            assert.equal(finishCarousel(), tiles[Math.floor(tiles.length / 2)], 'Start centered on the middle playlist');
+            if (profile === 'vr') for (const p of tiles) assert.ok(Math.abs(p.inner.node.getLocalEulerAngles().y) < .001, 'Actual VR inner meshes remain coplanar');
+            // Build a deliberate HALF-CROPPED native card instead of relying on incidental endpoint peeks.
+            const edge = tiles.find(p => !p.hidden && !p.disabled);
             let delta = coordinate(edge) - leading;
             if (Math.abs(delta / stride - Math.round(delta / stride)) < .02) delta += edge.w * .17;
             assert.equal(region.beginDrag(now), true); now += 20; assert.equal(region.dragBy(delta, now), true);
-            assert.ok(tiles.filter(p => !p.hidden).every(p => p.disabled && p.target.disabled), 'Direct drag mutes all actual native thumbnail selections');
-            const cancelledAt = indexAtCenter(), cancelledHeroTexture = hero.tex;
+            assert.ok(tiles.filter(p => !p.hidden).every(p => p.disabled && p.target.disabled), 'Direct drag mutes all actual native card selections');
+            const cancelledAt = indexAtCenter();
             assert.ok(Math.abs(cancelledAt - Math.round(cancelledAt)) > .01, 'This is a REAL fractional content offset');
             assert.equal(region.cancelDrag(), true);
-            assert.ok(!edge.hidden && edge.peeking && edge.disabled && edge.target.disabled, 'Half-cropped native thumbnail stays disabled after busyfalse cancellation');
-            assert.ok(tiles.some(p => !p.hidden && !p.peeking && !p.disabled), 'Cancellation ended busy gating without enabling the partial target');
+            assert.ok(!edge.hidden && edge.peeking && edge.disabled && edge.target.disabled, 'Half-cropped native card stays disabled after busyfalse cancellation');
+            for (const p of tiles.filter(p => !p.hidden && !p.peeking)) assert.ok(!p.disabled && !p.target.disabled, 'Cancellation restores only whole cards');
             const cancelledCalls = calls.length; select(edge); for (let frame = 0; frame < 60; frame++) tick();
             assert.equal(calls.length, cancelledCalls); assert.ok(Math.abs(indexAtCenter() - cancelledAt) < .001, 'Partial callback is inert even after busyfalse');
-            assert.equal(hero.readPlaylist().id, priorHeroId); assert.equal(hero.tex, cancelledHeroTexture, 'Cancellation never invokes Hero onSettled, even to the same record');
-            select(focused); finishCarousel();
-            const throwStart = indexAtCenter(), throwHeroTexture = hero.tex, throwCalls = calls.length;
+            select(find(s, 'v2-carousel-prev')); finishCarousel();
+            const throwStart = indexAtCenter(), throwCalls = calls.length;
             assert.equal(region.beginDrag(now), true); now += 20; assert.equal(region.dragBy(stride / 2, now), true); assert.equal(region.endDrag(now), true);
             const releasedAt = indexAtCenter(); assert.ok(releasedAt > throwStart && Math.abs(releasedAt - Math.round(releasedAt)) > .01);
             const promoted = finishCarousel(); assert.ok(indexAtCenter() > releasedAt, 'Recent real release produces actual finite throw travel before snap');
-            assert.equal(hero.readPlaylist(), promoted.readPlaylist()); assert.notEqual(hero.tex, throwHeroTexture); assert.equal(calls.length, throwCalls, 'Throw/snap promotion is local presentation, never a host open intent');
+            assert.equal(calls.length, throwCalls, 'Throw/snap never opens a playlist');
             const [focusRow, focusCard] = promoted.name.match(/^v2-card-(\d+)-(\d+)$/).slice(1).map(Number);
+            s.update(freezeHome({ ...model, rows: model.rows.map((row, r) => r !== focusRow ? row : {
+              ...row, label: 'Updated', cards: row.cards.map((card, i) => i === focusCard ? { ...card, disabled: true } : card),
+            }) }));
+            assert.ok(promoted.disabled && promoted.target.disabled);
+            assert.ok(paint(promoted).ink.some(t => t.value === 'Updated'));
+            select(promoted); assert.equal(calls.length, throwCalls, 'Host-disabled centered card cannot open');
             for (const completed of [false, true, null]) {
               const publication = freezeHome({ ...model, rows: model.rows.map((row, r) => ({ ...row, cards: row.cards.map((card, i) => r === focusRow && i === focusCard ? { ...card, completed } : card) })) });
-              s.update(publication); assert.equal(find(s, 'v2-hero'), hero); assert.equal(hero.readPlaylist().completed, completed);
-              for (const p of [hero, promoted]) { const r = paint(p); assert.equal(r.arcs, completed == null ? 0 : 2, 'Unknown completion never paints a fake ring'); assert.deepEqual(r.ringColors, completed == null ? [] : [completed ? api.palette.cover.check : api.palette.cover.checkOff], 'Known false/true completion uses its own supplied ring state'); }
+              s.update(publication); assert.equal(find(s, promoted.name), promoted); assert.equal(promoted.readPlaylist().completed, completed);
+              { const r = paint(promoted); assert.equal(r.arcs, completed == null ? 0 : 2, 'Unknown completion never paints a fake ring'); assert.deepEqual(r.ringColors, completed == null ? [] : [completed ? api.palette.cover.check : api.palette.cover.checkOff], 'Known false/true completion uses its own supplied ring state'); }
               assert.equal(calls.length, throwCalls);
             }
             s.update(model); assert.equal(JSON.stringify(model), truth); const idle = uploads.length;
-            for (let frame = 0; frame < 10; frame++) tick(); assert.equal(uploads.length, idle, 'Settled native strip/Hero has no idle texture uploads');
+            for (let frame = 0; frame < 10; frame++) tick(); assert.equal(uploads.length, idle, 'Settled native carousel has no idle texture uploads');
             const oldParts = s.parts.slice(), oldTargets = oldParts.map(p => p.target), row = model.rows[0];
             s.update({ ...model, rows: [{ ...row, cards: row.cards.map((c, i) => i === 0 ? { ...c, name: 'Host updated title' } : c) }, ...model.rows.slice(1)] });
             oldParts.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, oldTargets[i]); }); assert.equal(find(s, 'v2-card-0-0').readPlaylist().name, 'Host updated title');
+            s.update(model);
             for (const direction of ['next', 'prev']) {
               const arrow = find(s, `v2-carousel-${direction}`); let moves = 0;
               const total = model.rows.reduce((n, row) => n + row.cards.length, 0);
-              while (!arrow.disabled && moves++ < total) { select(arrow); tick(); const movingTiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name) && !p.hidden); assert.ok(movingTiles.length && movingTiles.every(p => p.disabled && p.target.disabled), 'Moving roulette tiles cannot select'); for (const p of movingTiles) { const r = paint(p), n = calls.length; assert.equal(r.ink.length, 0, 'Busy thumbnail remains art only'); assert.equal(r.strips, 0); assert.equal(r.arcs, 2); select(p); assert.equal(calls.length, n, 'Busy painting never restores input'); } settle(); expose(); checkCarousel(); }
-              assert.ok(arrow.disabled, `${profile}: horizontal ${direction} endpoint`);
+              while (!arrow.disabled && moves++ < total) { select(arrow); tick(); const movingTiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name) && !p.hidden); assert.ok(movingTiles.length && movingTiles.every(p => p.disabled && p.target.disabled), 'Moving roulette tiles cannot select'); for (const p of movingTiles) { const r = paint(p), n = calls.length; assert.equal(r.images, 1); assert.equal(r.arcs, 2); select(p); assert.equal(calls.length, n, 'Busy painting never restores input'); } settle(); expose(); checkCarousel(); }
+              assert.ok(arrow.disabled && arrow.target.disabled, `${profile}: ${direction} endpoint`);
+              assert.equal(finishCarousel(), direction === 'next' ? tiles.at(-1) : tiles[0]);
             }
+            assert.equal(opened.size, tiles.length, 'Every supplied card opens directly when fully visible');
             if (profile === 'mobile') { select(find(s, 'v2-tab-community')); expose(); }
             const friends = s.parts.filter(p => /^v2-friend-friend-/.test(p.name)); assert.equal(friends.length, 12);
             const checkFriends = () => {
@@ -2462,11 +2470,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             if (profile === 'mobile') { select(find(s, 'v2-tab-workouts')); expose(); checkCarousel(); }
             const current = s.parts.slice(), retiringOwner = find(s, 'v2-workouts'), retiringRegion = api.getScrollRegions(menu).find(r => r.owner === retiringOwner);
             assert.ok(retiringRegion); assert.equal(retiringRegion.beginDrag(now), true); now += 20; assert.equal(retiringRegion.dragBy(stride / 3, now), true);
-            const retiredHero = find(s, 'v2-hero'), retiredThumb = current.find(p => /^v2-card-\d+-\d+$/.test(p.name) && !p.hidden);
+            const retiredArrow = find(s, 'v2-carousel-next'), retiredCard = current.find(p => /^v2-card-\d+-\d+$/.test(p.name) && !p.hidden);
             s.remove(); s.remove(); assert.ok(current.every(p => p.removing || !p.alive)); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, baseline);
             assert.ok(!api.getScrollRegions(menu).some(r => current.includes(r.owner)), 'Removal prunes actual screen-owned gesture regions');
             assert.equal(retiringRegion.beginDrag(now), false); assert.equal(retiringRegion.dragBy(stride, now + 20), false); assert.equal(retiringRegion.endDrag(now + 20), false); assert.equal(retiringRegion.scrollBy(stride), false); assert.equal(retiringRegion.cancelDrag(), false);
-            const staleCalls = calls.length, staleUploads = uploads.length; select(retiredHero); select(retiredThumb);
+            const staleCalls = calls.length, staleUploads = uploads.length; select(retiredArrow); select(retiredCard);
             for (let frame = 0; frame < 10; frame++) tick(); assert.equal(calls.length, staleCalls); assert.equal(uploads.length, staleUploads, 'Removed drag/stale callbacks cannot keep painting or opening playlists');
           } finally { homeKit.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
@@ -2479,9 +2487,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const s = createHomeScreen({ kit: scoped, menu }, { model: supplied, actions: { openPlaylist() {}, joinFriend() {} } }); s.reveal({ delay: 0 }); for (const p of s.parts) { p.show = p.want = 1; if (p.target) p.target.hover = false; } const panel = find(s, 'v2-workouts'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name)), first = tiles.find(p => p.name === 'v2-card-0-0'), v = first.inputViewports[0], nominal = Math.max(first.h * 1.3, m.TEXT_MIN * 9);
             assert.ok(panel.columns >= 1 && panel.columns <= 9, 'Single approximate-nine strip preserves native floors');
             assert.equal(tiles.length, supplied.rows.reduce((n, row) => n + row.cards.length, 0));
-            assert.equal(s.parts.filter(p => p.name === 'v2-hero').length, 1);
-            assert.equal(panel.columns, Math.max(1, Math.floor((v.w + m.TARGET_GAP) / (first.w + m.TARGET_GAP))), 'Capacity derives from actual square target geometry');
-            for (const p of tiles.filter(p => !p.hidden)) { const crop = p.inputViewports.find(v => p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01); if (p.peeking) { assert.ok(p.disabled && p.target.disabled); const actual = paint(p); assert.equal(actual.ink.length, 0); assert.equal(actual.strips, 0); assert.equal(actual.arcs, 2); assert.equal(actual.images, 1); } else { assert.ok(crop && !p.disabled && !p.target.disabled && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.x - p.w / 2 >= crop.x - .01 && p.x + p.w / 2 <= crop.x + crop.w + .01 && p.y - p.h / 2 >= crop.y - .01 && p.y + p.h / 2 <= crop.y + crop.h + .01); assert.ok(paint(p).ink.every(t => Number(t.font.match(/([\d.]+)px/)?.[1]) === m.BODY)); } }
+            assert.equal(s.parts.filter(p => p.name === 'v2-hero').length, 0);
+            assert.equal(panel.columns, Math.max(1, Math.floor((v.w + m.TARGET_GAP) / (first.w + m.TARGET_GAP))), 'Capacity derives from actual card geometry');
+            for (const p of tiles.filter(p => !p.hidden)) { const crop = p.inputViewports.find(v => p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01); if (p.peeking) { assert.ok(p.disabled && p.target.disabled); const actual = paint(p); assert.equal(actual.arcs, 2); assert.equal(actual.images, 1); } else { assert.ok(crop && !p.disabled && !p.target.disabled && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.x - p.w / 2 >= crop.x - .01 && p.x + p.w / 2 <= crop.x + crop.w + .01 && p.y - p.h / 2 >= crop.y - .01 && p.y + p.h / 2 <= crop.y + crop.h + .01); assert.ok(paint(p).ink.some(t => t.value === p.readPlaylist().name && Number(t.font.match(/([\d.]+)px/)?.[1]) === m.BODY)); } }
             let fittedMiddle = false; for (const p of tiles.filter(p => !p.hidden && !p.disabled)) { for (const t of menu.hands.targets) t.hover = false; p.target.hover = p.target.live = true; for (let frame = 0; frame < 4; frame++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); } const hover = find(s, 'v2-playlist-card'), L = scoped.layout, vy = Math.tan(Math.PI / 6) / menu.context.pxAt(1), vx = vy * width / height, b = { left: Math.max(L.left, 800 - vx, panel.x - panel.w / 2) + api.INNER, right: Math.min(L.right, 800 + vx, panel.x + panel.w / 2) - api.INNER, top: Math.max(L.top, 500 - vy, panel.y - panel.h / 2) + api.INNER, bottom: Math.min(L.bottom, 500 + vy, panel.y + panel.h / 2) - api.INNER };
               assert.ok(!hover.hidden && hover.fade > .001 && hover.root.enabled, `${width}/${p.name}: no-space/missing hover must be reported, not blessed`); assert.ok(hover.x - hover.w / 2 >= b.left - .01 && hover.x + hover.w / 2 <= b.right + .01 && hover.y - hover.h / 2 >= b.top - .01 && hover.y + hover.h / 2 <= b.bottom + .01); assert.ok(Math.min(hover.x + hover.w / 2, p.x + p.w / 2) <= Math.max(hover.x - hover.w / 2, p.x - p.w / 2) + .001 || Math.min(hover.y + hover.h / 2, p.y + p.h / 2) <= Math.max(hover.y - hover.h / 2, p.y - p.h / 2) + .001);
               const right = p.x + p.w / 2 + m.TARGET_GAP + hover.w <= b.right, left = p.x - p.w / 2 - m.TARGET_GAP - hover.w >= b.left, above = p.y - p.h / 2 - m.TARGET_GAP - b.top, below = b.bottom - p.y - p.h / 2 - m.TARGET_GAP; if (right || left) assert.ok(Math.abs(hover.x - (p.x + (right ? 1 : -1) * (p.w / 2 + m.TARGET_GAP + hover.w / 2))) < .001, 'Preserve right-then-left priority'); else assert.ok(Math.abs(hover.y - (p.y + (below >= above ? 1 : -1) * (p.h / 2 + m.TARGET_GAP + hover.h / 2))) < .001);

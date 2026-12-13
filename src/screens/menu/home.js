@@ -31,7 +31,7 @@ function reactionIcon(g, label, x, y, color) {
 export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
   const ui = { panel: model.initialPanel ?? 'workouts', community: model.initialCommunity ?? 'friends',
-    heroId: model.initialPlaylistId ?? null, carouselIndex: null, friendsOffset: 0, activityOffset: 0 };
+    playlistId: model.initialPlaylistId ?? null, carouselIndex: null, friendsOffset: 0, activityOffset: 0 };
   function install(next) {
     const previousUI = { ...ui };
     let candidate;
@@ -104,7 +104,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         it.peeking = it.peekPartial = !inside && !it.hidden;
       };
     }
-    function heroTitleLines(g, value, width, size) {
+    function titleLines(g, value, width, size) {
       g.save(); g.font = `700 ${size}px ${FONT}`;
       const lines = wrapLines(g, value, width, { size, weight: 700 }).flatMap(line => {
         if (g.measureText(line).width <= width) return [line];
@@ -118,18 +118,26 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       });
       g.restore(); return lines;
     }
-    function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
+    function drawPlaylistTile(g, W, H, p, { category, focused = false } = {}) {
       g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
       g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
       if (p.artwork) coverRect(g, p.artwork, 0, 0, W, H);
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
-      if (!thumbnail) {
-        // Keep the entire Hero title at BODY, including a supplied unbroken name.
-        const lines = hero ? heroTitleLines(g, p.name, W - 2 * INNER, size) : [clipped(g, p.name, W - 24, size)];
-        const lineH = size * 1.25, strip = hero ? lines.length * lineH + 2 * INNER : Math.max(44, TEXT_MIN * 2 + 8);
+      if (category) {
+        const lines = titleLines(g, p.name, W - 2 * INNER, size), lineH = size * 1.25;
+        const strip = lines.length * lineH + 2 * INNER;
         g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
-        lines.forEach((line, i) => text(g, line, hero ? INNER : 12,
-          hero ? H - strip + INNER + size + i * lineH : H - strip / 2 + size * .36, { size, color: sc.text }));
+        lines.forEach((line, i) => text(g, line, INNER, H - strip + INNER + size + i * lineH, { size, color: sc.text }));
+        const label = category();
+        if (label) {
+          const labelSize = fitSize(label, W - INNER - 52, LABEL_SM);
+          g.fillStyle = sc.strip; g.fillRect(0, 0, W, labelSize * 1.5 + 16);
+          text(g, label, INNER, labelSize + 8, { size: labelSize, color: sc.text });
+        }
+      } else {
+        const strip = Math.max(44, TEXT_MIN * 2 + 8);
+        g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
+        text(g, clipped(g, p.name, W - 24, size), 12, H - strip / 2 + size * .36, { size, color: sc.text });
       }
       // Missing history is not an uncompleted playlist. Only known booleans paint a ring.
       if (typeof p.completed === 'boolean') {
@@ -144,15 +152,13 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const cardValues = p => [p.id, p.name, p.artwork, p.completed, p.disabled];
     function tile(name, x, y, w, h, read, panel, options = {}) {
       const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7,
-        // Off-strip thumbnails must not inherit the yaw of a nearby side panel.
-        panel: m.id === 'vr' && options.thumbnail ? panel : undefined,
+        // Off-strip cards must not inherit the yaw of a nearby side panel.
+        panel: m.id === 'vr' && options.category ? panel : undefined,
         // Paint the complete tile; the mover clips/fades overlays with the artwork.
         draw: (g, W, H) => drawPlaylistTile(g, W, H, read(), { ...options, focused: options.focused?.() }),
-        onSelect: (part, input) => { const p = read(); if (!p.disabled) {
-          if (options.focus) options.focus(); else invoke(actions.openPlaylist, p.id, part, input);
-        } } });
+        onSelect: (part, input) => { const p = read(); if (!p.disabled) invoke(actions.openPlaylist, p.id, part, input); } });
       it.playlist = read(); it.readPlaylist = read; it.hoverPanel = panel; hoverCards.add(it);
-      return bind(it, () => cardValues(read()));
+      return bind(it, () => [...cardValues(read()), options.category?.()]);
     }
     function stats(x, W) {
       const cx = W / 2, col = W > 400 ? 150 : 80, wide = W > 400;
@@ -206,74 +212,54 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const innerW = width - 2 * INNER, innerH = BAND_H - 2 * INNER;
       const left = 800 - innerW / 2, top = BAND_TOP + INNER, bottom = top + innerH;
       const axis = portrait ? 'y' : 'x';
-      // Freeze the original nine-slot geometry before spending only the strip's
-      // former arrow-row space. The Hero must not move or shrink as tiles grow.
-      const baselineLength = portrait ? innerH - TARGET_MIN - TARGET_GAP : innerW;
-      const baselineSide = Math.max(TARGET_MIN, (baselineLength - 8 * CARD_GAP) / 9);
-      const stripW = portrait ? Math.max(baselineSide, 2 * TARGET_MIN + TARGET_GAP) : innerW;
-      const stripX = portrait ? left + innerW - stripW / 2 : 800;
-      const stripTop = portrait ? top : bottom - TARGET_MIN - TARGET_GAP - baselineSide;
-      const heroW = portrait ? innerW - stripW - TARGET_GAP : innerW;
-      const heroH = portrait ? innerH : stripTop - TARGET_GAP - top;
-      const heroX = portrait ? left + heroW / 2 : 800, heroY = top + heroH / 2;
       const endSpace = TARGET_MIN + TARGET_GAP;
       const stripLength = (portrait ? innerH : innerW) - 2 * endSpace;
-      // Portrait width is limited by the unchanged Hero's existing side rail;
-      // landscape grows down from its old top to the existing inner bottom.
-      const side = Math.max(TARGET_MIN, Math.min(2 * baselineSide,
-        portrait ? stripW : bottom - stripTop, stripLength));
-      const stride = side + CARD_GAP;
-      const viewport = [{ x: portrait ? stripX - side / 2 : left + endSpace,
-        y: portrait ? top + endSpace : stripTop,
-        w: portrait ? side : stripLength, h: portrait ? stripLength : side }];
-      const v = viewport[0], center = portrait ? v.y + v.h / 2 : v.x + v.w / 2;
-      const visible = Math.max(1, Math.floor((stripLength + CARD_GAP) / stride));
-      let selected = cards.findIndex((_, i) => readAt(i).id === ui.heroId);
+      // Leave a clipped glimpse of adjacent playlists, never a second copy of the selection.
+      // Keep the hover summary and at least two song lines outside the active tile.
+      const metrics = cardMetrics();
+      const detailH = 2 * metrics.pad + metrics.nameH + metrics.subH + 2 * metrics.rowH;
+      const roomBelow = innerH - 2 * (detailH + TARGET_GAP + 1);
+      const beside = portrait && roomBelow < 3 * TARGET_MIN;
+      const extent = Math.min(portrait && !beside ? roomBelow : stripLength,
+        cards.length === 1 ? stripLength : Math.max(TARGET_MIN, Math.round(stripLength * .76)));
+      const detailW = Math.floor((innerW - TARGET_GAP) * .46);
+      const cardW = portrait ? (beside ? innerW - detailW - TARGET_GAP : innerW) : extent;
+      const cardH = portrait ? extent : innerH - detailH - TARGET_GAP - 1;
+      const stride = extent + CARD_GAP;
+      const viewport = [{ x: portrait ? left : left + endSpace, y: portrait ? top + endSpace : top,
+        w: portrait ? cardW : stripLength, h: portrait ? stripLength : cardH }];
+      const midX = viewport[0].x + viewport[0].w / 2, midY = viewport[0].y + viewport[0].h / 2;
+      let selected = cards.findIndex((_, i) => readAt(i).id === ui.playlistId);
       if (selected < 0) selected = ui.carouselIndex == null ? Math.floor((cards.length - 1) / 2)
         : Math.max(0, Math.min(cards.length - 1, Math.round(ui.carouselIndex)));
       const initial = selected;
-      ui.heroId = readAt(selected).id; ui.carouselIndex = initial;
-      panel.columns = visible; panel.carouselAxis = axis;
-      const hero = tile('v2-hero', heroX, heroY, heroW, heroH, () => readAt(selected), panel, { hero: true });
-      const heroBinding = bindings.find(b => b.it === hero);
-      const heroPlace = kitMovingPart(ctx, hero, [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
-      const moving = [];
-      const promote = value => {
+      ui.playlistId = readAt(selected).id; ui.carouselIndex = initial;
+      panel.columns = 1; panel.carouselAxis = axis;
+      const moving = [], xAt = d => midX + (portrait ? 0 : d * stride), yAt = d => midY + (portrait ? d * stride : 0);
+      const settle = value => {
         if (dead || removed) return;
         const previous = selected;
         selected = Math.max(0, Math.min(cards.length - 1, Math.round(value)));
-        ui.heroId = readAt(selected).id; ui.carouselIndex = selected;
-        hero.playlist = readAt(selected); heroBinding.previous = cardValues(readAt(selected)); hero.redraw();
-        heroPlace(heroX, heroY);
-        if (!actions.openPlaylist || readAt(selected).disabled) disableTarget(menu, hero, true);
-        moving[previous]?.it.redraw(); if (previous !== selected) moving[selected]?.it.redraw();
+        ui.playlistId = readAt(selected).id; ui.carouselIndex = selected;
+        if (previous !== selected) { moving[previous].it.redraw(); moving[selected].it.redraw(); }
       };
       const motion = scrollMotion(initial, cards.length - 1, value => { ui.carouselIndex = value; }, (value, busy) => {
-        moving.forEach(({ it, place }, index) => {
-          const distance = index - value;
-          place(portrait ? stripX : center + distance * stride, portrait ? center + distance * stride : stripTop + side / 2, busy);
-          // VR slides stay on the masked cockpit plane; flat keeps its roulette pose.
-          it.inner.setLocalEulerAngles(0, m.id === 'vr' ? 0 : Math.max(-55, Math.min(55, -distance * 12)), 0);
-        });
-        heroPlace(heroX, heroY);
-        if (!actions.openPlaylist || readAt(selected).disabled) disableTarget(menu, hero, true);
-      }, { axis, viewports: viewport, pixelsPerUnit: stride, owner: panel, depth: 1.7, snap: true, onSettled: promote });
+        moving.forEach(({ place }, index) => place(xAt(index - value), yAt(index - value), busy));
+      }, { axis, viewports: viewport, pixelsPerUnit: stride, owner: panel, depth: 1.7, snap: true, onSettled: settle });
       cards.forEach(({ r, i }, index) => {
         const read = () => snapshot.rows[r].cards[i];
-        const it = tile(`v2-card-${r}-${i}`, portrait ? stripX : center + (index - initial) * stride,
-          portrait ? center + (index - initial) * stride : stripTop + side / 2, side, side, read, panel,
-          { thumbnail: true, focused: () => selected === index, focus: () => motion.scrollTo(index) });
+        const it = tile(`v2-card-${r}-${i}`, xAt(index - initial), yAt(index - initial), cardW, cardH, read, panel,
+          { category: () => snapshot.rows[r].label, focused: () => selected === index });
         it.scrollList = 0;
-        const padding = (stripLength - side) / 2;
+        if (beside) it.detailWidth = detailW;
         const place = peekMover(it, viewport, 0, () => ({ axis, offset: motion.value * stride,
-          contentSize: 2 * padding + cards.length * stride - CARD_GAP }), () => read().disabled);
+          contentSize: stripLength + (cards.length - 1) * stride }), () => !actions.openPlaylist || read().disabled);
         moving.push({ it, place });
       });
-      const arrowsY = stripTop + side / 2;
-      motion.arrows = [chevron('v2-carousel-prev', portrait ? stripX : left + TARGET_MIN / 2,
-        portrait ? top + TARGET_MIN / 2 : arrowsY, portrait ? 'up' : 'left', false, () => motion.move(-1)),
-      chevron('v2-carousel-next', portrait ? stripX : left + innerW - TARGET_MIN / 2,
-        portrait ? bottom - TARGET_MIN / 2 : arrowsY, portrait ? 'down' : 'right', false, () => motion.move(1))];
+      motion.arrows = [chevron('v2-carousel-prev', portrait ? midX : left + TARGET_MIN / 2,
+        portrait ? top + TARGET_MIN / 2 : midY, portrait ? 'up' : 'left', false, () => motion.move(-1)),
+      chevron('v2-carousel-next', portrait ? midX : left + innerW - TARGET_MIN / 2,
+        portrait ? bottom - TARGET_MIN / 2 : midY, portrait ? 'down' : 'right', false, () => motion.move(1))];
       motion.paint();
     }
     function activityEntry(room) {
@@ -446,7 +432,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const top = Math.max(L.top, 500 - vy, panel.y - panel.h / 2) + INNER;
         const bottom = Math.min(L.bottom, 500 + vy, panel.y + panel.h / 2) - INNER;
         const m = cardMetrics(), fixed = m.pad * 2 + m.nameH + m.subH, gap = TARGET_GAP;
-        const p = src.readPlaylist(), width = Math.min(right - left, Math.max(360, BODY * 16));
+        const p = src.readPlaylist(), width = Math.min(right - left, src.detailWidth ?? Math.max(360, BODY * 16));
         const side = src.x + src.w / 2 + gap + width <= right ? 1
           : src.x - src.w / 2 - gap - width >= left ? -1 : 0;
         const above = src.y - src.h / 2 - gap - top, below = bottom - src.y - src.h / 2 - gap;
