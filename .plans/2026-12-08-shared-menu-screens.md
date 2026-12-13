@@ -2,7 +2,15 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 11:24 AM ET
+## Active — December 13, 11:41 AM ET
+
+5 — The game now reads the shared Preview snapshot (`.37.35`). Latest `20261213-103419-game/results.tsv` confirms Flow alone selected, Report open and closed on the same playlist, and Seated toggled both ways. Flat `e5dfc2b6` lines 5, 30–31, 104–105 and VR `acc5274c` lines 114, 153–154, 242–243 used UI `9cd56d50`. Webcam startup only confirms Flow (255). The game driver reads `previewSnapshot` at lines 4218, 4262 and 4350. Detached copies and nested song IDs remain source-tested. Older `run11/report.png` shows the Report choices, not current styling.
+
+Next: fresh review of the game snapshot evidence before closing `.37.35`. Read-only QA `a5a5a18e-4122-49d0-a517-b83938ef990a` (verified ready) was assigned the older dist7 trace and captures. Its initial run and one continuation ended without a report. No verdict inferred. Game wrist binding and populated VR HUD are still pending.
+
+4a — `.37.27` drag trace: all nine positions and target states held for 61 samples (997 ms) after the final snap. The centred card alone became actionable at rest. Aggregate busy continued six frames longer. The trace did not record the carousel’s own busy flag.
+
+### December 13, 11:24 AM ET
 
 4 — Closed `.37.30` for shared panel geometry only. Setup, Calibration and Settings use Home’s centre column in VR and retain their flat geometry (`fdd4dc0`). The menu API passed. The two reviewers recorded below requested no product changes. I checked the settled Setup, locked Calibration, Home and direct Settings captures in `../.review/preview25-1212/hud/out/xr-registration-scroll/` (81 passed, 0 failed). The centre panel edges align across all four views. The top and bottom bars clear the centre panel. This does not establish physical aiming or golden acceptance.
 
