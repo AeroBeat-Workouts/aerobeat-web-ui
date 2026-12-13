@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 1:51 AM ET
+## Active — December 13, 2:22 AM ET
+
+5c is waiting on game integration, not a connection failure. The shared SDK supports both Wrist + Confirm choices and immediate reset. Game `a857b871` still accepts only three older modes and falls back to Two-Hand Hold for unknown IDs. Root467 owns the game binding. Once available, open Settings → Camera Menu Controls in the game, choose each primary wrist and record opposite-wrist confirmation, loss of tracking, reset and persistence for review. Do not substitute a layout fixture. Bead `aerobeat-web-ui-xqm.37.37`.
+
+### December 13, 1:51 AM ET
 
 5a: SDK `2f44a9f` passed local guest Home wheel, arrow and drag checks. A trusted wheel at the last card was consumed without moving the page. Reversing moved back one card. The extended journey was 26/2: both failures expected Next to wait for the celebration. A separate fresh run (15/0) clicked enabled Next 43.4 ms into the visible burst and reached Home. This confirms immediate readiness in the layout host, not actual webcam tracking. Evidence: `.review/preview25-1212/hud/out/{desktop-endpoint,early-next}/check.log`. QA813 has the timing mismatch. The game and Quest still need direct checks. Spark-D returned unused.
 
