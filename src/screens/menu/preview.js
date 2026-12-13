@@ -34,7 +34,7 @@ const RATES = [1, 1.25, 0.75];
 const MODIFIER_COPY = {
   'one-handed': { title: 'One-handed' },
   'lane-changes': { title: 'Lane Changes' },
-  obstacles: { title: 'Obstacles', tip: 'Adds walls to dodge for an extra bit of workout' },
+  obstacles: { title: 'No Obstacles', tip: 'Removes dodge obstacles to make an easier workout' },
   'no-bombs': { title: 'No Bombs', tip: 'No bombs to avoid in your workout' },
   'knee-strikes': { title: 'Knee Strikes', tip: 'Reach up to grab the rings, then SMASH your knee on the incoming strike target' },
   'playback-speed': { title: 'Playback Speed', tip: 'Change the song speed for an extra fast or slower workout' },
