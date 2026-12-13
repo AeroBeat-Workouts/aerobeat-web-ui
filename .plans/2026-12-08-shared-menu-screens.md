@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 1:11 PM ET
+## Active — December 13, 1:42 PM ET
+
+7b/8 — Lead92 assembled matched Silver Screen comparisons for `.37.21` in workspace `.review/pause39/{webcam,vr}-silver-screen-A-B.png`. A (left) emphasizes Score and does not draw the supplied multiplier. B (right) clears the center and displays x1, with a smaller score. No layout selected. The Coordinator assigned C19 and 7941 to review both pairs and all four movies instead of retrying child QA. Resolve their findings before final handoff. Root467 owns final build pins.
+
+Root467 local runs under `.tmp/integration-e2e/local-20261213-`: webcam A `182757` and B `181812` use `hud-0.png` at 5.699/4.152 seconds; emulated VR A `183016` and B `182433` use `hud-1.png` at 4.448/4.939 seconds. Lead92 checked each image and corresponding `hud.json`. Both VR controllers clear the panel. Earlier controller overlap and the webcam note over Pause at 12.642 seconds remain separate observations. Root467 reports 189/189 webcam and 246/246 VR per option. These are local comparisons, not installed or fidelity approval.
+
+### December 13, 1:11 PM ET
 
 7b — The unified panel now has a populated local VR capture after Resume (`.37.21`). Lead92 checked Root467’s `local-20261213-180053/hud.json` and `hud-3.png` under the game checkout’s `.tmp/integration-e2e`. Game `f6f29637+`, UI `9cd56d50`, bundle `87778d58`: values were absent at 2.924 seconds, then Score 0, Combo ×0 and Multiplier x1 at 4.503, 6.134 and 7.693 seconds. The cyan controller covers part of the multiplier label, song details and Pause. Latest `121352-game` shows Resume succeeded but its screenshot precedes score publication.
 
