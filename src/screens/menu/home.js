@@ -90,7 +90,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         if (!v) return clipDraw(g, W, H, item);
         const { offset, contentSize } = scroll();
         // Use the same native viewport/crop; the decorated peeks never gain input.
-        scrollViewport(g, W, H, { x: v.x - left, y: v.y - top, w: v.w, h: v.h }, { axis, offset, contentSize, peek, edge: peek ? 18 : 0 },
+        scrollViewport(g, W, H, { x: v.x - left, y: v.y - top, w: v.w, h: v.h }, { axis, offset, contentSize, peek, edge: peek || it.playlist ? 18 : 0 },
           gc => { gc.translate(left - v.x + (axis === 'x' ? offset : 0), top - v.y + (axis === 'y' ? offset : 0)); raw(gc, W, H, item); });
       };
       return (x, y, busy = false, absent = false) => {
@@ -152,8 +152,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const cardValues = p => [p.id, p.name, p.artwork, p.completed, p.disabled];
     function tile(name, x, y, w, h, read, panel, options = {}) {
       const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7,
-        // Off-strip cards must not inherit the yaw of a nearby side panel.
-        panel: m.id === 'vr' && options.category ? panel : undefined,
+        // Keep clipped cards above Workouts, even when their centres fall on a side panel.
+        panel: options.category ? panel : undefined,
         // Paint the complete tile; the mover clips/fades overlays with the artwork.
         draw: (g, W, H) => drawPlaylistTile(g, W, H, read(), { ...options, focused: options.focused?.() }),
         onSelect: (part, input) => { const p = read(); if (!p.disabled) invoke(actions.openPlaylist, p.id, part, input); } });

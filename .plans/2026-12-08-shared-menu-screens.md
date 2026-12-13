@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 12:31 AM ET
+## Active — December 13, 12:46 AM ET
+
+6a (.37.34): restored the missing initial left neighbor on flat Home. The first foreground review flagged a hard cutoff and a missing card. The canvas had opaque pixels and an enabled root, but flat automatic ownership drew the left card behind Workouts. Explicitly parent all carousel cards to Workouts, not only VR ones. Fade the inner 18 design pixels on scrolling edges without enlarging hit areas. The source suite passed with a new ownership assertion. Under `.review/preview25-1212`, matched state 127 in `home344/out/home-route` (3442871 Hero), `hud/out/home-route` (11be17d), and `hud/out/home-owned` (fixed) passed capture flat and emulated VR. Fresh foreground review inspected all six images and found no remaining local change.
+
+Isolated Home motion probe initially 15/2 with updated keys but an empty outside band. Rerun sampling the actual inner fade passed 17/0 (`hud/out/home-owned/check.log`; old “past” log label is inaccurate). Both sides alpha 255→17. Wheel and chevron retained titles/badges and inactive partial targets in 177 checks. Not normal host, game, portrait, physical or fidelity acceptance. Next: QA813 normal probe and Root467 category/selection proof.
+
+### December 13, 12:31 AM ET
 
 7c (.37.12): use the renderer’s existing `effectiveHandColor('left'|'right')` rather than copying a theme palette into the SDK. Renderer 445e1d18 uses that method for equipment and markers; `node scripts/validate-renderer-facade.js` passed theme precedence and fallback. This is source evidence only. Webcam reports [left, right], but the active XR ray always uses marker zero. Root467 needs to carry the selected source’s handedness with the hit and verify both hands across a live theme switch. Sent the contract and handoff. No consumer edits. Spark-D slot returned unused: both Preview comparisons already ran on Pico; 813 owns the remaining host checks.
 

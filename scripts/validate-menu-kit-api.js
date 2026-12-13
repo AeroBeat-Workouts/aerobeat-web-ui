@@ -2451,6 +2451,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               assert.ok(arrow.disabled && arrow.target.disabled, `${profile}: ${direction} endpoint`);
               assert.equal(finishCarousel(), direction === 'next' ? tiles.at(-1) : tiles[0]);
             }
+            for (const tile of tiles) assert.equal(tile.panel, find(s, 'v2-workouts'), `${profile}: partial cards must render above Workouts, not behind it`);
             assert.equal(opened.size, tiles.length, 'Every supplied card opens directly when fully visible');
             if (profile === 'mobile') { select(find(s, 'v2-tab-community')); expose(); }
             const friends = s.parts.filter(p => /^v2-friend-friend-/.test(p.name)); assert.equal(friends.length, 12);
