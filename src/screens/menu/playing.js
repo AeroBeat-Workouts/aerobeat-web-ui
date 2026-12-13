@@ -64,7 +64,8 @@ export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }
     const scoreW = w - 48, statW = (scoreW - 24) / 2;
     const scoreSize = Math.max(m.BODY * 1.5, Math.min(128, scoreW / 5));
     const score = wrap(s.score, scoreW, scoreSize, 700), scoreLabel = wrap(s.scoreLabel, scoreW, Math.max(32, min));
-    const statSize = Math.max(38.4, m.BODY), labelSize = Math.max(25.6, min);
+    const statSize = Math.max(m.id === 'vr' ? 55 : 38.4, m.BODY);
+    const labelSize = Math.max(m.id === 'vr' ? 34 : 25.6, min);
     const combo = wrap(s.combo, statW, statSize, 700), comboLabel = wrap(s.comboLabel, statW, labelSize);
     const multiplier = wrap(s.multiplier, statW, statSize, 700);
     const multiplierLabel = multiplier.length ? wrap(s.multiplierLabel ?? 'Multiplier', statW, labelSize) : [];

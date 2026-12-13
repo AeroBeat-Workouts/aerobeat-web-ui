@@ -2,7 +2,15 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 1:42 PM ET
+## Active — December 13, 1:53 PM ET
+
+7b — C19 verified all four comparison halves against the originals and recommends B for layout choice only. The VR multiplier and caption are too small. A VR (`183016`, frame 9 at 2.361 seconds) shows a note over Score. No score collision appeared in 19 B frames. Both VR movies start without values. Notes cross song details in both webcam movies and Pause in B at song time 12.642 seconds. Clear stills do not establish clearance in motion.
+
+Lead92 increased only VR Combo and Multiplier values to 55 and captions to 34. `npm run check:menu-kit` passed source checks for both values, the multiplier caption, score dominance and unchanged Pause position and target through first publication. Next (`.37.21`): verify readability in the new game capture and assess side clearance in motion. Reconcile 7941’s pending review. Root467 owns new captures and build pins. Keep the originals separate. Only after both reviews clear, send the final comparison and recommendation to the Coordinator for Derrick’s decision.
+
+**Diagnosis — VR B:** Resume Silver Screen and inspect the first populated left-eye view (`182433/hud-1.png`, 1280×800). x1 is present but hard to read beside the dominant score. Host data reaches `playing.js` geometry and then the score texture. The 38.4 value and 25.6 caption use flat sizes despite VR projection, versus a 94.4 score. Weight 700 already applies, and the controller is clear. Contrast may contribute; missing data cannot explain the visible x1. Earlier depth and dwell fixes did not address angular size. Compare painted sizes and the same eye view before and after increasing only VR secondary type. Check title wrapping, score dominance, song visibility and the null-to-first-value Pause target. Moving notes require a separate movie check; changing type cannot prove clearance.
+
+### December 13, 1:42 PM ET
 
 7b/8 — Lead92 assembled matched Silver Screen comparisons for `.37.21` in workspace `.review/pause39/{webcam,vr}-silver-screen-A-B.png`. A (left) emphasizes Score and does not draw the supplied multiplier. B (right) clears the center and displays x1, with a smaller score. No layout selected. The Coordinator assigned C19 and 7941 to review both pairs and all four movies instead of retrying child QA. Resolve their findings before final handoff. Root467 owns final build pins.
 
