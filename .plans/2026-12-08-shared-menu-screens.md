@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 12:55 AM ET
+## Active — December 13, 12:59 AM ET
+
+6a (.37.34): native selection works in the isolated layout build, but the game still supplies the old categories. On SDK d477d0a, clicking the ninth card opened Lagoon Drive. Both the route and Preview model retained its ID (`recommended`). The extended flat probe passed 37/37; see `.review/preview25-1212/hud/out/home-select/check.log` and `last-tile-preview.png`.
+
+Game source a857b871: `primaryView` supplies daily, recommended and an empty library. `homeScreenModel` therefore emits no Popular or New to you group and no completion data. Root467 has the finding. Next: supply real categories and verify that every displayed ID resolves to its playable playlist in the game. Do not manufacture labels in the shared UI.
+
+### December 13, 12:55 AM ET
 
 6a (.37.34): SDK d477d0a passed 26/26 isolated flat checks. Native arrows reached nine unique playlist IDs, one eligible card per stop, in three groups of three. State 149 at 390×844 showed Tidal Steps between two faded vertical neighbors. The layout host’s Demo badge overlaps the account control; this is not a game observation. Evidence: `.review/preview25-1212/hud/out/home-nine/check.log` and `home-phone` under the same output folder. QA813 has the corrected inner-edge probe. Root467 has the build for game selection and category checks. Next: verify a press opens the exact selected playlist and that the game supplies the categories. The prior runtime disconnect no longer blocks SDK work.
 
