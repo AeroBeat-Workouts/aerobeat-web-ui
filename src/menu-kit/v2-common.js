@@ -100,6 +100,15 @@ export function updateV2Common(kit, dt) {
     if (!part.removing && !part.hidden && !part.disabled && part.show >= 0.99 && part.want === 1
       && part.target?.hover && part.target?.live) { source = part; registration = entry; break; }
   }
+  // The locked control keeps hover while Premium opens. Keep its description
+  // off the Upgrade button until the panel finishes fading out.
+  if (source || tips.alpha > 0) {
+    for (const part of kit.items ?? []) {
+      if (!part.premiumPlacement) continue;
+      source = null; tips.alpha = 0;
+      break;
+    }
+  }
   const it = tips.part;
   if (source) {
     const { opts } = registration;
