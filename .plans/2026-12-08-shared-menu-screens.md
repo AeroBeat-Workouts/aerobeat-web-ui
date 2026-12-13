@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 12:24 AM ET
+## Active — December 13, 12:31 AM ET
+
+7c (.37.12): use the renderer’s existing `effectiveHandColor('left'|'right')` rather than copying a theme palette into the SDK. Renderer 445e1d18 uses that method for equipment and markers; `node scripts/validate-renderer-facade.js` passed theme precedence and fallback. This is source evidence only. Webcam reports [left, right], but the active XR ray always uses marker zero. Root467 needs to carry the selected source’s handedness with the hit and verify both hands across a live theme switch. Sent the contract and handoff. No consumer edits. Spark-D slot returned unused: both Preview comparisons already ran on Pico; 813 owns the remaining host checks.
+
+### December 13, 12:24 AM ET
 
 7b (.37.21): compared local state 185 flat and VR under `.review/preview25-1212/`: `fixed/out/hud-baseline` (3025a75) vs `hud/out` (5369183). QA `5ef9b931-1a54-4cfc-8854-7a1424666baa` (verified running, finished) inspected all four for facts, hierarchy and obstruction. Removing the old Combo badge left faint VR labels. Brighter text alone (`hud/out/contrast`) helped little. Use full text color and bold weight in VR, measuring and wrapping at the same weight. Flat styling stays unchanged. `npm run check:menu-kit`, whitespace and rebuilt state 185 flat/VR passed without page errors. Fresh foreground QA compared the updated `hud/out/bold` pair to the prior VR image: stronger labels, facts retained and cues clear, no further local change requested. This is not headset or game acceptance. Root467 is waiting on a runtime repair; use the updated SDK for game comparison and wrist video when available. Continue independent controls checks meanwhile.
 
