@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * @typedef {'two-hand-hold'|'point-swipe'|'one-hand-hold'} CameraMenuControlId
+ * @typedef {'two-hand-hold'|'point-swipe'|'one-hand-hold'|'wrist-confirm-left'|'wrist-confirm-right'} CameraMenuControlId
  * @typedef {Readonly<{
  * id:CameraMenuControlId,label:string|null,description:string|null,enabled:boolean|null
  * }>} CameraMenuControlOption
@@ -12,7 +12,7 @@
  * setCameraControls?:(id:CameraMenuControlId,part:object,input:unknown)=>void
  * }>} CameraMenuControlsActions
  *
- * Host supplies exactly three unique ordered real ID records, all literal copy,
+ * Host supplies unique ordered supported ID records (suffix denotes primary wrist), all literal copy,
  * current selection and capabilities. Null value means unknown, not a default.
  * Rows are single-choice display/intents only; requests never change value.
  * Native target presence does not depend on callback/enabled facts; missing

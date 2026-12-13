@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 12, 22:45 ET
+## Active — December 12, 22:48 ET
+
+Preview and native search shipped to Root467 for integration at 2675e57. The Latest-only .37.37 picker accepts both primary wrists. Menu API checks passed for all five choices across three profiles and both Confirm corners on desktop, including loss, changed bounds and disposal. Runtime and JSDoc passed. Next: Root467 integrates and records both sides for review; two new reviewers must inspect the real result before handoff. No release or physical proof. Lead92 proceeds to .37.33–34 with host-provided modifier copy and category data.
+
+### December 12, 22:45 ET
 
 5: Shared scroll router 7a639c7 handed to 813 and 467. Both .37.35 and .37.36 coders finished. Parent verified detached selections, committed song and nested overlay transitions, cleanup, synchronous native XR query focus, and remaining world name/email coverage. Menu API, bounds, runtime, JSDoc and diff checks passed at source level. Root467 next: test the snapshot in Preview and verify trusted search activation on Quest. No SDK build script; host builds provide product evidence.
 

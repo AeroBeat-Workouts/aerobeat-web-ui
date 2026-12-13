@@ -18,3 +18,4 @@ export { CALIBRATION_SVG, CALIBRATION_PATHS, drawCalibrationArt, CALIBRATION_ICO
 export { FULLSCREEN_ICON_SVG, FULLSCREEN_ICON_PATHS, drawFullscreenIcon } from './fullscreen-art.js';
 export { SHOW_SURROUNDINGS_ICON_SVG, SHOW_SURROUNDINGS_ICON_PATHS, drawShowSurroundingsIcon } from './surroundings-art.js';
 export * from './transition-signs.js';
+export { createWristConfirm } from './wrist-confirm.js';
