@@ -2,11 +2,17 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 3:39 PM ET
+## Active — December 13, 3:52 PM ET
+
+9 — Static draft sheets in `.plans/uploads6tc/{flat,vr}.png` show three separate moments, not one screen. The two notification examples are alternatives. The VR queue fits the center panel at 2,208 × 957 with 99-high controls and 27-unit horizontal gaps. Show progress only with data. Do not capture input or obscure gameplay. No runtime code or approved reference change.
+
+Fresh read-only QA: state flow `bccda772-d562-456b-bde8-8c4e81933d2f` and visual clarity `4d1f3499-bcc0-4009-9ca2-cc8bb3976b37` were both registered (ready), then reported failure without verdicts. Asked the Coordinator for replacement reviewers. Both passes still required before presenting the drafts.
+
+### December 13, 3:39 PM ET
 
 7b — Both independent reviewers (C19 and 7941) sampled all four original Silver Screen movies and recommend B. Its score clears the center cue path and it shows the multiplier. Notes still cross the song area and VR secondary text is faint. Sent both original comparisons to the Coordinator for Derrick’s layout choice. These unsynchronized, zero-score captures do not validate the fixes or headset readability. Next: check Root467’s populated revised webcam and VR captures, moving notes, both Pause dwells and the Aqua Flow90 turn cue. No layout approval recorded.
 
-9 — Create upload mockups only (`aerobeat-web-ui-6tc`, Lead92). Asked e5a4 to confirm state mapping and recovery. After current .37 work, design flat/webcam and VR confirmation that athletes can keep playing while songs convert, with in-app and email notification. Show Account → song queue and notifications with queued, converting, ready and failed songs, plus a noninterrupting ready notice. Document the flow and review results here. Send paths to the Coordinator only after two fresh reviews pass. No implementation before Derrick approves.
+9 — Create upload mockups only (`aerobeat-web-ui-6tc`, Lead92). HUD choice is with Derrick. While revised captures are outstanding, use the Coordinator’s baseline: return immediately to the prior screen. Order uploads newest first. Show estimates only when available. Ready goes to Library → My Uploads with Play and Add to playlist; use a small Shared label only when applicable. Failed shows a plain reason, Retry with the same file, and Remove. Show one toast and an Account badge on Ready or Failed. Email on Ready or exhausted retries only. Design flat/webcam and VR confirmation that athletes can keep playing while songs convert, with in-app and email notification. Show Account → song queue and notifications with queued, converting, ready and failed songs, plus a noninterrupting ready notice. Document the flow and review results here. Send paths to the Coordinator only after two fresh reviews pass. No implementation before Derrick approves.
 
 ### December 13, 2:23 PM ET
 
