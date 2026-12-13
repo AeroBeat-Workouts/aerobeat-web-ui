@@ -14,7 +14,8 @@ const opacity = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)
 export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }) {
   let current, removed = false, revealed = false, revealOptions, offset = 0;
   const measure = document.createElement('canvas').getContext('2d');
-  const widthOf = (value, size, weight = 700) => { measure.font = `${weight} ${size}px ${FONT}`; return measure.measureText(value).width; };
+  const hudWeight = weight => kit.metrics.id === 'vr' ? Math.max(700, weight) : weight;
+  const widthOf = (value, size, weight = 700) => { measure.font = `${hudWeight(weight)} ${size}px ${FONT}`; return measure.measureText(value).width; };
   // Break long tokens too: IDs/localized labels must not force sub-floor fonts.
   function wrap(value, width, size, weight = 400) {
     if (value == null || value === '') return [];
@@ -102,11 +103,13 @@ export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }
     let snapshot = initial, geo = initialGeo, dead = false, stopTick, feedback, panel, pause;
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), movers = new Set();
     const m = geo.m, ctx = { kit, menu };
+    // At gameplay depth, muted labels lose contrast in the headset projection.
+    const secondary = m.id === 'vr' ? palette.text : palette.mutedText;
     const blocked = () => snapshot.busy !== false || snapshot.disabled !== false || snapshot.pause.enabled !== true || snapshot.pause.disabled !== false || !actions.pause
       || typeof snapshot.playlistId !== 'string' || !snapshot.playlistId || typeof snapshot.songId !== 'string' || !snapshot.songId;
     const bind = (it, read) => { bindings.push({ it, read, previous: read() }); return it; };
-    function paint(g, lines, x, first, size, { align = 'left', weight = 400, color = palette.mutedText, pitch = size * 1.25 } = {}) {
-      lines.forEach((line, i) => T(g, line, x, first + i * pitch, { size, weight, align, color }));
+    function paint(g, lines, x, first, size, { align = 'left', weight = 400, color = secondary, pitch = size * 1.25 } = {}) {
+      lines.forEach((line, i) => T(g, line, x, first + i * pitch, { size, weight: hudWeight(weight), align, color }));
     }
     function appearance() {
       panel.fade = opacity(snapshot.glance.panelOpacity); pause.fade = opacity(snapshot.glance.pauseOpacity);
@@ -145,7 +148,7 @@ export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }
       }, undefined, { noMat: true, kind: 'plate', depth: geo.feedbackDepth, order: 21, hudPlate: true, panel: false }), () => [snapshot.feedback?.label, snapshot.feedback?.tone]);
       const content = bind(kit.add({ kind: 'plate', noMat: true, name: 'hud-song', x: geo.x, y: geo.top + geo.scoreH + geo.songH / 2, w: geo.w, h: geo.songH, depth: panel.depth,
         draw: (g, W) => {
-          for (const line of geo.ink) T(g, line.text, line.x, line.y, { size: line.size, weight: line.weight, align: line.align, color: line.tone === 'text' ? palette.text : palette.mutedText });
+          for (const line of geo.ink) T(g, line.text, line.x, line.y, { size: line.size, weight: hudWeight(line.weight), align: line.align, color: line.tone === 'text' ? palette.text : secondary });
           if (snapshot.artwork != null) coverDisc(g, snapshot.artwork, 50, geo.artY, 26);
           rr(g, 24, geo.trackY, W - 48, 10, 5); g.fillStyle = palette.progressTrack; g.fill();
           if (snapshot.progress != null && Number.isFinite(snapshot.progress)) {

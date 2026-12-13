@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 12:16 AM ET
+## Active — December 13, 12:24 AM ET
+
+7b (.37.21): compared local state 185 flat and VR under `.review/preview25-1212/`: `fixed/out/hud-baseline` (3025a75) vs `hud/out` (5369183). QA `5ef9b931-1a54-4cfc-8854-7a1424666baa` (verified running, finished) inspected all four for facts, hierarchy and obstruction. Removing the old Combo badge left faint VR labels. Brighter text alone (`hud/out/contrast`) helped little. Use full text color and bold weight in VR, measuring and wrapping at the same weight. Flat styling stays unchanged. `npm run check:menu-kit`, whitespace and rebuilt state 185 flat/VR passed without page errors. Fresh foreground QA compared the updated `hud/out/bold` pair to the prior VR image: stronger labels, facts retained and cues clear, no further local change requested. This is not headset or game acceptance. Root467 is waiting on a runtime repair; use the updated SDK for game comparison and wrist video when available. Continue independent controls checks meanwhile.
+
+### December 13, 12:16 AM ET
 
 7b comparison candidate (.37.21): one front-facing Playing panel now holds Score, Combo, optional formatted Multiplier and the retained song texture. Shared scrolling keeps overflow reachable. Initial VR build put the score at z −18.97 rather than the sign’s −20 due to side-panel yaw. Using the kit’s front-facing option restored the existing depth check. Full menu API suite passed, including independent multiplier updates and unknown values. Local state 185 passed flat and emulated VR (`.review/preview25-1212/hud/out`); inspected both images. Score is dominant and the cue remains clear. Small VR details need assessment. This layout host omits Multiplier; only the game host supplies it. Next: 467 webcam/VR captures with real facts versus preserved two-panel baseline, fresh reviews and Derrick’s choice. Not accepted or released.
 
