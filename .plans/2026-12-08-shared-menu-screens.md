@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 12:07 AM ET
+## Active — December 13, 12:16 AM ET
+
+7b comparison candidate (.37.21): one front-facing Playing panel now holds Score, Combo, optional formatted Multiplier and the retained song texture. Shared scrolling keeps overflow reachable. Initial VR build put the score at z −18.97 rather than the sign’s −20 due to side-panel yaw. Using the kit’s front-facing option restored the existing depth check. Full menu API suite passed, including independent multiplier updates and unknown values. Local state 185 passed flat and emulated VR (`.review/preview25-1212/hud/out`); inspected both images. Score is dominant and the cue remains clear. Small VR details need assessment. This layout host omits Multiplier; only the game host supplies it. Next: 467 webcam/VR captures with real facts versus preserved two-panel baseline, fresh reviews and Derrick’s choice. Not accepted or released.
+
+### December 13, 12:07 AM ET
 
 5c (.37.37): the old Confirm pill remained eligible to render through its exit fade after calibration resized the region. The new regression failed before the change. Hide it immediately on replacement or exit, then let the kit dispose it normally. `npm run check:menu-kit` and whitespace checks pass. Root467 owns persistence, tracking loss, opposite-wrist selection and the integrated webcam video. Await that build for two reviews. 813 will rerun Preview cover/audio checks in its assigned slot.
 
@@ -1400,7 +1404,10 @@ ui_fidelity:
     repo: /home/derrick/.dsh/projects/aerobeat/aerobeat-web-assembly-menu-layouts
     files: [design/menu-layouts/index.html, design/menu-layouts/src/main.js, design/menu-layouts/src/screens-avatar-v2.js, design/menu-layouts/src/screens-search-v2.js, design/menu-layouts/src/screens-preview-v2.js, design/menu-layouts/src/screens-account.js, design/menu-layouts/src/screens-multiplayer.js, design/menu-layouts/src/screens-country.js, design/menu-layouts/src/screens-weekly-goal.js, design/menu-layouts/src/screens-theme-v2.js, .plans/2026-12-08-charts-provider.md]
     approved: 2026-12-11 # Latest bounded Derrick amendment via434; no acceptance inferred.
-    revision: dec11-2330-quest2-panel-nav-and-nine-category-home-approved-queued
+    revision: dec13-preview-action-rows-and-playing-comparison
+    # Derrick approved the Preview action rows and requested a Playing comparison (Dec 11).
+    # Candidate only: one panel, dominant Score, actual multiplier, Combo and song details.
+    # Preserve the original two-panel reference and all structural checks pending his choice.
     amendments:
       - approved: '2026-12-11T23:30:00-05:00'
         authority: Derrick Quest2 findings relayed by Coordinator434; nav pitch clarified by434at23:34
