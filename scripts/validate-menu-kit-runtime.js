@@ -72,13 +72,17 @@ const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
       assert.ok(frames < hz * 5);
     }
     // Exercise the public router against real registered motions, not a mock region.
-    {
-      const f = fixture({ snap: true }), win = new EventTarget();
+    function mountRouter(menu) {
+      const win = new EventTarget();
       const canvas = Object.assign(new EventTarget(), { ownerDocument: { defaultView: win, activeElement: null },
         setPointerCapture() {}, hasPointerCapture: () => false });
-      const off = mountScrollInput(f.menu, { canvas, toDesign: (x, y) => ({ x: x * 2, y: y * 2 }) });
+      const off = mountScrollInput(menu, { canvas, toDesign: (x, y) => ({ x: x * 2, y: y * 2 }) });
       const send = (node, type, values = {}) => !node.dispatchEvent(Object.assign(new Event(type, { cancelable: true }),
         { pointerType: 'mouse', pointerId: 7, clientX: 100, clientY: 50, button: 0, buttons: 1, detail: 1, ...values }));
+      return { win, canvas, send, off };
+    }
+    {
+      const f = fixture({ snap: true }), { win, canvas, send, off } = mountRouter(f.menu);
       assert.ok(send(canvas, 'wheel', { deltaY: 50 })); assert.equal(f.motion.target, 1);
       send(canvas, 'pointermove'); assert.ok(!send(win, 'keydown', { key: 'ArrowDown' }));
       assert.ok(send(win, 'keydown', { key: 'ArrowRight' })); assert.equal(f.motion.target, 2);
@@ -89,8 +93,7 @@ const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
       assert.equal(f.motion.value, 3); send(win, 'pointerup'); assert.ok(send(canvas, 'click'), 'Drag eats click');
       off(); assert.ok(!send(canvas, 'wheel', { deltaY: 50 }));
     }
-    // Discovery is independent of travel: hosts consume the first hovered region,
-    // including at an end or when fully fitted. This is not a host input-router test.
+    // The SDK router consumes input at the innermost viewport even without travel.
     {
       const menu = {}, motions = new Set();
       function nested(name, viewport, initial, limit) {
@@ -108,11 +111,25 @@ const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
       const rayPoint = fitted.region.rayToDesign({ origin: new Vec3(150, -140, 1), direction: new Vec3(0, 0, -1) });
       assert.ok(rayPoint && fitted.region.contains(rayPoint.x, rayPoint.y), 'Zero-range native plane remains ray-discoverable');
       assert.equal(fitted.region.scrollBy(100), false);
+      const { win, canvas, send, off } = mountRouter(menu);
+      const point = { clientX: 75, clientY: 70 }; // design (150, 140) inside all three
+      send(canvas, 'pointermove', point);
+      assert.ok(send(canvas, 'wheel', { ...point, deltaY: -50 }));
+      assert.ok(send(win, 'keydown', { key: 'ArrowUp' }));
+      assert.equal(inner.target, 2, 'Fitted viewport consumes reverse input before the movable inner list');
       fitted.owner.hidden = true;
+      assert.ok(send(canvas, 'wheel', { ...point, deltaY: 50 }));
+      assert.ok(send(win, 'keydown', { key: 'ArrowDown' }));
+      assert.equal(outer.target, 0, 'At-end input never chains to the movable outer list');
       assert.equal(getScrollRegions(menu).find(r => r.contains(150, 140)), inner.region, 'An eligible inner area stays discoverable at its end');
       assert.equal(inner.region.scrollBy(100), false);
       assert.equal(inner.busy, false); assert.equal(outer.value, 0); assert.equal(outer.busy, false);
       assert.equal(getScrollRegions(menu).find(r => r.contains(20, 20)), outer.region, 'Outer-only hover remains independently discoverable');
+      assert.ok(send(canvas, 'wheel', { ...point, deltaY: -50 }));
+      assert.equal(inner.target, 1, 'Reverse wheel reaches the inner list after the fitted owner hides');
+      assert.ok(send(canvas, 'wheel', { clientX: 10, clientY: 10, deltaY: 50 }));
+      assert.equal(outer.target, 1, 'The same wheel moves the outer list outside both inner areas');
+      off();
       motions.clear(); assert.equal(getScrollRegions(menu).length, 0, 'Retired nested descriptors are removed');
     }
     {

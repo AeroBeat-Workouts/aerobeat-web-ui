@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 2:22 AM ET
+## Active — December 13, 2:26 AM ET
+
+5a (`aerobeat-web-ui-xqm.37.22`): The runtime suite now sends wheel and arrow events through the shared router with three nested lists. A fully fitted list consumed reverse input. A list at its end consumed forward input. Neither moved the list behind it. Reverse and outer-only wheel checks confirmed both movable lists still responded. `node --max-old-space-size=256 scripts/validate-menu-kit-runtime.js` passed. This is source coverage only; nested input in the game and Quest remain open.
+
+### December 13, 2:22 AM ET
 
 5c is waiting on game integration, not a connection failure. The shared SDK supports both Wrist + Confirm choices and immediate reset. Game `a857b871` still accepts only three older modes and falls back to Two-Hand Hold for unknown IDs. Root467 owns the game binding. Once available, open Settings → Camera Menu Controls in the game, choose each primary wrist and record opposite-wrist confirmation, loss of tracking, reset and persistence for review. Do not substitute a layout fixture. Bead `aerobeat-web-ui-xqm.37.37`.
 
