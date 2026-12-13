@@ -2,7 +2,15 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 10:22 AM ET
+## Active — December 13, 10:41 AM ET
+
+7b — `aerobeat-web-ui-xqm.37.39`: SDK `9cd56d5` passed the native Pause rerun. Root467 reported 189/189 locally. In the integration checkout, `.tmp/integration-e2e/local-20261213-153053/round5-flat-flow-mouse-native.json` shows both hover slots armed and consumed #160, Resume #164, then a fresh #187 at the same projected (390.13, 653.86), then Exit #203. Movie `.tmp/library467-2058/movie19/page@2bf8f3c2b6428a28754e5c4728e0ef86.webm` shows blank values before Pause and Score 0, Combo ×0, Multiplier x1 after Resume. See workspace `.review/pause39/playing-84.png` and `paused-87.png`.
+
+Fresh QA `ee32dd2b-7ca0-4009-8ddf-c2b7e3257b4e` (initial dwell and unknowns) and `266b1586-0738-4c08-b5f2-1f8426504dc3` (Resume and target retirement) were verified running and completed. Both inspected the code, recording and trace. No actionable supplier changes. The controlled transition is covered by the source regression; the recording does not timestamp the first score inside an armed dwell. Mouse-directed native dwell with recorded camera is not physical T-pose, wrist-confirm or continuous tracking proof. The second dwell includes a 1.01 s frame gap.
+
+4a/6a — Latest watcher reported 287/0 for game `acc5274c` and UI `9cd56d50`. Checked `20261213-103419-game/results.tsv`: VR Home tile trigger, flat and VR Premium Close and flat Pause dwell all passed. Next: obtain settled VR Multiplier for the comparison with the two-panel baseline and Derrick’s choice. Root467 owns game wrist binding and category/completion data. Theme producers own all picker asset commits, not this SDK.
+
+### December 13, 10:22 AM ET
 
 7b — Lead92, `aerobeat-web-ui-xqm.37.39`. The focused regression reproduced y=469 → 620.84 before the fix. Reserving the first score and stat rows kept the same Pause target and height position without painting unknown values. `npm run check:menu-kit`, the runtime suite and `git diff --check` passed. Next: Root467 repeats real webcam dwell on this SDK; source tests do not prove game input. QA813 separately reports 78/0 on `a02a698` in emulated XR, including the hidden and partial press checks. Both SDK reviews and the 4a handoff are complete, not physical acceptance.
 
