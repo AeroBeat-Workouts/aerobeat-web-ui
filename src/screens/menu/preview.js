@@ -627,6 +627,19 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       remove(); throw error;
     }
     return { parts: owned, snapshot: () => view, present,
+      selections() {
+        return {
+          modes: view.modes.map(({ id, selected }) => ({ id, selected })),
+          modifiers: view.modifiers.map(({ id, kind, selected, hand, lane, rate }) => ({
+            id, kind: kind ?? null, selected,
+            ...(hand !== undefined && { hand }),
+            ...(lane !== undefined && { lane }),
+            ...(rate !== undefined && { rate }),
+          })),
+          modal: overlayShape[0] || null,
+          songId: overlayShape[1] ?? null,
+        };
+      },
       matches(next) {
         const live = kit.layout;
         return same(shape, structure(next)) && tab === ui.tab
@@ -656,6 +669,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
   }
   install(model);
   return { get parts() { return current.parts; },
+    snapshot() { return removed ? null : current.selections(); },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
     update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); } },
     remove() { if (!removed) { removed = true; current.remove(); } } };

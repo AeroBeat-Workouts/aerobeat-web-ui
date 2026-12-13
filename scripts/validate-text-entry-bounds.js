@@ -46,32 +46,32 @@ const kit = makeKit(), menu = { xr: { active: true } }, changes = [], submits = 
 const entry = createTextEntry(kit, menu);
 const bounds = { x: 1200, y: 600, w: 1023, h: 423, inner: 24, depth: 2.2 };
 const key = name => [...kit.items].find(part => part.name === name);
-for (const mode of ['query', 'name', 'email']) {
+for (const mode of ['name', 'email']) {
   const stop = entry.requestQuery({ mode, bounds, value: 'a', maxLength: 8,
     onChange: v => changes.push(v), onSubmit: v => submits.push(v), onCancel: v => cancels.push(v) });
   checkParts([...kit.items], bounds, kit.metrics);
   key('key-_').onSelect();
-  assert.equal(changes.at(-1), mode === 'query' ? 'a ' : 'a_');
+  assert.equal(changes.at(-1), 'a_');
   if (mode === 'email') { key('key-@').onSelect(); key('key-.').onSelect(); }
   key('key-digits').onSelect(); assert.equal(key('key-q').label, '1');
   key('key-q').onSelect(); key('key-back').onSelect();
   key('key-digits').onSelect(); assert.equal(key('key-q').label, 'q');
   for (let i = 0; i < 20; i++) key('key-q').onSelect();
   assert.equal(changes.at(-1).length, 8);
-  key(mode === 'query' ? 'search-keyboard-done' : mode + '-keyboard-done').onSelect();
+  key(mode + '-keyboard-done').onSelect();
   stop(); stop(); assert.equal(kit.items.size, 0);
 }
-assert.equal(submits.length, 3); assert.deepEqual(cancels, []);
-assert.throws(() => entry.requestQuery({ bounds: { ...bounds, w: 1022 } }), /requires at least 1023×423/);
-assert.throws(() => entry.requestQuery({ bounds: { ...bounds, h: 422 } }), /requires at least 1023×423/);
+assert.equal(submits.length, 2); assert.deepEqual(cancels, []);
+assert.throws(() => entry.requestName({ bounds: { ...bounds, w: 1022 } }), /requires at least 1023×423/);
+assert.throws(() => entry.requestName({ bounds: { ...bounds, h: 422 } }), /requires at least 1023×423/);
 assert.throws(() => keyboard(kit, { bounds: { ...bounds, inner: -1 }, onKey() {} }), /nonnegative inner/);
 assert.equal(kit.items.size, 0, 'Fit errors create no targets');
 const oldStop = entry.requestName({ value: 'old' });
-const nextStop = entry.requestQuery({ value: 'next' });
+const nextStop = entry.requestName({ value: 'next' });
 oldStop(); assert.equal(kit.items.size, 30);
 nextStop(); nextStop(); assert.equal(kit.items.size, 0);
-entry.requestQuery({ value: 'dispose' }); kit.dispose(); entry.dispose();
-assert.equal(kit.items.size, 0); assert.equal(submits.length, 3); assert.deepEqual(cancels, []);
+entry.requestName({ value: 'dispose' }); kit.dispose(); entry.dispose();
+assert.equal(kit.items.size, 0); assert.equal(submits.length, 2); assert.deepEqual(cancels, []);
 assert.throws(() => entry.requestQuery({}), /disposed/);
 // Structural/legacy kit fakes still use the same common layout, not old fixed positions.
 const bare = makeKit(); delete bare.metrics; delete bare.layout;
@@ -86,6 +86,13 @@ class UnitInput extends EventTarget {
 }
 try {
   globalThis.document = { createElement() { return new UnitInput(); }, body: { appendChild(input) { inputs.add(input); } } };
+  const xrKit = makeKit(), xrEntry = createTextEntry(xrKit, menu);
+  xrEntry.requestQuery({ mode: 'query', bounds: { w: 1 }, onSubmit: v => submits.push(v), onCancel: v => cancels.push(v) });
+  assert.equal(inputs.size, 1); assert.equal(xrKit.items.size, 0, 'XR search ignores world bounds');
+  const search = [...inputs][0];
+  assert.equal(search.type, 'search'); assert.equal(globalThis.document.activeElement, search);
+  xrKit.dispose(); search.dispatchEvent(new Event('blur'));
+  assert.equal(inputs.size, 0); assert.equal(submits.length, 2); assert.deepEqual(cancels, []);
   const desktopKit = makeKit(SIZE_PROFILES.DESKTOP), native = createTextEntry(desktopKit, { xr: { active: false } });
   const submitted = [], canceled = [];
   const event = (input, key, isComposing = false) => input.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key, isComposing }));

@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 12, 22:20 ET
+## Active — December 12, 22:45 ET
+
+5: Shared scroll router 7a639c7 handed to 813 and 467. Both .37.35 and .37.36 coders finished. Parent verified detached selections, committed song and nested overlay transitions, cleanup, synchronous native XR query focus, and remaining world name/email coverage. Menu API, bounds, runtime, JSDoc and diff checks passed at source level. Root467 next: test the snapshot in Preview and verify trusted search activation on Quest. No SDK build script; host builds provide product evidence.
+
+5b: Root467 and Lead92 agreed on `wrist-confirm-left` and `wrist-confirm-right` (primary side). Coder 21efb497-b211-45a3-b930-5359e885e96d verified running, then returned the native non-target Confirm presentation and export. Lead92 next integrates the Settings options, verifies hidden/visible transitions and checks both calibrated corners. Root owns tracking, persistence and video. Milestone 4a still needs the corrected 813 rerun and physical checks.
+
+### December 12, 22:20 ET
 
 Milestone 4 supplier implementation and review finished. Both fresh reviewers e6178bf4-29b1-4082-b8fd-2047def17b3b and 07f6797e-671c-4333-a321-9ce9f0b32d52 (verified ready) inspected actual captures and traces. No product change requested. Partial cards stayed inside the strip and selection matched the settled card. The owner regression passed. The IWER configuration is Quest 2 despite a stale Quest 3 log label. QA813 supplied pitch-aware assertions bc687bb0 for rerun; capture settled XR setup and header aiming then. No installed or fidelity verdict.
 

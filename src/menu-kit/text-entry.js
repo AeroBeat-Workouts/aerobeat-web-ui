@@ -70,10 +70,9 @@ export function keyboard(kit, { x, y, bounds, mode = 'query', onKey, onDone, don
 }
 
 /**
- * Text entry in the existing menu kit. Query mode maps the VR underscore key to
- * a space; name/email modes preserve it. Email adds @ and . world keys.
- * The caller owns state and route/XR
- * transitions; replacing a request or disposing is silent.
+ * Queries focus a native input synchronously within the caller's trusted action.
+ * Only XR name and email requests use world keys. The caller owns state and
+ * route/XR transitions; replacing a request or disposing is silent.
  */
 export function createTextEntry(kit, menu) {
   let disposed = false;
@@ -141,13 +140,13 @@ export function createTextEntry(kit, menu) {
     }
 
     active = cleanup;
-    if (menu.xr.active) {
+    if (menu.xr.active && (isName || isEmail)) {
       try {
         keys = keyboard(kit, { bounds, mode, onDone: submit,
-          doneName: isName ? 'name-keyboard-done' : isEmail ? 'email-keyboard-done' : 'search-keyboard-done',
+          doneName: isName ? 'name-keyboard-done' : 'email-keyboard-done',
           onKey: key => {
             if (ended) return;
-            set(key === 'back' ? current.slice(0, -1) : current + (key === '_' && !isName && !isEmail ? ' ' : key));
+            set(key === 'back' ? current.slice(0, -1) : current + key);
           } });
       } catch (error) {
         cleanup();

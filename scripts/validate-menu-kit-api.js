@@ -1419,12 +1419,20 @@ try {
   assert.equal(customInput.attributes['aria-label'], 'Country'); assert.equal(customInput.value, '123');
   customCleanup();
   runtime.xr.active = true;
-  const beforeKeyboard = liveKit.items.size, stopKeyboard = request('');
+  const beforeKeyboard = liveKit.items.size, stopSearch = request('xr');
+  assert.equal(inputs.size, 1);
+  const xrSearch = [...inputs][0];
+  assert.equal(xrSearch.type, 'search'); assert.equal(xrSearch.id, 'search-v2-input');
+  assert.equal(globalThis.document.activeElement, xrSearch, 'XR search focuses synchronously');
+  assert.equal(liveKit.items.size, beforeKeyboard, 'XR search adds no world keys');
+  stopSearch(); stopSearch(); assert.equal(inputs.size, 0);
+  assert.equal(submitted.length, 2); assert.equal(canceled.length, 1);
+  const stopKeyboard = entry.requestName({ value: '', onChange: value => changed.push(value), onSubmit: value => submitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
-  const keyboardParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'search-keyboard-done');
-  assert.equal(keyboardParts.length, 30); assert.equal(inputs.size, 0, 'XR uses world parts, not a DOM input');
+  const keyboardParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'name-keyboard-done');
+  assert.equal(keyboardParts.length, 30); assert.equal(inputs.size, 0, 'XR names use world parts, not a DOM input');
   const worldKey = name => keyboardParts.find(it => it.name === name);
-  const q = worldKey('key-q'), done = worldKey('search-keyboard-done');
+  const q = worldKey('key-q'), done = worldKey('name-keyboard-done');
   const keyboardMetrics = liveKit.metrics, keyboardBounds = liveKit.layout.centre;
   const keyboardPitch = keyboardMetrics.TARGET_MIN + keyboardMetrics.TARGET_GAP;
   assert.deepEqual([q.x, q.y, q.w, q.h, q.size, q.depth],
@@ -1450,7 +1458,7 @@ try {
   for (let frame = 0; frame < 4; frame++) tick(.1);
   assert.equal(submitted.at(-1), 'q1'); assert.equal(liveKit.items.size, beforeKeyboard);
 
-  // Names/handles retain literal underscores; Search keeps its existing space mapping.
+  // Names/handles retain literal underscores.
   const namesChanged = [], namesSubmitted = [], namesCanceled = [];
   const stopName = entry.requestQuery({ mode: 'name', value: 'ab', maxLength: 3,
     onChange: value => namesChanged.push(value), onSubmit: value => namesSubmitted.push(value) });
@@ -4033,6 +4041,18 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const same35 = () => { const parts = screen.parts.slice(), targets = parts.map(p => p.target), start = uploads.length; screen.update(facts); assert.equal(uploads.length, start, '35 identical snapshot paints ZERO'); parts.forEach((p, i) => { assert.ok(screen.parts[i] === p, '35 identical snapshot retains native part'); assert.ok(p.target === targets[i], '35 identical snapshot retains native target'); }); };
               const closeOverlay35 = () => { tap(get35('preview-overlay-close')); expose35(); };
               try {
+                const checkModal = (modal, songId = null) => {
+                  const state = screen.snapshot();
+                  assert.deepEqual([state.modal, state.songId], [modal, songId]);
+                };
+                checkModal(null);
+                const detached = screen.snapshot();
+                assert.deepEqual(detached.modes, facts.modes.map(({ id, selected }) => ({ id, selected })));
+                assert.deepEqual(detached.modifiers.map(m => [m.id, m.selected]), facts.modifiers.map(m => [m.id, m.selected]));
+                detached.modes[0].selected = !detached.modes[0].selected;
+                detached.modifiers[0].id = 'changed';
+                assert.equal(screen.snapshot().modes[0].selected, facts.modes[0].selected);
+                assert.equal(screen.snapshot().modifiers[0].id, facts.modifiers[0].id);
                 expose35(); const cover = get35('preview-cover'), header = get35('preview-playlist-header');
                 assert.ok(cover.h > m.TARGET_MIN && cover.h <= 2 * m.TARGET_MIN && cover.w === cover.h, '35 enlarged square playlist art');
                 const completion = painted(cover).shapes.filter(s => s.path[0]?.kind === 'arc'); assert.ok(completion.some(s => s.path[0].p[0] === cover.w - 20 && s.path[0].p[1] === 20), '35 completion circle at art top-right');
@@ -4086,7 +4106,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 intent35('preview-song-skip', 'setSongSkipped', [facts.playlist.songs[0].id, true], 'preview-editor'); intent35('preview-song-play', 'setSongSkipped', [facts.playlist.songs[0].id, false], 'preview-editor');
                 intent35('preview-song-difficulty', 'setSongDifficulty', [facts.playlist.songs[0].id, 4], 'preview-editor'); intent35('preview-song-charts', 'setSongCharts', [facts.playlist.songs[0].id, 'beatsaver'], 'preview-editor');
                 const reset = seek35('preview-song-reset', 'preview-editor'); assert.equal(painted(reset).text.map(t => t.value).join(' '), 'Reset to playlist settings'); intent35('preview-song-reset', 'usePlaylistSettings', [facts.playlist.songs[0].id], 'preview-editor');
-                const songDescription = seek35('preview-song-description', 'preview-editor'); assert.equal(painted(songDescription).text.length, 2, '35 song description stays two lines'); tap(songDescription); expose35(); assert.equal(get35('preview-description').x, settings.x); closeOverlay35(); assert.ok(get35('preview-song-editor'));
+                const songDescription = seek35('preview-song-description', 'preview-editor'); assert.equal(painted(songDescription).text.length, 2, '35 song description stays two lines'); checkModal('song', 'song:35/?'); tap(songDescription); expose35(); checkModal('song-description', 'song:35/?'); assert.equal(get35('preview-description').x, settings.x); closeOverlay35(); checkModal('song', 'song:35/?'); assert.ok(get35('preview-song-editor'));
                 tap(seek35('preview-song-report', 'preview-editor')); expose35(); // Song options are optional: absent options keep Report inert.
                 assert.ok(!screen.parts.some(p => p.name === 'preview-report' && !p.target), '35 missing song report options inert');
                 facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, reportOptions: options })) } }); screen.update(facts); tap(seek35('preview-song-report', 'preview-editor')); expose35(); const songReason = seek35('preview-report-option-reason:host/A?', 'preview-report-options'); tap(songReason); event35('reportSong', [facts.playlist.songs[0].id, options[0].id], songReason); assert.ok(screen.parts.includes(songReason)); const oldReason = registeredSelections.get(songReason.target); closeOverlay35(); n = events.length; oldReason('ray'); assert.equal(events.length, n);
@@ -4127,6 +4147,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 for (const overlay of ['description', 'report']) {
                   const complete = facts; if (profile === 'mobile') tap(get35('preview-tab-playlist'));
                   tap(seek35('preview-song-song:35/?')); expose35(); tap(seek35(`preview-song-${overlay}`, 'preview-editor')); expose35();
+                  checkModal(`song-${overlay}`, 'song:35/?');
                   const canceled = screen.parts.filter(p => p.name.startsWith('preview-description') || p.name.startsWith('preview-report-option-')).filter(p => p.target).map(p => registeredSelections.get(p.target));
                   const removedSong = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: [] } }); let error;
                   try { screen.update(removedSong); } catch (caught) { error = caught; }
@@ -4135,7 +4156,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   facts = complete; screen.update(facts); expose35();
                 }
                 assert.deepEqual(refreshFailures, [], '35 removing selected song during either nested overlay restores center without throwing or leaving stale content');
-                screen.remove(); screen.remove(); assert.equal(updates.size, baseline);
+                checkModal(null);
+                screen.remove(); screen.remove(); assert.equal(screen.snapshot(), null); assert.equal(updates.size, baseline);
               } finally { screen.remove(); }
             }
             // xqm.9: the same public/native Preview, canvas uploads and three profiles.
