@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 12:46 AM ET
+## Active — December 13, 12:55 AM ET
+
+6a (.37.34): SDK d477d0a passed 26/26 isolated flat checks. Native arrows reached nine unique playlist IDs, one eligible card per stop, in three groups of three. State 149 at 390×844 showed Tidal Steps between two faded vertical neighbors. The layout host’s Demo badge overlaps the account control; this is not a game observation. Evidence: `.review/preview25-1212/hud/out/home-nine/check.log` and `home-phone` under the same output folder. QA813 has the corrected inner-edge probe. Root467 has the build for game selection and category checks. Next: verify a press opens the exact selected playlist and that the game supplies the categories. The prior runtime disconnect no longer blocks SDK work.
+
+### December 13, 12:46 AM ET
 
 6a (.37.34): restored the missing initial left neighbor on flat Home. The first foreground review flagged a hard cutoff and a missing card. The canvas had opaque pixels and an enabled root, but flat automatic ownership drew the left card behind Workouts. Explicitly parent all carousel cards to Workouts, not only VR ones. Fade the inner 18 design pixels on scrolling edges without enlarging hit areas. The source suite passed with a new ownership assertion. Under `.review/preview25-1212`, matched state 127 in `home344/out/home-route` (3442871 Hero), `hud/out/home-route` (11be17d), and `hud/out/home-owned` (fixed) passed capture flat and emulated VR. Fresh foreground review inspected all six images and found no remaining local change.
 
