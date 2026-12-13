@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 9:29 AM ET
+## Active — December 13, 10:04 AM ET
+
+4a/6a: SDK `a02a698` is pushed and handed to Root467 and QA813. Latest game `f6f29637` with this SDK reported 132 passes and three failures (`20261213-094625-game`). The VR screenshot shows Silver Screen Preview open. Root467 confirmed both traces consumed the exact Home tile 120–164 ms after release. The driver waited for consumption **before** release, conflicting with tap versus drag. Root467 owns the driver correction. No SDK navigation change is indicated. The flat retry shows Premium already closed; game `3cef4dfa` corrects the observer’s handling of an omitted disabled flag. Neither result is a passing rerun. The webcam gameplay-world check is also unresolved.
+
+Next: check the corrected game run for exact tile selection after release, Premium Close consumption and webcam world continuity. QA813 has the separate local XR negative-press sequence. The game wrist binding and physical headset checks remain open.
+
+### December 13, 9:29 AM ET
 
 4a (`aerobeat-web-ui-xqm.37.27`): Ready for integration. Rebuilt local IWER `../.review/preview25-1212/hud/out/xr-registration-scroll/check.log` 81/0. Lines 100–102: Seated #199 missed while hidden, hovered without activation at 23% reveal and toggled twice when visible. Lines 122–128: no jointly eligible hidden, masked or partial targets. The two handles are asserted independently at source only. Premium rejected background input and Close restored eligibility. This does not cover More, card-local busy state, mask pixels, all negative presses, physical Quest or installed game acceptance.
 
