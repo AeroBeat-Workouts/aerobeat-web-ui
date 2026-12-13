@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 12, 11:55 PM ET
+## Active — December 12, 11:59 PM ET
+
+Local 3025a75 diagnostic: one native editor down press exposed an enabled Difficulty target on both flat and emulated VR. The VR image shows Medium and Charts below Play/Skip. Pressing Charts changed the song to unlocked BeatSaver while retaining difficulty 2 in both modes, with no page errors. Evidence: `.review/preview25-1212/fixed/out/{paged,provider}` and matching logs. This checks navigation and model changes, not mapper text bounds across every VR row. Still need 813’s normal host cover/audio reruns and combined QA.
+
+### December 12, 11:55 PM ET
 
 Paired local captures: `.review/preview25-1212/{before,fixed}/out/{playlist,editor}` under the workspace, states 154 and 272, flat 1600×1000 and emulated Quest 3 at 1280×800. Playlist passed the normal capture path on both builds. Both Song runs initially stopped at `shots.mjs:1199`: the old check expects all input disabled, while unavailable audio blocks selection and preserves hover. Observed `disabled:false, selectionDisabled:true, greyed:true, enabled:false, playing:false`. The isolated diagnostic runner checked selection disabled and greyed instead, preserving the model checks. Both Song captures completed. Sent 813 the evidence. These JPEGs support layout review, not a pass for the unchanged Song runner, physical Quest or golden fidelity.
 
