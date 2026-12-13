@@ -2,9 +2,10 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 6:00 PM ET
+## Active — December 13, 6:08 PM ET
 
-- **7c · Seated (`aerobeat-web-ui-f8c`):** QA813 awaits Coordinator clearance after the Pico restart for the public Latest run with `--preview37-only --preview37-motion-only`. The first invocation omitted the parent flag and stopped before launching a browser. Lead92 will inspect the trusted second hit and return against the criteria below, then check the independent review before closure. No SDK change indicated.
+- **7c · Seated (`aerobeat-web-ui-f8c`):** Public Latest motion check passed 223/223 without an SDK change. Lead92 verified `../.review/vr-preshell-20261211/k8dv9-latest-r2/` (`cmd.log:54–56`, `shots/preview37-toggle-reversal.json:45–86,330–351`). Both trusted clicks hit #70. The second arrived 14.5 ms after the first at 0.074352. The return started there, restored both host values to false and reached zero 214.7 ms after reversal, within 200 ms plus the observed 16.5 ms frame.
+- **Next:** The driver signaled on the second fractional sample. QA813 changed listener setup to precede input. Check that revision on Latest and obtain fresh review before closure.
 - `164111-mock` repeated 283/1. Both second hits arrived after settling (278.2 and 275.3 ms, same #70). The revised driver signals on a live fractional frame; only a fractional **hit** proves the reversal.
 - **7b · HUD (`.37.21`):** Published `170845-game` (game `de243850`, UI `449576d`) passed 287/287. Flat and emulated VR Resume reached Playing; webcam startup measured the T-pose (`results.tsv` 74–75, 166–167, 278). The earlier private capture stop is not a general startup blocker. Root467 still owns populated webcam/VR motion and Aqua Flow90 captures. Both reviewers prefer B; Derrick’s decision and device verification remain open.
 - **5c · Wrist + Confirm:** Root467 owns the game binding and both-hand movies, including loss, reset and persistence. Source tests alone do not verify the visible control.
