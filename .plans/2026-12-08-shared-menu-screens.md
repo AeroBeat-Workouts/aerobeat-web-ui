@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 1:23 AM ET
+## Active — December 13, 1:36 AM ET
+
+4a: SDK `2f44a9f` local XR 80/1. Seated #199 rejected fresh presses when invisible and at 19.65% reveal, even with a real hover in the second case. The fully visible control toggled twice. Evidence: `.review/preview25-1212/hud/out/xr-partial/check.log` lines 99–102. QA813 was asked to distinguish disabled registration from actual input eligibility. Keep the raw failure open.
+
+7c: game adapter `a857b871` overrides the default seven destinations with five, replaces Home with Back on utility pages and supplies Settings in both bars. Root467 has the integration finding. Verify the updated route bindings and the same ordered catalog across pages before claiming navigation parity. The normal XR fixture fits all seven, so it cannot establish two-item overflow. No forced width or consumer edits.
+
+### December 13, 1:23 AM ET
 
 4a (.37.27): the old connection blocker is gone. In emulated XR, Mix’s description covered Upgrade even though the Premium input checks passed. The shared tooltip now clears immediately while the Premium panel is present, including its exit fade. The source suite passed with held hover, Close and restored descriptions. Before/after: `.review/preview25-1212/hud/out/{xr-premium,xr-clear}/premium-open.png`.
 
