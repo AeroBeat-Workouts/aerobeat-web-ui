@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 12:59 AM ET
+## Active — December 13, 1:05 AM ET
+
+4a (.37.27): isolated emulated XR on d477d0a passed 74 checks and failed one. With QA813’s two quiet updates plus 80 ms, the carousel matched exactly at rest and 400 ms later. A native trigger opened the selected playlist `next-public-6`. Evidence: `.review/preview25-1212/hud/out/xr-current` (log, snap and guard JSON).
+
+The remaining failure is specific: 21 Preview controls had enabled target flags while their roots were off during entry (frames 292–293, 40 samples capped). The kit checks visibility separately when selecting. Next: test a real trigger during entry, then verify normal selection after reveal. Do not infer an invisible click from flags alone. Game data, physical aiming and modal checks remain open.
+
+### December 13, 12:59 AM ET
 
 6a (.37.34): native selection works in the isolated layout build, but the game still supplies the old categories. On SDK d477d0a, clicking the ninth card opened Lagoon Drive. Both the route and Preview model retained its ID (`recommended`). The extended flat probe passed 37/37; see `.review/preview25-1212/hud/out/home-select/check.log` and `last-tile-preview.png`.
 
