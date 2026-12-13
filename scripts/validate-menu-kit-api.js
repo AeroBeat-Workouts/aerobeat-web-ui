@@ -4402,6 +4402,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 identical({ ...model, glance: { ...model.glance }, feedback: { ...model.feedback }, pause: { ...model.pause }, difficulty: { ...model.difficulty, dots: [...model.difficulty.dots] } });
                 live = { ...live, score: '654' }; targeted(live, ['hud-score']); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, []); assert.equal(panel.fade, .4); assert.equal(pause.fade, .5); assert.equal(feedback.fade, .2); assert.deepEqual(feedback.inner.scale, [1.1, 1.1, 1]); live = { ...live, progress: .61 }; targeted(live, ['hud-song']); live = { ...live, pause: { ...live.pause, enabled: false } }; targeted(live, ['hud-pause']); const denied = calls.length; select(pause); assert.equal(calls.length, denied); identical({ ...live, glance: { ...live.glance }, feedback: { ...live.feedback } });
                 for (const patch of [{ scale: 0 }, { scale: NaN }, { scale: Infinity }, { visible: false }, { label: null }]) { s.update({ ...model, feedback: { ...model.feedback, ...patch } }); assert.ok(find('hud-feedback').hidden); assert.equal(find('hud-feedback').fade, 0); } for (const [opacity, expected] of [[0, 0], [-1, 0], [NaN, 0], [2, 1]]) { s.update({ ...model, feedback: { ...model.feedback, opacity }, glance: { panelOpacity: opacity, pauseOpacity: opacity } }); assert.equal(find('hud-feedback').fade, expected); assert.equal(find('hud-panel').fade, expected); assert.equal(find('hud-pause').fade, expected); }
+                s.update({ ...model, score: null, combo: null, multiplier: null });
+                const armed = find('hud-pause'), armedY = armed.y, target = armed.target;
+                assert.ok(!painted(find('hud-score')).text.some(t => ['0', '×0', 'x1'].includes(t.value)));
+                s.update({ ...model, score: '0', combo: '×0', multiplier: 'x1' });
+                assert.equal(find('hud-pause').y, armedY, 'First score must not move Pause during dwell');
+                assert.ok(find('hud-pause') === armed && armed.target === target && !armed.removing && !target.disabled);
+                const firstInk = painted(find('hud-score')).text.map(t => t.value);
+                assert.ok(['0', '×0', 'x1'].every(value => firstInk.includes(value)));
                 const boosted = { ...model, multiplier: 'x8' }; s.update(boosted);
                 const boostInk = painted(find('hud-score')).text.map(t => t.value);
                 assert.ok(boostInk.includes('x8') && boostInk.includes(model.combo) && boostInk.includes('Multiplier'));

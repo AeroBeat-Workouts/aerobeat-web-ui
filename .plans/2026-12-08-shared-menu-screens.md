@@ -2,7 +2,17 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 10:04 AM ET
+## Active — December 13, 10:22 AM ET
+
+7b — Lead92, `aerobeat-web-ui-xqm.37.39`. The focused regression reproduced y=469 → 620.84 before the fix. Reserving the first score and stat rows kept the same Pause target and height position without painting unknown values. `npm run check:menu-kit`, the runtime suite and `git diff --check` passed. Next: Root467 repeats real webcam dwell on this SDK; source tests do not prove game input. QA813 separately reports 78/0 on `a02a698` in emulated XR, including the hidden and partial press checks. Both SDK reviews and the 4a handoff are complete, not physical acceptance.
+
+### Pause diagnosis
+
+- Problem and observed symptom: Root467’s `local-20261213-145828` recorded both wrists armed on `hud-pause#160` at 69698 ms, y=505.9. At 69784 ms it was replaced by #165 at y=657.74. Same-song data updates should preserve native dwell.
+- Root cause and evidence: `playing.js` computes zero lines for absent values. First score and combo add exactly 94.4 × 1.1 + 38.4 × 1.25 = 151.84 units. Changed score height changes panel height and shape, so `update` installs a new body and retires the target. A viewport change could also remount; feedback alone cannot explain that displacement. No prior fix attempted for this transition.
+- Verification test: in the existing SDK suite keep layout, song, labels and controls fixed, transition absent values to zero and x1, and check the same target and y with no invented ink. If reproduced, reserve one value row each without suppressing wrapping or real layout changes. Then test native webcam Pause with Root467. Remaining uncertainty: the precise host snapshot at the recorded transition and real dwell after correction.
+
+### December 13, 10:04 AM ET
 
 4a/6a: SDK `a02a698` is pushed and handed to Root467 and QA813. Latest run `20261213-094625-game` reported 132 passes and three failures across game builds with this SDK. The VR and flat retry screenshots identify `f6f29637`. Both webcam attempts identify `2ff0c611` and show Up next at countdown 3, not active gameplay. The VR screenshot shows Silver Screen Preview open. Root467 confirmed both traces consumed the exact Home tile 120–164 ms after release. The driver waited for consumption **before** release, conflicting with tap versus drag. Root467 owns the driver correction. No SDK navigation change is indicated. The flat retry shows Premium already closed; game `3cef4dfa` corrects the observer’s handling of an omitted disabled flag. Neither result is a passing rerun. The webcam gameplay-world check is also unresolved.
 

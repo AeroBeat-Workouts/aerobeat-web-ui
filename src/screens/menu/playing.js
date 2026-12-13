@@ -69,9 +69,10 @@ export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }
     const multiplier = wrap(s.multiplier, statW, statSize, 700);
     const multiplierLabel = multiplier.length ? wrap(s.multiplierLabel ?? 'Multiplier', statW, labelSize) : [];
     const scoreTop = 16 + scoreLabel.length * Math.max(32, min) * 1.25;
-    const statTop = scoreTop + score.length * scoreSize * 1.1 + 8;
+    // Reserve the first live values without drawing unknowns or moving Pause mid-dwell.
+    const statTop = scoreTop + Math.max(1, score.length) * scoreSize * 1.1 + 8;
     const valueTop = statTop + Math.max(comboLabel.length, multiplierLabel.length) * labelSize * 1.25;
-    const scoreH = valueTop + Math.max(combo.length, multiplier.length) * statSize * 1.25 + 8;
+    const scoreH = valueTop + Math.max(1, combo.length, multiplier.length) * statSize * 1.25 + 8;
     const contentH = scoreH + songH;
     const pauseLines = wrap(s.pause.label, w - 96, m.BODY, 700), pauseH = Math.max(88, m.TARGET_MIN, pauseLines.length * m.BODY * 1.25 + 24);
     const gap = Math.max(25, m.TARGET_GAP), safeTop = L.top + L.inset, safeBottom = L.bottom - L.inset;
