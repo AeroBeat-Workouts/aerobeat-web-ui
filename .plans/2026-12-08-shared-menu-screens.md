@@ -2,7 +2,15 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 3:52 PM ET
+## Active — December 13, 4:08 PM ET
+
+9 — Design handoff complete. Coordinator-designated reviewers 06f3 and 3dcb independently passed both `3afd6b0` boards for coverage and readability. No actionable omissions or clipping. Sent both paths to the Coordinator. No implementation, headset validation or design approval implied.
+
+7b — Published game run `20261213-154348-game` (game `2c131647`, UI `b6d882a2`, 287 passed, 0 failed) includes the webcam correction. The flat native trace records Pause #160 → Resume → Pause #187 → Exit. Both enabled Pause targets were at (243.72, 653.86); both pauses and Resume passed. Flat and webcam screenshots show the leftward placement. All three Playing images precede score values. Cyan overlaps the level row in flat/webcam and song and Pause in VR. Next: inspect populated revised captures, moving notes and Aqua Flow90; do not infer physical dwell or readability from mouse selection.
+
+7c — Published mock `20261213-154941-mock` (mock `1cf40dcc`, UI `b6d882a2`, 284 passed, 0 failed) passed the same-item Seated reversal, intermediate frame and return to rest within 200 ms plus one observed frame. This is not game or device evidence.
+
+### December 13, 3:52 PM ET
 
 9 — Static draft sheets in `.plans/uploads6tc/{flat,vr}.png` show three separate moments, not one screen. The two notification examples are alternatives. The VR queue fits the center panel at 2,208 × 957 with 99-high controls and 27-unit horizontal gaps. Show progress only with data. Do not capture input or obscure gameplay. No runtime code or approved reference change.
 
