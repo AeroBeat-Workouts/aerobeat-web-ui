@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 1:05 AM ET
+## Active — December 13, 1:12 AM ET
+
+4a (.37.27): a fresh emulated trigger inside Seated’s eventual bounds while invisible produced no hit, hover or preference change. The same target (#199) toggled off → on → off after reveal. Moving to Flow and back restored the Seated description. Isolated SDK d477d0a run: 76/1, evidence `.review/preview25-1212/hud/out/xr-reentry/{entry.json,check.log}`. First attempt 74/2 had sampled a tooltip already under the pointer; actual leave and reentry restored the original assertion. The remaining raw flag failure is real but did not cause an invisible activation in this test. QA813 has the trace. Next: correlate carousel targets with local motion and test independent modal mutes. No physical Quest claim.
+
+### December 13, 1:05 AM ET
 
 4a (.37.27): isolated emulated XR on d477d0a passed 74 checks and failed one. With QA813’s two quiet updates plus 80 ms, the carousel matched exactly at rest and 400 ms later. A native trigger opened the selected playlist `next-public-6`. Evidence: `.review/preview25-1212/hud/out/xr-current` (log, snap and guard JSON).
 
