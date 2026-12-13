@@ -21,7 +21,8 @@ export function createSettingsScreen({ kit, menu = kit.menu }, { model, actions 
     let snapshot = initial, dead = false, stopTick;
     const before = new Set(kit.items), owned = [], motions = new Set(), scrollParts = new Set(), rows = [];
     const m = kit.metrics, L = kit.layout, { BODY, TEXT_MIN, H2, TARGET_MIN, TARGET_GAP } = m;
-    const ctx = { kit, menu }, centre = L.centre, width = centre.w, inner = width - INNER * 2;
+    const ctx = { kit, menu }, centre = L.homeCentre;
+    const width = centre.w, inner = width - INNER * 2;
     const cols = m.id === 'mobile' ? 1 : Math.max(2, Math.floor((inner + TARGET_GAP) / (360 + TARGET_GAP)));
     const cell = (inner - TARGET_GAP * (cols - 1)) / cols, pitch = TARGET_MIN + TARGET_GAP;
     const headY = centre.top + INNER + TARGET_MIN / 2, top = headY + TARGET_MIN / 2 + TARGET_GAP;
@@ -120,8 +121,9 @@ export function createSettingsScreen({ kit, menu = kit.menu }, { model, actions 
     return { parts: owned,
       matches(next) {
         const live = kit.layout, nextShape = structure(next);
+        const nextCentre = live.homeCentre;
         return kit.metrics.id === m.id && live.width === L.width && live.height === L.height
-          && live.centre.x === centre.x && live.centre.top === centre.top && live.centre.h === centre.h && live.centre.w === centre.w
+          && nextCentre.x === centre.x && nextCentre.top === centre.top && nextCentre.h === centre.h && nextCentre.w === centre.w
           && shape.length === nextShape.length && shape.every((value, i) => value === nextShape[i]);
       },
       update(next) {

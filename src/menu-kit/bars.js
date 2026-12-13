@@ -12,7 +12,9 @@ export const MOBILE_SECTIONS = Object.freeze({ headerY: NARROW.headerY, tabsY: N
 export const text = (g, value, x, y, options = {}) => T(g, value, x, y, { color: palette.text, ...options });
 const metricsFor = kit => kit.metrics ?? menuMetrics(kit.menu);
 const layoutFor = kit => kit.layout ?? menuLayout(kit.menu);
-const accountNameSize = m => Math.max(m.TEXT_MIN, Math.min(m.BODY, 30));
+const accountNameSize = m => m.id === 'vr' ? m.H2 : Math.max(m.TEXT_MIN, Math.min(m.BODY, 30));
+const utilitySize = m => m.id === 'vr' ? 104 : m.TARGET_MIN;
+const barIcon = m => m.id === 'vr' ? 72 : m.ICON;
 export function clipped(g, value, max, size) {
   g.save(); g.font = `700 ${size}px ${FONT}`;
   let s = String(value);
@@ -78,18 +80,17 @@ export { chevron as homeV2Chevron };
 export function calibrateIcon(g, x, y, ink, size = 32) { drawCalibrationIcon(g, x - size / 2, y - size / 2, size, ink); }
 
 export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
-  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.centre.w, y = layout.headerY, H = layout.headerH;
-  const utilityStride = m.TARGET_MIN + m.TARGET_GAP;
+  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY, H = layout.headerH;
+  const utilityStride = utilitySize(m) + m.TARGET_GAP;
   const utilityWidth = utilities.length ? utilities.length * utilityStride + INNER : 0;
   const profileWidth = W - utilityWidth;
-  const out = [part(kit, 'v2-header-bg', 800, y, W, H),
+  const out = [part(kit, 'v2-header-bg', 800, y, W, H, null, null, { pitchDegrees: 45 }),
     part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, H, (g, width) => {
-      const radius = Math.max(19, m.ICON / 2), cx = INNER + radius;
+      const radius = m.id === 'vr' ? 48 : Math.max(19, m.ICON / 2), cx = INNER + radius;
       g.beginPath(); g.arc(cx, H / 2, radius, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
       text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), cx, H / 2 + m.H3 * .36, { size: m.H3, align: 'center' });
       const left = cx + radius + 12;
-      // A two-line account header has its own role within the unchanged102px bar.
-      const nameSize = accountNameSize(m), subSize = m.TEXT_MIN;
+      const nameSize = accountNameSize(m), subSize = m.id === 'vr' ? m.BODY : m.TEXT_MIN;
       const inkHeight = (nameSize + subSize) * .92;
       const lineGap = Math.max(2, Math.min(6, H - INNER * 2 - inkHeight));
       const nameY = (H - inkHeight - lineGap) / 2 + nameSize * .72;
@@ -110,21 +111,22 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
  * The host owns placement lifetime/reveal/removal, just as for header() parts.
  */
 export function headerUtilities({ kit }, utilities = []) {
-  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.centre.w, y = layout.headerY;
-  const utilityStride = m.TARGET_MIN + m.TARGET_GAP, out = [];
+  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY;
+  const utilityStride = utilitySize(m) + m.TARGET_GAP, out = [];
   // Legacy rows stay live until explicit publication replaces our slot; never patch host rows.
   const liveUtilities = utilities.slice();
   liveUtilities.forEach((utility, i) => {
-    const x = 800 + W / 2 - INNER - m.TARGET_MIN / 2 - (utilities.length - 1 - i) * utilityStride;
-    const item = part(kit, `v2-utility-${utility.id}`, x, y, m.TARGET_MIN, m.TARGET_MIN, (g, w, h, it) => {
+    const target = utilitySize(m), icon = barIcon(m);
+    const x = 800 + W / 2 - INNER - target / 2 - (utilities.length - 1 - i) * utilityStride;
+    const item = part(kit, `v2-utility-${utility.id}`, x, y, target, target, (g, w, h, it) => {
       const utility = liveUtilities[i];
       if (utility.selected && !it.locked) {
         const line = strokeWidth(2, m);
         rr(g, line / 2, line / 2, w - line, h - line, 13);
         g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke();
       }
-      if (utility.icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text, m.ICON);
-      else glyph(g, utility.icon, w / 2, h / 2, m.ICON / 2, palette.text);
+      if (utility.icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text, icon);
+      else glyph(g, utility.icon, w / 2, h / 2, icon / 2, palette.text);
     }, utility.onSelect ? (part, input) => liveUtilities[i].onSelect?.(part, input) : undefined,
     { kind: 'plate', noMat: true, depth: 1.8, locked: Boolean(utility.locked), disabled: Boolean(utility.disabled) });
     out.push(item);
@@ -204,7 +206,7 @@ export function navLayout(narrow, { navOption, items, more, profile = narrow ? '
   }) };
 }
 function navIcon(g, icon, cx, cy, ink, m) {
-  const u = m.ICON / 2;
+  const u = barIcon(m) / 2;
   g.save(); g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = strokeWidth(u * .2, m); g.lineCap = 'round'; g.lineJoin = 'round';
   if (icon === 'home') {
     g.beginPath(); g.moveTo(cx - u, cy); g.lineTo(cx, cy - u * .92); g.lineTo(cx + u, cy);
@@ -221,16 +223,16 @@ export function bottom(ctx, narrow, options = {}) {
   const isMoreOpen = () => Boolean(popup?.isOpen());
   const redrawAnchor = () => { if (!disposed && anchor?.alive && !anchor.removing) anchor.redraw(); };
   const closeMore = () => popup?.close();
-  const footer = [part(kit, 'v2-nav-bg', 800, y, layout.W, bounds.footerH)];
-  const targetH = Math.max(m.TARGET_MIN, Math.min(100, bounds.footerH - 24));
+  const footer = [part(kit, 'v2-nav-bg', 800, y, layout.W, bounds.footerH, null, null, { pitchDegrees: -45 })];
+  const targetH = bounds.footerH - 24, icon = barIcon(m);
   for (const item of layout.items) {
     const it = part(kit, `v2-nav-${item.key}`, item.x, y, item.w, targetH, (g, W, H) => {
       const selected = options.selected === item.key || (item.key === 'more' && (rows.some(row => row.key === options.selected) || isMoreOpen()));
       const ink = selected ? palette.highlight : palette.text;
-      const contentH = m.ICON + 8 + layout.size;
+      const contentH = icon + 8 + layout.size;
       const top = (H - contentH) / 2;
-      navIcon(g, item.icon, W / 2, top + m.ICON / 2, ink, m);
-      text(g, item.label, W / 2, top + m.ICON + 8 + layout.size * .8, { size: layout.size, align: 'center', color: ink, max: W - 8 });
+      navIcon(g, item.icon, W / 2, top + icon / 2, ink, m);
+      text(g, item.label, W / 2, top + icon + 8 + layout.size * .8, { size: layout.size, align: 'center', color: ink, max: W - 8 });
     }, () => {
       if (disposed) return;
       if (item.key !== 'more' || !rows.length) { closeMore(); options.onSelect?.(item.key); return; }

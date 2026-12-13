@@ -28,7 +28,8 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     if (line) lines.push(line); return lines;
   }
   function geometry(s) {
-    const m = kit.metrics, c = kit.layout.centre, top = c.y - c.h / 2, inner = c.w - 48, gap = m.TARGET_GAP;
+    const m = kit.metrics, c = kit.layout.homeCentre;
+    const top = c.y - c.h / 2, inner = c.w - 48, gap = m.TARGET_GAP;
     // Approved headset readability revision; flat/mobile keep their existing roles.
     const titleSize = m.id === 'vr' ? m.H1 : m.H3, subtitleSize = m.id === 'vr' ? m.BODY : m.TEXT_MIN;
     const labelSize = m.id === 'vr' ? m.H2 : m.H3, titleY = 62 + (titleSize - m.H3) * .95;

@@ -449,20 +449,26 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     const yaw = panel && !panel.frontFacing && Math.abs(panel.x - 800) > 1e-9 ? Math.sign(800 - panel.x) * layout().sideYawDegrees : 0;
     // Hinge each side at its inner face edge on the centre's world-depth plane.
     const hinge = yaw ? Math.sign(800 - owner.x) * owner.w / 2 : 0;
-    const px = ctx.pxAt(depth), origin = ctx.worldAt(owner.x + hinge, owner.y, depth);
-    const right = ctx.worldAt(owner.x + hinge + 1, owner.y, depth), down = ctx.worldAt(owner.x + hinge, owner.y + 1, depth);
+    // Bars rotate around their inward edge. Child plates share the same pivot.
+    const pitch = panel && !yaw ? panel.pitchDegrees ?? 0 : 0;
+    const pivotY = owner.y + Math.sign(pitch) * owner.h / 2;
+    const px = ctx.pxAt(depth), origin = ctx.worldAt(owner.x + hinge, pivotY, depth);
+    const right = ctx.worldAt(owner.x + hinge + 1, pivotY, depth), down = ctx.worldAt(owner.x + hinge, pivotY + 1, depth);
     const rx = right.x - origin.x, ry = right.y - origin.y, rz = right.z - origin.z;
     const dx = down.x - origin.x, dy = down.y - origin.y, dz = down.z - origin.z;
     // Camera-facing normal, in design-pixel world units. Use the host's camera basis.
     const nx = dy * rz - dz * ry, ny = dz * rx - dx * rz, nz = dx * ry - dy * rx;
     const normalScale = px / (Math.hypot(nx, ny, nz) || 1);
-    const a = yaw * Math.PI / 180, x = it.x - owner.x - hinge, y = it.y - owner.y;
-    it.base.x = origin.x + x * (rx * Math.cos(a) - nx * normalScale * Math.sin(a)) + y * dx;
-    it.base.y = origin.y + x * (ry * Math.cos(a) - ny * normalScale * Math.sin(a)) + y * dy;
-    it.base.z = origin.z + x * (rz * Math.cos(a) - nz * normalScale * Math.sin(a)) + y * dz;
+    const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180;
+    const x = it.x - owner.x - hinge, y = it.y - pivotY;
+    const lateral = x * Math.cos(a), vertical = y * Math.cos(b);
+    const normal = -(x * Math.sin(a) + y * Math.sin(b)) * normalScale;
+    it.base.x = origin.x + lateral * rx + vertical * dx + normal * nx;
+    it.base.y = origin.y + lateral * ry + vertical * dy + normal * ny;
+    it.base.z = origin.z + lateral * rz + vertical * dz + normal * nz;
     it.px = px; it.panelProjected = Boolean(panel); it.containingPanel = panel;
     it.root.setRotation(ctx.cameraRotation);
-    if (yaw) it.root.rotateLocal(0, yaw, 0);
+    if (pitch || yaw) it.root.rotateLocal(pitch, yaw, 0);
     it.root.setLocalScale(px, px, px);
     // Bubble art normally sits ahead of its ball. In VR all control art shares the panel.
     it.plate.setLocalPosition(0, 0, vr ? 0 : it.kind === 'bubble' ? it.w * 0.05 : 0);
@@ -485,6 +491,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
    * @param {boolean} [o.locked] Completed selection shows the Premium prompt.
    * @param {boolean} [o.corner] Prominent white pill action.
    * @param {boolean} [o.overlay] Foreground UI ignores world depth, including future reskins.
+   * @param {number} [o.pitchDegrees] VR panel pitch at the inward edge; positive for headers, negative for footers.
    * @param {boolean} [o.frontFacing] Keep this panel and its children on the camera-facing plane, for example a footer popover.
    * @param {boolean} [o.accent]
    * @param {number} [o.depth] Metres from the eye, default 1.75.

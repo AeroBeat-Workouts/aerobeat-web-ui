@@ -54,17 +54,22 @@ for (const profile of Object.values(api.SIZE_PROFILES)) {
   assert.equal(api.menuMetrics({}, profile.id), profile);
   assert.equal(api.strokeWidth(0, profile), profile.STROKE_MIN);
   const layout = api.menuLayout({}, { profile: profile.id });
-  assert.equal(layout.headerY - layout.headerH / 2 - layout.top, 24);
-  assert.equal(layout.bottom - layout.footerY - layout.footerH / 2, 24);
-  assert.equal(layout.headerH, 102); assert.equal(layout.footerH, 124);
+  const vr = profile.id === 'vr';
+  assert.equal(layout.inset, 24);
+  assert.deepEqual([layout.headerH, layout.footerH], vr ? [176, 248] : [102, 124]);
+  const headerEdge = layout.headerY + layout.headerH / 2;
+  const footerEdge = layout.footerY - layout.footerH / 2;
+  assert.equal(headerEdge - layout.top, 24 + 102, 'Header grows outward from its inner edge');
+  assert.equal(layout.bottom - footerEdge, 24 + 124, 'Footer grows outward from its inner edge');
+  assert.deepEqual(layout.homeCentre, vr ? layout.columns([360, 760, 360])[1] : layout.centre);
   assert.equal(layout.gap, profile.TARGET_GAP);
   const outset = api.PANEL_FRAME_OUTSET;
   assert.equal(outset, 12);
-  assert.equal(layout.centre.top - outset - (layout.headerY + 51 + outset), profile.TARGET_GAP,
+  assert.equal(layout.centre.top - outset - (headerEdge + outset), profile.TARGET_GAP,
     `${profile.id} header and centre native frame envelopes retain a visible profile gap`);
-  assert.equal(layout.footerY - 62 - outset - (layout.centre.bottom + outset), profile.TARGET_GAP,
+  assert.equal(footerEdge - outset - (layout.centre.bottom + outset), profile.TARGET_GAP,
     `${profile.id} centre and footer native frame envelopes retain the same visible gap`);
-  assert.equal(layout.centre.h, layout.height - 2 * layout.inset - layout.headerH - layout.footerH - 2 * profile.TARGET_GAP - 4 * outset,
+  assert.equal(layout.centre.h, layout.height - 2 * layout.inset - 102 - 124 - 2 * profile.TARGET_GAP - 4 * outset,
     `${profile.id} centre reserves actual panel rims and one visible gap beside each bar`);
   for (const widths of [[360, 760, 360], [470, 580, 470], [300, 300], [profile.id === 'mobile' ? 600 : 760]]) {
     const slots = layout.columns(widths);
@@ -1213,7 +1218,7 @@ try {
   layoutPaint.measureText = text => ({ width: String(text).length * 19 });
   layoutPaint.fillText = function (text, x, y) { copy.push([text, x, y, this.font]); };
   for (const step of ['calibrate', 'multiplayer']) {
-    const tracker = api.stepTracker(liveKit, { narrow: true, w: 600, trackerY: -53 }, step);
+    const tracker = api.stepTracker(liveKit, { narrow: true, w: 600, homeCentre: { w: 600 }, headerH: 102, trackerY: -53 }, step);
     copy.length = 0; tracker.forEach(part => part.draw(layoutPaint, part.w, part.h, part));
     const label = `Step ${step === 'calibrate' ? 2 : 5} of 5 · ${step === 'calibrate' ? 'Calibrate' : 'Multiplayer'}`;
     assert.deepEqual(copy.filter(([text]) => text.length > 1).map(([text]) => text), [label], 'Phone names only the current step, without ellipsis');
@@ -1768,8 +1773,10 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
         mode, { id: `sound-${narrow}`, icon: 'volume', onSelect() {} }] });
     const profile = bars.find(it => it.name === 'v2-top-bar'); ink.length = 0; profile.redraw();
     const name = ink.find(draw => draw.value === 'Athlete'), status = ink.find(draw => draw.value === 'Free Athlete');
-    assert.deepEqual([name.size, status.size], [30, m.TEXT_MIN], 'VR account name uses its bounded header role above the25px floor');
-    assert.ok(Math.abs(name.y - 45.6) < 1e-9 && Math.abs(status.y - 73) < 1e-9);
+    assert.deepEqual([name.size, status.size], [45, 38], 'VR account uses H2 and body roles');
+    assert.ok(Math.abs(name.y - 79.22) < 1e-9 && Math.abs(status.y - 121.58) < 1e-9);
+    assert.equal(profile.h, 176);
+    for (const utility of bars.slice(2)) assert.deepEqual([utility.w, utility.h], [104, 104]);
     for (const draw of [name, status]) {
       assert.ok(draw.y - draw.size * .72 >= 24 - 1e-9, 'Account top ink inset >=24');
       assert.ok(profile.h - draw.y - draw.size * .2 >= 24 - 1e-9, 'Account bottom ink inset >=24');
@@ -1807,7 +1814,8 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
       const header = api.header({ kit: scoped }, profile === 'mobile', { account: { label: 'Font probe' } });
       ink.length = 0; header[1].redraw();
       const nameSize = ink.find(row => row.value === 'Font probe').size;
-      assert.equal(nameSize, { desktop: 24, mobile: 28, vr: 30 }[profile]);
+      assert.equal(nameSize, { desktop: 24, mobile: 28, vr: 45 }[profile]);
+      assert.deepEqual([header[0].w, header[0].h], [layout.homeCentre.w, layout.headerH]);
       assert.equal(api.navLayout(profile === 'mobile', { profile, width: 2400 }).size, nameSize,
         `${profile} default bottom-nav labels match actual header username paint`);
       assert.equal(api.navLayout(profile === 'mobile', { profile, width: 2400, labelSize: 38 }).size, 38);
@@ -1891,16 +1899,18 @@ console.log('Bar sizing, profile nav/name parity, native tooltip default/edge/st
         assert.deepEqual(layout.items.map(row => row.key), expected[navOption].items.map(([key]) => key), 'Insufficient space uses the documented five-item fallback');
         ink.length = 0;
         const footer = api.bottom({ kit: native, menu: runtime }, narrow, { navOption });
-        assert.deepEqual([footer[0].x, footer[0].y, footer[0].w, footer[0].h], [800, native.layout.footerY, layout.W, 124]);
+        assert.deepEqual([footer[0].x, footer[0].y, footer[0].w, footer[0].h], [800, native.layout.footerY, layout.W, narrow ? 124 : 248]);
+        const targetH = narrow ? 100 : 224, icon = narrow ? m.ICON : 72;
+        for (const part of footer) assert.deepEqual(part.root.rotation, narrow ? undefined : [-45, 0, 0], part.key);
         assert.deepEqual(footer.slice(1).map(part => part.key), expected[navOption].items.map(([key]) => `v2-nav-${key}`));
         for (const [i, part] of footer.slice(1).entries()) {
-          assert.ok(part.w >= m.TARGET_MIN); assert.equal(part.h, 100); assert.equal(part.y, footer[0].y);
+          assert.ok(part.w >= m.TARGET_MIN); assert.equal(part.h, targetH); assert.equal(part.y, footer[0].y);
           assert.ok(part.x - part.w / 2 >= 800 - layout.W / 2 + 24 - 1e-9);
           assert.ok(part.x + part.w / 2 <= 800 + layout.W / 2 - 24 + 1e-9);
           if (i) { const previous = footer[i]; assert.ok(Math.abs(part.x - part.w / 2 - previous.x - previous.w / 2 - m.TARGET_GAP) < 1e-9); }
         }
         const labels = ink.filter(row => expected[navOption].items.some(([, label]) => label === row.text));
-        const baseline = (100 - (m.ICON + 8 + layout.size)) / 2 + m.ICON + 8 + layout.size * .8;
+        const baseline = (targetH - (icon + 8 + layout.size)) / 2 + icon + 8 + layout.size * .8;
         assert.equal(labels.length, 5); assert.ok(labels.every(row => row.size === layout.size && row.y === baseline));
         footer.dispose(); for (const part of footer) native.remove(part); tick();
       }
@@ -1934,6 +1944,19 @@ console.log('Bar sizing, profile nav/name parity, native tooltip default/edge/st
     });
     native.reveal(bars); tick();
     const more = bars.find(part => part.key === 'v2-nav-more'), home = bars.find(part => part.key === 'v2-nav-home');
+    const headerBg = bars.find(part => part.key === 'v2-header-bg');
+    assert.deepEqual([headerBg.w, headerBg.h], [native.layout.homeCentre.w, 176]);
+    const footerBg = bars.find(part => part.key === 'v2-nav-bg');
+    for (const [panel, child, pitch] of [[headerBg, bars.find(item => item.key === 'v2-top-bar'), 45], [footerBg, home, -45]]) {
+      const inward = panel.y + Math.sign(pitch) * panel.h / 2;
+      assert.equal(child.containingPanel, panel, child.key);
+      for (const part of [panel, child]) {
+        assert.deepEqual(part.root.rotation, [pitch, 0, 0], part.key);
+        const projectedY = inward + (part.y - inward) * Math.SQRT1_2;
+        assert.ok(Math.abs(part.base.y - (500 - projectedY) * panel.px) < 1e-9, `${part.key} hinges at the inward edge`);
+        assert.equal(part.base.z, panel.base.z);
+      }
+    }
     const identity = bars.map(part => [part, part.target, part.root, part.x, part.y, part.w, part.h]);
     const ownerState = part => [part.alive, Boolean(part.disabled), Boolean(part.hidden), Boolean(part.removing), native.items.has(part), runtime.hands.targets.includes(part.target)];
     assert.deepEqual(ownerState(home), [true, false, false, false, true, true], 'Home is an eligible live native owner before modal mute');
@@ -2319,6 +2342,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const hero = find(s, 'v2-hero'); assert.equal(s.parts.filter(p => p.name === 'v2-hero').length, 1);
               assert.ok(list.length >= 4); let partial = 0;
               for (const p of list) {
+                if (profile === 'vr') assert.ok(p.panel === panel, `${p.name} stays on the workouts plane even outside the visible strip`);
                 assert.equal(p.w, p.h, 'Rounded square native thumbnail'); assert.ok(p.w >= homeKit.metrics.TARGET_MIN);
                 if (!p.hidden && p.peeking) { partial++; assert.ok(p.disabled && p.target.disabled); const r = paint(p); assert.equal(r.ink.length, 0, `${profile}: partial art-only thumbnail has no tiny caption`); assert.equal(r.strips, 0, `${profile}: thumbnail has no caption strip`); assert.equal(r.arcs, 2, `${profile}: partial card keeps its masked completion badge`); assert.equal(r.images, 1); const n = calls.length; select(p); assert.equal(calls.length, n); }
                 else if (!p.hidden) { const r = paint(p); assert.equal(r.ink.length, 0, 'Art-only thumbnail uses full-title hover instead of tiny text'); assert.equal(r.images, 1); assert.equal(r.arcs, 2); }
@@ -4387,7 +4411,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const panel = find('calibration-panel'), ring = find('tpose-ring'), burst = find('ob-celebrate'), status = find('calibration-status'), header = painted(find('calibration-header'));
                 const titleSize = profile === 'vr' ? m.H1 : m.H3, titleBaseline = 62 + (titleSize - m.H3) * .95;
                 const subtitleSize = profile === 'vr' ? m.BODY : m.TEXT_MIN, subtitleBaseline = Math.max(100, titleBaseline + titleSize * .3 + subtitleSize), headerBottom = Math.max(titleBaseline + titleSize * .3, subtitleBaseline + subtitleSize * .3);
-                assert.deepEqual([panel.x, panel.y, panel.w, panel.h, panel.depth, panel.calibrationPanel], [c.x, c.y, c.w, c.h, 1.8, true]); assert.deepEqual([ring.x, ring.w, ring.h, ring.manualProg, ring.accent], [c.x, 340, 340, true, false]); assert.equal(ring.y, Math.max(c.y + 25, c.y - c.h / 2 + headerBottom + 210)); assert.ok(status.y - status.h / 2 >= ring.y + ring.h / 2 + 12 - .01); assert.equal(header.text.find(t => t.value === model.title).size, titleSize, 'F2 Calibration VR H1 title; flat/mobile H3 unchanged'); assert.deepEqual([header.text[0].x, header.text[0].y, header.text[1].size, header.text[1].y], [40, titleBaseline, subtitleSize, subtitleBaseline]); assert.equal(painted(status).text[0].size, m.H1); assert.equal(painted(panel).text.length, 0, 'Explicit empty helper copy, no default input/instructions'); assert.equal(painted(ring).text.length, 0, 'Native helper caption:false'); assert.equal(painted(burst).text.length, 0, 'Native burst has no fabricated success pill'); const pose = [], fill = draw.fill; draw.fill = function (path) { if (path) pose.push(path.data); return fill.call(this, path); }; try { ring.redraw(); } finally { draw.fill = fill; } assert.deepEqual(pose, CALIBRATION_PATHS, 'Actual native canonical Path2D calibration art is painted'); assert.equal(ring.progress, .27); assert.ok(nativeArcs(ring).some(a => a[3] === -Math.PI / 2 && Math.abs(a[4] - (-Math.PI / 2 + Math.PI * 2 * .27)) < .0001)); assert.equal(animations.size, 0); identical({ ...model });
+                assert.deepEqual([panel.x, panel.y, panel.w, panel.h, panel.depth, panel.calibrationPanel], [c.x, c.y, scoped.layout.homeCentre.w, c.h, 1.8, true]); assert.deepEqual([ring.x, ring.w, ring.h, ring.manualProg, ring.accent], [c.x, 340, 340, true, false]); assert.equal(ring.y, Math.max(c.y + 25, c.y - c.h / 2 + headerBottom + 210)); assert.ok(status.y - status.h / 2 >= ring.y + ring.h / 2 + 12 - .01); assert.equal(header.text.find(t => t.value === model.title).size, titleSize, 'F2 Calibration VR H1 title; flat/mobile H3 unchanged'); assert.deepEqual([header.text[0].x, header.text[0].y, header.text[1].size, header.text[1].y], [40, titleBaseline, subtitleSize, subtitleBaseline]); assert.equal(painted(status).text[0].size, m.H1); assert.equal(painted(panel).text.length, 0, 'Explicit empty helper copy, no default input/instructions'); assert.equal(painted(ring).text.length, 0, 'Native helper caption:false'); assert.equal(painted(burst).text.length, 0, 'Native burst has no fabricated success pill'); const pose = [], fill = draw.fill; draw.fill = function (path) { if (path) pose.push(path.data); return fill.call(this, path); }; try { ring.redraw(); } finally { draw.fill = fill; } assert.deepEqual(pose, CALIBRATION_PATHS, 'Actual native canonical Path2D calibration art is painted'); assert.equal(ring.progress, .27); assert.ok(nativeArcs(ring).some(a => a[3] === -Math.PI / 2 && Math.abs(a[4] - (-Math.PI / 2 + Math.PI * 2 * .27)) < .0001)); assert.equal(animations.size, 0); identical({ ...model });
                 //37.10: actual canonical art transform, not just a centered plate.
                 const centered = painted(ring), [sx, sy, tx, ty] = centered.artTransforms[0], glyphW = 780 * sx, glyphH = 902 * sy;
                 assert.equal(centered.artTransforms.length, 1); assert.deepEqual(centered.shapes.filter(shape => shape.svg).map(shape => shape.svg), CALIBRATION_PATHS);
@@ -4759,6 +4783,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   const ascent = nativeTextAscent; try { nativeTextAscent = Math.max(ascent + 1, m.BODY * 1.6); stage(model); assert.ok(paint(find('camera-menu-controls-heading')).text[0].y >= 24 + nativeTextAscent); assert.ok(paint(copyPart(targetNames[0])).text[0].y >= 24 + nativeTextAscent); nativeTextAscent = ascent; stage(model); } finally { nativeTextAscent = ascent; }
                   const blank = { ...model, title: null, subtitle: null, error: null, value: null, options: model.options.map(row => ({ ...row, label: null, description: null })) }; stage(blank); for (const p of s.parts) copy(p, null); stage(model); long = freezeHome({ ...model, title: 'HOSTCAMERATITLE'.repeat(16), subtitle: 'Host supplied camera subtitle '.repeat(24), error: 'HOSTCOMPLETEERROR'.repeat(24), options: model.options.map(row => ({ ...row, label: 'HOSTOPTIONLABEL'.repeat(20), description: 'HOSTFULLDESCRIPTIONTOKEN'.repeat(36) })) });
                 } else {
+                  assert.equal(find('setup-panel').w, scoped.layout.homeCentre.w);
                   setupFontsF2(model); copy(find('setup-panel'), null); copy(find('setup-header'), model.title + (model.subtitle ?? '')); assert.ok(!s.parts.some(p => /tpose-ring|body-tracking|ob-ready|celebrate/.test(p.name)), 'Setup never duplicates tracking, readiness, celebration or Next'); const offered = model.view === 'input' ? [...model.choices.map((choice, i) => [`setup-${choice.id}`, 'selectInput', choice.id, i]), ['setup-account', model.account.kind, null, -1]] : model.view === 'vr' ? [['enter-vr', 'enterVr', null, -1]] : model.camera.action ? [['setup-camera-action', model.camera.action.kind, null, -1]] : []; targetNames = offered.map(row => row[0]); for (const [name, action, id] of offered) native(seek(name), action, id); identical(model);
                   if (model.view === 'input') { for (const choice of model.choices) copy(copyPart(`setup-${choice.id}`), choice.label + choice.detail); copy(copyPart('setup-account'), model.account.label); const name = `setup-${model.choices[0].id}`; live = { ...model, choices: model.choices.map((choice, i) => i ? choice : { ...choice, selected: true }) }; targeted(live, [copyPart(name).name]); assert.ok(paint(copyPart(name)).shapes.some(s => s.op === 'fill' && s.color === api.palette.selectedFill)); targeted({ ...live, choices: live.choices.map((choice, i) => i ? choice : { ...choice, selected: null }) }, [copyPart(name).name]); targeted(model, []); targeted({ ...model, account: { ...model.account, kind: 'switchAccount' } }, [copyPart('setup-account').name]); native(seek('setup-account'), 'switchAccount'); targeted(model, [copyPart('setup-account').name]); live = model; stage({ ...model, choices: model.choices.map((choice, i) => i ? choice : { ...choice, id: '' }) }); const unknown = find('setup-'), n = calls.length; assert.ok(unknown.target && unknown.disabled && unknown.target.disabled); select(unknown); assert.equal(calls.length, n); stage(model); }
                   else if (model.view === 'vr') copy(copyPart('enter-vr'), model.entry.label + model.entry.detail);

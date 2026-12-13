@@ -2,9 +2,37 @@
 
 **Date:** 2026-12-08
 
-## Migration quiet — December 11, 23:43 ET
+## Active — December 12, 22:20 ET
 
-**Checkpoint only. Do not start another worker, code change, build, test or browser until Coordinator434 explicitly resumes this lane.** C4 relays Derrick's Astra-ASAP migration: quiet by23:48, parent switches to Astra medium, expected resume after the update around00:10. C4 owns the goal pause/resume. This is not a terminal landing or completion.
+Milestone 4 supplier implementation and review finished. Both fresh reviewers e6178bf4-29b1-4082-b8fd-2047def17b3b and 07f6797e-671c-4333-a321-9ce9f0b32d52 (verified ready) inspected actual captures and traces. No product change requested. Partial cards stayed inside the strip and selection matched the settled card. The owner regression passed. The IWER configuration is Quest 2 despite a stale Quest 3 log label. QA813 supplied pitch-aware assertions bc687bb0 for rerun; capture settled XR setup and header aiming then. No installed or fidelity verdict.
+
+5 in progress: Lead92 delivers mountScrollInput .37.22 first, then .37.35 Preview snapshot and .37.36 synchronous native XR query. 5b: sent the three webcam modes and Settings route to bb753827; real webcam operation unverified. .37.37 Latest only: allow primary-wrist fill followed by secondary wrist on a forgiving calibrated opposite bottom Confirm corner. Root467 requested for tracking, persistence, fixture video and review button; supplier owns picker/presentation. Two fresh reviews before video handoff. Library Archive hover overlap (.37.38) is a nonblocking follow-up. Active restored goal d6d5b75c, maximum safe integer rounds.
+
+### December 12, 20:43 ET evidence
+
+VR thumbnail ownership fixed in the shared Home presenter. Local Quest 2 emulation `../.review/vr-nav-20261212/fixed/out` (CVdHPElE) recorded 130 frames. All seven enabled cards moved laterally with zero vertical or depth range to eight decimals. Baseline had 25 consecutive depth changes above 0.001; bars alone had 27; fixed had none. Enabled does not guarantee visible through a clip. Next: inspect motion and clipping, add the owner regression and finish review. Fresh QA e6178bf4-29b1-4082-b8fd-2047def17b3b verified running to inspect actual captures and traces against .30–32.
+
+Fixed run: 58 passed, 13 failed. Next, Prev, drag and direct Settings worked. Home mesh pitches relative to center are +45° and −45°. QA813 was asked to measure the inner hinges rather than unpitched centers in 12 failing checks, retaining rim checks. Preview guards still fail at frame 162 (.27). Spark-D evidence copied and verified; scratch removed and slot returned at 20:35 ET. No physical acceptance.
+
+The execution failure cleared. The same goal is active (Maximum safe integer rounds). Milestones 1–3: shared source, baseline build and initial review complete, not installed acceptance. Milestone 4 is in progress.
+
+Coordinator bb753827 confirmed the restart. Lead92 owns .37.30–32. Match Home dimensions in setup, calibration and Settings; enlarge and pitch the shared VR bars; preserve flat geometry. Compare the actual carousel transforms in faux VR against UI 0a46038 (no source difference at bb55036). The reported Quest 2 cache is unknown. Record video and request a Latest recheck through the Coordinator if not reproduced. Root467 owns host routes and granted an isolated software-only Spark-D slot until 20:45 ET. Update the shared helper documentation and review actual captures before handoff.
+
+Coder 897387ea-b8a7-4d39-93b3-85a91120f295 finished .37.30 setup, calibration and Settings callsites; syntax and diff checks passed. Lead92 implemented shared VR bar sizes, controls and pitch. JSDoc passed. The first API run failed at line 57 (-50 !== 24): growing the header outward preserves its inner edge but changes its outer inset. Coder f1b276ca finished the inner-edge, pitch and flat regression checks. Menu API and diff checks passed.
+
+Local Quest 2 emulation (`../.review/vr-nav-20261212/{base,changed}/out`): baseline BRs_Yb47 passed 70 checks and failed 1; candidate Cs34mwmY passed 58 and failed 13. Both show the Preview entry guard failure (.37.27). The other 12 compare projected bar centers to unpitched coordinates. Verify actual hinges, rim clearance and picking before asking QA813 to correct expectations. Both traces show depth changes for outer cards 4-2 and 4-3, not the central cards. Next: correlate consecutive visible frames with clipping, panel ownership and video. Do not infer the physical headset cause.
+
+### .37.32 debugging record
+
+- Problem / expected: Next, Prev and drag should translate Home thumbnails sideways only.
+- Observed symptom / evidence: baseline trace frame 16, enabled card 4-2 moves from X 1296.55 to 1258.34 while normal changes +0.1000 to −0.0664. Candidate frame 15 repeats it. Card 4-3 also changes. Central cards do not.
+- Execution path / likely root cause: Home tile records hoverPanel but no projection owner. Initial off-strip positions can select a yawed side through kit.reveal or panelFor. As peekMover slides the plate, placeOnPanel then uses that side hinge instead of the workouts plane. The two down offsets scale exactly as 1.7 and 1.8 depth. Reappearance alone cannot explain consecutive enabled frames. Hover is less likely given motion matches the yaw slope; browser capture does not establish the headset cache.
+- Failed approaches: zeroing inner rotation does not constrain the parent transform. Bar changes did not alter the symptom.
+- Verification test: rerun the same faux Quest 2 controls, compare enabled world normals and vertical positions for all moving cards, inspect masking and selection. Corrective action: bind only VR thumbnails to their existing workouts panel in home.js; leave flat motion and other tiles unchanged. Remaining uncertainty: physical Quest 2 and exact visible extent during clipping.
+
+Pending: 5) deliver shared desktop mountScrollInput (.37.22, bb753827 ownership decision, 467 and 813 mount it; XR axes stay host-owned), then confirm Root467 supplier requests for Preview selection/modal snapshots (.39.2) and native XR search focus (.41); 6) deliver .37.33–34 modifier copy and nine labeled playlists; 7) finish Preview, HUD, input and fidelity follow-ups below; 8) update README, inspect actual captures, obtain two fresh reviews and hand verified pins to Root467. Lead92 owns combined build and reviews. Tracker revision 1382694 amends vr-cockpit37, vr-nav-more37 and home37 functional/presentation pairs without accepting historical evidence.
+
+## Historical migration checkpoint — December 11, 23:43 ET
 
 - All child results are collected. Latest reviewer6dfaaafa is READY/finished; no active ordinary children. `job_list` is empty. No parent browser, server, hardware or file-ownership window is held. QA813 released D23:26. No new producer product code was started after the new23:30 request because migration quiet intervened.
 - Product source is still687f01a/tree2317b864, with evidence/docs0a46038 already pushed. Only the updated plan is currently intended for this checkpoint. Three pre-existing untracked files remain untouched. Beads37.29–34 were all created; creation printed all six IDs before the CLI timed out during shutdown, and37.34 was subsequently read successfully. Do not recreate them.

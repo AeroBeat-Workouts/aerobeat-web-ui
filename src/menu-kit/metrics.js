@@ -47,7 +47,7 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, project
   // Widen the default only; explicit public width overrides keep their contract.
   const widthGrowth = vr && vrScale.width == null ? 1.5 : 1;
   if (![widthScale, heightScale].every(v => Number.isFinite(v) && v > 0)) throw new RangeError('VR UI scale must be positive and finite');
-  const inset = 24, headerH = 102, footerH = 124, gap = metrics.TARGET_GAP;
+  const inset = 24, headerH = vr ? 176 : 102, footerH = vr ? 248 : 124, gap = metrics.TARGET_GAP;
   const screenW = viewport?.width ?? (typeof innerWidth === 'number' ? innerWidth : mobile ? 648 : 1600);
   const screenH = viewport?.height ?? (typeof innerHeight === 'number' ? innerHeight : 1000);
   if (![screenW, screenH].every(v => Number.isFinite(v) && v > 0)) throw new RangeError('Menu viewport must be positive and finite');
@@ -58,8 +58,9 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, project
   const width = vr ? 1600 * widthScale * widthGrowth : mobile ? 600 + 2 * inset : Math.max(1600, 1000 * aspect);
   const height = vr ? 1000 * heightScale : mobile ? Math.max(1000, width / aspect) : Math.max(1000, 1600 / aspect);
   const left = 800 - width / 2, top = 500 - height / 2;
-  const headerY = top + inset + headerH / 2;
-  const footerY = top + height - inset - footerH / 2;
+  // Grow VR bars outward from the original inner edges, preserving body bounds.
+  const headerY = top + inset + 102 - headerH / 2;
+  const footerY = top + height - inset - 124 + footerH / 2;
   // Reserve both adjacent native frame outsets so TARGET_GAP is visible space,
   // not a nominal face gap that the two 12px rims consume.
   let centreTop = headerY + headerH / 2 + gap + 2 * PANEL_FRAME_OUTSET;
@@ -126,7 +127,7 @@ export function menuLayout(menu = {}, { profile, vrScale = {}, viewport, project
   }
   return { profile: metrics.id, metrics, width, height, left, right: left + width,
     top, bottom: top + height, inset, gap, headerY, headerH, footerY, footerH,
-    centre, columnGutter, columns, sideYawDegrees };
+    centre, homeCentre: vr ? columns([360, 760, 360])[1] : centre, columnGutter, columns, sideYawDegrees };
 }
 /** Minimum physical design-pixel stroke, including the selected profile floor.
  * @param {number} [requested] @param {{STROKE_MIN?: number}} [metrics]

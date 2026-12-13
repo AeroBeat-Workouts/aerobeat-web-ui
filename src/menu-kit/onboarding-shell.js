@@ -42,7 +42,7 @@ import { drawCalibrationArt } from './calibration-art.js';
  * @typedef {{ menu: Menu, profile?: string, metrics?: ReturnType<typeof menuMetrics>, layout?: ReturnType<typeof menuLayout>, add: (options: PartOptions) => Part }} Kit
  * @typedef {{ kit: Kit, menu: Menu }} ShellContext
  * @typedef {{ kit: Kit, state: { input: string } }} CalibrationContext
- * @typedef {{ narrow: boolean, w: number, trackerY: number, panelY: number, panelH: number, navY: number }} Geometry
+ * @typedef {{ narrow: boolean, w: number, homeCentre: { w: number }, headerH: number, trackerY: number, panelY: number, panelH: number, navY: number }} Geometry
  */
 
 export const ONBOARDING_STEPS = Object.freeze([
@@ -181,10 +181,10 @@ export function onboardingButton(kit, name, x, y, w, h, label, onSelect, { prima
  */
 export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
   const metrics = kitMetrics(kit), { TEXT_MIN } = metrics;
-  const { w, trackerY: y } = geo, n = steps.length;
+  const { homeCentre: { w }, headerH, trackerY: y } = geo, n = steps.length;
   const index = steps.findIndex(s => s.id === step);
-  const cell = (w - INNER * 2) / n, left = 800 - w / 2 + INNER, cy = 38;
-  const bar = surface(kit, 'ob-tracker', 800, y, w, 102, (g) => {
+  const cell = (w - INNER * 2) / n, left = 800 - w / 2 + INNER, cy = 38 + (headerH - 102) / 2;
+  const bar = surface(kit, 'ob-tracker', 800, y, w, headerH, (g) => {
     g.lineWidth = strokeWidth(2, metrics); g.lineCap = 'round';
     for (let i = 0; i < n - 1; i++) {
       g.beginPath(); g.moveTo(INNER + cell * (i + 0.5) + 25, cy); g.lineTo(INNER + cell * (i + 1.5) - 25, cy);
@@ -192,10 +192,10 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
     }
     if (geo.narrow && index >= 0) T(g, `Step ${index + 1} of ${n} · ${steps[index].label}`, w / 2, 86,
       { size: TEXT_MIN, align: 'center', color: palette.highlight, max: w - 48 });
-  });
+  }, { pitchDegrees: 45 });
   const stepParts = steps.map((s, i) => {
     const stepState = i < index ? 'done' : i === index ? 'current' : 'todo';
-    return kit.add({ kind: 'plate', noMat: true, name: `ob-step-${s.id}`, x: left + cell * (i + 0.5), y, w: cell, h: 102, depth: 1.78, canvasScale: 3, stepState,
+    return kit.add({ kind: 'plate', noMat: true, name: `ob-step-${s.id}`, x: left + cell * (i + 0.5), y, w: cell, h: headerH, depth: 1.78, canvasScale: 3, stepState,
       draw: (g, W) => {
         const cx = W / 2;
         g.beginPath(); g.arc(cx, cy, 17, 0, Math.PI * 2);
@@ -207,7 +207,7 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
           g.lineWidth = strokeWidth(2.5, metrics); g.strokeStyle = stepState === 'current' ? palette.highlight : palette.disabled; g.stroke();
           T(g, String(i + 1), cx, cy + 8, { size: TEXT_MIN, align: 'center', color: stepState === 'current' ? palette.highlight : palette.mutedText });
         }
-        if (!geo.narrow) T(g, s.label, cx, 82, { size: TEXT_MIN, align: 'center', max: W - 8,
+        if (!geo.narrow) T(g, s.label, cx, cy + 44, { size: TEXT_MIN, align: 'center', max: W - 8,
           color: stepState === 'current' ? palette.highlight : stepState === 'done' ? palette.text : palette.mutedText });
       } });
   });
@@ -223,12 +223,13 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
 export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext = false, onBack = null, onNext = null, nextLabel = 'Next', backLabel = 'Back', hideBack = false } = {}) {
   const { kit } = ctx, geo = kitGeometry(kit), metrics = kitMetrics(kit);
   const top = step ? stepTracker(kit, geo, step, steps) : [];
-  const bw = geo.narrow ? 200 : 220, bh = metrics.TARGET_MIN;
+  const vr = metrics.id === 'vr', bw = vr ? 340 : geo.narrow ? 200 : 220;
+  const bh = vr ? 150 : metrics.TARGET_MIN, labelSize = vr ? metrics.H2 : metrics.BODY;
   const dx = geo.w / 2 - INNER - bw / 2;
-  const bar = surface(kit, 'ob-nav', 800, geo.navY, geo.w, geo.footerH);
-  const back = hideBack ? null : onboardingButton(kit, 'ob-back', 800 - dx, geo.navY, bw, bh, backLabel, () => onBack?.(), { outline: true, icon: 'back', iconSide: 'left', enabled: Boolean(onBack) });
+  const bar = surface(kit, 'ob-nav', 800, geo.navY, geo.w, geo.footerH, null, { pitchDegrees: -45 });
+  const back = hideBack ? null : onboardingButton(kit, 'ob-back', 800 - dx, geo.navY, bw, bh, backLabel, () => onBack?.(), { labelSize, outline: true, icon: 'back', iconSide: 'left', enabled: Boolean(onBack) });
   const next = nextLabel === null ? null
-    : onboardingButton(kit, 'ob-next', 800 + dx, geo.navY, bw, bh, nextLabel, () => onNext?.(), { icon: 'next', iconSide: 'right', primary: true, enabled: Boolean(canNext) });
+    : onboardingButton(kit, 'ob-next', 800 + dx, geo.navY, bw, bh, nextLabel, () => onNext?.(), { labelSize, icon: 'next', iconSide: 'right', primary: true, enabled: Boolean(canNext) });
   return {
     parts: [...top, bar, ...(back ? [back] : []), ...(next ? [next] : [])], tracker: top[0] ?? null, back, next, geometry: geo,
     /** @param {boolean} enabled */
@@ -258,7 +259,8 @@ export function onboardingChoice(kit, name, x, y, w, h, { icon, label, sub, sele
  * @param {{ title?: string, subtitle?: string }} [options]
  */
 export function onboardingPanel(kit, name, draw, { title, subtitle } = {}) {
-  const { w, panelY, panelH } = kitGeometry(kit);
+  const geo = kitGeometry(kit), { panelY, panelH } = geo;
+  const w = name === 'setup-panel' || name === 'calibration-panel' ? geo.homeCentre.w : geo.w;
   const { TEXT_MIN, H3 } = kitMetrics(kit);
   return kit.add({ kind: 'panel', name, x: 800, y: panelY, w, h: panelH, depth: 1.8, v2Centre: true,
     draw: (g, W, H, it) => {

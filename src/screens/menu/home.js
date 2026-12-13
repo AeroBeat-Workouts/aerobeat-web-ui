@@ -144,6 +144,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const cardValues = p => [p.id, p.name, p.artwork, p.completed, p.disabled];
     function tile(name, x, y, w, h, read, panel, options = {}) {
       const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7,
+        // Off-strip thumbnails must not inherit the yaw of a nearby side panel.
+        panel: m.id === 'vr' && options.thumbnail ? panel : undefined,
         // Paint the complete tile; the mover clips/fades overlays with the artwork.
         draw: (g, W, H) => drawPlaylistTile(g, W, H, read(), { ...options, focused: options.focused?.() }),
         onSelect: (part, input) => { const p = read(); if (!p.disabled) {
