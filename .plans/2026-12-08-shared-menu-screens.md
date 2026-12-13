@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 1:36 AM ET
+## Active — December 13, 1:51 AM ET
+
+5a: SDK `2f44a9f` passed local guest Home wheel, arrow and drag checks. A trusted wheel at the last card was consumed without moving the page. Reversing moved back one card. The extended journey was 26/2: both failures expected Next to wait for the celebration. A separate fresh run (15/0) clicked enabled Next 43.4 ms into the visible burst and reached Home. This confirms immediate readiness in the layout host, not actual webcam tracking. Evidence: `.review/preview25-1212/hud/out/{desktop-endpoint,early-next}/check.log`. QA813 has the timing mismatch. The game and Quest still need direct checks. Spark-D returned unused.
+
+### December 13, 1:36 AM ET
 
 4a: SDK `2f44a9f` local XR 80/1. Seated #199 rejected fresh presses when invisible and at 19.65% reveal, even with a real hover in the second case. The fully visible control toggled twice. Evidence: `.review/preview25-1212/hud/out/xr-partial/check.log` lines 99–102. QA813 was asked to distinguish disabled registration from actual input eligibility. Keep the raw failure open.
 
