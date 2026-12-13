@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 11:47 AM ET
+## Active — December 13, 11:58 AM ET
+
+Lead92 resumed the same UI goal after a context-compaction error. No SDK change was needed. Next: verify nested scrolling against game input evidence (`.37.22`); the Latest run below has no named scroll checks. Root467 owns the requested wrist video and populated VR score display after Resume. Device checks and independent review remain open.
+
+6 — No Obstacles (`.37.33`): Latest `20261213-111947-game` flat and emulated VR Preview and Premium captures show the title and crown. In `results.tsv` lines 44–45, 78, 168–169 and 216, guests start with obstacles on. Selecting the locked option opens Premium. Close restores the original choices without granting access or starting play. VR hover alone does not open it (221). Exact hover wording has source coverage only. Paid toggling was not exercised.
+
+### December 13, 11:47 AM ET
 
 5 — Lead92 reviewed Latest `20261213-111947-game` directly for `.37.35`. All three Preview captures show Silver Screen with Flow selected, game `7b7f9cc1` and UI `6c0d26b2` built at 11:24 AM ET. The pipeline started before that deployment. Attribute these captures to their visible versions, not the entire 287/0 run. Flat and webcam screenshots are identical; the separate startup log confirms Flow only.
 
