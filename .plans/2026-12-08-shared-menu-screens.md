@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 10:41 AM ET
+## Active — December 13, 10:51 AM ET
+
+7b — The webcam comparison for `aerobeat-web-ui-xqm.37.21` is ready at workspace `.review/pause39/flat-baseline-vs-game.png`. Left: two-panel demo. Right: game at 0:05 with Multiplier x1. The single panel clears the top center but makes the score smaller and secondary text fainter. Different views and content make this a layout comparison only. The available VR shots still show empty values. Use Root467’s next populated game capture before seeking Derrick’s choice.
+
+5c — The game source still has no `createWristConfirm` call or left/right wrist mode IDs. Verify both sides, loss, reset and saved settings once Root467 binds the shared control. No second implementation. The `home37-functional` tracker now records the 81/0 XR rerun and remains pending for game data and guards.
+
+### December 13, 10:41 AM ET
 
 7b — `aerobeat-web-ui-xqm.37.39`: SDK `9cd56d5` passed the native Pause rerun. Root467 reported 189/189 locally. In the integration checkout, `.tmp/integration-e2e/local-20261213-153053/round5-flat-flow-mouse-native.json` shows both hover slots armed and consumed #160, Resume #164, then a fresh #187 at the same projected (390.13, 653.86), then Exit #203. Movie `.tmp/library467-2058/movie19/page@2bf8f3c2b6428a28754e5c4728e0ef86.webm` shows blank values before Pause and Score 0, Combo ×0, Multiplier x1 after Resume. See workspace `.review/pause39/playing-84.png` and `paused-87.png`.
 
