@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 11:09 AM ET
+## Active — December 13, 11:17 AM ET
+
+7a — Supplier checks complete for `aerobeat-web-ui-xqm.37.25` and `.37.29`. Closed `.37.29`. Keep `.37.25` open until Home dependencies `.37.23` and `.37.34` close. QA813’s layout build `1a1ca4c2` with UI `3025a75a` passed 413/0. The old visibility test assumed every cover scrolls. The corrected test checks fixed covers against the visible playlist panel. I inspected both header PNGs: Morning Mix has a gold check, Lagoon Drive an empty ring. Both artworks are fully inside the panel. One trusted click on unavailable Song audio showed hover but no flash, playback or model change across 11 frames.
+
+Evidence: workspace `.review/vr-preshell-20261211/home-carousel-2f44a9f-r2/preview35-content/`, `cmd.log` lines 47, 142–150, 263, 374 and 422, `shots/preview35-header-{daily,recommended}.png`. QA813’s reviewer `d6ef69f4-5d55-44fa-8f21-7405004d3f6b` reported no correction. This resolves the two remaining local checks after the reviewed action-row and mapper fixes and flat/VR paging checks below. It does not verify enabled game audio, real completion data, all VR rows, installed behavior or fidelity. Next: game integration checks under 5c, 6a, 7b and 7c.
+
+### December 13, 11:09 AM ET
 
 4a/6a/7b — Latest run `20261213-103419-game` passed 287 checks across **two game builds**, not one. The VR Preview footer shows `acc5274c` (10:24 AM ET). Flat Preview, flat Paused and webcam startup Preview show `e5dfc2b6` (10:34 AM ET). All show UI `9cd56d50`. Keep these results separate from the local 189/189 Pause rerun. The Latest watcher owner was notified.
 
