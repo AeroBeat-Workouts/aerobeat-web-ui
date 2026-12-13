@@ -2,7 +2,26 @@
 
 **Date:** 2026-12-08
 
-## Active — December 12, 11:44 PM ET
+## Active — December 12, 11:51 PM ET
+
+.29 confirmed and fixed. Regression counted one outgoing redraw before the fix and zero after; all menu API checks passed. The shared presenter skips painting the retiring scope while keeping it available for rollback. In isolated local builds under `.review/preview25-1212`, the same `--preview35-content-only` journey reproduced three mapper overflows before .25 and again after .25 (408 passed, 5 failed). The fixed bundle `index-Cl-XSYVK.js` SHA256 `42136f4d75b682a44dc378814b27d4a50ed599272efce9699e08a87e1e381727` passed 411 and failed two, with zero mapper overflows.
+
+Both failures are completion-cover visibility checks. The daily screenshot shows full art, check and the new action row. The test requires a scroll viewport even when the header fits above the list. Asked 813 to verify fixed covers against panel bounds and keep viewport containment for scrolling covers. Next: independent flat/VR Song and Playlist captures, host rerun and fresh reviews. No physical or fidelity verdict.
+
+### December 12, 11:47 PM ET
+
+### .29 Preview provider change diagnosis
+
+Problem: switching Charts to provider should measure the mapper line before drawing it. This is source metadata, not the artist line originally suspected.
+Observed symptom: `FAIL text fits on home-v2-preview` on the original 687 build and again on 13ad54f (`.review/preview25-1212/before/out/cmd.log`, lines 248/258/268). Rows 3, 7, 8 and 9 paint glassmapper or tidecoach at y99 inside 300×94.
+Root cause hypothesis: `update` assigns the new view, detects the taller playlist shape and stages a replacement. `present` calls `refresh` before removing the old base. Refresh iterates both scopes, so the old row reads the new longer provider text with its old height. The overflow probe records by key, so the replacement shares the error. A measurement error in the new row is less likely: its height formula includes every wrapped source line and the logo reserve.
+Failed approaches: header spacing alone does not change provider row measurement. No font or guard workaround attempted.
+Corrective action: first count outgoing redraws in the existing metadata reflow test. If confirmed, skip only the outgoing base during refresh, including overlay refresh. Keep it alive until staging succeeds.
+Verification test: grow metadata, verify zero old redraws, complete new ink, retained Settings and failed-reveal rollback. Rerun the same native content journey through Difficulty → Charts → provider song.
+Related files/components: preview.js present, renderOverlay and refresh; preview-content.js rowLayout and sourcePaint; kit.js text overflow log.
+Remaining uncertainty: whether the outgoing draw explains every recorded overflow; compare the fixed build with both unmodified runs.
+
+### December 12, 11:44 PM ET
 
 .25 shared action rows implemented. Playlist actions sit left of optional Shuffle; Song actions are centered below the header. `npm run check:menu-kit` passed across three profiles. The previous long-title walk started at a retained scroll offset and saw 39/51 lines. Rewinding via the native up arrow before walking down recovered all lines without relaxing any reachability or disabled-target assertions. Next: compare real builds before and after, diagnose .29 from the original 687 failing capture and verify both profiles before fresh review. No host acceptance yet.
 

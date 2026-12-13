@@ -3894,7 +3894,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const changedArtist = metadataArtist.replaceAll('Glass', 'Clear'); edge.update(metadataModel(changedArtist));
             assert.ok(metadataRow() === wrappedMetadata, 'Same-line-count metadata updates retain the native row');
             assert.equal(painted(metadataRow()).text.map(t => t.value).join(' '), expectedMetadata(changedArtist));
-            edge.update(metadataModel(metadataArtist.repeat(3))); assert.ok(metadataRow().h > wrappedMetadata.h, 'Additional supplied metadata lines grow the native row and existing scrolling shape');
+            const oldRedraw = wrappedMetadata.redraw; let outgoingPaints = 0;
+            wrappedMetadata.redraw = (...args) => { outgoingPaints++; return oldRedraw(...args); };
+            try { edge.update(metadataModel(metadataArtist.repeat(3))); } finally { wrappedMetadata.redraw = oldRedraw; }
+            assert.equal(outgoingPaints, 0, 'Reflow must not draw new metadata into the shorter outgoing row');
+            assert.ok(metadataRow().h > wrappedMetadata.h, 'Additional supplied metadata lines grow the native row and existing scrolling shape');
             assert.ok(get('preview-workout') === metadataSettings, 'Playlist-only reflow retains the original native Settings, including hidden phone Settings');
             const metadataParts = edge.parts.slice(), metadataPartState = metadataParts.map(p => [p.name, p.alive, !!p.removing]), metadataReveal = scoped.reveal;
             scoped.reveal = () => { throw new Error('metadata reflow reveal failed'); };

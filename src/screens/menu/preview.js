@@ -519,9 +519,11 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH];
     const shape = structure(view);
     let playlistShape = content.playlistShape(view, playlistInner);
-    function refresh() {
+    function refresh(outgoingBase = null) {
       for (const scope of scopes) {
-        if (scope.dead || scope.hidden) continue;
+        // Keep the old base available for rollback, but never paint the new
+        // playlist into its previous row geometry during staged replacement.
+        if (scope === outgoingBase || scope.dead || scope.hidden) continue;
         const changes = scope.bindings.map(b => {
           const values = b.read(), state = b.state(), disabled = b.it.disabled;
           let changed = !same(values, b.previous);
@@ -543,7 +545,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         ...(kind.endsWith('-report') ? (subject?.reportOptions ?? []).flatMap(option => [option.id, option.label]) : [])];
     };
     let overlayShape = [];
-    function renderOverlay() {
+    function renderOverlay(outgoingBase = null) {
       const nextShape = overlayStructure(view), kind = nextShape[0];
       let candidate = null;
       if (kind) {
@@ -561,7 +563,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       removeScope(overlayScope); overlayScope = candidate; overlayShape = nextShape;
       suspend(settingsScope, !!candidate || (narrow && ui.tab !== 'workout'));
       suspend(baseScope, narrow && !!candidate);
-      refresh();
+      refresh(outgoingBase);
     }
     function buildBase(scope) {
       inScope(scope, () => {
@@ -586,8 +588,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       let candidate = null;
       try {
         if (ui.tab !== tab || (rebuildBase && (!narrow || ui.tab === 'playlist'))) { candidate = makeScope(); buildBase(candidate); if (revealed) kit.reveal(candidate.parts, revealOptions); }
-        if (!rebuildBase || !same(overlayShape, overlayStructure(view))) renderOverlay();
-        else refresh();
+        const outgoingBase = candidate ? baseScope : null;
+        if (!rebuildBase || !same(overlayShape, overlayStructure(view))) renderOverlay(outgoingBase);
+        else refresh(outgoingBase);
         if (candidate) {
           removeScope(baseScope); baseScope = candidate; tab = ui.tab; activeScope = baseScope;
           ({ bindings, motions, moving } = baseScope);
