@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 12, 11:59 PM ET
+## Active — December 13, 12:07 AM ET
+
+5c (.37.37): the old Confirm pill remained eligible to render through its exit fade after calibration resized the region. The new regression failed before the change. Hide it immediately on replacement or exit, then let the kit dispose it normally. `npm run check:menu-kit` and whitespace checks pass. Root467 owns persistence, tracking loss, opposite-wrist selection and the integrated webcam video. Await that build for two reviews. 813 will rerun Preview cover/audio checks in its assigned slot.
+
+7b (.37.21) claimed for the December 11 comparison request. Preserve the current two-panel baseline. Compare one shared panel with dominant Score, separate host-formatted Multiplier and Combo, art, song details and timeline. Keep retained paints, native Pause and feedback. No selection until Derrick reviews both webcam and VR. No HUD source changes yet.
+
+### December 12, 11:59 PM ET
 
 Local 3025a75 diagnostic: one native editor down press exposed an enabled Difficulty target on both flat and emulated VR. The VR image shows Medium and Charts below Play/Skip. Pressing Charts changed the song to unlocked BeatSaver while retaining difficulty 2 in both modes, with no page errors. Evidence: `.review/preview25-1212/fixed/out/{paged,provider}` and matching logs. This checks navigation and model changes, not mapper text bounds across every VR row. Still need 813’s normal host cover/audio reruns and combined QA.
 

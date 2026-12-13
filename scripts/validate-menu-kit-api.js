@@ -4835,7 +4835,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     bounds.bottom = 720;
                     assert.deepEqual(update('right', true), { side: 'left', left: 100, top: 576, right: 388, bottom: 720 });
                     assert.deepEqual([pill.x, pill.y, pill.hidden], [244, 648, false]);
-                    confirm.remove(); confirm.remove(); assert.ok(pill.removing || !pill.alive);
+                    bounds.right = 500; bounds.top = 520;
+                    assert.deepEqual(update('right', true), { side: 'left', left: 100, top: 620, right: 300, bottom: 720 });
+                    assert.ok(pill.hidden || !pill.alive, 'Retired Confirm must not linger outside recalibrated bounds');
+                    const resized = [...scoped.items].find(p => p.name === 'wrist-confirm' && !p.removing);
+                    assert.deepEqual([resized.w, resized.h, resized.x, resized.y], [200, 100, 200, 670]);
+                    confirm.remove(); confirm.remove(); assert.ok(resized.removing || !resized.alive);
+                    assert.ok(resized.hidden || !resized.alive, 'Exit clears Confirm immediately');
                   }
                   const panel = find('camera-menu-controls-panel'); assert.deepEqual([panel.x, panel.y, panel.w, panel.h], [c.x, c.y, c.w, c.h]); copy(panel, null); copy(find('camera-menu-controls-heading'), model.title); assert.ok(paint(find('camera-menu-controls-heading')).text.every(t => t.size === m.H2 && t.color === api.palette.text && t.font.startsWith('700 ')));
                   targetNames = model.options.map(row => `camera-menu-controls-${row.id}`); const rowParts = targetNames.map(find), frozen = JSON.stringify(model); assert.ok(s.parts.filter(p => p.target).every(p => targetNames.includes(p.name) || p === arrow('up') || p === arrow('down')));

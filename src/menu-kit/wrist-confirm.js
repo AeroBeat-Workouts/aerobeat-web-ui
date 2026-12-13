@@ -5,7 +5,11 @@ export function createWristConfirm(kit) {
   let pill, region;
 
   function remove() {
-    if (pill) kit.remove(pill);
+    if (pill) {
+      // The old region stops accepting input immediately, before the kit's exit fade.
+      pill.hidden = true;
+      kit.remove(pill);
+    }
     pill = region = null;
   }
 
