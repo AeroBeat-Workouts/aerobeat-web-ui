@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 12, 11:51 PM ET
+## Active — December 12, 11:55 PM ET
+
+Paired local captures: `.review/preview25-1212/{before,fixed}/out/{playlist,editor}` under the workspace, states 154 and 272, flat 1600×1000 and emulated Quest 3 at 1280×800. Playlist passed the normal capture path on both builds. Both Song runs initially stopped at `shots.mjs:1199`: the old check expects all input disabled, while unavailable audio blocks selection and preserves hover. Observed `disabled:false, selectionDisabled:true, greyed:true, enabled:false, playing:false`. The isolated diagnostic runner checked selection disabled and greyed instead, preserving the model checks. Both Song captures completed. Sent 813 the evidence. These JPEGs support layout review, not a pass for the unchanged Song runner, physical Quest or golden fidelity.
+
+Fresh QA reviewers 7dcc3d0b-e318-4622-9803-b4fc3e32e61f (layout) and ce377698-a563-4972-8a52-5aedb97450c5 (reflow) were verified running and both finished. Each inspected all eight JPEGs, two completion-cover PNGs and logs. Neither found an actionable presenter issue. The Playlist trio sits left of Shuffle and Song actions are centered below the header. The fixed build eliminates all three baseline mapper failures (411/3 → 411/2). VR Difficulty is below the first page. Next: verify native paging and provider switching, then collect 813’s corrected cover and audio checks. Sent 467 and the Coordinator the reviewed 3025a75 pin for combined QA. Keep .25/.29 open.
+
+### December 12, 11:51 PM ET
 
 .29 confirmed and fixed. Regression counted one outgoing redraw before the fix and zero after; all menu API checks passed. The shared presenter skips painting the retiring scope while keeping it available for rollback. In isolated local builds under `.review/preview25-1212`, the same `--preview35-content-only` journey reproduced three mapper overflows before .25 and again after .25 (408 passed, 5 failed). The fixed bundle `index-Cl-XSYVK.js` SHA256 `42136f4d75b682a44dc378814b27d4a50ed599272efce9699e08a87e1e381727` passed 411 and failed two, with zero mapper overflows.
 
