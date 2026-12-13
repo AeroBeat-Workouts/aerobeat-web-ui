@@ -2,7 +2,25 @@
 
 **Date:** 2026-12-08
 
-## Active — December 12, 23:10 ET
+## Active — December 12, 11:39 PM ET
+
+Lead92 resumed the same goal after the connection recovered. No current execution blocker. Home `13ad54f` is pushed. Next: capture the Song editor and implement .25 action rows and .29 artist bounds in the shared presenter. Use one local Pico browser; use Spark-D only after f68 hands it over. 813 and 467 own host adoption and category verification.
+
+813’s `7a639c7` XR rerun passed 74 checks and failed two. Pitched clearance and stick navigation passed. Inspected the setup image: centered setup, angled bars, VR selected and Next visible. An 80 ms idle check fired between updates 116 ms apart. Verify settled motion and attempt a negative press during hidden Preview entry (.27); neither physical aiming nor full XR acceptance is established.
+
+### Latest Home to Preview diagnosis (.34)
+
+Problem: game `be16696f` with UI `13ad54f`, run `20261212-231240-game`, 66 passed / 3 failed. Expected a fresh selection of the daily playlist followed by Flow selection.
+Observed symptom: flat and webcam failed `native part mode-flow is ready`; VR failed `completed trigger hold v2-card-0-0`. Flat and VR failure images already show Saturday Dance Floor Preview and No Obstacles. Keep these as playlist before captures, not proof of input.
+Root cause: outside VR smoke, the tested integration runner constructs `mode-flow` for selection and readback. The shared presenter registers `preview-mode-flow`. VR cause unknown: the test requires matching attempt ID, start time and ray consumption, not continued target existence.
+Evidence: exact runner revision matches checkout, e2e-integration.mjs:4192,4196 vs preview.js:453. VR log lines 20–24 show daily tile #34 matched, released and hovered. A missing eligible press record is plausible; an unintended activation remains possible. A complete failure to navigate is inconsistent with the image.
+Failed approaches: immediate reruns repeated the failures; no SDK workaround applied.
+Corrective action: sent 467 and 872 the key discrepancy and ray evidence. Host owner to check both key paths and preserve the fresh-input guard.
+Verification test: rerun first-vertical and webcam startup; compare the attempted ID, released hover, press edge and native consumption with the route change before attributing VR failure.
+Related files/components: integration runner lines 2319–23, 3773–89 and 4192–96; shared Preview mode registration.
+Remaining uncertainty: VR press timeline, actual category data and fresh host reviews outstanding.
+
+### December 12, 11:10 PM ET
 
 .34 shared implementation ready for host builds. One carousel opens the centered playlist directly, keeps the XR plane stable and reads each category from the host row. The first portrait side reserve left 88px for art and wrapped Host Mix into four fragments. The camera also cropped the right detail margin on tall screens. Reserve detail height below the tile where possible and use a proportional side split in short portrait. Menu API, runtime, JSDoc and diff checks now pass, including nine direct selections, category updates, drag, snap and adjacent hover. Source only. Next: 813/467 host adoption and flat/VR captures for fresh review, including margins, hover and motion. Continue .25 and .29 while awaiting host evidence.
 
