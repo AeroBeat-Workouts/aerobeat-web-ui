@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 2:09 PM ET
+## Active — December 13, 2:23 PM ET
+
+7b/8 — Root467 has SDK `2576c0f` for webcam and VR recapture. The README describes camera placement and first-score behavior. Latest `20261213-140145-game` reported 287/0 on game `cb6bb9d5`, UI `e7c562a`. Both VR Playing images precede scoring and show the cyan controller over song and Pause. Neither shows x1. This run predates the webcam correction. Verify populated values, moving notes, Flow90 cues and both dwells before review handoff. 7941’s verdict remains pending.
+
+6a — The same run’s webcam Home image still shows “Today’s playlist” on Silver Screen. Its native trace shows the active center card, inactive partial neighbor, enabled Next and a flash on selection. These checks do not prove the nine playlists across Recommended, Popular and New to you. Game `home-v2.js` still supplies daily, recommended, library and unknown completion. Root467 owns those facts; the SDK must not invent them.
+
+### December 13, 2:09 PM ET
 
 7b / `.37.21` — VR type correction `e7c562a` is with Root467 for recapture. 7941 has the four movie paths. C19’s Flow90 `mix467c/flow-1797182370547/b7aa/cue-250-left.png` shows the separate A score covering the turn arrow. Verify B during a turn, not just straight play.
 
