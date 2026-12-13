@@ -2,7 +2,14 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 4:41 PM ET
+## Active — December 13, 6:00 PM ET
+
+- **7c · Seated (`aerobeat-web-ui-f8c`):** QA813 awaits Coordinator clearance after the Pico restart for the public Latest run with `--preview37-only --preview37-motion-only`. The first invocation omitted the parent flag and stopped before launching a browser. Lead92 will inspect the trusted second hit and return against the criteria below, then check the independent review before closure. No SDK change indicated.
+- `164111-mock` repeated 283/1. Both second hits arrived after settling (278.2 and 275.3 ms, same #70). The revised driver signals on a live fractional frame; only a fractional **hit** proves the reversal.
+- **7b · HUD (`.37.21`):** Published `170845-game` (game `de243850`, UI `449576d`) passed 287/287. Flat and emulated VR Resume reached Playing; webcam startup measured the T-pose (`results.tsv` 74–75, 166–167, 278). The earlier private capture stop is not a general startup blocker. Root467 still owns populated webcam/VR motion and Aqua Flow90 captures. Both reviewers prefer B; Derrick’s decision and device verification remain open.
+- **5c · Wrist + Confirm:** Root467 owns the game binding and both-hand movies, including loss, reset and persistence. Source tests alone do not verify the visible control.
+
+### December 13, 4:41 PM ET
 
 7c — `aerobeat-web-ui-f8c` remains open. QA813 notified for driver timing; Lead92 verifies the next published result. No SDK change indicated.
 
