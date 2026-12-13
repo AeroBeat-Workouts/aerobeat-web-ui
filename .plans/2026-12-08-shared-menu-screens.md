@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 10:51 AM ET
+## Active — December 13, 11:09 AM ET
+
+4a/6a/7b — Latest run `20261213-103419-game` passed 287 checks across **two game builds**, not one. The VR Preview footer shows `acc5274c` (10:24 AM ET). Flat Preview, flat Paused and webcam startup Preview show `e5dfc2b6` (10:34 AM ET). All show UI `9cd56d50`. Keep these results separate from the local 189/189 Pause rerun. The Latest watcher owner was notified.
 
 7b — The webcam comparison for `aerobeat-web-ui-xqm.37.21` is ready at workspace `.review/pause39/flat-baseline-vs-game.png`. Left: two-panel demo. Right: game at 0:05 with Multiplier x1. The single panel clears the top center but makes the score smaller and secondary text fainter. Different views and content make this a layout comparison only. The available VR shots still show empty values. Use Root467’s next populated game capture before seeking Derrick’s choice.
 
@@ -14,7 +16,7 @@
 
 Fresh QA `ee32dd2b-7ca0-4009-8ddf-c2b7e3257b4e` (initial dwell and unknowns) and `266b1586-0738-4c08-b5f2-1f8426504dc3` (Resume and target retirement) were verified running and completed. Both inspected the code, recording and trace. No actionable supplier changes. The controlled transition is covered by the source regression; the recording does not timestamp the first score inside an armed dwell. Mouse-directed native dwell with recorded camera is not physical T-pose, wrist-confirm or continuous tracking proof. The second dwell includes a 1.01 s frame gap.
 
-4a/6a — Latest watcher reported 287/0 for game `acc5274c` and UI `9cd56d50`. Checked `20261213-103419-game/results.tsv`: VR Home tile trigger, flat and VR Premium Close and flat Pause dwell all passed. Next: obtain settled VR Multiplier for the comparison with the two-panel baseline and Derrick’s choice. Root467 owns game wrist binding and category/completion data. Theme producers own all picker asset commits, not this SDK.
+4a/6a — Checked `20261213-103419-game/results.tsv`: VR Home tile trigger, flat and VR Premium Close and flat Pause dwell all passed. Next: obtain settled VR Multiplier for the comparison with the two-panel baseline and Derrick’s choice. Root467 owns game wrist binding and category/completion data. Theme producers own all picker asset commits, not this SDK.
 
 ### December 13, 10:22 AM ET
 
