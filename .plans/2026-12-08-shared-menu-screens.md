@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 4:08 PM ET
+## Active — December 13, 4:26 PM ET
+
+7b — The same published game run `20261213-154348-game` also passed emulated VR B → Pause → trigger Resume → countdown/Playing → B → Pause → B → Results. See `results.tsv` lines 120–124, 166–167, 215 and 244–248 and `game-vr/round5-vr-flow-mouse-native.json` lines 15048–15065 (enabled Resume #150). The matching `round5-vr-flow-mouse-paused.png` shows Silver Screen, both audio controls and all five workout actions. This checks gameplay B, not menu-wide Back behavior, headset aiming or populated HUD motion.
+
+### December 13, 4:08 PM ET
 
 9 — Design handoff complete. Coordinator-designated reviewers 06f3 and 3dcb independently passed both `3afd6b0` boards for coverage and readability. No actionable omissions or clipping. Sent both paths to the Coordinator. No implementation, headset validation or design approval implied.
 
