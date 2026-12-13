@@ -2,7 +2,15 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 11:41 AM ET
+## Active — December 13, 11:47 AM ET
+
+5 — Lead92 reviewed Latest `20261213-111947-game` directly for `.37.35`. All three Preview captures show Silver Screen with Flow selected, game `7b7f9cc1` and UI `6c0d26b2` built at 11:24 AM ET. The pipeline started before that deployment. Attribute these captures to their visible versions, not the entire 287/0 run. Flat and webcam screenshots are identical; the separate startup log confirms Flow only.
+
+`~/.cache/aerobeat-latest/runs/20261213-111947-game/`: `game-flat.log` lines 29–97 and 142–146, `game-vr.log` 31–127 and 192–198, `game-webcam.log` 30. Flat and emulated VR each show five Report open/close cycles on the same playlist, then Seated true and false. The driver checks the live snapshot, not just the visible label. No mismatch found. This is a direct review of the existing run, not a new run or an independent child verdict. The separate foreground reviewer failed with `subagent run failed`; no further retry. Keep independent review separate from functional evidence.
+
+5c/7b — The VR Playing image still precedes score publication. Root467 has one combined request for both wrist modes and a populated VR HUD frame after the D and playback checks. Next: inspect those results when supplied.
+
+### December 13, 11:41 AM ET
 
 5 — The game now reads the shared Preview snapshot (`.37.35`). Latest `20261213-103419-game/results.tsv` confirms Flow alone selected, Report open and closed on the same playlist, and Seated toggled both ways. Flat `e5dfc2b6` lines 5, 30–31, 104–105 and VR `acc5274c` lines 114, 153–154, 242–243 used UI `9cd56d50`. Webcam startup only confirms Flow (255). The game driver reads `previewSnapshot` at lines 4218, 4262 and 4350. Detached copies and nested song IDs remain source-tested. Older `run11/report.png` shows the Report choices, not current styling.
 
