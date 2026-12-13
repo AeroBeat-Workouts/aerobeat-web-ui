@@ -6,7 +6,7 @@ import { createKit, glyph, hairline, toggle } from '../src/menu-kit/kit.js';
 import { SIZE_PROFILES, menuLayout } from '../src/menu-kit/metrics.js';
 import { setTheme } from '../src/menu-kit/themes.js';
 import { buildHomeV2Bars, header, button as barButton, part, disableTarget } from '../src/menu-kit/bars.js';
-import { headerUtilities } from '../src/menu-kit/index.js';
+import { headerUtilities, mountScrollInput } from '../src/menu-kit/index.js';
 import { modalPopup } from '../src/menu-kit/controls.js';
 import { keyboard } from '../src/menu-kit/text-entry.js';
 import { hoverTip } from '../src/menu-kit/v2-common.js';
@@ -70,6 +70,24 @@ const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
       while (f.motion.busy && frames++ < hz * 5) { clock += 1000 / hz; f.motion.tick(clock); }
       assert.equal(f.motion.busy, false, 'Motion always finishes within a finite frame bound');
       assert.ok(frames < hz * 5);
+    }
+    // Exercise the public router against real registered motions, not a mock region.
+    {
+      const f = fixture({ snap: true }), win = new EventTarget();
+      const canvas = Object.assign(new EventTarget(), { ownerDocument: { defaultView: win, activeElement: null },
+        setPointerCapture() {}, hasPointerCapture: () => false });
+      const off = mountScrollInput(f.menu, { canvas, toDesign: (x, y) => ({ x: x * 2, y: y * 2 }) });
+      const send = (node, type, values = {}) => !node.dispatchEvent(Object.assign(new Event(type, { cancelable: true }),
+        { pointerType: 'mouse', pointerId: 7, clientX: 100, clientY: 50, button: 0, buttons: 1, detail: 1, ...values }));
+      assert.ok(send(canvas, 'wheel', { deltaY: 50 })); assert.equal(f.motion.target, 1);
+      send(canvas, 'pointermove'); assert.ok(!send(win, 'keydown', { key: 'ArrowDown' }));
+      assert.ok(send(win, 'keydown', { key: 'ArrowRight' })); assert.equal(f.motion.target, 2);
+      finish(f);
+      send(canvas, 'pointerdown'); send(canvas, 'pointermove', { clientX: 98 }); send(win, 'pointerup');
+      assert.ok(!send(canvas, 'click'), 'Small jitter preserves click');
+      send(canvas, 'pointerdown'); send(canvas, 'pointermove', { clientX: 50 });
+      assert.equal(f.motion.value, 3); send(win, 'pointerup'); assert.ok(send(canvas, 'click'), 'Drag eats click');
+      off(); assert.ok(!send(canvas, 'wheel', { deltaY: 50 }));
     }
     // Discovery is independent of travel: hosts consume the first hovered region,
     // including at an end or when fully fitted. This is not a host input-router test.

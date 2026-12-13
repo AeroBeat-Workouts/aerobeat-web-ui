@@ -24,6 +24,89 @@ export function getScrollRegions(menu) {
   return result.sort((a, b) => area(a) - area(b));
 }
 
+/** Mount once per flat canvas. toDesign converts viewport CSS coordinates to live design pixels.
+ * @param {object} menu
+ * @param {{canvas:HTMLCanvasElement,toDesign:(clientX:number,clientY:number)=>{x:number,y:number}|null,enabled?:()=>boolean}} options
+ */
+export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true }) {
+  const win = canvas.ownerDocument.defaultView;
+  const listeners = new AbortController();
+  const capture = { capture: true, signal: listeners.signal };
+  let hover = null, drag = null, suppress = null;
+  const editing = el => el?.isContentEditable || el?.matches?.('input,textarea,select');
+  const allowed = e => enabled() && !e.defaultPrevented && !editing(e.target) && !editing(canvas.ownerDocument.activeElement);
+  const hit = point => point && getScrollRegions(menu).find(r => r.contains(point.x, point.y));
+  const consume = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+  function cancel() {
+    hover = null;
+    if (!drag) return;
+    const { region, id, moved } = drag;
+    drag = null;
+    if (moved) region.cancelDrag();
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+  }
+  canvas.addEventListener('wheel', e => {
+    if (!allowed(e) || e.ctrlKey || e.metaKey || drag) return;
+    const point = toDesign(e.clientX, e.clientY), region = hit(point);
+    if (!region) return;
+    consume(e);
+    const horizontal = region.axis === 'x';
+    const delta = horizontal ? (e.shiftKey && e.deltaY || e.deltaX || e.deltaY) : e.deltaY;
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? (horizontal ? canvas.clientWidth : canvas.clientHeight) : 1;
+    const next = toDesign(e.clientX + Number(horizontal), e.clientY + Number(!horizontal));
+    if (next) region.scrollBy(delta * unit * (next[region.axis] - point[region.axis]));
+  }, { ...capture, passive: false });
+  win.addEventListener('keydown', e => {
+    if (!hover || drag || !allowed(e) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
+    const region = hit(toDesign(hover.x, hover.y));
+    if (!region) return;
+    const keys = region.axis === 'x' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
+    if (!keys.includes(e.key)) return;
+    consume(e); region.step(e.key === keys[0] ? -1 : 1);
+  }, capture);
+  canvas.addEventListener('pointerdown', e => {
+    suppress = null;
+    if (e.pointerType !== 'mouse' || e.button !== 0 || drag || !allowed(e)) return;
+    const start = toDesign(e.clientX, e.clientY), region = hit(start);
+    if (region) drag = { id: e.pointerId, region, start, x: e.clientX, y: e.clientY, moved: false, time: e.timeStamp };
+  }, capture);
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    hover = { x: e.clientX, y: e.clientY };
+    if (drag?.id !== e.pointerId) return;
+    const { region, id } = drag;
+    if (!allowed(e) || !(e.buttons & 1) || !getScrollRegions(menu).includes(region)) return cancel();
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      drag.moved = true; suppress = id;
+      canvas.setPointerCapture(id);
+      region.beginDrag(drag.time);
+    }
+    consume(e);
+    const point = toDesign(e.clientX, e.clientY);
+    if (!point) return cancel();
+    region.dragBy(drag.start[region.axis] - point[region.axis], e.timeStamp);
+    drag.start = point;
+  }, capture);
+  canvas.addEventListener('pointerleave', () => { hover = null; if (!drag?.moved) cancel(); }, capture);
+  win.addEventListener('pointerup', e => {
+    if (e.pointerId !== drag?.id) return;
+    const { moved, region } = drag;
+    drag = null;
+    if (moved) {
+      if (allowed(e)) region.endDrag(e.timeStamp); else region.cancelDrag();
+    }
+  }, capture);
+  canvas.addEventListener('click', e => {
+    if (suppress !== null && e.detail && (!('pointerId' in e) || e.pointerId === suppress)) { suppress = null; consume(e); }
+  }, capture);
+  for (const name of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(name, e => {
+    if (drag && e.pointerId === drag.id) cancel();
+  }, capture);
+  win.addEventListener('blur', cancel, capture);
+  return () => { listeners.abort(); cancel(); };
+}
+
 /** Register the same axis/pixel mapping already used by a presenter's apply(). */
 function registerRegion(menu, motion, motions, config) {
   if (config.axis !== 'x' && config.axis !== 'y') throw new RangeError('Scroll region axis must be x or y');
@@ -73,6 +156,11 @@ function registerRegion(menu, motion, motions, config) {
       if (!Number.isFinite(distance) || distance < 0) return null;
       const x = owner.x + origin.x + direction.x * distance, y = owner.y - origin.y - direction.y * distance;
       return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+    },
+    step(direction) {
+      if (!active()) return false;
+      if (config.snap || stops) return motion.scrollTo(Math.round(motion.target) + direction);
+      return region.scrollBy(direction * 100);
     },
     scrollBy(delta) {
       if (!active() || !Number.isFinite(delta) || delta === 0) return false;
