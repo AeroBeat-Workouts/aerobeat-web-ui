@@ -55,12 +55,11 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   function reportAvailable(read, callback) {
     return callable(callback) && read()?.reportOptions?.some(option => option?.id && option.label && !option.disabled);
   }
-  function toolbar(kind, read, x, right, top, columns) {
+  function toolbar(kind, read, x, y, width) {
     const isPlaylist = kind === 'playlist', items = isPlaylist ? ['bookmark', 'share', 'report'] : ['share', 'report'];
+    const first = isPlaylist ? x - width / 2 + target / 2 : x - (items.length - 1) * (target + gap) / 2;
     return items.map((type, i) => {
-      const column = i % columns, row = Math.floor(i / columns), count = Math.min(columns, items.length - row * columns);
-      const bx = right - (count - column - .5) * target - (count - column - 1) * gap;
-      const by = top + row * (target + gap) + target / 2;
+      const bx = first + i * (target + gap);
       const callback = `${type === 'share' ? 'share' : 'report'}${isPlaylist ? 'Playlist' : 'Song'}`;
       const blocked = () => !read()?.id || (type === 'bookmark' ? !callable('setSaved') || typeof read().saved !== 'boolean'
         : type === 'report' ? !reportAvailable(read, callback) : !callable(callback));
@@ -71,7 +70,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         else selectPresentation({ overlay: { kind: `${kind}-report` } });
       };
       return icon(`preview-${isPlaylist ? '' : 'song-'}${type}`, type, type === 'bookmark' ? 'Bookmark' : type === 'share' ? 'Share' : 'Report',
-        bx, by, read, action, blocked, () => type === 'bookmark' && read().saved === true, () => [read().id, read().saved]);
+        bx, y, read, action, blocked, () => type === 'bookmark' && read().saved === true, () => [read().id, read().saved]);
     });
   }
   // Same supplied-history mark for playlist completion and per-song history;
@@ -85,24 +84,15 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     if (value) { g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx - 1.5, cy + 5); g.lineTo(cx + 7, cy - 6); g.stroke(); }
   }
   function headerLayout(record, width, isPlaylist) {
-    const art = 2 * target, adjacent = width - art - gap, count = isPlaylist ? 3 : 2;
-    const compact = m.id === 'vr' || adjacent < count * target + (count - 1) * gap;
-    // VR keeps the independent action column even after its panels widen.
-    // A wrapped action band must not push identity below the cover. In compact
-    // headers the native actions form their own far-right column; text starts
-    // at the cover top. Its two non-interactive gutters each use half the gap;
-    // native action targets still retain the full profile gap between rows.
-    const columns = compact ? 1 : count, textX = art + (compact ? gap / 2 : gap);
-    const beside = width - textX - (compact ? target + gap / 2 : 0);
-    const band = Math.ceil(count / columns) * (target + gap) - gap;
+    const art = 2 * target, textX = art + gap, beside = width - textX;
     const title = titleLayout(isPlaylist ? record.name : record.title, beside, m);
     const metadata = isPlaylist ? [record.creator, record.length] : [record.artist, sourceText(record.source), record.length, record.unavailableReason];
     const metadataLines = metadata.flatMap((value, index) => value == null || value === '' ? [] :
       lines(value, beside - (!isPlaylist && index === 1 && record.source?.logo ? size + 8 : 0)));
     const titleH = Math.max(title.size * 1.3, title.lines.length * title.size * 1.3);
-    const textTop = compact ? 0 : band + gap, metaTop = textTop + titleH + 8;
-    const h = Math.max(art, band, metaTop + metadataLines.length * pitch);
-    return { art, beside, columns, band, title, textX, textTop, metaTop, metadataLines, h };
+    const metaTop = titleH + 8;
+    const h = Math.max(art, metaTop + metadataLines.length * pitch);
+    return { art, beside, title, textX, metaTop, metadataLines, h };
   }
   function header(kind, read, width) {
     const isPlaylist = kind === 'playlist', layout = headerLayout(read(), width, isPlaylist);
@@ -110,7 +100,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const top = y - H / 2, left = x - W / 2, tx = layout.textX;
       const words = plate(`preview-${isPlaylist ? 'playlist' : 'song-editor'}-header`, x, y, W, H, g => {
         const record = read(), live = headerLayout(record, W, isPlaylist);
-        live.title.lines.forEach((line, i) => text(g, line, tx, live.textTop + live.title.size * (.95 + i * 1.3),
+        live.title.lines.forEach((line, i) => text(g, line, tx, live.title.size * (.95 + i * 1.3),
           { size: live.title.size, color: palette.text, max: live.beside }));
         if (isPlaylist) paintLines(g, live.metadataLines, tx, live.metaTop, live.beside);
         else {
@@ -131,8 +121,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
           const r = read(); coverRect(g, r.artwork, 0, 0, W, H, 12);
           historyCircle(g, W, 0, isPlaylist ? r.completed : r.playedBefore);
         }, undefined, () => [read().artwork, isPlaylist ? read().completed : read().playedBefore]);
-      const parts = [words, cover, ...toolbar(kind, read, x, left + W, top, layout.columns)];
-      return parts;
+      return [words, cover];
     } };
   }
   function descriptionSpec(kind, read, width) {
@@ -208,10 +197,14 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       () => [view().start.label], () => busy() || !view().start.enabled || !callable('start'));
       hoverTip(kit, it, () => view().start.reason ?? view().start.label); return [it];
     } });
-    if (callable('shuffle') || playlistRecord().shuffled != null) specs.push({ height: target, make: (x, y, W) => [
-      icon('preview-shuffle', 'shuffle', 'Shuffle Playlist', x + W / 2 - target / 2, y, playlistRecord,
-        (p, input) => invoke(actions.shuffle, playlistRecord().id, p, input), () => !callable('shuffle'),
-        () => playlistRecord().shuffled === true) ] });
+    specs.push({ height: target, make: (x, y, W) => {
+      const parts = toolbar('playlist', playlistRecord, x, y, W);
+      if (callable('shuffle') || playlistRecord().shuffled != null) parts.push(
+        icon('preview-shuffle', 'shuffle', 'Shuffle Playlist', x + W / 2 - target / 2, y, playlistRecord,
+          (p, input) => invoke(actions.shuffle, playlistRecord().id, p, input), () => !callable('shuffle'),
+          () => playlistRecord().shuffled === true));
+      return parts;
+    } });
     const songs = playlistRecord().songs.map((_, i) => songRow(i, width));
     const count = skippedCountSpec(playlistRecord, width), rows = count ? [count, ...songs] : songs;
     const fixedHeight = specs.reduce((height, spec) => height + spec.height, 0) + Math.max(0, specs.length - 1) * gap;
@@ -247,7 +240,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   function editor(x, w, top, bottom) {
     frame('preview-song-editor', x, w, top, bottom);
-    const width = w - 48, id = song().id, specs = [header('song', song, width)];
+    const width = w - 48, id = song().id, specs = [header('song', song, width),
+      { height: target, make: (x, y, W) => toolbar('song', song, x, y, W) }];
     if (song().audioPreview != null) specs.push(previewControl());
     const description = descriptionSpec('song', song, width); if (description) specs.push(description);
     specs.push((x, y, W, H) => [false, true].map((skip, i) => {

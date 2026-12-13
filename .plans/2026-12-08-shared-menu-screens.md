@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 12, 11:39 PM ET
+## Active — December 12, 11:44 PM ET
+
+.25 shared action rows implemented. Playlist actions sit left of optional Shuffle; Song actions are centered below the header. `npm run check:menu-kit` passed across three profiles. The previous long-title walk started at a retained scroll offset and saw 39/51 lines. Rewinding via the native up arrow before walking down recovered all lines without relaxing any reachability or disabled-target assertions. Next: compare real builds before and after, diagnose .29 from the original 687 failing capture and verify both profiles before fresh review. No host acceptance yet.
+
+### December 12, 11:39 PM ET
 
 Lead92 resumed the same goal after the connection recovered. No current execution blocker. Home `13ad54f` is pushed. Next: capture the Song editor and implement .25 action rows and .29 artist bounds in the shared presenter. Use one local Pico browser; use Spark-D only after f68 hands it over. 813 and 467 own host adoption and category verification.
 
