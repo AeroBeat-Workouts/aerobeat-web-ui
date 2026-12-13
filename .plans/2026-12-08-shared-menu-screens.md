@@ -2,7 +2,21 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 4:26 PM ET
+## Active — December 13, 4:41 PM ET
+
+7c — `aerobeat-web-ui-f8c` remains open. QA813 notified for driver timing; Lead92 verifies the next published result. No SDK change indicated.
+
+- Problem: `20261213-162218-mock` (283/1) failed “native 200ms Seated toggle reversal returns to rest on SAME item” twice.
+- Observed symptom: both `mock-preview37-motion*.log` files, line 55, show trusted hits on #70 separated by 275.6 and 274.8 ms. The second saw 1, not a fraction. Both ended at 0 from 1.
+- Root cause of assertion failure: the first click completed its animation before the second arrived. The test exercised two complete toggles, not reversal.
+- Evidence: intermediate frame and return timing passed separately. Identity loss and a stuck host preference are contradicted by the logs. UI changes since green were plans and PNGs only.
+- Failed approaches: batching press/release instead of serial calls and watching during the first click still left time between observing motion and delivering input.
+- Corrective action: compare frame and input timestamps before changing driver dispatch. Do not extend the animation or relax the assertion.
+- Verification test: Preview → Seated → click again during motion. Require a fractional second hit on the same live item, matching return start, host agreement and rest within 200 ms plus one observed frame.
+- Related files/components: menu-layouts `tools/e2e.mjs:5261–5287` waits for a fractional sample before sending the second click.
+- Remaining uncertainty: render latency versus dispatch delay; prior `154941-mock` passed. Neither failure establishes how the SDK handles a genuine mid-motion reversal.
+
+### December 13, 4:26 PM ET
 
 7b — The same published game run `20261213-154348-game` also passed emulated VR B → Pause → trigger Resume → countdown/Playing → B → Pause → B → Results. See `results.tsv` lines 120–124, 166–167, 215 and 244–248 and `game-vr/round5-vr-flow-mouse-native.json` lines 15048–15065 (enabled Resume #150). The matching `round5-vr-flow-mouse-paused.png` shows Silver Screen, both audio controls and all five workout actions. This checks gameplay B, not menu-wide Back behavior, headset aiming or populated HUD motion.
 
