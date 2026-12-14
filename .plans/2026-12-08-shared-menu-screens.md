@@ -14,6 +14,10 @@ Home checks now pass including four desktop widths. Preview fails `desktop: prev
 
 Coordinator approved retaining staged Playing ID changes and hiding absent Multiplier. Sample update reuses stale targets and never allocates on ID change, so allocation/reveal rollback cannot fire. Verify with unchanged failure sentinels, stale-target and missing-stat tests. VR Preview uses BODY for metadata but titleLayout still scales headers to TEXT_MIN: applying BODY to both failed full-copy paging. Measure the start of the duration line beside the cover and require the entire line within the header.
 
+### Latest follow-up — missing lane projection
+
+3975a47 passed npm test and fresh shared-host review (923a7fb5, live score and particle differences only). Latest game 1c5d0581 omitted playfield, unlike the mock. Reproduced the undefined left edge at Playing creation before Pause existed. Use the centered SDK layout (400–1200 on the 1600 canvas) when projection is absent, and honor supplied edges on update. Exercise creation, Pause, score update and subsequent projection on all three profiles. Root467 retests Latest. UI 326e1091 separately reports Home, camera and Preview runner failures; not an athlete pass.
+
 ### SDK change notes — superseded visual expectations
 
 - Home: require one hero rather than none, supplied full BODY title, stable today on hover and activation, and first card when today is absent. Replace category and thumbnail text with artwork-only cards, supplied hover names and disabled-state checks. Preserve direct history taps and Workouts layering.

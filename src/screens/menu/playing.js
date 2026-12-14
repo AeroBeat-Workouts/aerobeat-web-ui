@@ -31,13 +31,15 @@ function buildPlaying(kit, menu, model, actions) {
   const m = kit.metrics, vr = m.id === 'vr', L = kit.layout;
   const meta = Math.max(m.TEXT_MIN, vr ? 38 : 28), title = meta + 8;
   const secondary = vr ? palette.text : palette.mutedText;
-  const w = vr ? 480 : Math.min(480, state.playfield.left - 60, 1540 - state.playfield.right);
+  const defaultField = { left: 400, right: 1200 };
+  let field = model.playfield ?? defaultField;
+  const w = vr ? 480 : Math.min(480, field.left - 60, 1540 - field.right);
   const gap = Math.max(28, m.TARGET_GAP), top = L.top + L.inset + 40;
   const scoreH = 312, pauseH = Math.max(88, m.TARGET_MIN);
   const artH = Math.min(w - 48, Math.max(180, L.bottom - L.inset - top - 130 - 5 * meta));
   const songH = artH + 130 + 5 * meta;
-  const left = () => state.playfield.left - gap - w / 2;
-  const right = () => state.playfield.right + gap + w / 2;
+  const left = () => field.left - gap - w / 2;
+  const right = () => field.right + gap + w / 2;
   const depth = (x, y, z = 20) => -z / kit.ctx.rayAt(x, y).z;
   const before = new Set(kit.items), parts = [];
   const blocked = () => state.busy !== false || state.disabled !== false || state.pause.enabled !== true || state.pause.disabled !== false || !actions.pause
@@ -117,13 +119,14 @@ function buildPlaying(kit, menu, model, actions) {
     function update(next) {
       if (removed) return;
       const old = state; state = next;
+      field = next.playfield ?? defaultField;
       score.panel.x = score.plate.x = pause.x = left(); song.panel.x = song.plate.x = right();
       score.panel.fade = song.panel.fade = opacity(state.glance.panelOpacity); pause.fade = opacity(state.glance.pauseOpacity);
       disableTarget(menu, pause, Boolean(blocked())); pause.label = state.pause.label;
       const f = state.feedback, side = f?.side;
       const show = (side === 'left' || side === 'right') && f.visible === true && f.label && Number.isFinite(f.scale) && f.scale > 0;
       // Reserve half the word plus outline and gutter inside the lane edge.
-      feedback.x = side === 'left' ? state.playfield.left + 145 : state.playfield.right - 145;
+      feedback.x = side === 'left' ? field.left + 145 : field.right - 145;
       feedback.y = feedbackY();
       feedback.depth = depth(feedback.x, feedback.y, 14);
       for (const item of [feedback, score.panel, score.plate, song.panel, song.plate, pause]) {

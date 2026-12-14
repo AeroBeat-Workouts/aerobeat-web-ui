@@ -4413,6 +4413,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const walk = () => { rewind(); const rows = s.parts.filter(p => p.scrollViewports), text = rows.flatMap(p => painted(p).text.map((t, i) => ({ p, t, key: `${p.id}/${i}` }))), seen = new Set(); assert.ok(rows.every(p => !p.target), 'Clipped content is informational, never an off-list action'); const sample = () => { for (const { p, t, key } of text) { const v = p.scrollViewports[0], y = p.y - p.h / 2 + t.y; if (y - t.size * .95 >= v.y - .5 && y + t.size * .2 <= v.y + v.h + .5) seen.add(key); } }; sample(); let n = 0; while (arrow('down') && !arrow('down').disabled) { assert.ok(n++ < 180); const count = calls.length; select(arrow('down')); assert.equal(calls.length, count); assert.ok(footer().every(p => !p.disabled), 'Full fixed host-permitted footer remains available while informational rows move'); settle(sample); } assert.equal(seen.size, text.length, `${kind}/${profile}: native tween/paging reaches every full supplied ink line`); metadata(); bounds(); };
               metadata(); bounds(); let live = model, long, replacement;
               if (kind === 'playing') {
+                // The game can start before it publishes projected lane edges.
+                const { playfield, ...initial } = model;
+                const early = create({ kit, menu }, { model: initial, actions });
+                try {
+                  early.reveal({ delay: 0 });
+                  const earlyPause = early.parts.find(p => p.name === 'hud-pause');
+                  native(earlyPause, 'pause');
+                  early.update({ ...initial, score: '654' });
+                  early.update({ ...initial, playfield: { left: 410, right: 1190 } });
+                  assert.equal(earlyPause.x + earlyPause.w / 2, 410 - Math.max(28, m.TARGET_GAP));
+                } finally { early.remove(); }
                 const score = find('hud-score'), feedback = find('hud-feedback'), panel = find('hud-panel'), song = find('hud-song'), pause = find('hud-pause'), scoreInk = painted(score).text;
                 if (webcam) {
                   assert.equal(pause.x, panel.x);
