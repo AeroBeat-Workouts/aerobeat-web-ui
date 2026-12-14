@@ -2,7 +2,12 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 6:08 PM ET
+## Active — December 13, 7:09 PM ET
+
+- **Next:** Root467 owns game integration. Verify Wrist + Confirm with both hands and the Home categories and completion data when available. For the populated HUD and Aqua Flow90, await Derrick’s A/B decision. `182048-game` (`107e134c` / UI `8b1b1f6`) passed 287/287 but does not settle those checks.
+- **7c · Seated (`aerobeat-web-ui-f8c`) complete:** Lead92 reviewed QA813’s listener-before-input fix `59f83f10`. Public Latest `k8dv9-latest-r3` passed 223/223; the second click interrupted the first fractional frame and returned to zero in 196 ms. The first automated run `20261213-185641-mock` on that driver and UI `8b1b1f6` passed 284/284 without a motion retry. `mock-preview37-motion.log:54–56` shows both trusted hits on #70, the second at 185.5 ms with value 0.980476574. The return began at that exact value, restored both host states to false and passed the unchanged timing check. No SDK change.
+
+### December 13, 6:08 PM ET
 
 - **7c · Seated (`aerobeat-web-ui-f8c`):** Public Latest motion check passed 223/223 without an SDK change. Lead92 verified `../.review/vr-preshell-20261211/k8dv9-latest-r2/` (`cmd.log:54–56`, `shots/preview37-toggle-reversal.json:45–86,330–351`). Both trusted clicks hit #70. The second arrived 14.5 ms after the first at 0.074352. The return started there, restored both host values to false and reached zero 214.7 ms after reversal, within 200 ms plus the observed 16.5 ms frame.
 - **Next:** The driver signaled on the second fractional sample. QA813 changed listener setup to precede input. Check that revision on Latest and obtain fresh review before closure.
