@@ -1,0 +1,280 @@
+--- a/design/menu-layouts/src/screens-home-v2.js
++++ b/design/menu-layouts/src/screens-home-v2.js
+@@ -85,7 +85,8 @@
+   return {
+     progress: { goalDays: weeklyGoalState.days, completedDays: done, level: guest() ? 0 : homeV2State.level, points: guest() ? 0 : homeV2State.points,
+       days: Array.from({ length: 7 }, (_, i) => !guest() && i < done) },
+-    rows: rows.map((label, r) => ({ id: `home-row-${r}`, label, cards: homePlaylists.slice(r * 3, r * 3 + 3).map((p, i) => tileRecord(p, !guest() && i === 0)) })),
++    today: { ...tileRecord(PLAYLISTS.daily, !guest()), name: 'Playlist of the Day' },
++    rows: [{ id: 'history', label: '', cards: catalog.filter(p => p.id !== 'daily').slice(0, 9).map((p, i) => ({ ...tileRecord(p, !guest() && i % 2 === 0), name: `December ${12 - i} · ${p.name}` })) }],
+     feed: { status: homeV2State.feed },
+     friends: { status: friends.length ? 'ready' : 'empty', title: 'Find your workout crew', detail: 'Add friends to get started.',
+       items: friends.map(p => ({ id: p.id, name: p.name, online: p.online, joinLabel: 'JOIN', joinEnabled: true,
+--- a/design/menu-layouts/src/screens-preview-v2.js
++++ b/design/menu-layouts/src/screens-preview-v2.js
+@@ -43,6 +43,7 @@
+   const o = pref.options ??= { obstaclesOff: false, oneHanded: false, seated: false };
+   const m = pref.modifiers ??= { lane: 'off', obstacles: true, noBombs: false, oneHanded: null, seated: false, knees: false, mirror: false, speed: 1 };
+   if (!['off', '90', '360'].includes(m.lane)) m.lane = 'off';
++  m.videos ??= true;
+   m.noBombs = Boolean(m.noBombs);
+   // Mirror and Playback Speed are modifiers (Derrick Dec 9 08:55), stored with the others per athlete.
+   m.mirror = Boolean(m.mirror);
+@@ -66,12 +67,12 @@
+ const speedLabel = v => `${v}×`;
+ // Rows: [id, label, detail(m), on(m), toggle(m), laneOnly, reason(m)?]. Mirror reverses the layout and cannot combine
+ // with One-handed (same rule as before in Workout options); Speed is a cycling row whose detail shows its value.
+-// Derrick 13:34 lock ruling: the ACCESSIBILITY modifiers One-handed and Seated are FREE (never locked) and listed FIRST;
+-// every other modifier is Pro-locked for guest/free and follows in its existing relative order.
++// Use Videos follows Use Theme. One-handed and Seated remain free accessibility options.
+ export const FREE_MODIFIERS = new Set(['onehanded', 'seated']);
+ /** What a guest/free athlete plays and sees for each locked Pro modifier (Obstacles is ON; the rest are off). */
+-export const PRO_BASELINE = Object.freeze({ lane: 'off', obstacles: true, noBombs: false, knees: false, mirror: false, speed: 1 });
++export const PRO_BASELINE = Object.freeze({ videos: false, lane: 'off', obstacles: true, noBombs: false, knees: false, mirror: false, speed: 1 });
+ const MODIFIERS = [
++  ['videos', 'Use Videos', () => 'Play music videos when available', m => m.videos, m => { m.videos = !m.videos; }],
+   // Game (menu-integration preview-v2.js @ 00c8b6e5): cycles Left → Right → Off; the detail shows the chosen hand, else
+   // "Choose Left, Right or both hands". Mirror ⟂ One-handed: turning it on is rejected while Mirror is on (no auto-clear).
+   ['onehanded', 'One-handed', m => m.oneHanded ? `${m.oneHanded === 'left' ? 'Left' : 'Right'} hand` : m.mirror ? 'Turn Mirror off first' : 'Choose Left, Right or both hands',
+@@ -170,7 +171,9 @@
+       : { kind: 'scores', last: cell('LAST', p.last), best: cell('BEST', p.best) };
+   return {
+     playlist: { id: p.id, name: p.name, summary: `${modeInfo(mode)[1]} · ${p.total} · ${n} song${n === 1 ? '' : 's'}`,
+-      creator: p.creator ?? p.owner ?? null, length: p.total, description: p.description ?? p.themeNote ?? null,
++      creator: p.creator ?? p.owner ?? null, length: p.total, description: p.id === 'search-1'
++        ? [p.description ?? p.themeNote, 'Start with a steady warmup, then follow the beat through faster combinations. Keep your movements relaxed as the tempo builds. Take a breather between songs, or adjust the difficulty of individual tracks before you start. Finish with a smooth cooldown and give yourself time to recover.'].filter(Boolean).join(' ')
++        : p.description ?? p.themeNote ?? null,
+       // Completion is an explicit review-fixture fact, never inferred from a score.
+       completed: signedIn() && p.completed === true, reportOptions,
+       artwork: previewCover(p), saved: searchV2State.saved.has(p.id), shuffled: isShuffled(),
+--- a/design/menu-layouts/src/gameplay.js
++++ b/design/menu-layouts/src/gameplay.js
+@@ -101,7 +101,7 @@
+   const signE = new pc.Entity('ml-sign'); root.addChild(signE);
+   ctx.addRender(signE, ctx.quad, signMat, 16);
+   signE.enabled = false;
+-  run.world = { root, notes, kinds, trackMat, farZ: H.far, spawnZ: -1.2 - 15.2,
++  run.world = { root, notes, kinds, trackMat, highway: H, farZ: H.far, spawnZ: -1.2 - 15.2,
+     sign: { e: signE, canvas: signCanvas, g: signCanvas.getContext('2d'), tex: signMat.getParameter('uTex').data, mat: signMat, rect: null, kind: null, theme: null, drawn: null, draws: 0 } };
+   root.enabled = false;
+   return run.world;
+@@ -437,13 +437,16 @@
+ // Derrick 22:58: LARGE. Plates are 900 design units wide (the shared Playing presenter's score plate).
+ const HUD_Z = -20;
+ // Sign bottom stays above the horizon (y 470) so far notes (y 1.0-1.45 m, below eye height) never cover it.
+-const HUD = { sign: { x: 800, y: 405, w: 900, h: 250 } }; // V6 sign art fills the height; ends above the hit-feedback band
++const HUD = { sign: { x: 800, y: 300, w: 900, h: 250 } }; // V6 sign art fills the height; ends above the hit-feedback band
+ /** Camera depth at which design point (sx, sy) lands on world plane z (default HUD_Z). */
+ const depthAtZ = (ctx, sx, sy, z = HUD_Z) => z / ctx.rayAt(sx, sy).z;
+ // Hit feedback (Derrick 23:58): the shared Playing presenter places the word near the note lane's far end (z -14),
+ // drawn after the notes. The host keeps its timing: FB.life is the pop/hold/fade lifetime.
+ const FB = { life: 0.5 };
+-const FB_SEQ = ['Perfect!', 'Great!', 'Good', 'Great!', 'Miss', 'Perfect!', 'Good', 'Great!'];
++function majoritySide(xs) {
++  const left = xs.filter(x => x < 0).length, right = xs.filter(x => x > 0).length;
++  return left > xs.length / 2 ? 'left' : right > xs.length / 2 ? 'right' : null;
++}
+ /** Notes judged so far: one note crosses the hit line every 1.9 m of travel (stand-in highway, 3.2 m/s). */
+ const hitCount = () => Math.max(0, Math.floor((run.t * 3.2 - 1.8) / 1.9) + 1);
+ /** The current transition-sign cue from the mock schedule (6 s slots): lane changes (Pro VR modifier on)
+@@ -493,15 +496,15 @@
+ // tick() pushes the formatted facts through playingModel() and the presenter repaints only what changed.
+ const FB_TONE = { Miss: 'muted', Good: 'text' };
+ function playingModel() {
+-  const p = run.playlist, s = p.songs[run.song], next = p.songs[run.song + 1], k = songProgress(), fb = run.fbView;
++  const p = run.playlist, s = p.songs[run.song], k = songProgress(), fb = run.fbView;
+   return {
+-    playlistId: p.id, songId: `${p.id}:${run.song}`, playlist: p.name, title: s.title, artist: s.artist ?? null,
+-    position: `Song ${run.song + 1} of ${p.songs.length}`, time: `${fmt(s.sec * k)} / ${s.length}`,
+-    next: next ? `Next: ${next.title}` : 'Last song', artwork: cover(s.cover), progress: k,
++    playlistId: p.id, songId: `${p.id}:${run.song}`, title: s.title, artist: s.artist ?? null,
++    playfield: run.playfield, time: `${fmt(s.sec * k)} / ${s.length}`,
++    artwork: cover(s.cover), videoFrame: run.videoFrame ?? null, progress: k,
+     // Difficulty name (Easy … Expert+) beside the five dots (Derrick Dec 7 18:46).
+     difficulty: { label: difficultyName(run.level), dots: [0, 1, 2, 3, 4].map(d => d < run.level) },
+-    scoreLabel: 'SCORE', score: (run.shownScore ?? run.score).toLocaleString('en-US'), comboLabel: 'Combo', combo: `×${run.combo}`,
+-    feedback: fb ? { label: fb.label, visible: fb.visible, tone: FB_TONE[fb.label] ?? 'highlight', opacity: fb.opacity, scale: fb.scale } : null,
++    scoreLabel: 'SCORE', score: (run.shownScore ?? run.score).toLocaleString('en-US'), comboLabel: 'Combo', combo: String(hitCount()), multiplier: `×${run.combo}`,
++    feedback: fb ? { label: fb.label, side: fb.side, visible: fb.visible, tone: FB_TONE[fb.label] ?? 'highlight', opacity: fb.opacity, scale: fb.scale } : null,
+     // Resting glance 0.85 (critic r4 185): at 0.55 the plate went see-through over bright water and its text was unreadable.
+     glance: { panelOpacity: run.glance ?? GLANCE_REST, pauseOpacity: run.glance ?? GLANCE_REST },
+     pause: { label: 'Pause workout', enabled: true, disabled: false }, busy: false, disabled: false,
+@@ -515,12 +518,15 @@
+   // the seconds elapsed since its cue started.
+   placeSign(kit); drawSign(true);
+   run.hitN = hitCount(); run.fb = null; run.fbView = null; run.glance = null; run.shownScore = run.score; run.playingKey = null;
++  // Project the sample highway edges at the first note's approach plane.
++  const half = run.world.highway.half / kit.ctx.pxAt(-run.world.notes[0].z0);
++  run.playfield = { left: 800 - half, right: 800 + half };
+   const screen = mountScreen(ctx, createPlayingScreen, { model: playingModel(), actions: { pause: () => pause(nav) } });
+   const find = key => screen.parts.find(it => it.key === key);
+   run.playingScreen = screen;
+   // Note fading behind HUD panels (hudRects) and glance read the presenter's live parts.
+   run.feedbackPart = find('hud-feedback');
+-  run.glanceParts = [find('hud-panel'), find('hud-pause')].filter(Boolean);
++  run.glanceParts = [find('hud-panel'), find('hud-song-panel'), find('hud-pause')].filter(Boolean);
+   run.redraw = run.redrawScore = null;
+   return screen.parts;
+ }
+@@ -792,7 +798,12 @@
+         if (run.scoreT <= 0) { run.shownScore = run.score; run.scoreT = 0.25; }
+         drawSign();
+         const n = hitCount();
+-        if (n !== run.hitN) { run.hitN = n; run.fb = { label: FB_SEQ[(n - 1 + FB_SEQ.length) % FB_SEQ.length], age: 0 }; }
++        if (n !== run.hitN) {
++          run.hitN = n;
++          const notes = run.world.notes, note = notes[(n - 1) % notes.length];
++          // The autoplay sample lands each note on time; no scripted judgment rotation.
++          run.fb = note ? { label: 'Great', side: majoritySide([note.x]), age: 0 } : null;
++        }
+       }
+       // glance: the panel is semi-transparent until a pointer is over it
+       const over = (run.glanceParts ?? []).some((it) => it.target?.hover);
+@@ -803,8 +814,8 @@
+     if (V2 && nav.current === 'play') {
+       tickFeedback(dt);
+       // Push a new Playing snapshot only when a displayed fact changed (the presenter re-measures on every update).
+-      const model = playingModel(), key = JSON.stringify({ ...model, artwork: run.song });
+-      if (key !== run.playingKey) { run.playingKey = key; run.playingScreen?.update(model); }
++      const model = playingModel(), key = JSON.stringify({ ...model, artwork: run.song, videoFrame: Boolean(model.videoFrame) });
++      if (model.videoFrame || key !== run.playingKey) { run.playingKey = key; run.playingScreen?.update(model); }
+     }
+     // between songs: the countdown runs unless paused, then the next song starts
+     if (nav.current === 'between' && run.between?.phase) tickBetweenV2(nav, dt);
+@@ -837,13 +848,13 @@
+  */
+ function tickFeedback(dt) {
+   const hold = run.feedbackHold;
+-  if (hold) run.fb = { label: hold, age: 0.2 };
++  if (['Great', 'Good', 'Almost', 'Miss'].includes(hold)) run.fb = { label: hold, side: majoritySide(run.feedbackNotes ?? []), age: 0.2 };
+   else if (run.fb) run.fb.age += dt;
+   const fb = run.fb, on = Boolean(fb) && fb.age < FB.life;
+   if (!on) { run.fb = null; run.fbView = run.fbView && { ...run.fbView, visible: false, opacity: 0 }; return; }
+   const k = Math.min(1, fb.age / 0.12), c = 1.70158;
+   const pop = 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2);   // ease-out-back
+-  run.fbView = { label: fb.label, visible: true, scale: 0.6 + 0.4 * pop,
++  run.fbView = { label: fb.label, side: fb.side, visible: Boolean(fb.side), scale: 0.6 + 0.4 * pop,
+     opacity: fb.age < 0.3 ? 1 : Math.max(0, 1 - (fb.age - 0.3) / (FB.life - 0.3)) };
+ }
+ function finishDemo({ nav }) {
+--- a/design/menu-layouts/tools/shots.mjs
++++ b/design/menu-layouts/tools/shots.mjs
+@@ -305,10 +305,15 @@
+ // Append-only webcam out-of-frame prompt (Derrick 16:53) ID 184: calibrated webcam player on Home.
+ SHOTS.push(['home-v2-frame-prompt', 'home-v2', {}, { account: 'free', input: 'webcam', calibrated: true, outOfFrame: true }, v2Fixture()]);
+ // Append-only 0.1.4 gameplay HUD, Pause and Between/loading (Derrick 21:37/21:43) IDs 185-188.
+-// The HUD fixture sits at t=30.5 s with VR 90° lane changes on, so the mock schedule shows the V6 'left' sign.
++// Hold a mode at 24.5 seconds or the 90° left cue at 30.5. Optional canvas checks frame substitution, not playback.
++const videoFixture = process.env.BASELINE_VIDEO === '1' ? `{
++  const frame = document.createElement('canvas'); frame.width = 320; frame.height = 180;
++  const g = frame.getContext('2d'); g.fillStyle = '#007755'; g.fillRect(0, 0, 320, 180);
++  window.__mlRun.videoFrame = frame;
++}` : '';
+ const runFixture = "window.__ml.state.prefs.modifiers = { ...(window.__ml.state.prefs.modifiers || {}), lane: '90' }; window.__mlStart('daily');";
+ SHOTS.push(
+-  ['home-v2-play-hud', 'play', { id: 'daily' }, { account: 'premium', input: 'vr', calibrated: true }, `${runFixture} window.__mlRun.t = 30.5; window.__mlRun.feedbackHold = 'Great!';`],
++  ['home-v2-play-hud', 'play', { id: 'daily' }, { account: 'premium', input: 'vr', calibrated: true }, `${runFixture} ${videoFixture} window.__mlRun.t = ${process.env.BASELINE_MODE === 'turn' ? 30.5 : 24.5}; window.__mlRun.mode = '${process.env.BASELINE_MODE === 'boxing' ? 'boxing' : 'flow'}'; window.__mlRun.feedbackHold = 'Great'; window.__mlRun.feedbackNotes = ${process.env.BASELINE_MODE === 'boxing' ? '[.3,.3,-.3]' : '[-.3,-.3,.3]'};`],
+   ['home-v2-pause', 'pause', {}, { account: 'premium', input: 'vr', calibrated: true }, "window.__mlStart('daily', true);"],
+   ['home-v2-between-loading', 'between', {}, { account: 'premium', input: 'vr', calibrated: true }, "window.__mlBetweenV2({ phase: 'loading', progress: 0.62, hold: true });"],
+   ['home-v2-between-error', 'between', {}, { account: 'premium', input: 'vr', calibrated: true }, "window.__mlBetweenV2({ phase: 'error' });"],
+@@ -1097,6 +1102,23 @@
+     }
+     const navBefore = await page.evaluate(() => window.__ml.homeV2State.navOption);
+     await show(page, s);
++    if (s[0] === 'home-v2-narrow-settings') {
++      await page.addStyleTag({ content: '#demo { display: none !important; }' });
++      await page.waitForTimeout(700);
++      const target = await page.evaluate(() => {
++        const it = [...window.__ml.kit.items].find(i => i.alive && !i.removing && !i.hidden && i.key === 'v2-nav-more');
++        const r = it && window.__ml.menu.hands.targetsOnScreen()[it.id];
++        return r && { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 };
++      });
++      if (!target) throw new Error('No projected More button');
++      await page.screenshot({ path: join(out, 'narrow-closed.jpg') });
++      await page.mouse.click(target.x, target.y); await page.mouse.move(-10, -10);
++      await page.waitForTimeout(500);
++      const keys = await page.evaluate(() => [...window.__ml.kit.items].filter(i => i.alive && !i.removing && !i.hidden && /^v2-more-/.test(i.key)).map(i => i.key));
++      console.log(keys); if (keys.length < 2) throw new Error('Missing More destinations');
++      await page.screenshot({ path: join(out, 'narrow-open.jpg') });
++      await page.mouse.click(target.x, target.y); await page.mouse.move(-10, -10);
++    }
+     // A nav-option change rebuilds the bars only once a shared-bar screen shows (like a size crossing below).
+     if (await page.evaluate(() => window.__ml.homeV2State.navOption) !== navBefore) pendingRebase = true;
+     // Bars rebuild at a flat/narrow crossing only when a shared-bar screen shows; an onboarding
+@@ -1174,7 +1196,7 @@
+         // the rows actually shown (Knee strikes, Mirror, Playback Speed), not the hidden Lane changes row.
+         // Lane Changes is one cycling pill with option authorization, never a native Pro lock.
+         const paged = !live.some(i => i.key === 'preview-mod-lane');
+-        const proRows = live.filter(i => /^preview-mod-(obstacles|nobombs|knees|mirror|speed)$/.test(i.key));
++        const proRows = live.filter(i => /^preview-mod-(videos|obstacles|nobombs|knees|mirror|speed)$/.test(i.key));
+         const freeRows = ['preview-mod-onehanded', 'preview-mod-seated'].filter(k => live.some(i => i.key === k));
+         if (freeRows.some(k => live.some(i => i.key === k && i.locked))) return false;
+         const lane = live.find(i => i.key === 'preview-mod-lane'), laneModel = ml.previewV2Model()?.modifiers.find(m => m.id === 'lane');
+@@ -1290,12 +1312,16 @@
+         const ink = key => (window.__mlShotText.get(live.find(i => i.key === key)?.canvas) || []).join(' ');
+         if (label === 'home-v2-play-hud') {
+           const score = live.find(i => i.key === 'hud-score')?.root.getPosition(), ws = window.__mlRun.world?.sign, sign = ws?.e.enabled && ws.e.getPosition();
+-          return score && sign && score.z < window.__mlRun.world.farZ && Math.abs(score.z - sign.z) < 0.1 /* VR profile layering/curve offsets ≤ 0.1 m at 20 m */ && score.y > sign.y
+-            && !live.some(i => i.key === 'hud-sign') && ws.kind === 'left' && (() => { // the kit drew the V6 sign into the world sign quad: opaque pixels at its centre
++          const run = window.__mlRun, song = live.find(i => i.key === 'hud-song')?.root.getPosition();
++          const feedback = live.find(i => i.key === 'hud-feedback');
++          return score && sign && song && score.x < sign.x && song.x > sign.x && has('hud-song-panel')
++            && [score, song].every(p => p.z < run.world.farZ && Math.abs(p.z - sign.z) < 0.1)
++            && feedback && (run.mode === 'boxing' ? feedback.root.getPosition().x > sign.x : feedback.root.getPosition().x < sign.x)
++            && !live.some(i => i.key === 'hud-sign') && ws.kind === (run.t >= 30 ? 'left' : run.mode) && (() => { // the kit drew the V6 sign into the world sign quad: opaque pixels at its centre
+               const c = ws.canvas, d = c.getContext('2d').getImageData(Math.floor(c.width / 2) - 4, Math.floor(c.height / 2) - 4, 8, 8).data;
+               return [...d].some((v, n) => n % 4 === 3 && v > 200); })()
+             && !(window.__mlShotText.get(ws.canvas) || []).includes('Turn left 90°') && has('hud-pause') && has('hud-panel') && has('hud-song')
+-            && has('hud-feedback') && ink('hud-feedback').includes('Great!');
++            && has('hud-feedback') && ink('hud-feedback') === 'Great';
+         }
+         if (label === 'home-v2-pause') return ['pause-panel', 'pause-resume', 'pause-restart', 'pause-next', 'pause-recalibrate', 'pause-exit', 'v2-utility-mode'].every(has)
+           && live.filter(i => (window.__mlShotText.get(i.canvas) || []).some(t => t === 'Exit workout')).length === 1 && !has('v2-nav-home');
+@@ -1428,6 +1454,47 @@
+       } else await page.screenshot({ path: png });
+       jpg(png, png.replace(/\.png$/, '.jpg')); rmSync(png);
+     }
++    if (s[0] === 'home-v2-play-hud' && videoFixture) {
++      const pixel = await page.evaluate(() => {
++        const c = [...window.__ml.kit.items].find(i => i.alive && !i.removing && i.key === 'hud-song').canvas;
++        return [...c.getContext('2d').getImageData(c.width / 2, c.height / 4, 1, 1).data];
++      });
++      if (pixel.join() !== '0,119,85,255') throw new Error(`Video frame missing: ${pixel}`);
++      console.log('Sample video frame replaced cover', pixel);
++    }
++    if (['home-v2-preview-boxing', 'home-v2-preview-free'].includes(s[0])) {
++      const paid = s[3].account === 'premium';
++      const valid = await page.evaluate(paid => {
++        const ml = window.__ml, model = ml.previewV2Model();
++        const live = key => [...ml.kit.items].find(i => i.alive && !i.removing && !i.hidden && i.key === key);
++        const videos = model.modifiers.find(m => m.id === 'videos');
++        return videos.selected === paid && videos.locked === !paid && Boolean(live('preview-mod-videos').locked) === !paid
++          && live('preview-mod-videos').y > live('preview-theme').y && live('preview-playlist-description').label === 'Read More'
++          && !model.playlist.unavailableSkippedCount && !live('preview-unavailable-count');
++      }, paid);
++      if (!valid) throw new Error('Preview videos, description or count mismatch');
++      if (!xr && paid) {
++        const click = async key => {
++          const point = await page.evaluate(key => {
++            const ml = window.__ml, it = [...ml.kit.items].find(i => i.alive && !i.removing && !i.hidden && i.key === key);
++            const r = ml.menu.hands.targetsOnScreen()[it.id];
++            return [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
++          }, key);
++          await page.mouse.click(...point); await page.mouse.move(-10, -10); await page.waitForTimeout(500);
++        };
++        for (const expected of [false, true]) {
++          await click('preview-mod-videos');
++          if (await page.evaluate(() => window.__ml.previewV2Model().modifiers.find(m => m.id === 'videos').selected) !== expected) throw new Error('Use Videos toggle failed');
++        }
++        await click('preview-playlist-description');
++        const full = await page.evaluate(() => {
++          const it = [...window.__ml.kit.items].find(i => i.alive && !i.removing && !i.hidden && i.key === 'preview-description-copy-text');
++          return it && window.__mlShotText.get(it.canvas).join(' ').includes('give yourself time to recover.');
++        });
++        if (!full) throw new Error('Read More did not render the end of the description');
++        console.log('Pro video off/on and Read More passed');
++      }
++    }
+     // Green success auto-advances after1.6s: inspect its draw immediately,
+     // without show()'s settling delay, in BOTH passes (also next-only Settings).
+     if (['setup-webcam-framing', 'next-settings-camera-framing'].includes(s[0])) {

@@ -1,25 +1,39 @@
 # Shared UI baseline — candidates for Coordinator review only
 
-These are unedited local sample-host captures, not approved references, deployed game results or a fidelity verdict. Flat and emulated VR are paired by filename. Home includes both navigation bars. Preview uses Boxing. Playing retains the existing HUD and shows the Turn Left, Flow and Boxing cues.
+These are unedited local sample-host captures, not approved references, deployed game results or a fidelity verdict. Home and navigation are unchanged from `068235a`. Preview and Playing replace the earlier candidates.
 
-## Source and checks
+## What changed and what was checked
 
-Built the menu-layouts host at `59f83f10` in isolation against SDK `536de25` with its earlier shared Home presenter from `687f01a`. In the isolated sample only, bound the existing hero tile to `snapshot.today` rather than the selected history item. Supplied the daily cover and nine prior dates (Dec 12 through 4) as a single unlabeled row, alternating completion. The historical strip centers the middle item initially. This is a still-state candidate, not a change to production selection behavior.
+**Preview.** Harbour Sprint shows 22 minutes, completion ring, Boxing gloves without a Video badge, a larger report mark and Read More. No zero-unavailable message. Use Videos follows Use Theme. The capture runner checked Pro default on and Free locked off in flat and emulated VR. In flat Pro it clicked Use Videos off and back on and opened Read More, verifying the final sentence in the full description. The Free check now includes Videos among the locked rows because it displaced Obstacles below the first flat page.
 
-The existing `design/menu-layouts/tools/shots.mjs --home-v2-only` runner captured `home-v2-free`, `home-v2-preview-boxing` and `home-v2-play-hud` without page errors. For both mode frames the fixture used 24.5 seconds and the selected mode instead of the 30.5-second left-turn fixture. The original fixed-left check rejected Flow as expected. Matching the sign check to the requested mode passed for both modes and both views. No screenshot painting or compositing.
+**Playing.** Score, Combo and Multiplier are on the left. The right panel contains the current song, rounded art, artist, time, progress and difficulty. No Next, playlist or index. A separate test supplied a solid canvas frame instead of the cover and read its RGB (0,119,85) from the song canvas in both views. This tests frame substitution, not video playback or entitlement enforcement in the game.
 
-## Design conflicts and gaps
+The sample projects its highway edges at the first note’s approach plane. It does not use a calibrated game lane or prove tracking during a turn. Sample notes, clock, combo, score and feedback are not recorded gameplay. The fixture holds Great on the majority side (left for Flow and Turn Left, right for Boxing). Supported labels are Great, Good, Almost and Miss. Ties show nothing pending a decision. The runner checked rendered positions, cue kind, world depth, center opacity and text overflow. All six Playing views passed after fixing clipped panels and updating the feedback world position.
 
-Derrick chose the large cover and previous nine days over the later categorized carousel. The current SDK still uses that carousel. The daily binding above is necessary because the historical presenter used one selected playlist for both the cover and centered tile. Full-width Home shows all seven destinations. The cover check, end chevrons and completion rings are visible, but small in VR.
+**Aspect and readability.** Flat 1600×1000 and emulated Quest 3 mirror 1280×800 are both 16:10. All eight revised images were inspected. The round signs are about 250 pixels across flat and 73 in the mirror. Notes clear their lower rims. No obvious whole-frame stretching. The VR side panels show perspective. The enlarged sign words and Preview metadata remain small in the mirror. The simulated pointer crosses the upper edge of Great in VR Boxing. Thin horizontal lines are visible at the sign quad edges. Stills do not prove animation or physical headset readability.
 
-**Narrow navigation.** At 390×844, the `home-v2-narrow-settings` fixture shows Home, Search, Library, Lobby and More. Clicking the footer More opened Create, Recordings and Settings above the footer with Settings highlighted. The runner logged all three targets and no page errors. See `narrow-closed.jpg` and `narrow-open.jpg`. Only the sample host’s Demo button was hidden before capture because it covered the username. The account shows sam_e and Free Athlete. This pair does not test a nonzero notification count or selecting every destination.
+**Home.** The hero binds to today independently of the centered history tile. Nine previous dates (December 12 through 4) use alternating completion in one unlabeled strip. Not all are visible at once. Full width shows seven destinations. At 390×844 the footer shows Home, Search, Library, Lobby and More. Clicking More opened Create, Recordings and Settings with Settings highlighted. Only the sample Demo button was hidden for the narrow pair because it covered the username.
 
-**Toast — MISSING shared state.** Derrick’s Dec 13, 8:33 PM ET requirement: in menus a toast temporarily replaces the top navigation bar, then animates back to the bar on timeout. In gameplay it uses the same style, height and sky position as the navigation bar and follows the playfield. No shared presenter was located. The game’s HTML `#note` and Account notifications are not substitutes. No toast was implemented or staged here.
+**Toast — MISSING shared state.** Derrick’s December 13, 8:33 PM ET requirement: in menus a toast temporarily replaces the top navigation bar, then animates back on timeout. In gameplay it uses the same style, height and sky position as the navigation bar and follows the playfield. No toast was staged. The game’s HTML note and Account notifications are not substitutes.
 
-**Aspect and readability.** Flat 1600×1000 and emulated Quest 3 browser mirror 1280×800 are both 16:10. The runner captures the viewport directly. Center signs appear round (about 250 pixels across flat and 73 in the mirror). The angled VR side panels and receding edges show perspective, not obvious whole-frame stretching. Sign words and Preview metadata are difficult to read in the mirror. No physical headset or animation check is implied.
+## Reproduce in isolated copies only
 
-**Preview and Playing.** Preview shows a truncated description, 22 minutes, completion ring and gloves without a Video tag. The zero-unavailable line and undersized report `!` conflict with the requested design in the shared sample too. Playing keeps the left HUD. Flow and Boxing show their respective icons and words. Notes overlap the lower sign edge and Great! sits over the lane. These are existing states, not a proposed split layout.
+Apply `ui.patch` to a disposable SDK `536de25` archive and `host.patch` to a disposable menu-layouts assembly `59f83f10` archive with `git apply`. These patches preserve the actual shared presenter and sample-host edits, including the earlier `687f01a` Home layout. Do not apply them to live integration. Keep the usual dependencies, theme demo and sibling Frutiger Aqua theme available. With `ui` and `host` as sibling directories:
 
-## Game integration deviations
+```sh
+AEROBEAT_WEB_UI_ROOT=$PWD/ui node host/design/menu-layouts/build.mjs
+runner=host/design/menu-layouts/tools/shots.mjs
+for key in home-v2-free home-v2-narrow-settings home-v2-preview-boxing home-v2-preview-free; do
+  SHOTS_OUT=$PWD/$key node "$runner" --home-v2-only "$key"
+done
+for mode in flow boxing turn; do
+  BASELINE_MODE=$mode SHOTS_OUT=$PWD/$mode node "$runner" --home-v2-only home-v2-play-hud
+done
+BASELINE_VIDEO=1 SHOTS_OUT=$PWD/media node "$runner" --home-v2-only home-v2-play-hud
+```
 
-The separate game sample `20261213-213839-game` supplied five destinations including Friends rather than Lobby, omitted Create and Recordings, and lacked the history strip and completion data. The flat game Preview lacked description, duration and completion circle, showed zero skipped and a small report icon. These are not resolved by the sample build. No game files, pins or releases changed.
+Serialize browser runs on Pico. The sample starts mode cues at 24.5 seconds and Turn Left at 30.5 seconds. Water, particles, notes and scores advance while capturing. These are not deterministic pixel references.
+
+## Separate game gaps
+
+The game sample `20261213-213839-game` had five destinations including Friends rather than Lobby, no Create or Recordings, and missing history/completion data. Preview lacked description, duration and completion circle; flat also showed zero skipped and a small report mark. The current SDK still uses the categorized Home carousel. No live SDK, game, theme, pins or releases changed.

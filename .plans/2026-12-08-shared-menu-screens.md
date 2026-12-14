@@ -2,7 +2,23 @@
 
 **Date:** 2026-12-08
 
-## Active — December 14, 1:00 AM ET
+## Active — December 14, 2:53 AM ET
+
+**10h · Lead92 · aerobeat-web-ui-xqm.37.41.** Local sample ready for Coordinator-routed 813/c19 review. See `approved-baseline/README.md`, eight revised JPEGs and two isolated source patches. Home/nav unchanged. Pro toggle off/on and Read More final sentence passed by flat clicks. Free locked off and Pro default on checked in both views. The first Free test omitted Videos from its Pro row list after Obstacles moved below the fold; adding Videos passed. All six Playing captures passed world-position, sign and overflow checks after correcting placement and leaving a gutter. Sample canvas replaced cover in both views. Inspected all eight images: no obvious stretch or cue/notes overlap. Small mirror labels, pointer crossing the VR Boxing feedback edge, thin sign-edge lines, no calibrated game tracking or video playback proof. Toast MISSING. No design pin change, game integration, presentation or acceptance. Next: both independent reviews through Coordinator.
+
+## Earlier — December 14, 2:26 AM ET
+
+Both coders returned source changes. The isolated build and Boxing Preview capture succeeded. Playing needs correction before review. Guarded cleanup .4 closed: six reviewed dependency directories removed, 276,910,080 bytes measured free-space gain, no quarantine purge.
+
+**.2 diagnostic — first Flow build.** Problem: expect two fully framed panels and feedback on the majority side. Reproduction: `BASELINE_MODE=flow` and `home-v2-play-hud`. Observed `text overflow on home-v2-play-hud flat` and VR (Great x=-110, y=0), centered Great in both, cropped Combo and art in flat. Root cause: `playing.js` translates before calling T at (0,0); `kit.js:61–69` audits local coordinates, so the overflow is not evidence of wide glyphs. Actual clipping is separate: 480-wide panels centered near x=143 and 1457 exceed 1600. Feedback changes logical x but the kit copies the initial world base for free plates (443–446, 517, 864). The prior logical side check passed despite centered pixels. Verify with rendered root positions, unchanged overflow guard and paired captures. Use native fitText, bound width by the lane margins, and move the world base. Remaining uncertainty: available text width and clearance across all three cue timings.
+
+**10h correction, Lead92 · aerobeat-web-ui-xqm.37.41.** On `068235a`, 813 said NO-GO as an approved design; c19 allowed current sample only with follow-ups. Coordinator authorized corrections in isolated shared code only. Preserve Home and navigation. No live integration, release, golden promotion or presentation. Next: build and capture corrected flat/VR views, inspect aspect, overlap and legibility, document sample-only states and missing toast, then route back through the Coordinator to both reviewers.
+
+- .1 Preview coder `4ef7c8cc-990f-4150-a37a-d589fccb3e3d` verified running: full description/Read More, no zero line, equal report icon, Use Videos after Use Theme, Free locked off and Pro default on.
+- .2 HUD coder `3be736eb-1cb3-44bc-81c0-0052ece00c95` verified running: revised B playfield panels, song art/video, score, combo, multiplier, side feedback with renderer words, sign clearance.
+- .3 Lead92: capture contracts, VR sign words, sample-host build, evidence and review. .4 lower-priority Pico cleanup: 48-hour dry run, apply only reviewed pushed inactive AeroBeat outputs, preserve all exclusions. Five non-Git review builds excluded.
+
+### Previous checkpoint — December 14, 1:00 AM ET
 
 **10h · aerobeat-web-ui-xqm.37.41 in progress, Lead92.** The Coordinator lifted the hold for baseline candidates only. Use real shared UI code and sample data, never painted images or patched screenshots. The isolated sample host produced ten flat/VR candidates for Home and full navigation, Boxing Preview, and current Playing HUD with Turn Left, Flow and Boxing. All five pairs ran without page errors. Dec 14: Lead92 inspected all ten plus two 390×844 Settings captures. Clicking More exposed Create, Recordings and Settings without page errors. The 16:10 views show round central signs, perspective on VR panels, small VR labels and note overlap. See `approved-baseline/README.md` for the isolated binding, design conflicts versus integration gaps and MISSING shared toast requirement (documentation only). The visual review worker failed compaction without a verdict. Next: Coordinator routes the twelve candidates to 813 and c19 before any presentation. Independent review remains open. No split HUD, new features, Root467 recapture or golden promotion. The proposal delivery (.37.40) and diagnosis/comparison (10f–g) are complete; split40 was rejected.
 
