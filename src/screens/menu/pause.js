@@ -107,7 +107,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
         g.fillStyle = palette.divider; g.fillRect(INNER, geo.divider, W - INNER * 2, 1.5);
       }, undefined, { v2Centre: true });
       plate('pause-header', geo.x, 25, geo.w - INNER * 2, 65, (g, W) => {
-        const left = PAD - INNER, scoreW = snapshot.score == null ? 0 : Math.min(260, W * .3);
+        const left = PAD - INNER, scoreW = snapshot.score == null ? 0 : Math.min(260, W * .3, Math.ceil(widthOf(snapshot.score, m.H3)));
         const badgeW = snapshot.pausedLabel == null ? 0 : Math.min(W * .3, widthOf(snapshot.pausedLabel, min) + 32);
         const nameMax = Math.max(min, Math.min(380, W - left * 2 - scoreW - badgeW - 36));
         const nameW = text(g, snapshot.playlist.name, left, 47, { size: m.H3, max: nameMax });

@@ -16,6 +16,8 @@ QA `1cd86e07-9b8f-43b7-b5b7-f583af3baef0` verified running then finished `aerobe
 
 10h.12 integration candidate: replaced old corner assertions with both fallback positions, projected center, boundary clamp and resized paint checks. Replaced flat/mobile H3 and TEXT_MIN header expectations with H1/BODY and H2 choice labels; retained geometry and behavior checks. `check:menu-kit` passed. Local build captured seven views without page errors in workspace `.review/baseline92-1213/sdk12-{choice,type}` (flat, simulated VR, phone choice). Flat calibration fits; phone choice subtitle appears faint. Check contrast and actual shoulder reach on Latest before acceptance.
 
+**3he Pause:** After `e65d844`, cap reserved score space at its measured width. `check:menu-kit` passed including phone title with 945 and eight-digit score separation. Local `--exit-camera-only` passed 156/156 after changing only the scratch runner’s Home selector from exactly one visible card to first centered card (horizontal desktop, vertical phone). No host repo changes. Workspace `.review/baseline92-1213/pause3he/exit-camera-pause-phone-before.png` shows Harbour Circuit, Paused and 825 fully visible. Latest retest and Level investigation remain open.
+
 ## December 14, Latest SDK
 
 **10h.10 · Lead92 · aerobeat-web-ui-xqm.37.41.10.** Coordinator overrode isolation only for the approved SDK through `a9a84b3`, Home’s first-row fallback and keeping hero hover and action bound to the displayed playlist. Keep both Wrist + Confirm choices. Root467 owns host options, game binding and publication. Verify tests and send the SDK commit separately. Not done until athletes can use it on Latest.
