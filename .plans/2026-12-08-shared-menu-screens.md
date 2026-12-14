@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 14, 2:53 AM ET
+## Active — December 14, 3:19 AM ET
+
+**10h · Lead92 · aerobeat-web-ui-xqm.37.41.** Keep `f245a57` unchanged pending c19 and Derrick’s decision about text below the artwork. 813 corrected its verdict to GO WITH FOLLOW-UPS: all six covers are clean. The prohibition is on titles embedded in art. The Coordinator will ask Derrick about separate metadata. Mirror text, sign-edge lines, the Boxing pointer and headset readability remain follow-ups. No presenter or capture change authorized by this clarification.
+
+## Earlier — December 14, 2:53 AM ET
 
 **10h · Lead92 · aerobeat-web-ui-xqm.37.41.** Local sample ready for Coordinator-routed 813/c19 review. See `approved-baseline/README.md`, eight revised JPEGs and two isolated source patches. Home/nav unchanged. Pro toggle off/on and Read More final sentence passed by flat clicks. Free locked off and Pro default on checked in both views. The first Free test omitted Videos from its Pro row list after Obstacles moved below the fold; adding Videos passed. All six Playing captures passed world-position, sign and overflow checks after correcting placement and leaving a gutter. Sample canvas replaced cover in both views. Inspected all eight images: no obvious stretch or cue/notes overlap. Small mirror labels, pointer crossing the VR Boxing feedback edge, thin sign-edge lines, no calibrated game tracking or video playback proof. Toast MISSING. No design pin change, game integration, presentation or acceptance. Next: both independent reviews through Coordinator.
 
