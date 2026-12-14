@@ -2418,7 +2418,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             };
             assert.ok(stride > 0 && region.contains(viewport.x + viewport.w / 2, viewport.y + viewport.h / 2));
             const truth = JSON.stringify(model);
-            assert.equal(finishCarousel(), tiles[Math.floor(tiles.length / 2)], 'Start centered on the middle playlist');
+            assert.ok(finishCarousel() === tiles[0], 'Start centered on the newest supplied playlist');
+            assert.ok(tiles.slice(1).every(p => coordinate(p) > center), 'Older playlists follow to the right or below');
             if (profile === 'vr') for (const p of tiles) assert.ok(Math.abs(p.inner.node.getLocalEulerAngles().y) < .001, 'Actual VR inner meshes remain coplanar');
             // Build a deliberate HALF-CROPPED native card instead of relying on incidental endpoint peeks.
             const edge = tiles.find(p => !p.hidden && !p.disabled);

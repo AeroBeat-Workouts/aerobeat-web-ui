@@ -227,7 +227,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const v = viewport[0], center = portrait ? v.y + v.h / 2 : v.x + v.w / 2;
       const visible = Math.max(1, Math.floor((stripLength + CARD_GAP) / stride));
       let selected = cards.findIndex((_, i) => readAt(i).id === ui.heroId);
-      if (selected < 0) selected = ui.carouselIndex == null ? Math.floor((cards.length - 1) / 2)
+      if (selected < 0) selected = ui.carouselIndex == null ? 0
         : Math.max(0, Math.min(cards.length - 1, Math.round(ui.carouselIndex)));
       const initial = selected;
       ui.heroId = readAt(selected).id; ui.carouselIndex = initial;

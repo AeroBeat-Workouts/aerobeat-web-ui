@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 14, Latest SDK
+## Active — December 14, webcam follow-up
+
+10h.12 · Lead92 · aerobeat-web-ui-xqm.37.41.12. Derrick’s webcam test: open Home on the newest daily playlist, older to right. Place Confirm on each shoulder’s measured reach arc with 467. Restore preshell and calibration type floors. Check existing tests and built views, send commits to 467 and Coordinator for Latest retest. Keep separate from six isolated fixes and Settings.
+
+Home starts on supplied index zero, not the median. Updates preserve scroll focus. Replaced the median expectation with first-card center and positive direction checks. npm test and check:menu-kit passed. Built Home 127 flat and simulated VR captured in `.review/baseline92-1213/sdk12-home` under the workspace. Host owns date ordering. Latest game 1c5d0581 with SDK 05905cd reported 287/287, including page errors cleared and flat Pause ready; webcam startup only.
+
+## December 14, Latest SDK
 
 **10h.10 · Lead92 · aerobeat-web-ui-xqm.37.41.10.** Coordinator overrode isolation only for the approved SDK through `a9a84b3`, Home’s first-row fallback and keeping hero hover and action bound to the displayed playlist. Keep both Wrist + Confirm choices. Root467 owns host options, game binding and publication. Verify tests and send the SDK commit separately. Not done until athletes can use it on Latest.
 
