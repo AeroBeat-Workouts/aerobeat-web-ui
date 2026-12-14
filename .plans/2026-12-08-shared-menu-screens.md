@@ -8,6 +8,14 @@
 
 Home starts on supplied index zero, not the median. Updates preserve scroll focus. Replaced the median expectation with first-card center and positive direction checks. npm test and check:menu-kit passed. Built Home 127 flat and simulated VR captured in `.review/baseline92-1213/sdk12-home` under the workspace. Host owns date ordering. Latest game 1c5d0581 with SDK 05905cd reported 287/287, including page errors cleared and flat Pause ready; webcam startup only.
 
+**Resume, 6:23 PM ET:** Connection restored; no execution blocker. Home `2b9d1e2` pushed. 467 reported 171/171 recorded webcam checks through natural end with game `1c5d0581`. That does not verify live reach or the new text. Latest mock `db06b070` with this SDK reported 278 passes and 8 failures across exit-camera, Preview and Home. Investigate Pause title and Level clipping; coordinate host expectations with 813.
+
+**Next:** 467 projects each shoulder’s Confirm center and bounds. Lead92 tests matching paint and hit region, clamping and fallback (30% or 70% across, 75% down), plus Setup and Calibration text across profiles. Rebuild and review before sending the SDK revision to 467 and Coordinator. Keep 10h.9 live comparisons and 10h.11 Settings separate. Athlete use on Latest remains open.
+
+QA `1cd86e07-9b8f-43b7-b5b7-f583af3baef0` verified running then finished `aerobeat-web-ui-3he` inspection. Phone Pause wastes title space on a short score. Measure the score next. Level and backing are both cut; asked 467 for a depth comparison to test scene occlusion.
+
+10h.12 integration candidate: replaced old corner assertions with both fallback positions, projected center, boundary clamp and resized paint checks. Replaced flat/mobile H3 and TEXT_MIN header expectations with H1/BODY and H2 choice labels; retained geometry and behavior checks. `check:menu-kit` passed. Local build captured seven views without page errors in workspace `.review/baseline92-1213/sdk12-{choice,type}` (flat, simulated VR, phone choice). Flat calibration fits; phone choice subtitle appears faint. Check contrast and actual shoulder reach on Latest before acceptance.
+
 ## December 14, Latest SDK
 
 **10h.10 · Lead92 · aerobeat-web-ui-xqm.37.41.10.** Coordinator overrode isolation only for the approved SDK through `a9a84b3`, Home’s first-row fallback and keeping hero hover and action bound to the displayed playlist. Keep both Wrist + Confirm choices. Root467 owns host options, game binding and publication. Verify tests and send the SDK commit separately. Not done until athletes can use it on Latest.

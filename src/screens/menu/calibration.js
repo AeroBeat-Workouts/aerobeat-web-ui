@@ -31,10 +31,8 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.homeCentre;
     const top = c.y - c.h / 2, inner = c.w - 80, gap = Math.max(25, m.TARGET_GAP);
-    // The old VR subtitle already met TEXT_MIN. Use the existing larger BODY
-    // size for headset instruction readability; measurement and painting agree.
-    const subtitleSize = m.id === 'vr' ? m.BODY : m.TEXT_MIN;
-    const titleSize = m.id === 'vr' ? m.H1 : m.H3, titleY = 62 + (titleSize - m.H3) * .95;
+    const titleSize = m.H1, subtitleSize = m.BODY;
+    const titleY = 62 + (titleSize - m.H3) * .95;
     const title = wrap(s.title, inner, titleSize, 700), subtitle = wrap(s.subtitle, inner, subtitleSize, 400, 'subtitle');
     const titleExtra = Math.max(0, title.length - 1) * titleSize * 1.25;
     const subFirst = Math.max(100, titleY + titleExtra + titleSize * .3 + subtitleSize);

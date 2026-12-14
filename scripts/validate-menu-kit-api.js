@@ -4560,9 +4560,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               metadata(); bounds(); let live = model, long, replacements;
               if (kind === 'calibration') {
                 const panel = find('calibration-panel'), ring = find('tpose-ring'), burst = find('ob-celebrate'), status = find('calibration-status'), header = painted(find('calibration-header'));
-                const titleSize = profile === 'vr' ? m.H1 : m.H3, titleBaseline = 62 + (titleSize - m.H3) * .95;
-                const subtitleSize = profile === 'vr' ? m.BODY : m.TEXT_MIN, subtitleBaseline = Math.max(100, titleBaseline + titleSize * .3 + subtitleSize), headerBottom = Math.max(titleBaseline + titleSize * .3, subtitleBaseline + subtitleSize * .3);
-                assert.deepEqual([panel.x, panel.y, panel.w, panel.h, panel.depth, panel.calibrationPanel], [c.x, c.y, scoped.layout.homeCentre.w, c.h, 1.8, true]); assert.deepEqual([ring.x, ring.w, ring.h, ring.manualProg, ring.accent], [c.x, 340, 340, true, false]); assert.equal(ring.y, Math.max(c.y + 25, c.y - c.h / 2 + headerBottom + 210)); assert.ok(status.y - status.h / 2 >= ring.y + ring.h / 2 + 12 - .01); assert.equal(header.text.find(t => t.value === model.title).size, titleSize, 'F2 Calibration VR H1 title; flat/mobile H3 unchanged'); assert.deepEqual([header.text[0].x, header.text[0].y, header.text[1].size, header.text[1].y], [40, titleBaseline, subtitleSize, subtitleBaseline]); assert.equal(painted(status).text[0].size, m.H1); assert.equal(painted(panel).text.length, 0, 'Explicit empty helper copy, no default input/instructions'); assert.equal(painted(ring).text.length, 0, 'Native helper caption:false'); assert.equal(painted(burst).text.length, 0, 'Native burst has no fabricated success pill'); const pose = [], fill = draw.fill; draw.fill = function (path) { if (path) pose.push(path.data); return fill.call(this, path); }; try { ring.redraw(); } finally { draw.fill = fill; } assert.deepEqual(pose, CALIBRATION_PATHS, 'Actual native canonical Path2D calibration art is painted'); assert.equal(ring.progress, .27); assert.ok(nativeArcs(ring).some(a => a[3] === -Math.PI / 2 && Math.abs(a[4] - (-Math.PI / 2 + Math.PI * 2 * .27)) < .0001)); assert.equal(animations.size, 0); identical({ ...model });
+                const titleSize = m.H1, titleBaseline = 62 + (titleSize - m.H3) * .95;
+                const subtitleSize = m.BODY, subtitleBaseline = Math.max(100, titleBaseline + titleSize * .3 + subtitleSize), headerBottom = Math.max(titleBaseline + titleSize * .3, subtitleBaseline + subtitleSize * .3);
+                assert.deepEqual([panel.x, panel.y, panel.w, panel.h, panel.depth, panel.calibrationPanel], [c.x, c.y, scoped.layout.homeCentre.w, c.h, 1.8, true]); assert.deepEqual([ring.x, ring.w, ring.h, ring.manualProg, ring.accent], [c.x, 340, 340, true, false]); assert.equal(ring.y, Math.max(c.y + 25, c.y - c.h / 2 + headerBottom + 210)); assert.ok(status.y - status.h / 2 >= ring.y + ring.h / 2 + 12 - .01); assert.equal(header.text.find(t => t.value === model.title).size, titleSize, 'Calibration H1 title across profiles'); assert.deepEqual([header.text[0].x, header.text[0].y, header.text[1].size, header.text[1].y], [40, titleBaseline, subtitleSize, subtitleBaseline]); assert.equal(painted(status).text[0].size, m.H1); assert.equal(painted(panel).text.length, 0, 'Explicit empty helper copy, no default input/instructions'); assert.equal(painted(ring).text.length, 0, 'Native helper caption:false'); assert.equal(painted(burst).text.length, 0, 'Native burst has no fabricated success pill'); const pose = [], fill = draw.fill; draw.fill = function (path) { if (path) pose.push(path.data); return fill.call(this, path); }; try { ring.redraw(); } finally { draw.fill = fill; } assert.deepEqual(pose, CALIBRATION_PATHS, 'Actual native canonical Path2D calibration art is painted'); assert.equal(ring.progress, .27); assert.ok(nativeArcs(ring).some(a => a[3] === -Math.PI / 2 && Math.abs(a[4] - (-Math.PI / 2 + Math.PI * 2 * .27)) < .0001)); assert.equal(animations.size, 0); identical({ ...model });
                 //37.10: actual canonical art transform, not just a centered plate.
                 const centered = painted(ring), [sx, sy, tx, ty] = centered.artTransforms[0], glyphW = 780 * sx, glyphH = 902 * sy;
                 assert.equal(centered.artTransforms.length, 1); assert.deepEqual(centered.shapes.filter(shape => shape.svg).map(shape => shape.svg), CALIBRATION_PATHS);
@@ -4791,16 +4791,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const settle = (sample, dt = 16, frames = 24) => { for (let i = 0; i < frames; i++) { now += dt; for (const [id, entry] of [...settling]) if (entry.at <= now) { settling.delete(id); entry.fn(); } for (const fn of [...animations.values()]) fn(); for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } }, arrow = direction => s.parts.find(p => p.name === `${kind === 'create' ? `create-${dashboardPanel}` : kind === 'recordings' ? `rec-${dashboardPanel}` : kind === 'email' ? 'parent-email' : kind === 'status' ? 'u13-status' : kind === 'approved' ? 'parent-approved' : kind === 'child' ? 'u13-child-list' : kind.startsWith('family-') ? 'family' : kind.startsWith('setup-') ? 'setup' : kind === 'music' ? 'rights' : kind === 'camera-controls' ? 'camera-menu-controls' : `u13-${dashboardPanel}`}-${direction}`), rewind = () => { let n = 0; while (arrow('up') && !arrow('up').disabled) { assert.ok(n++ < 180); select(arrow('up')); settle(); } }, seek = name => { rewind(); let n = 0; while (find(name).hidden || find(name).disabled) { assert.ok(arrow('down') && !arrow('down').disabled && n++ < 180, `${name}: full native target reachable at rest`); select(arrow('down')); settle(); } return find(name); };
               const paint = p => { const align = [], fillText = draw.fillText; draw.fillText = function (...args) { align.push(this.textAlign); return fillText.apply(this, args); }; try { const result = painted(p); assert.equal(result.text.length, align.length); result.text.forEach((t, i) => { t.align = align[i]; }); return result; } finally { draw.fillText = fillText; } }, compact = value => String(value ?? '').replace(/\s+/g, ''), textLeft = t => t.x - (t.align === 'center' ? t.width / 2 : t.align === 'right' ? t.width : 0), copyPart = name => s.parts.find(p => p.name === `${name}-copy` && (kind !== 'recordings' || !p.panel || p.panel.name === `rec-${dashboardPanel}`)) ?? find(name), copy = (p, expected) => assert.equal(compact(paint(p).text.map(t => t.value).join('')), compact(expected), `${p.name}: EVERY supplied character, no defaults or ellipsis`);
               const setupFontsF2 = source => {
-                const titleSize = profile === 'vr' ? m.H1 : m.H3, subtitleSize = profile === 'vr' ? m.BODY : m.TEXT_MIN, labelSize = profile === 'vr' ? m.H2 : m.H3;
+                const titleSize = m.H1, subtitleSize = m.BODY, labelSize = m.H2;
                 const header = paint(find('setup-header')).text;
-                assert.ok(header.filter(t => t.font.startsWith('700 ')).every(t => t.size === titleSize), 'F2 Setup VR H1 title; flat/mobile H3 unchanged');
-                assert.ok(header.filter(t => t.font.startsWith('300 ')).every(t => t.size === subtitleSize), 'F2 Setup VR BODY subtitle; flat/mobile TEXT_MIN unchanged');
+                assert.ok(header.filter(t => t.font.startsWith('700 ')).every(t => t.size === titleSize), 'Setup H1 title across profiles');
+                assert.ok(header.filter(t => t.font.startsWith('300 ')).every(t => t.size === subtitleSize), 'Setup BODY subtitle across profiles');
                 assert.ok(header.filter(t => t.font.startsWith('300 ')).every(t => t.color === (profile === 'vr' ? api.palette.text : api.palette.mutedText)), 'F2 Setup VR subtitle uses readable primary ink; non-VR muted ink unchanged');
                 assert.equal(header[0].y, 62 + (titleSize - m.H3) * .95, 'F2 header baseline keeps enlarged title ink inside native viewport');
                 copy(find('setup-header'), source.title + (source.subtitle ?? ''));
                 for (const [name, value] of source.view === 'input' ? source.choices.map(choice => [`setup-${choice.id}`, choice]) : source.view === 'vr' ? [['enter-vr', source.entry]] : []) {
                   const p = copyPart(name), text = paint(p).text; copy(p, value.label + (value.detail ?? ''));
-                  assert.ok(text.filter(t => t.font.startsWith('700 ')).every(t => t.size === labelSize), 'F2 Setup choice/entry VR H2 labels; flat/mobile H3 unchanged');
+                  assert.ok(text.filter(t => t.font.startsWith('700 ')).every(t => t.size === labelSize), 'Setup choice/entry H2 labels across profiles');
                   assert.ok(text.filter(t => t.font.startsWith('400 ')).every(t => t.size === m.TEXT_MIN), 'F2 card detail role unchanged');
                 }
               };
@@ -4925,20 +4925,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   if (profile === 'desktop') {
                     const confirm = api.createWristConfirm(scoped);
                     const bounds = { left: 100, top: 120, right: 1100, bottom: 800 };
-                    const update = (primary, filled) => confirm.update({ primary, filled, bounds });
+                    const update = (primary, filled, center) => confirm.update({ primary, filled, bounds, center });
                     assert.equal(update('left', false), null);
-                    assert.deepEqual(update('left', true), { side: 'right', left: 812, top: 656, right: 1100, bottom: 800 });
+                    assert.deepEqual(update('left', true), { side: 'right', left: 656, top: 558, right: 944, bottom: 702 });
                     const pill = [...scoped.items].find(p => p.name === 'wrist-confirm');
                     assert.ok(!pill.target && !pill.hidden); copy(pill, 'Confirm');
                     assert.equal(update('left', false), null); assert.ok(pill.hidden);
                     bounds.bottom = 720;
-                    assert.deepEqual(update('right', true), { side: 'left', left: 100, top: 576, right: 388, bottom: 720 });
-                    assert.deepEqual([pill.x, pill.y, pill.hidden], [244, 648, false]);
+                    assert.deepEqual(update('right', true), { side: 'left', left: 256, top: 498, right: 544, bottom: 642 });
+                    assert.deepEqual([pill.x, pill.y, pill.hidden], [400, 570, false]);
+                    assert.deepEqual(update('right', true, { x: 350, y: 500 }), { side: 'left', left: 206, top: 428, right: 494, bottom: 572 });
+                    assert.deepEqual([pill.x, pill.y], [350, 500]);
+                    assert.deepEqual(update('right', true, { x: 0, y: 900 }), { side: 'left', left: 100, top: 576, right: 388, bottom: 720 });
+                    assert.deepEqual([pill.x, pill.y], [244, 648]);
                     bounds.right = 500; bounds.top = 520;
-                    assert.deepEqual(update('right', true), { side: 'left', left: 100, top: 620, right: 300, bottom: 720 });
+                    assert.deepEqual(update('right', true), { side: 'left', left: 120, top: 620, right: 320, bottom: 720 });
                     assert.ok(pill.hidden || !pill.alive, 'Retired Confirm must not linger outside recalibrated bounds');
                     const resized = [...scoped.items].find(p => p.name === 'wrist-confirm' && !p.removing);
-                    assert.deepEqual([resized.w, resized.h, resized.x, resized.y], [200, 100, 200, 670]);
+                    assert.deepEqual([resized.w, resized.h, resized.x, resized.y], [200, 100, 220, 670]);
                     confirm.remove(); confirm.remove(); assert.ok(resized.removing || !resized.alive);
                     assert.ok(resized.hidden || !resized.alive, 'Exit clears Confirm immediately');
                   }

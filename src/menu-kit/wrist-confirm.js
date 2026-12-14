@@ -13,8 +13,8 @@ export function createWristConfirm(kit) {
     pill = region = null;
   }
 
-  /** @param {{primary:'left'|'right', filled:boolean, bounds:{left:number,top:number,right:number,bottom:number}}} state */
-  function update({ primary, filled, bounds }) {
+  /** @param {{primary:'left'|'right', filled:boolean, center?:{x:number,y:number}, bounds:{left:number,top:number,right:number,bottom:number}}} state */
+  function update({ primary, filled, center, bounds }) {
     if (!filled || !bounds || !(bounds.right > bounds.left && bounds.bottom > bounds.top)) {
       if (pill) pill.hidden = true;
       return null;
@@ -22,9 +22,12 @@ export function createWristConfirm(kit) {
     const side = primary === 'left' ? 'right' : 'left';
     const w = Math.min(288, (bounds.right - bounds.left) / 2);
     const h = Math.min(144, (bounds.bottom - bounds.top) / 2);
-    const left = side === 'left' ? bounds.left : bounds.right - w;
-    const bottom = bounds.bottom;
-    const x = left + w / 2, y = bottom - h / 2;
+    // Each wrist maps from its own shoulder. Aim 0.55 reach outward and 0.375 down.
+    const aimX = center?.x ?? bounds.left + (bounds.right - bounds.left) * (side === 'left' ? .30 : .70);
+    const aimY = center?.y ?? bounds.top + (bounds.bottom - bounds.top) * .75;
+    const x = Math.max(bounds.left + w / 2, Math.min(bounds.right - w / 2, aimX));
+    const y = Math.max(bounds.top + h / 2, Math.min(bounds.bottom - h / 2, aimY));
+    const left = x - w / 2, bottom = y + h / 2;
     if (!pill || pill.removing || pill.alive === false || pill.w !== w || pill.h !== h) {
       remove();
       pill = kit.add({ kind: 'pill', name: 'wrist-confirm', label: 'Confirm', corner: true,
