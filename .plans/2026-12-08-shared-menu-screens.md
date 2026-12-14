@@ -2,7 +2,15 @@
 
 **Date:** 2026-12-08
 
-## Active — December 14, 5:42 AM ET
+## Active — December 14, 6:11 AM ET
+
+**10h.8 — ready for review.** The temporary session failure cleared. Chromium opened all 20 image links, returned to the index and reached all six sections. Fresh QA `6def2adc-106c-473b-b2e2-f9d0ec966b79` (verified running, now finished) compared the three VR pairs and patches: no actionable drift. Only Boxing’s shared feedback position moves down about 43 mirror pixels. The samples show “Great”; other feedback words use that same position. The clock alone grows on the HUD. The follow-up README records the three VR Preview residuals. Next: 813 re-review and Coordinator disposition on separate metadata. No game changes or headset acceptance.
+
+## Earlier — December 14, 5:46 AM ET
+
+**10h.8 · Lead92 · aerobeat-web-ui-xqm.37.41.8.** 813 rejected `b8816c2` for drift. The 43 px drop in Flow and Turn follows from the shared VR-only y condition, not camera motion. The clock used the shared metadata size, which also grew the panel and unrelated labels. Restore baseline sizes, enlarge only time and select the lower feedback position by Boxing mode as well as VR. All six Playing captures passed local checks: VR panel height 752, feedback y=600 except VR Boxing at 750. Only clock size increases (38→46); other HUD labels and panel geometry restored. Verified all nine files against disposable archive replay. Corrected signs and Preview copy retained. Original samples unchanged. Await 813 and Coordinator review.
+
+## Earlier — December 14, 5:42 AM ET
 
 **10h.7 · Lead92 · aerobeat-web-ui-xqm.37.41.7.** Coordinator accepted the separate follow-up for review. Open `.plans/approved-baseline/follow-up/review-index.html` to compare `f245a57` and `b8816c2`. Chromium opened and returned from all 20 originals, exercised all six state links and confirmed side-by-side layouts at 1280 and 390 pixels. No image or design changes. Hold for Derrick’s review via Coordinator.
 

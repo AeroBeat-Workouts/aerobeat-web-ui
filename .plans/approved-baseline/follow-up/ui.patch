@@ -1,21 +1,21 @@
 --- a/src/screens/menu/playing.js
 +++ b/src/screens/menu/playing.js
-@@ -10,7 +10,7 @@
- export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }) {
-   let state = model, removed = false;
-   const m = kit.metrics, vr = m.id === 'vr', L = kit.layout;
--  const meta = Math.max(m.TEXT_MIN, vr ? 38 : 28), title = meta + 8;
-+  const meta = Math.max(m.TEXT_MIN, vr ? 46 : 28), title = meta + 8;
-   const secondary = vr ? palette.text : palette.mutedText;
-   const w = vr ? 480 : Math.min(480, state.playfield.left - 60, 1540 - state.playfield.right);
-   const gap = Math.max(28, m.TARGET_GAP), top = L.top + L.inset + 40;
+@@ -55,7 +55,7 @@
+     rr(g, 24, track, width, 10, 5); g.fillStyle = palette.progressTrack; g.fill();
+     const fill = width * opacity(state.progress);
+     if (fill) { rr(g, 24, track, fill, 10, Math.min(5, fill / 2)); g.fillStyle = palette.highlight; g.fill(); }
+-    text(g, state.time, W / 2, track + meta + 23, meta, width);
++    text(g, state.time, W / 2, track + meta + 23, vr ? 46 : meta, width);
+     const row = track + 2.4 * meta + 28, dots = state.difficulty?.dots ?? [], span = dots.length * 29;
+     text(g, state.difficulty?.label, (W - span) / 2, row, meta, width - span - 12);
+     dots.forEach((active, i) => {
 @@ -85,14 +85,15 @@
        if (removed || !it.alive || it.removing || it.hidden || it.disabled || blocked()) return;
        actions.pause?.(state.playlistId, state.songId, it, input);
      }, { depth: 1.55, label: state.pause.label });
 -    const feedback = part(kit, 'hud-feedback', 800, 600, 420, 130, (g, W, H) => {
-+    const feedbackY = vr ? 750 : 600;
-+    const feedback = part(kit, 'hud-feedback', 800, feedbackY, 420, 130, (g, W, H) => {
++    const feedbackY = () => vr && state.mode === 'boxing' ? 750 : 600;
++    const feedback = part(kit, 'hud-feedback', 800, feedbackY(), 420, 130, (g, W, H) => {
        const f = state.feedback; if (!f?.label) return;
        const color = f.tone === 'muted' ? palette.mutedText : f.tone === 'text' ? palette.text : palette.highlight;
        g.save(); g.font = `800 84px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
@@ -23,10 +23,29 @@
        g.strokeText(f.label, W / 2, H / 2 + 31); g.restore();
        text(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, 800);
 -    }, undefined, { noMat: true, kind: 'plate', depth: depth(800, 600, 14), order: 21, hudPlate: true, panel: false });
-+    }, undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY, 14), order: 21, hudPlate: true, panel: false });
++    }, undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY(), 14), order: 21, hudPlate: true, panel: false });
      for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
      function update(next) {
        if (removed) return;
+@@ -104,6 +105,7 @@
+       const show = (side === 'left' || side === 'right') && f.visible === true && f.label && Number.isFinite(f.scale) && f.scale > 0;
+       // Reserve half the word plus outline and gutter inside the lane edge.
+       feedback.x = side === 'left' ? state.playfield.left + 145 : state.playfield.right - 145;
++      feedback.y = feedbackY();
+       feedback.depth = depth(feedback.x, feedback.y, 14);
+       for (const item of [feedback, score.panel, score.plate, song.panel, song.plate, pause]) {
+         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));
+--- a/src/screens/menu/playing-contracts.js
++++ b/src/screens/menu/playing-contracts.js
+@@ -5,7 +5,7 @@
+  * @typedef {Readonly<{label:string|null,dots:ReadonlyArray<boolean|null>}>} PlayingDifficulty
+  * @typedef {Readonly<{label:'Great'|'Good'|'Almost'|'Miss',side:'left'|'right'|null,visible:boolean,tone:'muted'|'text'|'highlight',opacity:number,scale:number}>} PlayingFeedback
+  * @typedef {Readonly<{
+- * playlistId:string|null,songId:string|null,title:string|null,
++ * playlistId:string|null,songId:string|null,title:string|null,mode?:string,
+  * artist:string|null,time:string|null,videoFrame?:CanvasImageSource|null,
+  * playfield:Readonly<{left:number,right:number}>,
+  * artwork:CanvasImageSource|null,progress:number|null,difficulty:PlayingDifficulty|null,
 --- a/src/screens/menu/preview-content.js
 +++ b/src/screens/menu/preview-content.js
 @@ -5,7 +5,7 @@

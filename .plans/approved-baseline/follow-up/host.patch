@@ -20,3 +20,25 @@
    s.e.setPosition(ctx.worldAt(r.x, r.y, d)); s.e.setRotation(ctx.cameraRotation); s.e.setLocalScale(size, size, 1);
    s.rect = { x: r.x, y: r.y, w: r.h, h: r.h, z: s.e.getPosition().z, size };
  }
+@@ -499,7 +501,7 @@
+   const p = run.playlist, s = p.songs[run.song], k = songProgress(), fb = run.fbView;
+   return {
+     playlistId: p.id, songId: `${p.id}:${run.song}`, title: s.title, artist: s.artist ?? null,
+-    playfield: run.playfield, time: `${fmt(s.sec * k)} / ${s.length}`,
++    mode: run.mode, playfield: run.playfield, time: `${fmt(s.sec * k)} / ${s.length}`,
+     artwork: cover(s.cover), videoFrame: run.videoFrame ?? null, progress: k,
+     // Difficulty name (Easy … Expert+) beside the five dots (Derrick Dec 7 18:46).
+     difficulty: { label: difficultyName(run.level), dots: [0, 1, 2, 3, 4].map(d => d < run.level) },
+--- a/design/menu-layouts/tools/shots.mjs
++++ b/design/menu-layouts/tools/shots.mjs
+@@ -1313,7 +1313,9 @@
+         if (label === 'home-v2-play-hud') {
+           const score = live.find(i => i.key === 'hud-score')?.root.getPosition(), ws = window.__mlRun.world?.sign, sign = ws?.e.enabled && ws.e.getPosition();
+           const run = window.__mlRun, song = live.find(i => i.key === 'hud-song')?.root.getPosition();
+-          const feedback = live.find(i => i.key === 'hud-feedback');
++          const feedback = live.find(i => i.key === 'hud-feedback'), vr = window.__ml.kit.metrics.id === 'vr';
++          if (feedback?.y !== (vr && run.mode === 'boxing' ? 750 : 600)) return false;
++          if (vr && live.find(i => i.key === 'hud-song-panel')?.h !== 752) return false;
+           return score && sign && song && score.x < sign.x && song.x > sign.x && has('hud-song-panel')
+             && [score, song].every(p => p.z < run.world.farZ && Math.abs(p.z - sign.z) < 0.1)
+             && feedback && (run.mode === 'boxing' ? feedback.root.getPosition().x > sign.x : feedback.root.getPosition().x < sign.x)
