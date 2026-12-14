@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 14, 6:11 AM ET
+## Active — December 14, 6:28 AM ET
+
+**10h.8 — 813 gave GO for sample `a9a84b3` against `f245a57`.** The three VR pairs and patches confirm the Boxing-only shift and clock-only enlargement. Chromium passed all six section jumps and all 20 image links with Back. This is not installed acceptance. Hold 10h for Derrick’s decision via the Coordinator on the separate text below the artwork.
+
+## Earlier — December 14, 6:11 AM ET
 
 **10h.8 — ready for review.** The temporary session failure cleared. Chromium opened all 20 image links, returned to the index and reached all six sections. Fresh QA `6def2adc-106c-473b-b2e2-f9d0ec966b79` (verified running, now finished) compared the three VR pairs and patches: no actionable drift. Only Boxing’s shared feedback position moves down about 43 mirror pixels. The samples show “Great”; other feedback words use that same position. The clock alone grows on the HUD. The follow-up README records the three VR Preview residuals. Next: 813 re-review and Coordinator disposition on separate metadata. No game changes or headset acceptance.
 
