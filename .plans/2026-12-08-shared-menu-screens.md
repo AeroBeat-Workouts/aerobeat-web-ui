@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Active — December 14, webcam follow-up
+## Active — December 14, six changes ready for 813
+
+10h.9 · Lead92 · aerobeat-web-ui-xqm.37.41.9. `.plans/approved-baseline/six/review-index.html` compares the corrected `a9a84b3` sample with six isolated changes. Serve locally over HTTP. All 24 links opened in Playwright. VP9 failed decoding; the VP8 sample advanced in both versions. Flow and Boxing each produced eight distinct frames. Before and after patches verified by reconstruction. Fresh QA `2c4ac6f8-2b7d-4103-aae5-78a50050d3d3` verified running then finished inspecting the index, 16 linked captures and four live views. No actionable mismatch. The VR sample lacks a partial row; flat shows the fade. See the folder README for limits. Next: 813 review, then separate 10h.11 Settings round. No production adoption implied.
+
+467 owns same-side wrist reach and Latest retest including Pause `9020d54`. Coordinate any required SDK change separately.
+
+## December 14, webcam follow-up
 
 10h.12 · Lead92 · aerobeat-web-ui-xqm.37.41.12. Derrick’s webcam test: open Home on the newest daily playlist, older to right. Place Confirm on each shoulder’s measured reach arc with 467. Restore preshell and calibration type floors. Check existing tests and built views, send commits to 467 and Coordinator for Latest retest. Keep separate from six isolated fixes and Settings.
 

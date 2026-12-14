@@ -1,0 +1,31 @@
+diff --git a/design/menu-layouts/src/main.js b/design/menu-layouts/src/main.js
+index 039902b..7dec71e 100644
+--- a/design/menu-layouts/src/main.js
++++ b/design/menu-layouts/src/main.js
+@@ -562,4 +562,26 @@ window.__mlStart = (id, paused = false) => {
+   const p = playlistById(id); gameplay.start(p, 'flow'); gameplay.run.song = 1; gameplay.run.t = p.songs[1].sec * 0.4; gameplay.run.score = 18420; gameplay.run.combo = 3;
+   if (!paused) nav.go('play', { id }); else { gameplay.run.paused = true; nav.go('play', { id }); }
+ };
++// Deep links for the isolated sample review. Normal menu startup is unchanged.
++const sample = Q.get('sample');
++if (['flow', 'boxing', 'cover', 'video'].includes(sample)) {
++  Object.assign(state, { account: 'premium', input: 'vr', calibrated: true });
++  state.chrome.rebuild();
++  if (sample === 'flow' || sample === 'boxing') {
++    state.prefs.mode = sample;
++    homeV2State.panel = 'search';
++    nav.go('home-v2-preview', { id: 'search-1', from: 'home-v2', fromParams: { panel: 'search' } });
++  } else {
++    state.prefs.modifiers.lane = '90';
++    window.__mlStart('daily');
++    Object.assign(gameplay.run, { t: 24.5, mode: 'flow', feedbackHold: 'Great', feedbackNotes: [-.3, -.3, .3], level: sample === 'video' ? 5 : 3 });
++    if (sample === 'video') {
++      const video = document.createElement('video');
++      video.muted = video.loop = video.playsInline = true;
++      video.src = './sample.webm';
++      gameplay.run.videoFrame = video;
++      video.play();
++    }
++  }
++}
+ window.__mlReady = true;

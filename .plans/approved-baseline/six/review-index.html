@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AeroBeat · Playing and Preview</title>
+<style>
+body{background:#081f32;color:#eefaff;font:17px/1.5 system-ui;margin:4vh auto;padding:0 4vw;max-width:1120px}h1,h2{line-height:1.2;margin-bottom:.5em}p{color:#b9d6e7;max-width:76ch}section{border-top:1px solid #426175;margin-top:2rem}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:1.5rem}a{color:#92e2ff;text-underline-offset:.22em}a.live{display:block;color:#062639;background:#ffdb77;border-radius:12px;padding:.7em 1em;font-weight:700;text-align:center;text-decoration:none;margin-bottom:.8em}a:focus-visible{outline:3px solid white;outline-offset:3px}img{display:block;width:100%;border-radius:9px;margin:.4em 0}aside{display:grid;grid-template-columns:1fr 1fr;gap:1em}small{color:#b9d6e7}
+</style>
+<header><small>AEROBEAT / SHARED UI REVIEW</small><h1>Playing and Preview</h1><p>The gold buttons open the live mockups. Compare the earlier design with the proposed changes. The images below each button are backup captures, not interactive screens. VR images show a simulated headset view.</p></header>
+<main></main>
+<script>
+for(const [sample,title,detail] of [
+ ['cover','Playing · Cover','1. Pause faces forward in VR like the score and song panels. 2. The difficulty name and dots share one center. 3. Cover art stays square.'],
+ ['video','Playing · Video','Compare the 16:9 moving picture with the square cover above. Check Expert+ with five dots. The clip is a looping sample, not a workout recording.'],
+ ['flow','Preview · Flow','4. Watch the selected swords animate using the gameplay artwork. 5. Mix is centered in its button. 6. The lower edge of Modifiers fades like the playlist.'],
+ ['boxing','Preview · Boxing','Watch the selected gloves animate. Switch between the two modes to compare the active and resting icons.']]){
+ const section=document.createElement('section');section.innerHTML=`<h2>${title}</h2><p>${detail}</p><article></article>`;
+ for(const version of ['before','after']){
+ const label=version==='before'?'Before':'After';const column=document.createElement('div');
+ column.innerHTML=`<a class="live" target="_blank" rel="noopener" href="live/${version}.html?review=home-v2&amp;screen=home-v2&amp;sample=${sample}">${label} · Open live ${sample}</a><aside></aside>`;
+ for(const mode of ['flat','vr']){const file=`${version}-${sample}-${mode}.jpg`;const name=mode==='vr'?'VR mirror':'Desktop';column.querySelector('aside').insertAdjacentHTML('beforeend',`<a href="${file}"><img src="${file}" alt="${label} ${sample}, ${name}">${name} JPG</a>`)}
+ section.querySelector('article').append(column)}document.querySelector('main').append(section)}
+</script></html>
