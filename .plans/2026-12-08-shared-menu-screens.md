@@ -2,7 +2,16 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 7:35 PM ET
+## Active — December 13, 8:46 PM ET
+
+**10 · Mockups only (.37.40).** The context limit cleared and Lead92 resumed the same goal. Derrick’s 8:33 PM ET direction replaces unified B and the standalone 6tc boards. No implementation or Root467 recapture before Derrick approves. These designs are not goldens or game evidence.
+
+- **10a–b · Drafts generated:** `split40/` pairs webcam and VR split score/song panels, side feedback, optional center video, sky notifications and animated top navigation replacement. `screen` shows video without a notice; `video` shows a failure at its top. Moved the flat panels below the notification and shortened the VR screen to clear the incoming note. Both navigation GIFs contain 36 frames: 240 ms each way and four seconds per notice. Send immediately restores the previous screen. Ready and Failed raise an Account count until viewed. Email only on Ready or after retries run out.
+- **Turn proposal:** `split40/turns.png` shows 12, 3 and 11 o’clock. Both panels, feedback, notice and optional athlete-playlist video follow the active lane around the calibrated player on the turn beat, not the preview sign or gaze. Use the side containing most of the object, not hand or color. Exact ties and hazard wording remain open.
+- **10c · Account (.37.40.1):** worker `6b5ff6be-3e92-4562-a5dd-d436405c2e5f` finished both native queues. Lead92 checked both integrated views, separated Shared status from the Library destination and changed the count to a rounded rectangle. The newest-first queue shows Queued, Converting, Ready with Play/Add to playlist, and Failed with Retry same file/Remove.
+- **10d · Review in progress:** requested independent critiques from idle Leads 06f3 and 3dcb. Lead 5342 declined without inspection and does not count. Correct concrete issues, verify the final proposal and send paths to the Coordinator.
+
+### December 13, 7:35 PM ET
 
 - **Next:** Root467 owns game integration and recordings. Check both wrist choices through selection, tracking loss, reset and reload. Verify Home categories and completion when the game supplies them. Derrick’s HUD choice and populated webcam, VR and Aqua Flow90 review remain open.
 - **5c · Private binding confirmed in source:** Root467’s `.wrist467-dec13` (`107e134c` plus working edits) calls the shared `createWristConfirm` in `src/integration/home-kit.js:67–89` and clears it on teardown. Lead92’s focused Settings, hands and webcam tests passed 13/13. These tests cover all five choices and fresh opposite-wrist entry, not the visible camera flow.
