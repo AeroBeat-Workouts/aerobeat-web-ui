@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 8:46 PM ET
+## Active — December 13, 8:55 PM ET
+
+**10e · Preview update after proposal `8eeb12f`:** Derrick’s 8:53 PM ET direction makes video a planned feature. Mock up Use Videos adjacent to Use Theme, both locked off for Free and on by default for Pro. Off removes the entire center panel. Show only athlete uploads converted by AeroBeat, never YouTube. Include these states in 10d review. Create menu designs wait for e5a4’s revised plan.
 
 **10 · Mockups only (.37.40).** The context limit cleared and Lead92 resumed the same goal. Derrick’s 8:33 PM ET direction replaces unified B and the standalone 6tc boards. No implementation or Root467 recapture before Derrick approves. These designs are not goldens or game evidence.
 
