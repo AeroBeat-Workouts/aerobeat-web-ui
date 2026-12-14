@@ -2,9 +2,15 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 9:21 PM ET
+## Active — December 13, 10:32 PM ET
 
-**Next decision:** Coordinator presents the 25 proposals in `split40/` to Derrick. Lead92 and Root467 wait for approval before changing the shared UI or capturing gameplay.
+**Hold: split40 is not approved.** Lead92 delivered the proposals (.37.40), then sent the diagnosis and source comparison (10f–g) to the Coordinator. **10h · aerobeat-web-ui-xqm.37.41 in progress:** await Derrick’s reference and review process via the Coordinator. No new renders, implementation or Root467 recapture. Next, reconcile the approved Home layout and full navigation against those sources before revising any proposal. Existing design references and acceptance evidence stay unchanged.
+
+**Decisions superseding earlier notes:** Keep split balance, side feedback and Use Videos. Gameplay video replaces the cover in the right song panel, never in the center. Use actual feedback words and no title on the art. For Preview, do not badge songs. During video preview replace center Settings with video, including in the song editor, then restore Settings on stop or end. Preserve username subtext with only a count to the right. Scale VR text and icons proportionally. Even-split placement remains undecided.
+
+**Source comparison:** The Dec 11 roulette and completion treatment (`bc86233`, `687f01a`) preceded the nine-category-card direction (`bb55036a`, implemented in `13ad54f` and `d477d0a`). Confirm which layout to retain. Existing flat captures from `20261213-213839-game` (game `2d0f69f3`, UI `f8690a08`) show Today’s playlist, oversized cover, no strip/check, and five destinations instead of the shared seven (`src/menu-kit/bars.js`). Preview (`4805a579`, `bc86233`, `f53179c`) lacks description, duration and circle there; zero skipped and a small report icon are visible. Guest subtext and Boxing gloves were present in the game but lost in the proposal. The rectangular mock sign did not use approved V6 (`8a155b34`, SDK `30b01bc`); current game sign parity is unverified. Nobody approved these deviations. Proposal reviews checked flow and clearance, not design parity or aspect ratios.
+
+## Earlier proposal handoff — December 13, 9:21 PM ET
 
 **10e · Preview update after proposal `8eeb12f`:** Derrick’s 8:53 PM ET direction makes video a planned feature. Mock up Use Videos adjacent to Use Theme, both locked off for Free and on by default for Pro. Off removes the entire center panel. Show only athlete uploads converted by AeroBeat, never YouTube. Include these states in 10d review. Create menu designs wait for e5a4’s revised plan.
 
