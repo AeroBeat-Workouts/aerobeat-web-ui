@@ -1,0 +1,40 @@
+--- a/src/screens/menu/playing.js
++++ b/src/screens/menu/playing.js
+@@ -10,7 +10,7 @@
+ export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }) {
+   let state = model, removed = false;
+   const m = kit.metrics, vr = m.id === 'vr', L = kit.layout;
+-  const meta = Math.max(m.TEXT_MIN, vr ? 38 : 28), title = meta + 8;
++  const meta = Math.max(m.TEXT_MIN, vr ? 46 : 28), title = meta + 8;
+   const secondary = vr ? palette.text : palette.mutedText;
+   const w = vr ? 480 : Math.min(480, state.playfield.left - 60, 1540 - state.playfield.right);
+   const gap = Math.max(28, m.TARGET_GAP), top = L.top + L.inset + 40;
+@@ -85,14 +85,15 @@
+       if (removed || !it.alive || it.removing || it.hidden || it.disabled || blocked()) return;
+       actions.pause?.(state.playlistId, state.songId, it, input);
+     }, { depth: 1.55, label: state.pause.label });
+-    const feedback = part(kit, 'hud-feedback', 800, 600, 420, 130, (g, W, H) => {
++    const feedbackY = vr ? 750 : 600;
++    const feedback = part(kit, 'hud-feedback', 800, feedbackY, 420, 130, (g, W, H) => {
+       const f = state.feedback; if (!f?.label) return;
+       const color = f.tone === 'muted' ? palette.mutedText : f.tone === 'text' ? palette.text : palette.highlight;
+       g.save(); g.font = `800 84px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+       g.lineJoin = 'round'; g.lineWidth = strokeWidth(12, m); g.strokeStyle = palette.panelFill;
+       g.strokeText(f.label, W / 2, H / 2 + 31); g.restore();
+       text(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, 800);
+-    }, undefined, { noMat: true, kind: 'plate', depth: depth(800, 600, 14), order: 21, hudPlate: true, panel: false });
++    }, undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY, 14), order: 21, hudPlate: true, panel: false });
+     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
+     function update(next) {
+       if (removed) return;
+--- a/src/screens/menu/preview-content.js
++++ b/src/screens/menu/preview-content.js
+@@ -5,7 +5,7 @@
+ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, list, setting, simple, invoke, view, song,
+   selectPresentation, closeSong, wholeLines, titleLayout, actions = {}, ui = {} }) {
+   const m = kit.metrics, { TARGET_MIN: target, TARGET_GAP: gap, BODY } = m;
+-  const size = m.id === 'vr' ? Math.round(m.TEXT_MIN * 1.2) : m.TEXT_MIN;
++  const size = m.id === 'vr' ? BODY : m.TEXT_MIN;
+   const pitch = size * 1.3, rowH = Math.max(target, size * 2 + 28);
+   const playlistRecord = () => view().playlist;
+   const busy = () => view().busy;

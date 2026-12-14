@@ -2,7 +2,19 @@
 
 **Date:** 2026-12-08
 
-## Active — December 14, 3:19 AM ET
+## Active — December 14, 5:25 AM ET
+
+**10h · Lead92 · aerobeat-web-ui-xqm.37.41.** Keep the original `f245a57` for the Coordinator’s review with Derrick. The separate `.plans/approved-baseline/follow-up/` sample fixes the three reviewed defects. Await Derrick on the separate text below the art. No live integration, toast or reference change.
+
+**10h.5–6 results.** The isolated build and `shots.mjs` passed flat and mirror checks on Flow, Boxing, Turn Left, Preview Pro and Preview Free, including flat Pro Videos off/on and Read More. Original Vite directory warnings only. The flat sign lines disappeared with unwrapped static texture coordinates; the track still scrolls through the wrapped path. VR sign height 250→360 with lower rim fixed. VR feedback y=600→750 clears the resting pointer. HUD text 38→46 and Preview copy 30→38. Fresh independent QA inspected all six Playing captures plus VR Preview and found no blocking visual defect. One rather than two Preview tracks fits at once; the resting ray crosses the first track’s metadata. No moving-controller, headset or fidelity verdict. Both incremental patches applied after the original pair in disposable archives. All nine source files matched and passed syntax checks.
+
+## Earlier — December 14, 5:03 AM ET
+
+**10h.5–6 · Lead92 · aerobeat-web-ui-xqm.37.41.5 and .6.** Both reviewers gave `f245a57` GO WITH FOLLOW-UPS for samples only. Coordinator presents that revision. Prepare separate isolated corrections and verify all six Playing views plus Preview. Keep metadata pending Derrick. No toast or game edits. Sign coder `4e72f32f-6b2f-40c0-944b-4ee87a5fab6f` registered ready, then failed compaction before claim. Both patches reverse-check cleanly. Lead92 reclaimed the small sign fix directly.
+
+**Diagnosis.** In the Boxing mirror, Great at design y=600 intersects the resting ray. The VR clock uses 38 units and Preview copy 30. A 250-unit sign projects to only 73 pixels, limiting even the enlarged caption. The flat Turn lines span exactly the quad width at y=175 and 424, not just the round painted rim. The stand-in fragment shader wraps vertical coordinates with `fract` even on the clamped sign. A derivative jump at the seam likely selects a coarse mip across the edge; a canvas stroke or JPEG artifact is less likely given the straight full-width repeat. Check by changing only the shader wrapping on flat and preserving the scrolling highway. Increase VR angular size upward, lower VR feedback, enlarge clock and mirror copy. Compare the same held cues for rim clearance, pointer gap, scroll and clipping. No claim about a moving physical controller. Perfect! and Great! are already deleted lines in the delivered patch, not current gameplay or shot labels.
+
+## Earlier — December 14, 3:19 AM ET
 
 **10h · Lead92 · aerobeat-web-ui-xqm.37.41.** Keep `f245a57` unchanged pending c19 and Derrick’s decision about text below the artwork. 813 corrected its verdict to GO WITH FOLLOW-UPS: all six covers are clean. The prohibition is on titles embedded in art. The Coordinator will ask Derrick about separate metadata. Mirror text, sign-edge lines, the Boxing pointer and headset readability remain follow-ups. No presenter or capture change authorized by this clarification.
 

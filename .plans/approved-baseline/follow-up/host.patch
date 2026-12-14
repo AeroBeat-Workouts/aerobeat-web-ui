@@ -1,0 +1,22 @@
+--- a/design/menu-layouts/src/gameplay.js
++++ b/design/menu-layouts/src/gameplay.js
+@@ -60,7 +60,7 @@
+   const VS = `attribute vec3 aPosition; attribute vec2 aUv0; uniform mat4 matrix_model; uniform mat4 matrix_viewProjection; varying vec2 vUv;
+ void main(){ vUv = aUv0; gl_Position = matrix_viewProjection * matrix_model * vec4(aPosition, 1.0); }`;
+   const FS = `uniform sampler2D uTex; uniform float uAlpha; uniform float uScroll; varying vec2 vUv;
+-void main(){ vec4 t = texture2D(uTex, vec2(vUv.x, fract(1.0 - vUv.y + uScroll))); float a = t.a * uAlpha; gl_FragColor = vec4(t.rgb * a, a); }`;
++void main(){ vec4 t = texture2D(uTex, vec2(vUv.x, uScroll == 0.0 ? 1.0 - vUv.y : fract(1.0 - vUv.y + uScroll))); float a = t.a * uAlpha; gl_FragColor = vec4(t.rgb * a, a); }`;
+   const mat = (canvas, repeat = true) => {
+     const m = new pc.ShaderMaterial({ uniqueName: 'ml-standin', vertexGLSL: VS, fragmentGLSL: FS, attributes: { aPosition: pc.SEMANTIC_POSITION, aUv0: pc.SEMANTIC_TEXCOORD0 } });
+     m.blendType = pc.BLEND_PREMULTIPLIED; m.depthTest = true; m.depthWrite = false; m.cull = pc.CULLFACE_NONE;
+@@ -476,7 +476,9 @@
+ const SIGN_PX = 512;
+ /** Places the world sign on the HUD plane: design rect HUD.sign, art square = its height, centre on z HUD_Z. */
+ function placeSign(kit) {
+-  const s = run.world.sign, r = HUD.sign, ctx = kit.ctx, d = depthAtZ(ctx, r.x, r.y), size = r.h * ctx.pxAt(d);
++  // Grow upward in VR to preserve the lower rim's clearance above the notes.
++  const r = kit.metrics.id === 'vr' ? { x: 800, y: 245, h: 360 } : HUD.sign;
++  const s = run.world.sign, ctx = kit.ctx, d = depthAtZ(ctx, r.x, r.y), size = r.h * ctx.pxAt(d);
+   s.e.setPosition(ctx.worldAt(r.x, r.y, d)); s.e.setRotation(ctx.cameraRotation); s.e.setLocalScale(size, size, 1);
+   s.rect = { x: r.x, y: r.y, w: r.h, h: r.h, z: s.e.getPosition().z, size };
+ }
