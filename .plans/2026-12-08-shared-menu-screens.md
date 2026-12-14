@@ -2,9 +2,15 @@
 
 **Date:** 2026-12-08
 
-## Active — December 13, 7:09 PM ET
+## Active — December 13, 7:35 PM ET
 
-- **Next:** Root467 owns game integration. Verify Wrist + Confirm with both hands and the Home categories and completion data when available. For the populated HUD and Aqua Flow90, await Derrick’s A/B decision. `182048-game` (`107e134c` / UI `8b1b1f6`) passed 287/287 but does not settle those checks.
+- **Next:** Root467 owns game integration and recordings. Check both wrist choices through selection, tracking loss, reset and reload. Verify Home categories and completion when the game supplies them. Derrick’s HUD choice and populated webcam, VR and Aqua Flow90 review remain open.
+- **5c · Private binding confirmed in source:** Root467’s `.wrist467-dec13` (`107e134c` plus working edits) calls the shared `createWristConfirm` in `src/integration/home-kit.js:67–89` and clears it on teardown. Lead92’s focused Settings, hands and webcam tests passed 13/13. These tests cover all five choices and fresh opposite-wrist entry, not the visible camera flow.
+- **5a · Source only:** The SDK runtime checks passed for zero-range and end-of-list input. Game controller tests passed 21/21. The game still needs observed parent and page offsets at a nested boundary and physical Quest input.
+- **7b · Published UI `a0102a4`:** `191136-game` passed 287/287 and `191728-mock` passed 284/284. The webcam startup image shows the cyan hand over the Level row before scoring. Check whether it obscures text during play. Private `192233` stopped at T-pose calibration before reaching Playing; it cannot settle HUD readability.
+
+### December 13, 7:09 PM ET
+
 - **7c · Seated (`aerobeat-web-ui-f8c`) complete:** Lead92 reviewed QA813’s listener-before-input fix `59f83f10`. Public Latest `k8dv9-latest-r3` passed 223/223; the second click interrupted the first fractional frame and returned to zero in 196 ms. The first automated run `20261213-185641-mock` on that driver and UI `8b1b1f6` passed 284/284 without a motion retry. `mock-preview37-motion.log:54–56` shows both trusted hits on #70, the second at 185.5 ms with value 0.980476574. The return began at that exact value, restored both host states to false and passed the unchanged timing check. No SDK change.
 
 ### December 13, 6:08 PM ET
