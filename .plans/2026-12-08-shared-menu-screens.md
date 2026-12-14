@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 14, 5:25 AM ET
+## Active — December 14, 5:42 AM ET
+
+**10h.7 · Lead92 · aerobeat-web-ui-xqm.37.41.7.** Coordinator accepted the separate follow-up for review. Open `.plans/approved-baseline/follow-up/review-index.html` to compare `f245a57` and `b8816c2`. Chromium opened and returned from all 20 originals, exercised all six state links and confirmed side-by-side layouts at 1280 and 390 pixels. No image or design changes. Hold for Derrick’s review via Coordinator.
+
+## Earlier — December 14, 5:25 AM ET
 
 **10h · Lead92 · aerobeat-web-ui-xqm.37.41.** Keep the original `f245a57` for the Coordinator’s review with Derrick. The separate `.plans/approved-baseline/follow-up/` sample fixes the three reviewed defects. Await Derrick on the separate text below the art. No live integration, toast or reference change.
 
