@@ -2,7 +2,35 @@
 
 **Date:** 2026-12-08
 
-## Active — December 14, 6:28 AM ET
+## Active — December 14, Latest SDK
+
+**10h.10 · Lead92 · aerobeat-web-ui-xqm.37.41.10.** Coordinator overrode isolation only for the approved SDK through `a9a84b3`, Home’s first-row fallback and keeping hero hover and action bound to the displayed playlist. Keep both Wrist + Confirm choices. Root467 owns host options, game binding and publication. Verify tests and send the SDK commit separately. Not done until athletes can use it on Latest.
+
+Both npm test and check:menu-kit failed at line 2270: a thumbnail tap opened nothing. The sample routes taps to focus instead of open, but the stable hero cannot open that selection. Preserve the direct-open regression check. The source sign comparison also failed on the approved caption size alone (.66 to .95); the browser comparison passed. Pin this precise exception and rerun.
+
+Coordinator confirmed direct-open and Workouts panel binding at 12:29 PM ET. Both original checks now pass. QA10B `8df65515-afb1-4c4a-9697-3ee4c33eecdc` verified running on corrected local Home; previous QA10 returned no evidence. Remaining Home test failure: `1 !== 0` at 2505 in check:menu-kit. The desktop fixture still expects no hero and full titles on thumbnails. The approved layout puts the full title on the single hero and details on hover instead. No duplicate hero observed. Verify the supplied title on each hover and keep geometry checks intact. The fixture inherits today, so explicitly exercise missing today here.
+
+Home checks now pass including four desktop widths. Preview fails `desktop: preview-unavailable-count` at 3895. The approved skippedCountSpec omits zero before playlist builds the rows; this is not a missing positive count or a Home side effect. The old fixture supplies zero and expects a visible count. Verify zero absent, positive count text, placement, retention and removal independently. Preserve strict two-line copy checks with the separate Read More action. Run check:menu-kit across profiles to catch geometry issues.
+
+Coordinator approved retaining staged Playing ID changes and hiding absent Multiplier. Sample update reuses stale targets and never allocates on ID change, so allocation/reveal rollback cannot fire. Verify with unchanged failure sentinels, stale-target and missing-stat tests. VR Preview uses BODY for metadata but titleLayout still scales headers to TEXT_MIN: applying BODY to both failed full-copy paging. Measure the start of the duration line beside the cover and require the entire line within the header.
+
+### SDK change notes — superseded visual expectations
+
+- Home: require one hero rather than none, supplied full BODY title, stable today on hover and activation, and first card when today is absent. Replace category and thumbnail text with artwork-only cards, supplied hover names and disabled-state checks. Preserve direct history taps and Workouts layering.
+- Preview: use three skipped songs to test visible placement. Check count updates and zero omission. Check BODY metadata and matching logo slots in VR, TEXT_MIN elsewhere and for headers. Check the duration line starts beside the cover and ends inside the header. Check two description lines, truncation and separate Read More on both song and playlist.
+- Playing: use Flow with left-side Great and playfield edges 400/1200. Check separate score and song plate ownership, material flags, matching widths, centers and depth (both −20), no shared scrolling, aligned tops 40 below the inset and opposite lane gutters instead of a vertical stack. Check Great at (545,600), width 420 and matching ray rather than centered. Check score 96, label 28 flat or 38 VR subject to minimum, combo 60, dot radius 10, VR Multiplier 38, x1 at 60 and zero at 96. Preserve opacity, outline, counts, artwork, input, rollback and lifecycle checks. Unchanged tests caught missing Pause redraw on enable changes and missing staged replacement on XR profile changes; restore both in the SDK.
+- Transition signs: change only reference caption size .66 → .95. All 37 source comparisons and browser comparison passed.
+- QA10B local desktop: daily art persisted under hover, history tap opened Preview. Popover covers title and nearby cards. Panel binding and missing today verified by SDK checks, not visible in that fixture. No Latest claim.
+
+Queued after the six fixes: separate Settings, Avatar, Weekly Goal, sign-in and provider review. Achievements is design only. Check panel refresh and spacing, list deltas and send live HTML to 813 before integration.
+
+## Separate sample — December 14, 9:23 AM ET review
+
+**10h.9 · Lead92 · aerobeat-web-ui-xqm.37.41.9.** Derrick requested only six changes over `a9a84b3`: align VR Pause with the two unturned panels, center difficulty and dots, switch between square covers and 16:9 video, reuse animated gameplay mode art in Preview, center Mix and match the playlist fade on Modifiers. Retain the separate metadata. Verify flat and mirrored VR, both labeled media states, before/after index and live menu-kit links. Send the new commit to 813 and Coordinator.
+
+Verified both coder IDs registered (ready after failed compaction; no edits or claims). HUD `27306370-feed-42aa-b8d4-b4b0ea9cc008` delivered Playing source on retry. Preview `c4a3c005-4f36-4dc1-a77e-8dc840efaa96` failed again; Lead92 takes Preview, fixture and integration.
+
+## Earlier — December 14, 6:28 AM ET
 
 **10h.8 — 813 gave GO for sample `a9a84b3` against `f245a57`.** The three VR pairs and patches confirm the Boxing-only shift and clock-only enlargement. Chromium passed all six section jumps and all 20 image links with Back. This is not installed acceptance. Hold 10h for Derrick’s decision via the Coordinator on the separate text below the artwork.
 

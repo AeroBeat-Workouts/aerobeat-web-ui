@@ -4,7 +4,8 @@ import { text, rr, glyph, coverRect, rowBackground, palette, hoverTip, strokeWid
 
 export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, list, setting, simple, invoke, view, song,
   selectPresentation, closeSong, wholeLines, titleLayout, actions = {}, ui = {} }) {
-  const m = kit.metrics, { TARGET_MIN: target, TARGET_GAP: gap, TEXT_MIN: size, BODY } = m;
+  const m = kit.metrics, { TARGET_MIN: target, TARGET_GAP: gap, BODY } = m;
+  const size = m.id === 'vr' ? BODY : m.TEXT_MIN;
   const pitch = size * 1.3, rowH = Math.max(target, size * 2 + 28);
   const playlistRecord = () => view().playlist;
   const busy = () => view().busy;
@@ -41,7 +42,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       g.beginPath(); g.moveTo(cx, cy + 5); g.lineTo(cx, cy - 15); g.moveTo(cx - 8, cy - 7);
       g.lineTo(cx, cy - 15); g.lineTo(cx + 8, cy - 7); g.moveTo(cx - 14, cy);
       g.lineTo(cx - 14, cy + 15); g.lineTo(cx + 14, cy + 15); g.lineTo(cx + 14, cy); g.stroke();
-    } else if (kind === 'report') text(g, '!', cx, cy + size * .36, { size, align: 'center' });
+    } else if (kind === 'report') text(g, '!', cx, cy + 14, { size: 39, align: 'center' });
     else if (kind === 'stop') { rr(g, cx - r * .65, cy - r * .65, r * 1.3, r * 1.3, 3); g.fill(); }
     else if (kind === 'play') { g.beginPath(); g.moveTo(cx - r * .6, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx - r * .6, cy + r); g.closePath(); g.fill(); }
     else glyph(g, kind, cx, cy, r, '#fff');
@@ -126,15 +127,17 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   function descriptionSpec(kind, read, width) {
     if (!read().description) return null;
-    const copy = lines(read().description, width), h = Math.max(target, 24 + Math.min(2, copy.length) * pitch);
+    const copy = lines(read().description, width), h = Math.max(target, 24 + Math.min(3, copy.length) * pitch);
     return { height: h, make: (x, y, W, H) => {
       const it = plate(`preview-${kind}-description`, x, y, W, H, (g, W) => {
         const all = lines(read().description, W), shown = all.slice(0, 2);
         if (all.length > 2) shown[1] = `${lines(shown[1], W - size * 2)[0] ?? ''}...`;
         paintLines(g, shown, 0, 12, W);
-      }, p => { if (!p.disabled) selectPresentation({ overlay: { kind: `${kind}-description` } }); },
+        if (all.length > 2) paintLines(g, ['Read More'], 0, 12 + 2 * pitch, W, 700, palette.highlight);
+      }, copy.length > 2 ? p => { if (!p.disabled) selectPresentation({ overlay: { kind: `${kind}-description` } }); } : undefined,
       () => [read().description], busy);
-      hoverTip(kit, it, 'Read More'); return [it];
+      if (copy.length > 2) { it.label = 'Read More'; hoverTip(kit, it, it.label); }
+      return [it];
     } };
   }
   function rowLayout(record, width) {
@@ -178,7 +181,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     } };
   }
   function skippedCountSpec(read, width) {
-    const copy = () => Number.isFinite(read().unavailableSkippedCount) ? `${read().unavailableSkippedCount} songs unavailable / skipped` : null;
+    const copy = () => Number.isFinite(read().unavailableSkippedCount) && read().unavailableSkippedCount > 0 ? `${read().unavailableSkippedCount} songs unavailable / skipped` : null;
     if (copy() === null) return null;
     return { height: lines(copy(), width).length * pitch, make: (x, y, W, H) => [
       plate('preview-unavailable-count', x, y, W, H,
@@ -295,7 +298,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     list('preview-report-options', x, w, top + 24, specs, rowH, 'preview-report', { bottom: bottom - target - gap });
     overlayClose(x, w, bottom);
   }
-  const descriptionShape = (record, width) => record?.description ? Math.min(2, lines(record.description, width).length) : 0;
+  const descriptionShape = (record, width) => record?.description ? Math.min(3, lines(record.description, width).length) : 0;
   function playlistShape(snapshot, innerWidth) {
     const r = snapshot.playlist;
     return [headerLayout(r, innerWidth, true).h, descriptionShape(r, innerWidth), skippedCountSpec(() => r, innerWidth)?.height ?? 0, callable('shuffle') || r.shuffled != null,

@@ -13,7 +13,8 @@ const pin = '1fd68545d039653654711e3b92f9d03d545871a3';
 const reference = process.env.TRANSITION_SIGNS_REFERENCE ?? fileURLToPath(new URL('../../.mixed-engine-renderer/', import.meta.url));
 const originalSource = name => execFileSync('git', ['-C', reference, 'show', `${pin}:src/${name}`], { encoding: 'utf8' });
 const modelSource = originalSource('transition-cue-model.js');
-const artSource = originalSource('transition-sign-art.js');
+// Approved menu baseline a9a84b3 enlarges only the caption.
+const artSource = originalSource('transition-sign-art.js').replace('let fontSize=.66;', 'let fontSize=.95;');
 const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const originalModelUrl = moduleUrl(modelSource);
 const original = await import(moduleUrl(artSource.replace("'./transition-cue-model.js'", JSON.stringify(originalModelUrl))));
@@ -33,7 +34,7 @@ function check(name, run) {
 const kinds = ['flow', 'boxing', 'left', 'right', 'stance'];
 const themes = ['aqua', 'winter', 'newyear'];
 
-check('art and model bytes match original pinned source exactly', () => {
+check('art and model bytes match pin with only the approved caption size change', () => {
   for (const [name, source] of [['transition-sign-art.js', artSource], ['transition-cue-model.js', modelSource]]) {
     assert.equal(readFileSync(new URL(`../src/menu-kit/${name}`, import.meta.url), 'utf8'), source, name);
   }

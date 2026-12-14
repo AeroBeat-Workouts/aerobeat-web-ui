@@ -2321,7 +2321,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         ink.length = 0; try { p.redraw(); return { ...record, ink: ink.slice() }; } finally { Object.assign(draw, original); }
       };
       try {
-        const nine = freezeHome({ ...overflowing, rows: ['Recommended', 'Popular', 'New to you'].map((label, r) => ({
+        const nine = freezeHome({ ...overflowing, today: { ...cards[1], id: 'today' }, rows: ['Recommended', 'Popular', 'New to you'].map((label, r) => ({
           id: `category-${r}`, label, cards: cards.slice(0, 3).map((card, i) => ({ ...card, id: `playlist:${r}/${i}`, name: `Host workout ${r}-${i}` })),
         })) });
         for (const profile of ['desktop', 'mobile', 'vr']) for (const feed of [nine, overflowing]) for (const view of [undefined, 'two-rows']) {
@@ -2356,7 +2356,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const panel = find(s, 'v2-workouts'), list = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
               assert.deepEqual(list.map(p => p.name), model.rows.flatMap((row, r) => row.cards.map((_, i) => `v2-card-${r}-${i}`)));
               assert.equal(api.getScrollRegions(menu).filter(r => r.owner === panel).length, 1);
-              assert.ok(!s.parts.some(p => p.name === 'v2-hero'));
+              const hero = find(s, 'v2-hero'), today = model.today ?? model.rows[0].cards[0];
+              assert.equal(hero.readPlaylist().id, today.id);
+              assert.equal(hero.playlist.id, today.id, 'Hover remains bound to displayed hero after scrolling');
+              const title = paint(hero).ink;
+              assert.equal(title.map(t => t.value).join(' '), today.name);
+              assert.ok(title.every(t => Number(t.font.match(/([\d.]+)px/)?.[1]) === homeKit.metrics.BODY));
+              select(hero); assert.deepEqual(calls.at(-1), [today.id, hero, 'pointer']);
               if (profile !== 'mobile') assert.equal(panel.w, homeKit.layout.columns([360, 760, 360])[1].w);
               assert.equal(panel.carouselAxis, profile === 'mobile' ? 'y' : 'x');
               for (const p of list) {
@@ -2372,10 +2378,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.ok(p.x - p.w / 2 >= clip.x - .01 && p.x + p.w / 2 <= clip.x + clip.w + .01 &&
                   p.y - p.h / 2 >= clip.y - .01 && p.y + p.h / 2 <= clip.y + clip.h + .01, `${p.name}: fully contained before opening`);
                 const [r, i] = p.name.split('-').slice(2).map(Number), row = model.rows[r], card = row.cards[i];
-                const title = result.ink.filter(t => t.value !== row.label);
-                assert.ok(result.ink.some(t => t.value === row.label), `${p.name}: supplied category`);
-                assert.equal(title.map(t => t.value).join(' '), card.name, `${p.name}: full supplied title`);
-                assert.ok(title.every(t => Number(t.font.match(/([\d.]+)px/)?.[1]) === homeKit.metrics.BODY));
+                assert.equal(result.ink.length, 0, 'Thumbnail leaves the title to the hover card');
+                assert.equal(p.readPlaylist().name, card.name);
                 assert.ok(!p.disabled && !p.target.disabled); select(p);
                 assert.equal(calls.length, n + 1); assert.deepEqual(calls.at(-1), [card.id, p, 'pointer']); opened.add(p.name);
               }
@@ -2440,7 +2444,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               ...row, label: 'Updated', cards: row.cards.map((card, i) => i === focusCard ? { ...card, disabled: true } : card),
             }) }));
             assert.ok(promoted.disabled && promoted.target.disabled);
-            assert.ok(paint(promoted).ink.some(t => t.value === 'Updated'));
+            assert.equal(promoted.readPlaylist().disabled, true);
             select(promoted); assert.equal(calls.length, throwCalls, 'Host-disabled centered card cannot open');
             for (const completed of [false, true, null]) {
               const publication = freezeHome({ ...model, rows: model.rows.map((row, r) => ({ ...row, cards: row.cards.map((card, i) => r === focusRow && i === focusCard ? { ...card, completed } : card) })) });
@@ -2494,15 +2498,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         for (const [width, height] of [[1280, 800], [1600, 1000], [1920, 1080], [2560, 1080]]) {
           globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = false; const scoped = api.createKit(menu, pc, { profile: 'desktop' });
           try {
-            const chrome = scoped.add({ kind: 'plate', name: 'adjacent-home-host', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); api.hoverTip(scoped, chrome, 'Host'); const before = new Set(updates), m = scoped.metrics, samples = Array.from({ length: 10 }, (_, i) => ({ ...cards[i % cards.length], id: `adjacent:${i}`, name: `Host tile ${i}`, hover: { summary: 'Host eight-song summary', songs: Array.from({ length: 8 }, (_, j) => ({ id: `adjacent:song/${j}`, title: `Host song ${j}`, length: '3:00' })) } })), supplied = freezeHome({ ...overflowing, rows: overflowing.rows.map(row => ({ ...row, cards: samples })) });
+            const chrome = scoped.add({ kind: 'plate', name: 'adjacent-home-host', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); api.hoverTip(scoped, chrome, 'Host'); const before = new Set(updates), m = scoped.metrics, samples = Array.from({ length: 10 }, (_, i) => ({ ...cards[i % cards.length], id: `adjacent:${i}`, name: `Host tile ${i}`, hover: { summary: 'Host eight-song summary', songs: Array.from({ length: 8 }, (_, j) => ({ id: `adjacent:song/${j}`, title: `Host song ${j}`, length: '3:00' })) } })), supplied = freezeHome({ ...overflowing, today: undefined, rows: overflowing.rows.map(row => ({ ...row, cards: samples })) });
             const s = createHomeScreen({ kit: scoped, menu }, { model: supplied, actions: { openPlaylist() {}, joinFriend() {} } }); s.reveal({ delay: 0 }); for (const p of s.parts) { p.show = p.want = 1; if (p.target) p.target.hover = false; } const panel = find(s, 'v2-workouts'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name)), first = tiles.find(p => p.name === 'v2-card-0-0'), v = first.inputViewports[0], nominal = Math.max(first.h * 1.3, m.TEXT_MIN * 9);
             assert.ok(panel.columns >= 1 && panel.columns <= 9, 'Single approximate-nine strip preserves native floors');
             assert.equal(tiles.length, supplied.rows.reduce((n, row) => n + row.cards.length, 0));
-            assert.equal(s.parts.filter(p => p.name === 'v2-hero').length, 0);
+            assert.equal(s.parts.filter(p => p.name === 'v2-hero').length, 1);
+            assert.ok(paint(find(s, 'v2-hero')).ink.some(t => t.value === samples[0].name && Number(t.font.match(/([\d.]+)px/)?.[1]) === m.BODY));
             assert.equal(panel.columns, Math.max(1, Math.floor((v.w + m.TARGET_GAP) / (first.w + m.TARGET_GAP))), 'Capacity derives from actual card geometry');
-            for (const p of tiles.filter(p => !p.hidden)) { const crop = p.inputViewports.find(v => p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01); if (p.peeking) { assert.ok(p.disabled && p.target.disabled); const actual = paint(p); assert.equal(actual.arcs, 2); assert.equal(actual.images, 1); } else { assert.ok(crop && !p.disabled && !p.target.disabled && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.x - p.w / 2 >= crop.x - .01 && p.x + p.w / 2 <= crop.x + crop.w + .01 && p.y - p.h / 2 >= crop.y - .01 && p.y + p.h / 2 <= crop.y + crop.h + .01); assert.ok(paint(p).ink.some(t => t.value === p.readPlaylist().name && Number(t.font.match(/([\d.]+)px/)?.[1]) === m.BODY)); } }
+            for (const p of tiles.filter(p => !p.hidden)) { const crop = p.inputViewports.find(v => p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01); if (p.peeking) { assert.ok(p.disabled && p.target.disabled); const actual = paint(p); assert.equal(actual.arcs, 2); assert.equal(actual.images, 1); } else { assert.ok(crop && !p.disabled && !p.target.disabled && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.x - p.w / 2 >= crop.x - .01 && p.x + p.w / 2 <= crop.x + crop.w + .01 && p.y - p.h / 2 >= crop.y - .01 && p.y + p.h / 2 <= crop.y + crop.h + .01); assert.equal(paint(p).ink.length, 0, 'Strip uses artwork only'); } }
             let fittedMiddle = false; for (const p of tiles.filter(p => !p.hidden && !p.disabled)) { for (const t of menu.hands.targets) t.hover = false; p.target.hover = p.target.live = true; for (let frame = 0; frame < 4; frame++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); } const hover = find(s, 'v2-playlist-card'), L = scoped.layout, vy = Math.tan(Math.PI / 6) / menu.context.pxAt(1), vx = vy * width / height, b = { left: Math.max(L.left, 800 - vx, panel.x - panel.w / 2) + api.INNER, right: Math.min(L.right, 800 + vx, panel.x + panel.w / 2) - api.INNER, top: Math.max(L.top, 500 - vy, panel.y - panel.h / 2) + api.INNER, bottom: Math.min(L.bottom, 500 + vy, panel.y + panel.h / 2) - api.INNER };
               assert.ok(!hover.hidden && hover.fade > .001 && hover.root.enabled, `${width}/${p.name}: no-space/missing hover must be reported, not blessed`); assert.ok(hover.x - hover.w / 2 >= b.left - .01 && hover.x + hover.w / 2 <= b.right + .01 && hover.y - hover.h / 2 >= b.top - .01 && hover.y + hover.h / 2 <= b.bottom + .01); assert.ok(Math.min(hover.x + hover.w / 2, p.x + p.w / 2) <= Math.max(hover.x - hover.w / 2, p.x - p.w / 2) + .001 || Math.min(hover.y + hover.h / 2, p.y + p.h / 2) <= Math.max(hover.y - hover.h / 2, p.y - p.h / 2) + .001);
+              assert.ok(paint(hover).ink.some(t => t.value === p.readPlaylist().name), 'Hover identifies each thumbnail');
               const right = p.x + p.w / 2 + m.TARGET_GAP + hover.w <= b.right, left = p.x - p.w / 2 - m.TARGET_GAP - hover.w >= b.left, above = p.y - p.h / 2 - m.TARGET_GAP - b.top, below = b.bottom - p.y - p.h / 2 - m.TARGET_GAP; if (right || left) assert.ok(Math.abs(hover.x - (p.x + (right ? 1 : -1) * (p.w / 2 + m.TARGET_GAP + hover.w / 2))) < .001, 'Preserve right-then-left priority'); else assert.ok(Math.abs(hover.y - (p.y + (below >= above ? 1 : -1) * (p.h / 2 + m.TARGET_GAP + hover.h / 2))) < .001);
               const label = Math.round((m.BODY + m.TEXT_MIN) / 2), fixed = api.INNER * 2 + Math.round(m.H3 * 1.3) + Math.round(label * 1.4) + 8, rowH = Math.round(label * 1.5), room = right || left ? b.bottom - b.top : Math.max(above, below), rows = Math.min(6, Math.floor((room - fixed) / rowH)); assert.ok(rows >= 2); assert.ok(Math.abs(hover.h - (fixed + rows * rowH)) < .001, 'Detail rows fit the chosen adjacent space, not full panel height'); if (width === 1600) fittedMiddle = true;
             } if (width === 1600) assert.ok(fittedMiddle, 'The1600 middle row/column exercises three-detail-row adjacent fit'); s.remove(); s.remove(); assert.equal(updates.size, before.size);
@@ -2598,7 +2604,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         items: [{ id: 'host-version', title: 'Host song', artist: 'Host artist', length: '3:00', selected: true }] },
       feed: { status: 'ready', summary: '1 supplied result' }, initialPanel: 'results',
       paging: { id: 'host-page', canPrevious: false, canNext: true } });
-    const previewModel = freezeHome({ playlist: { id: 'host-playlist', name: 'Host Mix', summary: '1 song', artwork: null, saved: false, unavailableSkippedCount: 0,
+    const previewModel = freezeHome({ playlist: { id: 'host-playlist', name: 'Host Mix', summary: '1 song', artwork: null, saved: false, unavailableSkippedCount: 3,
       songs: [{ id: 'host-song', title: 'Host song', artist: 'Host artist', length: '3:00', source: { kind: 'provider', label: 'BeatSaver', mapper: 'Host mapper', logo: null },
         settings: { difficulty: 3, charts: 'aerobeat', chartsLocked: false }, skipped: false, overridden: false, playEnabled: true, unavailableReason: null }] },
       modes: [{ id: 'flow', label: 'Flow', selected: true, locked: false, disabled: false }], mode: 'flow',
@@ -3887,21 +3893,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             // Revealed edge reflows install SHOW0/want1 owners: tap settles CURRENT visibility only, never motion/guards.
             const edge = createPreviewScreen({ kit: scoped, menu }, { model: { ...previewModel, initialPanel: 'playlist' }, actions }); edge.reveal({ delay: 0 }); const get = name => { const p = edge.parts.find(p => p.name === name); assert.ok(p, `${profile}: ${name}`); return p; }, tap = p => { assert.ok(p.target); for (const part of edge.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, wholeTarget = p => !p.hidden && !p.disabled && !p.target?.disabled && (!p.scrollViewports || p.scrollViewports.some(v => p.x - p.w / 2 >= v.x - .001 && p.x + p.w / 2 <= v.x + v.w + .001 && p.y - p.h / 2 >= v.y - .001 && p.y + p.h / 2 <= v.y + v.h + .001));
             const skippedCount = get('preview-unavailable-count'), countInk = () => painted(get('preview-unavailable-count')).text.map(t => t.value).join(' '), countCalls = calls.length;
-            assert.equal(countInk(), '0 songs unavailable / skipped', `${profile}: supplied zero paints the preserved list-top count`);
+            assert.equal(countInk(), '3 songs unavailable / skipped', `${profile}: supplied positive count paints at list top`);
             assert.ok(!skippedCount.target && skippedCount.scrollViewports[0] === get('preview-song-host-song').scrollViewports[0]);
             assert.ok(skippedCount.y + skippedCount.h / 2 < get('preview-song-host-song').y - get('preview-song-host-song').h / 2, 'Count belongs above song rows, not creator/header metadata');
             edge.update({ ...previewModel, initialPanel: 'playlist', playlist: { ...previewModel.playlist, unavailableSkippedCount: 2 } });
             assert.ok(get('preview-unavailable-count') === skippedCount, 'Same-height supplied-count update retains its native part');
             assert.equal(countInk(), '2 songs unavailable / skipped'); assert.equal(calls.length, countCalls, 'Count paints host facts without deriving state or dispatching an intent');
+            edge.update({ ...previewModel, initialPanel: 'playlist', playlist: { ...previewModel.playlist, unavailableSkippedCount: 0 } });
+            assert.equal(edge.parts.some(p => p.name === 'preview-unavailable-count'), false, 'Zero leaves no skipped count or blank row');
+            assert.equal(calls.length, countCalls);
             edge.update({ ...previewModel, initialPanel: 'playlist' });
+            assert.equal(countInk(), '3 songs unavailable / skipped');
             const metadataSettings = get('preview-workout'), shortMetadataHeight = get('preview-song-host-song').h, metadataArtist = 'The Glass Kites '.repeat(4).trim(), metadataMapper = 'glassmapper '.repeat(4).trim();
             const metadataModel = artist => ({ ...previewModel, initialPanel: 'playlist', playlist: { ...previewModel.playlist, songs: [{ ...previewModel.playlist.songs[0], artist, length: '3:44', source: { kind: 'provider', label: 'BeatSaver', mapper: metadataMapper, logo: { width: 32, height: 32 } } }] } });
             const metadataRow = () => edge.parts.find(p => p.name === 'preview-song-host-song-copy') ?? get('preview-song-host-song');
             edge.update(metadataModel(metadataArtist)); const wrappedMetadata = metadataRow(), metadataInk = painted(wrappedMetadata).text;
             const expectedMetadata = artist => `${previewModel.playlist.songs[0].overridden ? '• ' : ''}${previewModel.playlist.songs[0].title} ${artist} · 3:44 BeatSaver · ${metadataMapper}`;
             assert.equal(metadataInk.map(t => t.value).join(' '), expectedMetadata(metadataArtist), `${profile}: full supplied title/artist/duration/provider/mapper paint without ellipsis`);
-            assert.ok(wrappedMetadata.h > shortMetadataHeight && metadataInk.every(t => t.size === m.TEXT_MIN && t.x + t.width <= wrappedMetadata.w - 16 + .5 && t.y + t.size * .2 <= wrappedMetadata.h + .5), 'Both measured metadata roles determine height and stay inside the native row at its existing font floor');
-            assert.ok(metadataInk.find(t => t.value.includes('BeatSaver')).x === metadataInk[0].x + m.TEXT_MIN + 8, 'Existing decoded provider logo reserves its full slot for wrapped copy');
+            const metadataSize = profile === 'vr' ? m.BODY : m.TEXT_MIN;
+            assert.ok(wrappedMetadata.h > shortMetadataHeight && metadataInk.every(t => t.size === metadataSize && t.x + t.width <= wrappedMetadata.w - 16 + .5 && t.y + t.size * .2 <= wrappedMetadata.h + .5), 'Both measured metadata roles determine height and stay inside the native row at its existing font floor');
+            assert.ok(metadataInk.find(t => t.value.includes('BeatSaver')).x === metadataInk[0].x + metadataSize + 8, 'Existing decoded provider logo reserves its full slot for wrapped copy');
             const changedArtist = metadataArtist.replaceAll('Glass', 'Clear'); edge.update(metadataModel(changedArtist));
             assert.ok(metadataRow() === wrappedMetadata, 'Same-line-count metadata updates retain the native row');
             assert.equal(painted(metadataRow()).text.map(t => t.value).join(' '), expectedMetadata(changedArtist));
@@ -3920,7 +3931,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             edge.update({ ...previewModel, initialPanel: 'playlist' });
             const phoneGap = name => { if (profile === 'mobile') { const section = get('preview-tabs-bg'), body = get(name); assert.ok(Math.abs(body.y - body.h / 2 - (section.y + section.h / 2 + scoped.layout.gap + 2 * api.PANEL_FRAME_OUTSET)) < .001, 'Phone content starts after ACTUAL switcher bottom plus live gap and both frame outsets'); } }; phoneGap('preview-playlist'); const ordinaryPanel = get('preview-playlist'), ordinaryHeader = get('preview-playlist-header'), ordinaryCta = get('preview-workout-cta'), ordinaryRow = get('preview-song-host-song'), ordinaryFits = ordinaryPanel.y - ordinaryPanel.h / 2 + 24 + ordinaryHeader.h + m.TARGET_GAP + ordinaryCta.h + m.TARGET_GAP + get('preview-unavailable-count').h + m.TARGET_GAP + ordinaryRow.h <= ordinaryPanel.y + ordinaryPanel.h / 2 - 24 - m.TARGET_MIN - m.TARGET_GAP; for (const p of [ordinaryHeader, get('preview-bookmark'), ordinaryCta]) assert.equal(!!p.scrollViewports, !ordinaryFits, `35/${profile}: measured fitting header/own-row Workout/Bookmark remain fixed; oversized content scrolls`); const seekEdge = (name, list) => { const p = get(name); let steps = 0; while (!wholeTarget(p)) { const v = p.scrollViewports[0], direction = p.y - p.h / 2 < v.y ? 'up' : 'down', arrow = get(`${list}-${direction}`); assert.ok(!arrow.disabled && steps++ < 160, `${profile}/${name}: native paging reaches target`); tap(arrow); settle(); } return p; }; tap(seekEdge('preview-song-host-song', 'preview-songs')); assert.ok(get('preview-song-editor-header').scrollViewports, 'Approved35 editor heading uses the native scroll viewport'); phoneGap('preview-song-editor');
             const title = 'HostPlaylist' + 'W'.repeat(900), songTitle = 'HostSong' + 'Q'.repeat(900), reason = 'HostTooltip' + 'Z'.repeat(110), song = { ...previewModel.playlist.songs[0], id: 'whole:song', title: songTitle }, full = freezeHome({ ...previewModel, initialPanel: 'playlist', modifiers: [{ ...previewModel.modifiers[0], reason }], playlist: { ...previewModel.playlist, name: title, songs: [song] } }); edge.update(full); if (profile === 'mobile') { assert.ok(!get('preview-workout').hidden, '35 removed selected song restores mobile Settings before navigation'); tap(get('preview-tab-playlist')); }
-            const titleInk = (p, expected) => { const out = []; let supplied = ''; for (const t of painted(p).text) { out.push(t); supplied += t.value; if (supplied.length >= expected.length) break; } assert.equal(supplied, expected, `${p.name}: every supplied title character without ellipsis`); assert.ok(out.length > 2 && out.every(t => t.size === m.TEXT_MIN && t.x >= 0 && t.x + t.width <= p.w + .001), 'Full copy wraps at the live floor, never below or outside native width'); return out; };
+            const titleInk = (p, expected) => { const out = []; let supplied = ''; for (const t of painted(p).text) { out.push(t); supplied += t.value; if (supplied.length >= expected.length) break; } assert.equal(supplied, expected, `${p.name}: every supplied title character without ellipsis`); assert.ok(out.length > 2 && out.every(t => t.size === (p.name.endsWith('-header') ? m.TEXT_MIN : metadataSize) && t.x >= 0 && t.x + t.width <= p.w + .001), 'Full copy wraps at the live floor, never below or outside native width'); return out; };
             const walkCopy = (name, copies, targets = [], centres = []) => {
               for (const p of edge.parts) p.show = p.want = 1;
               // The previous song selection may have scrolled this retained list.
@@ -4119,14 +4130,20 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const title35 = besideWords35.filter(t => t.font.startsWith('700 ')); assert.equal(title35.map(t => t.value).join(' ').replace(/\s+/g, ''), 'HarbourSprint'); assert.ok(title35.every(t => t.color === api.palette.text && t.size >= m.TEXT_MIN));
                 if (profile === 'vr') {
                   const starts = [title35[0], besideWords35.find(t => t.value === 'AeroBeat' && t.font.startsWith('400 ')), besideWords35.find(t => t.value === '22 min' && t.font.startsWith('400 '))];
-                  for (const t of starts) { assert.ok(t, 'A2 all three short supplied identity fields are complete'); assert.ok(t.x >= besideCover35.w + m.TARGET_GAP / 2 - .01 && besideHeader35.y - besideHeader35.h / 2 + t.y <= besideCover35.y + besideCover35.h / 2 + .01, 'A2 title, creator and duration all begin beside the actual VR cover'); }
+                  for (const t of starts) { assert.ok(t, 'A2 all three short supplied identity fields are complete'); assert.ok(t.x >= besideCover35.w + m.TARGET_GAP / 2 - .01 && besideHeader35.y - besideHeader35.h / 2 + t.y - t.size * .95 <= besideCover35.y + besideCover35.h / 2 + .01 && t.y + t.size * .2 <= besideHeader35.h + .01, 'A2 title, creator and duration all begin beside the actual VR cover'); }
                   for (const t of besideWords35) assert.ok(t.x + t.width <= besideHeader35.w + .01, 'Metadata stays inside the full header width');
                 }
                 facts = longIdentity35; screen.update(facts); expose35();
                 intent35('preview-bookmark', 'setSaved', [facts.playlist.id, true]); intent35('preview-share', 'sharePlaylist', [facts.playlist.id]);
                 for (const [key, name] of [['setSaved', 'preview-bookmark'], ['sharePlaylist', 'preview-share'], ['reportPlaylist', 'preview-report']]) { const fn = callbacks[key]; callbacks[key] = undefined; screen.update(facts); const p = seek35(name), count = events.length; assert.ok(p.disabled && p.target.disabled); tap(p); assert.equal(events.length, count, '35 optional header callback stays inert'); callbacks[key] = fn; screen.update(facts); }
                 const knownSaved = facts; facts = freezeHome({ ...facts, playlist: { ...facts.playlist, saved: null } }); screen.update(facts); const unknownSaved = seek35('preview-bookmark'), unknownCount = events.length; assert.ok(unknownSaved.disabled); tap(unknownSaved); assert.equal(events.length, unknownCount, '35 unknown saved fact cannot invent toggle intent'); facts = knownSaved; screen.update(facts);
-                const desc = seek35('preview-playlist-description'); assert.equal(painted(desc).text.length, 2, '35 description paints at most two lines');
+                const desc = seek35('preview-playlist-description'); const checkDescription = part => {
+                  const copy = painted(part).text;
+                  assert.equal(copy.length, 3, 'Two lines of description plus Read More');
+                  assert.ok(copy[1].value.endsWith('...'));
+                  assert.equal(copy[2].value, 'Read More');
+                  assert.equal(part.label, 'Read More');
+                }; checkDescription(desc);
                 for (const t of menu.hands.targets) t.hover = false; desc.target.hover = desc.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip' && p.alive && !p.removing); assert.deepEqual(painted(tip).text.map(t => t.value), ['Read More']); desc.target.hover = false; api.updateV2Common(scoped, .1);
                 assert.ok(!screen.parts.some(p => /read-more/.test(p.name)), '35 no extra visible Read More button row');
                 const settings = get35('preview-workout'), settingsRoot = settings.root, settingsPart = get35('preview-difficulty'), settingsTarget = settingsPart.target, settingsSelect = registeredSelections.get(settingsTarget);
@@ -4160,7 +4177,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 intent35('preview-song-skip', 'setSongSkipped', [facts.playlist.songs[0].id, true], 'preview-editor'); intent35('preview-song-play', 'setSongSkipped', [facts.playlist.songs[0].id, false], 'preview-editor');
                 intent35('preview-song-difficulty', 'setSongDifficulty', [facts.playlist.songs[0].id, 4], 'preview-editor'); intent35('preview-song-charts', 'setSongCharts', [facts.playlist.songs[0].id, 'beatsaver'], 'preview-editor');
                 const reset = seek35('preview-song-reset', 'preview-editor'); assert.equal(painted(reset).text.map(t => t.value).join(' '), 'Reset to playlist settings'); intent35('preview-song-reset', 'usePlaylistSettings', [facts.playlist.songs[0].id], 'preview-editor');
-                const songDescription = seek35('preview-song-description', 'preview-editor'); assert.equal(painted(songDescription).text.length, 2, '35 song description stays two lines'); checkModal('song', 'song:35/?'); tap(songDescription); expose35(); checkModal('song-description', 'song:35/?'); assert.equal(get35('preview-description').x, settings.x); closeOverlay35(); checkModal('song', 'song:35/?'); assert.ok(get35('preview-song-editor'));
+                const songDescription = seek35('preview-song-description', 'preview-editor'); checkDescription(songDescription); checkModal('song', 'song:35/?'); tap(songDescription); expose35(); checkModal('song-description', 'song:35/?'); assert.equal(get35('preview-description').x, settings.x); closeOverlay35(); checkModal('song', 'song:35/?'); assert.ok(get35('preview-song-editor'));
                 tap(seek35('preview-song-report', 'preview-editor')); expose35(); // Song options are optional: absent options keep Report inert.
                 assert.ok(!screen.parts.some(p => p.name === 'preview-report' && !p.target), '35 missing song report options inert');
                 facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, reportOptions: options })) } }); screen.update(facts); tap(seek35('preview-song-report', 'preview-editor')); expose35(); const songReason = seek35('preview-report-option-reason:host/A?', 'preview-report-options'); tap(songReason); event35('reportSong', [facts.playlist.songs[0].id, options[0].id], songReason); assert.ok(screen.parts.includes(songReason)); const oldReason = registeredSelections.get(songReason.target); closeOverlay35(); n = events.length; oldReason('ray'); assert.equal(events.length, n);
@@ -4369,7 +4386,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     {
       const saved = { performance: globalThis.performance, xr: menu.xr.active, width: globalThis.innerWidth, height: globalThis.innerHeight, rayAt: menu.context.rayAt, drawImage: draw.drawImage, strokeText: draw.strokeText }, rays = [], images = [], strokes = []; let now = 1000;
       globalThis.performance = { now: () => now }; menu.context.rayAt = (x, y) => { rays.push([x, y]); return new UnitVec3(0, 0, -.8); }; draw.drawImage = (...args) => images.push(args); draw.strokeText = (value, x, y) => strokes.push({ value, x, y, font: draw.font });
-      const playingModel = freezeHome({ playlistId: 'host:playing/playlist?', songId: 'host:playing/song?', playlist: 'Host list', title: 'Host song', artist: 'Host artist', position: 'Host pos', time: 'Host time', next: 'Host next', artwork: { width: 32, height: 32 }, progress: .37, difficulty: { label: 'Level', dots: [true, false, null, true] }, scoreLabel: 'Score', score: '321', comboLabel: 'Combo', combo: '×7', feedback: { label: 'Hit', visible: true, tone: 'highlight', opacity: .6, scale: 1.2 }, glance: { panelOpacity: .7, pauseOpacity: .8 }, pause: { label: 'Pause', enabled: true, disabled: false }, busy: false, disabled: false });
+      const playingModel = freezeHome({ playlistId: 'host:playing/playlist?', songId: 'host:playing/song?', playlist: 'Host list', title: 'Host song', artist: 'Host artist', position: 'Host pos', time: 'Host time', next: 'Host next', artwork: { width: 32, height: 32 }, progress: .37, difficulty: { label: 'Level', dots: [true, false, null, true] }, scoreLabel: 'Score', score: '321', comboLabel: 'Combo', combo: '×7', playfield: { left: 400, right: 1200 }, mode: 'flow', feedback: { label: 'Great', side: 'left', visible: true, tone: 'highlight', opacity: .6, scale: 1.2 }, glance: { panelOpacity: .7, pauseOpacity: .8 }, pause: { label: 'Pause', enabled: true, disabled: false }, busy: false, disabled: false });
       const betweenKeys = [['startNow', 'between-next'], ['retry', 'between-retry'], ['skipSong', 'between-skip'], ['exitWorkout', 'between-exit']];
       const betweenModel = freezeHome({ playlistId: 'host:between/playlist?', song: { id: 'host:between/song?', title: 'Host song', subtitle: 'Host artist/time', artwork: { width: 32, height: 32 } }, phase: 'loading', heading: 'Up next', positionLabel: 'Host position', status: { label: 'Host label', percent: '73%', hint: 'Host hint', progress: .31 }, lastSong: { heading: 'Host last song', group: 'Host group', stats: Array.from({ length: 3 }, (_, i) => ({ id: `host:between/stat-${i}?`, label: `Stat ${i}`, value: `Val ${i}`, emphasis: i === 2 })) }, controls: Object.fromEntries(betweenKeys.map(([key]) => [key, { label: ({ startNow: 'Start now', retry: 'Retry', skipSong: 'Skip song', exitWorkout: 'Exit workout' })[key], enabled: true, disabled: false }])), busy: false, disabled: false });
       try {
@@ -4402,11 +4419,23 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   const screenX = x => 800 + (x - 800) * Math.tan(20 * Math.PI / 180) / Math.tan(24 * Math.PI / 180);
                   assert.ok(screenX(panel.x - panel.w / 2) >= 24 && screenX(pause.x + pause.w / 2) < 460);
                 }
-                assert.equal(score.panel, panel); assert.equal(song.panel, panel); assert.equal(score.noMat, true); assert.equal(score.hudPlate, true);
-                assert.deepEqual([score.x, score.w, score.depth, song.depth], [panel.x, panel.w, panel.depth, panel.depth]);
-                assert.ok(Math.abs(score.y + score.h / 2 - (song.y - song.h / 2)) < .001);
-                assert.equal(score.scrollViewports[0], song.scrollViewports[0]); assert.deepEqual([feedback.x, feedback.y, feedback.w, feedback.h, feedback.order, feedback.noMat, feedback.hudPlate], [800, 600, Math.min(620, L.width - 2 * L.inset), 130, 21, true, true]); assert.ok(rays.some(([x, y]) => x === 800 && y === 600)); assert.equal(feedback.depth * -.8, -14); assert.ok(scoreInk.find(t => t.value === model.score).size > Math.max(38.4, m.BODY)); assert.equal(scoreInk.find(t => t.value === model.scoreLabel).size, Math.max(32, m.TEXT_MIN)); assert.equal(scoreInk.find(t => t.value === model.combo).size, profile === 'vr' ? 55 : Math.max(38.4, m.BODY)); assert.equal(painted(feedback).text[0].size, Math.max(84, m.BODY)); assert.ok(strokes.some(t => t.value === model.feedback.label)); assert.equal(feedback.fade, .6); assert.deepEqual(feedback.inner.scale, [1.2, 1.2, 1]); assert.equal(panel.fade, .7); assert.equal(pause.fade, .8); assert.equal(pause.w, panel.w); assert.equal(pause.h, Math.max(88, m.TARGET_MIN)); assert.ok(pause.y - pause.h / 2 >= panel.y + panel.h / 2 + 25 - .01); assert.equal(score.depth * -.8, -20); assert.ok(Math.abs(panel.y - panel.h / 2 - (L.top + L.inset)) < .01, 'Unified Playing uses full no-bars frame');
-                const songInk = painted(song), dots = songInk.shapes.filter(shape => shape.path.some(p => p.kind === 'arc' && p.r === 9)); assert.equal(dots.filter(shape => shape.op === 'stroke').length, 3); assert.equal(dots.filter(shape => shape.op === 'fill').length, 2); assert.ok(songInk.text.every(t => t.size >= m.TEXT_MIN)); assert.ok(images.some(args => args[0] === model.artwork)); native(pause, 'pause');
+                const songPanel = find('hud-song-panel'), gap = Math.max(28, m.TARGET_GAP);
+                assert.ok(score.panel === panel && song.panel === songPanel && panel !== songPanel);
+                for (const [plate, owner] of [[score, panel], [song, songPanel]]) {
+                  assert.equal(plate.noMat, true); assert.equal(plate.hudPlate, true);
+                  assert.deepEqual([plate.x, plate.w, plate.depth], [owner.x, owner.w, owner.depth]);
+                  assert.equal(plate.depth * -.8, -20);
+                  assert.equal(plate.scrollViewports?.length ?? 0, 0);
+                  assert.ok(Math.abs(plate.y - plate.h / 2 - (L.top + L.inset + 40)) < .01);
+                }
+                assert.deepEqual([score.x + score.w / 2, song.x - song.w / 2], [400 - gap, 1200 + gap]);
+                assert.deepEqual([feedback.x, feedback.y, feedback.w, feedback.h, feedback.order, feedback.noMat, feedback.hudPlate], [545, 600, 420, 130, 21, true, true]);
+                assert.ok(rays.some(([x, y]) => x === 545 && y === 600)); assert.equal(feedback.depth * -.8, -14);
+                assert.equal(scoreInk.find(t => t.value === model.score).size, 96);
+                assert.equal(scoreInk.find(t => t.value === model.scoreLabel).size, Math.max(profile === 'vr' ? 38 : 28, m.TEXT_MIN));
+                assert.equal(scoreInk.find(t => t.value === model.combo).size, 60);
+                assert.equal(painted(feedback).text[0].size, Math.max(84, m.BODY)); assert.ok(strokes.some(t => t.value === model.feedback.label)); assert.equal(feedback.fade, .6); assert.deepEqual(feedback.inner.scale, [1.2, 1.2, 1]); assert.equal(panel.fade, .7); assert.equal(pause.fade, .8); assert.equal(pause.w, panel.w); assert.equal(pause.h, Math.max(88, m.TARGET_MIN)); assert.ok(pause.y - pause.h / 2 >= panel.y + panel.h / 2 + 25 - .01);
+                const songInk = painted(song), dots = songInk.shapes.filter(shape => shape.path.some(p => p.kind === 'arc' && p.r === 10)); assert.equal(dots.filter(shape => shape.op === 'stroke').length, 3); assert.equal(dots.filter(shape => shape.op === 'fill').length, 2); assert.ok(songInk.text.every(t => t.size >= m.TEXT_MIN)); assert.ok(images.some(args => args[0] === model.artwork)); native(pause, 'pause');
                 identical({ ...model, glance: { ...model.glance }, feedback: { ...model.feedback }, pause: { ...model.pause }, difficulty: { ...model.difficulty, dots: [...model.difficulty.dots] } });
                 live = { ...live, score: '654' }; targeted(live, ['hud-score']); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, []); assert.equal(panel.fade, .4); assert.equal(pause.fade, .5); assert.equal(feedback.fade, .2); assert.deepEqual(feedback.inner.scale, [1.1, 1.1, 1]); live = { ...live, progress: .61 }; targeted(live, ['hud-song']); live = { ...live, pause: { ...live.pause, enabled: false } }; targeted(live, ['hud-pause']); const denied = calls.length; select(pause); assert.equal(calls.length, denied); identical({ ...live, glance: { ...live.glance }, feedback: { ...live.feedback } });
                 for (const patch of [{ scale: 0 }, { scale: NaN }, { scale: Infinity }, { visible: false }, { label: null }]) { s.update({ ...model, feedback: { ...model.feedback, ...patch } }); assert.ok(find('hud-feedback').hidden); assert.equal(find('hud-feedback').fade, 0); } for (const [opacity, expected] of [[0, 0], [-1, 0], [NaN, 0], [2, 1]]) { s.update({ ...model, feedback: { ...model.feedback, opacity }, glance: { panelOpacity: opacity, pauseOpacity: opacity } }); assert.equal(find('hud-feedback').fade, expected); assert.equal(find('hud-panel').fade, expected); assert.equal(find('hud-pause').fade, expected); }
@@ -4418,9 +4447,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.ok(find('hud-pause') === armed && armed.target === target && !armed.removing && !target.disabled);
                 const firstStats = painted(find('hud-score')).text;
                 if (profile === 'vr') {
-                  assert.equal(firstStats.find(t => t.value === 'Multiplier').size, 34);
-                  assert.equal(firstStats.find(t => t.value === 'x1').size, 55);
-                  assert.ok(firstStats.find(t => t.value === '0').size > 55);
+                  assert.equal(firstStats.find(t => t.value === 'Multiplier').size, 38);
+                  assert.equal(firstStats.find(t => t.value === 'x1').size, 60);
+                  assert.equal(firstStats.find(t => t.value === '0').size, 96);
                 }
                 const firstInk = firstStats.map(t => t.value);
                 assert.ok(['0', '×0', 'x1'].every(value => firstInk.includes(value)));
