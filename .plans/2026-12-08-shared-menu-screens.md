@@ -2,7 +2,15 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 3:04 PM ET
+## Next acceptance checks — Dec 15, 3:22 PM ET
+
+Keep the two hosts together. 467 owns both Search retention paths and will combine the adapters locally before any Latest update. Both installed Mouse denial screenshots show the expected restriction and no workout launch. Game remembered the choice only in memory; 467 reports a local correction, not installed proof. At 3:24 PM ET both emulator links returned to setup through refresh (`.review/mouse92-Nfh8lG`), as did the game build-number link (`.review/mouse92-tF8VcG`). No camera calls or page errors. Because game already forgets Mouse on reload, repeat persistence before reset and both links after the correction.
+
+### Adapter handoff — 3:13 PM ET
+
+SDK `dd354f3` pushed with shared Library, Search empty artwork and menu changes. Source suite passed. 467 received isolated game `59931a0b` and demo `dde3a054`. A guest adapter run returned 13 past Daily playlists, 14 Popular playlists newest first, a four-song For You workout and a 101-character Indie Energy description. This does not prove rendering. Next check both Mouse reset routes, then the combined candidate’s feeds, personal suppliers, artwork, Preview and return state. 467 owns installation after review.
+
+### Earlier checks — 3:04 PM ET
 
 Lead92: shared Library now uses Search’s field, filters and result grid. The full menu suite passed on source (`.review/lib92-suite1.log`). 467 will supply personal feeds, query entry and direct generated Preview. Finish demo wiring, illustrated empty state and retained-position tests. Real descriptions now live per e5a4; 839 notified to check Read More on RC.
 
