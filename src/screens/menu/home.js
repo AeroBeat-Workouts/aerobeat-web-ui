@@ -1,16 +1,24 @@
 // @ts-check
 // Canonical Home BODY, extracted from the approved Home-v2 presentation.
 // No chrome, fixtures, router, service subscriptions or world/kit lifetime here.
-import { rr, coverRect, palette, hoverTip, panelSwitcher, NARROW, INNER, text, clipped,
-  check, part, button, chevron as kitChevron, disableTarget,
+import { rr, coverRect, palette, hoverTip, panelSwitcher, NARROW, INNER, text, clipped, avatar,
+  check, rowBackground, part, button, chevron as kitChevron, disableTarget,
   movingPart as kitMovingPart, scrollMotion as kitScrollMotion, scrollViewport, FONT, wrapLines, strokeWidth } from '../../menu-kit/index.js';
 
 const unknown = n => n == null ? '—' : String(n);
+const KUDOS = { heart: { glyph: '♥', tip: 'Love this!' }, applause: { glyph: '👏', tip: 'Bravo!' }, fire: { glyph: '🔥', tip: "That's Fire!" } };
 function compactPoints(value) {
   if (value == null) return '—';
   if (value < 1000) return String(value);
   const unit = value >= 999500000 ? 1e9 : value >= 999500 ? 1e6 : 1000, n = value / unit;
   return `${n < 10 ? n.toFixed(1).replace(/\.0$/, '') : Math.round(n)}${unit === 1e9 ? 'B' : unit === 1e6 ? 'M' : 'K'}`;
+}
+function reactionIcon(g, label, x, y, color) {
+  g.save(); g.font = '32px sans-serif'; g.textBaseline = 'alphabetic';
+  const m = g.measureText(label), w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+  const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+  g.translate(x, y); g.scale(24 / Math.max(1, w), 24 / Math.max(1, h));
+  g.fillStyle = color; g.fillText(label, m.actualBoundingBoxLeft - w / 2, m.actualBoundingBoxAscent - h / 2); g.restore();
 }
 
 /**
@@ -22,8 +30,8 @@ function compactPoints(value) {
  */
 export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
-  const ui = { panel: model.initialPanel === 'stats' ? 'stats' : 'workouts',
-    heroId: model.initialPlaylistId ?? null, carouselIndex: null };
+  const ui = { panel: model.initialPanel ?? 'workouts', community: model.initialCommunity ?? 'friends',
+    heroId: model.initialPlaylistId ?? null, carouselIndex: null, friendsOffset: 0, activityOffset: 0 };
   function install(next) {
     const previousUI = { ...ui };
     let candidate;
@@ -265,6 +273,141 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         portrait ? bottom - TARGET_MIN / 2 : arrowsY, portrait ? 'down' : 'right', false, () => motion.move(1))];
       motion.paint();
     }
+    function activityEntry(room) {
+      const build = (nameRow, tileH) => {
+        const textH = Math.max(TARGET_MIN, Math.round(BODY * 1.25 * 2)), tileTop = nameRow ? 84 : 12;
+        const textY = tileTop + tileH + TARGET_GAP + textH / 2, reactY = textY + textH / 2 + TARGET_GAP + TARGET_MIN / 2;
+        return { nameRow, tileTop, tileH, tileW: Math.round(120 * 1.55), textY, reactY, h: reactY + TARGET_MIN / 2 + (nameRow ? INNER : 12) };
+      };
+      const full = build(true, 120);
+      return full.h <= room ? full : build(false, Math.max(64, Math.min(120, Math.floor(room - build(false, 0).h))));
+    }
+    function communityView(nf, na, narrow) {
+      const bottom = BAND_TOP + BAND_H, arrowsY = bottom - 52;
+      const peekAt = top => Math.max(0, Math.min(18, top - (262 + dy + TARGET_MIN / 2) - 1));
+      const scrollRoom = (top, peek = peekAt(top)) => arrowsY - TARGET_MIN / 2 - TARGET_GAP - peek - top;
+      const list = (top, n, rowH, pitch, peek = peekAt(top)) => {
+        const all = n * pitch - (pitch - rowH);
+        if (all <= bottom - INNER - top + 0.5) return { top, h: Math.max(rowH, all), visible: n, peek: 0 };
+        const visible = Math.max(1, Math.floor((scrollRoom(top, peek) + pitch - rowH + 0.5) / pitch));
+        return { top, h: visible * pitch - (pitch - rowH), visible, peek };
+      };
+      const top = 312 + dy, entry = activityEntry(scrollRoom(top));
+      // Friends ends on a complete card; only Activity retains decorative vertical peeks.
+      return { friends: list(316 + dy, nf, 114, 122, 0), activity: { ...list(top, na, entry.h, entry.h + (narrow ? 8 : 14)), entry }, arrowsY };
+    }
+    function community(x, W) {
+      const rowW = W - INNER * 2, wide = rowW < 400;
+      const panel = part(kit, 'v2-community', x, bandMid(), W, BAND_H);
+      const view = communityView(snapshot.friends.items.length, snapshot.activity.items.length, !wide), tabW = (rowW - TARGET_GAP) / 2;
+      for (const [i, tab] of ['friends', 'activity'].entries()) button(kit, `v2-community-${tab}`, x + (i ? 1 : -1) * (tabW + TARGET_GAP) / 2, 262 + dy, tabW, TARGET_MIN,
+        tab === 'friends' ? 'Friends' : 'Activity', (part, input) => {
+          if (dead || removed || ui.community === tab) return;
+          ui.community = tab; invoke(actions.selectCommunity, tab, part, input); refresh();
+        }, ui.community === tab, true, { labelSize: fitSize('Activity', tabW - 18, H3) });
+      const source = () => ui.community === 'friends' ? snapshot.friends : snapshot.activity;
+      if (source().status !== 'ready' || !source().items.length) {
+        // The host supplies honest guest/privacy/offline/empty/unavailable copy.
+        const f = source();
+        const read = () => ({ ...source(), status: source().status === 'ready' ? 'empty' : source().status,
+          title: source().title || (ui.community === 'friends' ? 'Find your workout crew' : 'No activity yet'),
+          detail: source().detail || (ui.community === 'friends' ? 'Add friends to get started.' : '') });
+        if (ui.community === 'friends' && (f.status === 'empty' || f.status === 'ready')) {
+          bind(part(kit, 'v2-friends-empty', x, 450 + dy, rowW, 240, (g, PW) => {
+            wrapped(g, read().title, PW / 2, 80, PW - 20, wide ? 34 : H3);
+            wrapped(g, read().detail, PW / 2, wide ? 180 : 150, PW - 20, 30, { color: palette.mutedText, weight: 400 });
+          }, actions.openFriends ? (part, input) => invoke(actions.openFriends, part, input) : undefined,
+          { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().title, read().detail]);
+        } else feedState(ui.community === 'friends' ? 'v2-friends-empty' : 'v2-activity-empty', x, rowW, read);
+        return;
+      }
+      if (ui.community === 'friends') {
+        const friends = snapshot.friends.items, rowH = 114, pitch = 122, { top, h, visible, peek } = view.friends, joinW = 84;
+        const limit = Math.max(0, friends.length - visible), offset = Math.max(0, Math.min(limit, ui.friendsOffset));
+        ui.friendsOffset = offset;
+        const moving = [], viewport = [{ x: x - rowW / 2, y: top, w: rowW, h }], rowY = (i, value) => top + rowH / 2 + (i - value) * pitch;
+        const motion = scrollMotion(offset, limit, n => { ui.friendsOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0 }) => place(x + dx, rowY(i, value), busy)),
+          { axis: 'y', viewports: viewport, pixelsPerUnit: pitch, owner: panel, depth: 1.75 });
+        const joinDX = rowW / 2 - INNER - joinW / 2;
+        friends.forEach((p, i) => {
+          const read = () => snapshot.friends.items[i], y = rowY(i, offset);
+          const friend = bind(part(kit, `v2-friend-${p.id}`, x, y, rowW, rowH, (g, RW, RH) => {
+            const p = read(); rowBackground(g, RW, RH);
+            const max = (p.online ? RW - INNER - joinW - 12 : RW - INNER) - 76;
+            avatar(g, p.name, 44, RH / 2, Math.max(20, TEXT_MIN));
+            text(g, clipped(g, p.name, max, 30), 76, 50, { size: 30 });
+            text(g, clipped(g, p.status, max, TEXT_MIN), 76, 83, { size: TEXT_MIN, color: palette.mutedText });
+            g.beginPath(); g.arc(58, RH / 2 + 15, 6, 0, Math.PI * 2); g.fillStyle = p.online ? palette.highlight : palette.disabled; g.fill();
+          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().status, read().online]);
+          const feed = () => ({ axis: 'y', offset: motion.value * pitch, contentSize: friends.length * pitch - (pitch - rowH) });
+          // The row is informational by default. The independent Join keeps its native target.
+          moving.push({ place: peekMover(friend, viewport, peek, feed), i });
+          if (p.online) {
+            const join = bind(part(kit, `v2-join-${p.id}`, x + joinDX, y, joinW, TARGET_MIN, (g, JW, JH) => {
+              rr(g, 1.5, (JH - 46) / 2, JW - 3, 46, 23); g.fillStyle = palette.rowFill; g.fill();
+              g.strokeStyle = palette.highlight; g.lineWidth = stroke(3); g.stroke();
+              text(g, read().joinLabel, JW / 2, JH / 2 + 9, { size: TEXT_MIN, align: 'center', color: palette.highlight, max: JW - 14 });
+            }, (part, input) => { if (read().joinEnabled) invoke(actions.joinFriend, read().id, part, input); },
+            { kind: 'plate', noMat: true, depth: 1.69 }), () => [read().joinLabel, read().joinEnabled]);
+            moving.push({ place: peekMover(join, viewport, peek, feed, () => !actions.joinFriend || !read().joinEnabled), i, dx: joinDX });
+          }
+        });
+        motion.arrows = [chevron('v2-friends-up', x - 50, view.arrowsY, 'up', false, () => motion.move(-1)), chevron('v2-friends-down', x + 50, view.arrowsY, 'down', false, () => motion.move(1))];
+        motion.paint();
+      } else {
+        const activities = snapshot.activity.items, { top, h, visible, peek, entry: E } = view.activity, entryH = E.h, pitch = entryH + (wide ? 14 : 8);
+        const limit = Math.max(0, activities.length - visible), offset = Math.max(0, Math.min(limit, ui.activityOffset)); ui.activityOffset = offset;
+        const moving = [], viewport = [{ x: x - rowW / 2, y: top, w: rowW, h }], entryY = (i, value) => top + entryH / 2 + (i - value) * pitch;
+        const motion = scrollMotion(offset, limit, n => { ui.activityOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0, dy = 0 }) => place(x + dx, entryY(i, value) + dy, busy)),
+          { axis: 'y', viewports: viewport, pixelsPerUnit: pitch, owner: panel, depth: 1.75 });
+        const feed = () => ({ axis: 'y', offset: motion.value * pitch, contentSize: activities.length * pitch - (pitch - entryH) });
+        const tileW = Math.min(rowW - INNER * 2, E.tileW), tileDY = E.tileTop + E.tileH / 2 - entryH / 2;
+        const reactY = E.reactY - entryH / 2, reactX = k => (k - 1) * Math.max(TARGET_MIN + TARGET_GAP, 100);
+        activities.forEach((a, i) => {
+          const read = () => snapshot.activity.items[i], y = entryY(i, offset), earned = Boolean(a.achievementId);
+          const layoutText = () => {
+            const a = read(), line = E.nameRow ? a.event : `${a.name} · ${a.event}`, room = rowW - INNER * 2 - (earned ? TARGET_MIN + 12 : 0);
+            let size = BODY, lines = [line];
+            for (; size >= TEXT_MIN; size--) { lines = wrapLines(measure(), line, room, { size, weight: 700 }); if (lines.length <= 2 && lines.every(l => labelWidth(l, size) <= room)) break; }
+            size = Math.max(TEXT_MIN, size); lines = lines.slice(0, 2);
+            const blockW = Math.min(room, Math.max(...lines.map(l => labelWidth(l, size))));
+            const group = (earned ? TARGET_MIN + 12 : 0) + blockW;
+            return { size, lines, room, group, textCx: rowW / 2 - group / 2 + (earned ? TARGET_MIN + 12 : 0) + blockW / 2 };
+          };
+          const entry = bind(part(kit, `v2-activity-${i}`, x, y, rowW, entryH, (g, EW) => {
+            const a = read(), { size, lines, room, textCx } = layoutText(); rowBackground(g, EW, entryH);
+            if (E.nameRow) { avatar(g, a.name, 42, 48, Math.max(18, TEXT_MIN)); text(g, clipped(g, a.name, EW - INNER - 70, 30), 70, 58, { size: 30 }); }
+            const lh = Math.round(size * 1.25);
+            lines.forEach((l, n) => text(g, l, textCx, E.textY + size * 0.36 + (n - (lines.length - 1) / 2) * lh, { size, align: 'center', max: room }));
+          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().event]);
+          moving.push({ place: peekMover(entry, viewport, peek, feed), i });
+          if (a.playlist) {
+            const it = tile(`v2-activity-cover-${i}`, x, y + tileDY, tileW, E.tileH, () => read().playlist, panel); it.activityTile = true;
+            moving.push({ place: peekMover(it, viewport, peek, feed, () => !actions.openPlaylist || read().playlist.disabled), i, dy: tileDY });
+          }
+          if (earned) {
+            const starDX = -layoutText().group / 2 + TARGET_MIN / 2, starDY = E.textY - entryH / 2;
+            const star = part(kit, `v2-activity-achievement-${i}`, x + starDX, y + starDY, TARGET_MIN, TARGET_MIN, (g, W, H) => {
+              rr(g, 0, 0, W, H, 14); g.fillStyle = palette.avatarFill; g.fill(); reactionIcon(g, '★', W / 2, H / 2, palette.highlight);
+            }, (part, input) => invoke(actions.openAchievement, read().achievementId, part, input), { kind: 'plate', noMat: true, depth: 1.7 });
+            moving.push({ place: peekMover(star, viewport, peek, feed, () => !actions.openAchievement), i, dx: starDX, dy: starDY });
+          }
+          ['heart', 'applause', 'fire'].forEach((type, k) => {
+            const { glyph, tip } = KUDOS[type];
+            const reaction = bind(part(kit, `v2-react-${i}-${type}`, x + reactX(k), y + reactY, TARGET_MIN, TARGET_MIN, (g, W, H) => {
+              const r = read().reactions[type], ink = r.selected ? palette.highlight : palette.text;
+              reactionIcon(g, glyph, W / 2 - 16, H / 2, type === 'heart' ? palette.heart : ink);
+              text(g, unknown(r.count), W / 2 + 2, H / 2 + 9, { size: TEXT_MIN, color: ink });
+            }, (part, input) => { if (read().reactions[type].enabled) invoke(actions.react, read().id, type, part, input); },
+            { kind: 'plate', noMat: true, depth: 1.69 }), () => { const r = read().reactions[type]; return [r.count, r.selected, r.enabled]; });
+            hoverTip(kit, reaction, tip);
+            moving.push({ place: peekMover(reaction, viewport, peek, feed, () => !actions.react || !read().reactions[type].enabled), i, dx: reactX(k), dy: reactY });
+          });
+        });
+        motion.arrows = [chevron('v2-activity-up', x - 50, view.arrowsY, 'up', false, () => motion.move(-1)), chevron('v2-activity-down', x + 50, view.arrowsY, 'down', false, () => motion.move(1))];
+        motion.paint();
+      }
+    }
     const cardMetrics = () => ({ pad: INNER, nameH: Math.round(H3 * 1.3), subH: Math.round(LABEL_SM * 1.4) + 8, rowH: Math.round(LABEL_SM * 1.5) });
     function hoverLines(p, maxRows) {
       const songs = p.hover?.songs ?? [], fits = songs.length <= maxRows, shown = fits ? songs : songs.slice(0, Math.max(1, maxRows - 1));
@@ -331,8 +474,10 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     // Structural comparison uses only layout/content identities, never image serialization.
     function structure(s) {
-      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status,
-        ...s.rows.flatMap(r => [r.id, r.cards.length, ...r.cards.map(p => p.id)])];
+      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, ui.community, s.feed.status,
+        ...s.rows.flatMap(r => [r.id, r.cards.length, ...r.cards.map(p => p.id)]), s.friends.status,
+        ...s.friends.items.flatMap(p => [p.id, p.online]), s.activity.status,
+        ...s.activity.items.flatMap(a => [a.id, a.playlist?.id, a.achievementId, a.achievementId ? a.event : null, a.achievementId ? a.name : null])];
     }
     const shape = structure(snapshot);
     const tick = () => {
@@ -351,14 +496,14 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     try {
       if (narrow) {
         panelSwitcher(ctx, { id: 'v2', selected: ui.panel,
-          tabs: [{ key: 'stats', label: 'Progress' }, { key: 'workouts', label: 'Workouts' }],
+          tabs: [{ key: 'stats', label: 'Progress' }, { key: 'workouts', label: 'Workouts' }, { key: 'community', label: 'Community' }],
           onSelect: tab => { if (!dead && !removed && ui.panel !== tab) { ui.panel = tab; invoke(actions.selectPanel, tab); refresh(); } } });
         if (ui.panel === 'stats') stats(L.centre.x, L.centre.w);
+        else if (ui.panel === 'community') community(L.centre.x, L.centre.w);
         else workouts(L.centre.w);
       } else {
-        // Keep the daily cover centered under the header and progress to its left.
         const slots = L.columns([360, m.id === 'vr' ? 760 : Math.max(760, L.width - 2 * L.inset - 2 * L.columnGutter - 720), 360]);
-        stats(slots[0].x, slots[0].w); workouts(slots[1].w);
+        stats(slots[0].x, slots[0].w); workouts(slots[1].w); community(slots[2].x, slots[2].w);
       }
       if (hoverCards.size) playlistCard = { part: kit.add({ kind: 'plate', name: 'v2-playlist-card', x: 800, y: 500, w: 400, h: 200, depth: 1.55, order: 500,
         noMat: true, hidden: true, panel: false, overlay: true, draw: drawPlaylistCard }), alpha: 0, source: null, at: null };
