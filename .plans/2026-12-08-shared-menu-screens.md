@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 6:01 PM ET
+## Next acceptance checks — Dec 15, 6:08 PM ET
+
+**Preview .20.6 — installed desktop guest check.** On Latest Demo d9e2cc3f and game d9f3406d+, Mouse → Home → Indie Energy → playlist Read More → Close → first song editor → Close succeeded at 2× without page errors or media access. Logs `.review/daily92-live{1,2}.log`, captures on SD `mouse92-P6Fh6t` and `mouse92-lBaeLm`. Game retry used the actual map ID 49f2 rather than Demo index 0. Public daily and Demo model supply no description for that song. Thus clicking song Read More and its Close fails because neither should exist. Live daily-2026-12-15 is uncompleted, unlike the completed fixture. Asked mock QA to preserve separate mandatory completed and long-copy cases. Still check mobile tabs, Popular art, masked song and the long-copy case; not broad acceptance.
 
 **Pre-shell .19.1 — comparison delivered, design decision pending.** Six unscaled A-left/B-right pairs verified on Cookie at `/home/derrick/aerobeat-review/preshell-v2/`. Coordinator notified. Isolated SDK uses panel-bound tips and white logo ink. Local banner uses 50vw rather than 60vw; carry that change to the banner owner if approved. The game API allowed localhost:5173, not 18992. Using the supported origin cleared the fetch toast without suppressing errors. All 12 local Mouse flows reached notice; see `.review/pre92-{phone,desktop,iwer,tips}7.log`. Fresh foreground QA inspected six pairs and game XR hover: no choice obscured; desktop Demo A frames larger than game A. At 6:03 PM ET the Demo VR tooltip cleared the choices in the B capture. All eight desktop Webcam/VR choices reached the correct setup route across A/B and both hosts (`.review/pre92-{webcam,vr}8.log`), with no page errors. Only game Webcam requested camera access. This verifies entry, not calibration or physical headset use. No promotion. Next: isolate Preview overlay and description failures while the design decision is pending.
 
