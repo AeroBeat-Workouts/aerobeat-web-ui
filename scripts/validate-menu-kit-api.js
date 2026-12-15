@@ -3874,6 +3874,23 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 } } finally { probe.remove(); } assert.equal(updates.size, baseline);
               } } finally { nativeTextAscent = savedAscent; draw.measureText = measure; draw.textBaseline = savedBaseline; }
             }
+            if (profile === 'mobile') {
+              const shared = createPreviewScreen({ kit: scoped, menu }, { model: { ...model, initialSongId: model.playlist.songs[0].id }, actions });
+              const part = name => shared.parts.find(p => p.name === name);
+              try {
+                shared.reveal({ delay: 0 });
+                assert.ok(part('preview-song-editor'));
+                const difficulty = part('preview-difficulty');
+                assert.ok(difficulty.revealPanel === part('preview-workout'), 'The overlapping Playlist must not own Settings rows');
+                for (const tab of ['playlist', 'modifiers', 'workout']) {
+                  const button = part(`preview-tab-${tab}`);
+                  button.show = button.want = 1;
+                  button.target.onSelect('ray');
+                }
+                assert.ok(!part('preview-workout').hidden && difficulty.alive && !difficulty.removing && scoped.items.has(difficulty));
+                assert.ok(menu.hands.targets.includes(difficulty.target), 'Difficulty retains its input target after leaving Playlist');
+              } finally { shared.remove(); }
+            }
             const s = createPreviewScreen({ kit: scoped, menu }, { model, actions }); s.reveal({ delay: 0 }); const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } }, narrow = key => { if (profile === 'mobile') select(find(`preview-tab-${key}`)); };
             const whole = p => {
                assert.ok(p.scrollViewports?.length === 1, 'Every mode/control is governed by its own native pane viewport; no promoted exemption');

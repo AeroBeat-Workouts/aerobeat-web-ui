@@ -675,7 +675,13 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           else refresh();
         } catch (error) { view = prior; throw error; }
       },
-      reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
+      reveal(options) {
+        if (dead) return;
+        // Phone panels overlap. Keep each scope's children with its own panel
+        // so replacing a tab cannot retire the persistent Settings controls.
+        if (narrow) for (const scope of scopes) kit.reveal(scope.parts, options);
+        else kit.reveal(owned, options);
+      }, remove };
   }
   install(model);
   return { get parts() { return current.parts; },
