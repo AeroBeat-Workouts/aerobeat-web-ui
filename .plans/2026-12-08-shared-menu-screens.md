@@ -4,7 +4,7 @@
 
 ## Next acceptance checks — Dec 15, 6:30 PM ET
 
-**Home .18.6 — in progress, Lead 92.** The session summary error cleared on resume. Implement continuous navigation locally. Only 467 may repin after explicit release clearance. Verify both directions through today by arrow and drag on both hosts, then get fresh independent review. The separate .18.5 covers Quest grip.
+**Home .18.6 — in progress, Lead 92.** The session summary error cleared on resume. Shared motion now travels across both ends without clamping Home. The presenter maps the settled position to its playlist. `npm run check:menu-kit` passed full laps and seam drags on desktop, mobile and VR profiles (`.review/home92-wrap2.log`). Next run the local paired builds. Only 467 may repin after explicit release clearance. Verify both directions through today by arrow and drag on both hosts, then get fresh independent review. The separate .18.5 covers Quest grip.
 
 **Preview .20.6 — installed phone guest check.** Latest Demo d9e2cc3f and game d9f3406d+ passed editor → Modifiers → Workout → Playlist at 2× with no media calls or page errors. The first probe stalled before Preview because Mouse was below the visible choices. Scrolling to Mouse fixed the probe, not product code. See `.review/tabs92-live2.log` and SD `mouse92-S9GV0T`. Game build badge overlaps bottom navigation. Full mobile review, masked songs, imported workouts, completed and long-copy fixtures remain open. Rock Arena’s public JPEG decodes; browser loading is still unverified.
 

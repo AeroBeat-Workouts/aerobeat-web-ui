@@ -2453,6 +2453,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.ok(finishCarousel() === tiles[0], 'Start on the newest supplied playlist');
             assert.equal(coordinate(tiles[1]), center + stride, 'Next older playlist follows to the right or below');
             assert.ok(Math.abs(coordinate(tiles.at(-1)) - center + stride) < .01, 'Last playlist fills the opposite slot without a duplicate');
+            select(find(s, 'v2-carousel-prev')); assert.equal(finishCarousel(), tiles.at(-1));
+            select(find(s, 'v2-carousel-next')); assert.equal(finishCarousel(), tiles[0]);
+            for (const direction of [-1, 1]) {
+              assert.equal(region.beginDrag(now), true); now += 100;
+              assert.equal(region.dragBy(direction * stride, now), true);
+              assert.equal(region.endDrag(now), true);
+              assert.equal(finishCarousel(), direction < 0 ? tiles.at(-1) : tiles[0]);
+            }
             select(find(s, 'v2-carousel-next')); assert.equal(finishCarousel(), tiles[1]);
             if (profile === 'vr') for (const p of tiles) assert.ok(Math.abs(p.inner.node.getLocalEulerAngles().y) < .001, 'Actual VR inner meshes remain coplanar');
             // Build a deliberate HALF-CROPPED native card instead of relying on incidental endpoint peeks.
@@ -2496,10 +2504,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             s.update(model);
             for (const direction of ['next', 'prev']) {
               const arrow = find(s, `v2-carousel-${direction}`); let moves = 0;
-              const total = model.rows.reduce((n, row) => n + row.cards.length, 0);
+              const total = tiles.length, startCard = finishCarousel();
               while (!arrow.disabled && moves++ < total) { select(arrow); tick(); const movingTiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name) && !p.hidden); assert.ok(movingTiles.length && movingTiles.every(p => p.disabled && p.target.disabled), 'Moving roulette tiles cannot select'); for (const p of movingTiles) { const r = paint(p), n = calls.length; assert.equal(r.images, 1); assert.equal(r.arcs, 2); select(p); assert.equal(calls.length, n, 'Busy painting never restores input'); } settle(); expose(); checkCarousel(); }
-              assert.ok(arrow.disabled && arrow.target.disabled, `${profile}: ${direction} endpoint`);
-              assert.equal(finishCarousel(), direction === 'next' ? tiles.at(-1) : tiles[0]);
+              assert.ok(!arrow.disabled && !arrow.target.disabled, `${profile}: ${direction} stays available after a full lap`);
+              assert.equal(finishCarousel(), startCard, `${profile}: ${direction} wraps to the same card`);
             }
             for (const tile of tiles) assert.equal(tile.panel, find(s, 'v2-workouts'), `${profile}: partial cards must render above Workouts, not behind it`);
             assert.equal(opened.size, tiles.length, 'Every supplied card opens directly when fully visible');

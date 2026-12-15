@@ -248,7 +248,9 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
 export function scrollMotion(menu, initial, limit, commit, apply, scrollMotions, owner, region) {
   let pending = false, sampleTime = 0, velocity = 0, throwTime = 0, muted = false;
   let toPixels = value => value, toValue = pixels => pixels;
-  const clamp = value => Math.max(0, Math.min(m.limit(), value));
+  // Keep travel continuous across the seam; the carousel maps positions to cards.
+  const wraps = region?.wrap === true;
+  const clamp = value => wraps ? value : Math.max(0, Math.min(m.limit(), value));
   const eligible = () => m.eligible ? m.eligible() : !(owner &&
     (owner.alive === false || owner.disabled || owner.hidden || owner.removing || owner.want === 0));
   const m = { owner, region: null, eligible: null, dragging: false, throwing: false,
@@ -259,7 +261,7 @@ export function scrollMotion(menu, initial, limit, commit, apply, scrollMotions,
       apply(m.value, m.busy || mute);
       const lim = m.limit();
       m.arrows.forEach((it, i) => {
-        const disabled = mute || m.busy || (i === 0 ? m.target <= 0 : m.target >= lim);
+        const disabled = mute || m.busy || (!wraps && (i === 0 ? m.target <= 0 : m.target >= lim));
         if (disableTarget(menu, it, disabled)) it.redraw();
       });
     },
@@ -350,7 +352,7 @@ export function scrollMotion(menu, initial, limit, commit, apply, scrollMotions,
         const decay = Math.exp(-dt / 220), pixels = toPixels(m.value);
         const next = clamp(toValue(pixels + velocity * 220 * (1 - decay)));
         m.value = m.target = next; velocity *= decay; commit(next);
-        if (next === 0 || next === m.limit() || Math.abs(velocity) < .02 || throwTime >= 1200) m.complete(now);
+        if ((!wraps && (next === 0 || next === m.limit())) || Math.abs(velocity) < .02 || throwTime >= 1200) m.complete(now);
         else m.paint();
         return;
       }

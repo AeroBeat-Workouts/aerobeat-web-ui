@@ -228,7 +228,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         y: portrait ? center - stripLength / 2 : stripTop,
         w: portrait ? side : stripLength, h: portrait ? stripLength : side }];
       // Wrap neighbors around the selected cover without duplicating targets.
-      // Navigation itself still stops at the newest and oldest records.
+      const cardIndex = value => ((value % cards.length) + cards.length) % cards.length;
       const distanceFromCenter = (index, value) => {
         const delta = index - value;
         return cards.length < 3 ? index - (visible - 1) / 2 : delta - cards.length * Math.round(delta / cards.length);
@@ -246,7 +246,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const promote = value => {
         if (dead || removed) return;
         const previous = selected;
-        selected = Math.max(0, Math.min(cards.length - 1, Math.round(value)));
+        selected = cardIndex(Math.round(value));
         ui.heroId = readAt(selected).id; ui.carouselIndex = selected;
         if (previous !== selected) {
           hero.playlist = readHero();
@@ -266,7 +266,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         });
         heroPlace(heroX, heroY);
         if (!actions.openPlaylist || readHero().disabled) disableTarget(menu, hero, true);
-      }, { axis, viewports: viewport, pixelsPerUnit: stride, owner: panel, depth: 1.7, snap: true, onSettled: promote });
+      }, { axis, viewports: viewport, pixelsPerUnit: stride, owner: panel, depth: 1.7, snap: true, wrap: cards.length >= 3, onSettled: promote });
       cards.forEach(({ r, i }, index) => {
         const read = () => snapshot.rows[r].cards[i];
         const it = tile(`v2-card-${r}-${i}`, portrait ? stripX : center + distanceFromCenter(index, initial) * stride,
