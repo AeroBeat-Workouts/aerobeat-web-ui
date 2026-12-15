@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
+import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -354,7 +354,7 @@ kit.onDispose = () => () => {};
 try {
   globalThis.innerWidth = 390; globalThis.innerHeight = 844;
   const tabSets = [
-    ['v2', ['stats', 'workouts', 'community']],
+    ['v2', ['stats', 'workouts']],
     ['search', ['filters', 'results', 'detail']],
     ['preview', ['modifiers', 'workout', 'playlist']],
   ];
@@ -362,13 +362,14 @@ try {
     let chosen = null;
     const tabs = keys.map(key => ({ key, label: key }));
     const controls = api.panelSwitcher({ kit, menu }, { id, tabs, selected: keys[1], onSelect(key) { chosen = key; } });
-    assert.equal(controls.length, 4);
+    assert.equal(controls.length, keys.length + 1);
     assert.deepEqual([controls[0].name, controls[0].x, controls[0].y, controls[0].w, controls[0].h], [`${id}-tabs-bg`, 800, api.menuLayout(menu).centre.top + 52, 600, 104]);
-    assert.deepEqual(controls.slice(1).map(p => p.x), [616, 800, 984]);
+    assert.deepEqual(controls.slice(1).map(p => p.x), keys.length === 2 ? [708, 892] : [616, 800, 984]);
     assert.equal(controls[1].noMat, true); assert.equal(controls[1].w, 184 - api.SIZE_PROFILES.MOBILE.TARGET_GAP);
     assert.ok(controls.slice(1).every(part => part.w >= api.SIZE_PROFILES.MOBILE.TARGET_MIN && part.h >= api.SIZE_PROFILES.MOBILE.TARGET_MIN && part.depth === controls[0].depth), 'Mobile tabs meet their profile target minimum and owning panel depth');
     assert.equal(controls[2].switcherTab, keys[1]);
-    controls[3].onSelect(); assert.equal(chosen, keys[2]);
+    const alternate = keys.length === 2 ? 0 : 2;
+    controls[alternate + 1].onSelect(); assert.equal(chosen, keys[alternate]);
     controls[1].draw(canvas, controls[1].w, controls[1].h);
     assert.equal(canvas.font, `700 ${api.SIZE_PROFILES.MOBILE.TEXT_MIN}px Unit Test Font`, 'Switcher default font uses its mobile profile');
     const bodyTabs = api.panelSwitcher({ kit, menu }, { id, tabs, labelSize: api.BODY });
@@ -2284,10 +2285,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         firstHome.update(homeModel);
         const candidate = createHomeScreen({ kit: homeKit, menu }, { model: { ...homeModel, initialPanel: 'community', initialCommunity: 'activity' }, actions });
         candidate.reveal({ delay: 0 });
-        const reaction = candidate.parts.find(part => part.name === 'v2-react-0-heart');
-        assert.ok(reaction?.target); reaction.show = reaction.want = 1; reaction.target.onSelect('ray');
-        assert.deepEqual(calls.at(-1), ['react', 'event', 'heart', reaction, 'ray']);
-        assert.deepEqual(homeModel.activity.items[0].reactions.heart, { count: 4, selected: false, enabled: true }, 'Reaction is an intent, never optimistic fixture mutation');
+        for (const screen of [firstHome, candidate]) {
+          assert.deepEqual(screen.parts.filter(p => /community|friends?|activity|v2-(join|react)-/.test(p.name)).map(p => p.name), [], `${profile}: no retired Home controls`);
+          assert.deepEqual(screen.parts.filter(p => p.switcherTab).map(p => p.switcherTab), profile === 'mobile' ? ['stats', 'workouts'] : []);
+          assert.ok(screen.parts.some(p => p.name === 'v2-workouts'), `${profile}: stale community selection falls back to Workouts`);
+          assert.equal(screen.parts.some(p => p.name === 'v2-stats'), profile !== 'mobile');
+        }
+        const daily = candidate.parts.find(p => p.name === 'v2-hero');
+        assert.ok(daily?.target); daily.show = daily.want = 1; daily.target.onSelect('ray');
+        assert.deepEqual(calls.at(-1), ['playlist', homeCard.id, daily, 'ray']);
         assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length,
           'Staged screens use unique native target IDs on ONE host kit');
         firstHome.remove(); firstHome.remove();
@@ -2310,7 +2316,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       let now = 1000; globalThis.performance = { now: () => now }; draw.drawImage = () => {};
       menu.context.camera = { ...saved.camera, camera: { ...saved.camera.camera, fov: 60 } }; menu.context.pxAt = () => .001;
       const cards = Array.from({ length: 7 }, (_, i) => ({ ...homeCard, id: `host:playlist/${i}?copy=opaque`, name: ['Short', 'Long supplied playlist', 'A very long supplied playlist title which must use measured ellipsis', 'Fourth playlist', 'Fifth playlist', 'Sixth playlist', 'Seventh playlist'][i], artwork: { width: 200, height: 120 }, completed: true }));
-      const overflowing = freezeHome({ ...homeModel, rows: Array.from({ length: 3 }, (_, i) => ({ id: `overflow-row-${i}`, label: `Host row ${i}`, cards })), friends: { ...homeModel.friends, items: Array.from({ length: 12 }, (_, i) => ({ ...homeModel.friends.items[0], id: `friend-${i}`, name: `Host friend ${i}` })) } });
+      const overflowing = freezeHome({ ...homeModel, rows: Array.from({ length: 3 }, (_, i) => ({ id: `overflow-row-${i}`, label: `Host row ${i}`, cards })) });
       const find = (s, name) => { const p = s.parts.find(it => it.name === name); assert.ok(p, name); return p; };
       const select = p => { assert.ok(p.target, `Native target ${p.name}`); p.show = p.want = 1; p.target.onSelect('pointer'); };
       const paint = p => {
@@ -2332,14 +2338,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const persistent = homeKit.add({ kind: 'plate', name: 'overflow-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} }); api.hoverTip(homeKit, persistent, 'Host chrome');
             const baseline = updates.size, before = new Set(updates), calls = [], model = freezeHome({ ...feed, view });
             const opened = new Set();
-            const s = createHomeScreen({ kit: homeKit, menu }, { model, actions: { openPlaylist: (...args) => calls.push(args), joinFriend() {} } });
+            const s = createHomeScreen({ kit: homeKit, menu }, { model, actions: { openPlaylist: (...args) => calls.push(args) } });
             const tick = () => { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); };
             const settle = () => { for (let i = 0; i < 8; i++) tick(); };
             const expose = () => { for (const p of s.parts) { p.show = p.want = 1; if (p.target) p.target.hover = false; } };
             const bounds = p => { const panel = p.hoverPanel, L = homeKit.layout, vy = menu.xr.active ? Infinity : Math.tan(Math.PI / 6) / menu.context.pxAt(1), vx = vy * innerWidth / innerHeight;
               return { left: Math.max(L.left, 800 - vx, panel.x - panel.w / 2) + api.INNER, right: Math.min(L.right, 800 + vx, panel.x + panel.w / 2) - api.INNER, top: Math.max(L.top, 500 - vy, panel.y - panel.h / 2) + api.INNER, bottom: Math.min(L.bottom, 500 + vy, panel.y + panel.h / 2) - api.INNER }; };
             const hoverAll = () => {
-              expose(); const available = s.parts.filter(p => (/^v2-card-\d+-\d+$/.test(p.name) || p.activityTile) && !p.hidden && !p.disabled);
+              expose(); const available = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name) && !p.hidden && !p.disabled);
               assert.ok(available.length, `${profile}/${view}: available hover cards`);
               for (const p of available) {
                 for (const t of menu.hands.targets) t.hover = false;
@@ -2469,22 +2475,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             for (const tile of tiles) assert.equal(tile.panel, find(s, 'v2-workouts'), `${profile}: partial cards must render above Workouts, not behind it`);
             assert.equal(opened.size, tiles.length, 'Every supplied card opens directly when fully visible');
-            if (profile === 'mobile') { select(find(s, 'v2-tab-community')); expose(); }
-            const friends = s.parts.filter(p => /^v2-friend-friend-/.test(p.name)); assert.equal(friends.length, 12);
-            const checkFriends = () => {
-              const visible = friends.filter(p => !p.hidden); assert.ok(visible.length > 0 && visible.length < friends.length);
-              for (const p of visible) {
-                const v = p.inputViewports[0]; assert.equal(p.peek, 0); assert.deepEqual(p.scrollViewports, p.inputViewports);
-                assert.ok(p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01, `${profile}: whole settled Friends card ${p.name}`);
-                let fades = 0; const gradient = draw.createLinearGradient; draw.createLinearGradient = (...args) => { fades++; return gradient.apply(draw, args); };
-                try { p.redraw(); } finally { draw.createLinearGradient = gradient; } assert.equal(fades, 0, 'Whole settled Friends row does not fade');
-              }
-              const up = find(s, 'v2-friends-up'), down = find(s, 'v2-friends-down'), bottom = Math.max(...visible.map(p => p.y + p.h / 2));
-              assert.equal(up.y, down.y); assert.equal((up.x + down.x) / 2, find(s, 'v2-community').x); assert.ok(up.y - up.h / 2 - bottom >= homeKit.metrics.TARGET_GAP);
-            };
-            checkFriends();
-            for (const direction of ['down', 'up']) { const arrow = find(s, `v2-friends-${direction}`); let moves = 0; while (!arrow.disabled && moves++ < 12) { select(arrow); settle(); expose(); checkFriends(); } assert.ok(arrow.disabled); }
-            if (profile === 'mobile') { select(find(s, 'v2-tab-workouts')); expose(); checkCarousel(); }
+            if (profile === 'mobile') {
+              select(find(s, 'v2-tab-stats')); expose();
+              assert.ok(paint(find(s, 'v2-stats')).ink.some(row => row.value === '—'));
+              assert.ok(!s.parts.some(p => p.name === 'v2-workouts'));
+              select(find(s, 'v2-tab-workouts')); expose(); checkCarousel();
+            }
             const current = s.parts.slice(), retiringOwner = find(s, 'v2-workouts'), retiringRegion = api.getScrollRegions(menu).find(r => r.owner === retiringOwner);
             assert.ok(retiringRegion); assert.equal(retiringRegion.beginDrag(now), true); now += 20; assert.equal(retiringRegion.dragBy(stride / 3, now), true);
             const retiredArrow = find(s, 'v2-carousel-next'), retiredCard = current.find(p => /^v2-card-\d+-\d+$/.test(p.name) && !p.hidden);
@@ -2501,7 +2497,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = false; const scoped = api.createKit(menu, pc, { profile: 'desktop' });
           try {
             const chrome = scoped.add({ kind: 'plate', name: 'adjacent-home-host', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); api.hoverTip(scoped, chrome, 'Host'); const before = new Set(updates), m = scoped.metrics, samples = Array.from({ length: 10 }, (_, i) => ({ ...cards[i % cards.length], id: `adjacent:${i}`, name: `Host tile ${i}`, hover: { summary: 'Host eight-song summary', songs: Array.from({ length: 8 }, (_, j) => ({ id: `adjacent:song/${j}`, title: `Host song ${j}`, length: '3:00' })) } })), supplied = freezeHome({ ...overflowing, today: undefined, rows: overflowing.rows.map(row => ({ ...row, cards: samples })) });
-            const s = createHomeScreen({ kit: scoped, menu }, { model: supplied, actions: { openPlaylist() {}, joinFriend() {} } }); s.reveal({ delay: 0 }); for (const p of s.parts) { p.show = p.want = 1; if (p.target) p.target.hover = false; } const panel = find(s, 'v2-workouts'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name)), first = tiles.find(p => p.name === 'v2-card-0-0'), v = first.inputViewports[0], nominal = Math.max(first.h * 1.3, m.TEXT_MIN * 9);
+            const s = createHomeScreen({ kit: scoped, menu }, { model: supplied, actions: { openPlaylist() {} } }); s.reveal({ delay: 0 }); for (const p of s.parts) { p.show = p.want = 1; if (p.target) p.target.hover = false; } const panel = find(s, 'v2-workouts'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name)), first = tiles.find(p => p.name === 'v2-card-0-0'), v = first.inputViewports[0], nominal = Math.max(first.h * 1.3, m.TEXT_MIN * 9);
             assert.ok(panel.columns >= 1 && panel.columns <= 9, 'Single approximate-nine strip preserves native floors');
             assert.equal(tiles.length, supplied.rows.reduce((n, row) => n + row.cards.length, 0));
             assert.equal(s.parts.filter(p => p.name === 'v2-hero').length, 1);
@@ -2531,7 +2527,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       }
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
-    console.log('Shared Home panel-bound hover/masked peek+busy overlays/BODY captions/whole Friends endpoints/profile-switch regressions passed (source-only).');
+    console.log('Shared Home panel-bound hover/masked peek+busy overlays/BODY captions/Progress and Workouts tabs/profile-switch regressions passed (source-only).');
     // Library is a separate public body on that same native kit boundary, not a host/service clone.
     const libraryModel = freezeHome({ rows: [{ id: 'saved', label: 'Host library', cards: [homeCard] }],
       feed: { status: 'ready' }, view: 'three-rows' });
@@ -3073,48 +3069,6 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Account Privacy authoritative-toggle/age-restriction/native-width/staged-lifetime checks passed (source-only).');
-    const friendsModel = freezeHome({ signedIn: true, section: 'activity', sections: ['activity', 'you', 'code', 'add', 'requests', 'list', 'referrals'].map(id => ({ id, label: id })), disabled: false, restriction: null, message: null, signInDisabled: false, summary: null,
-      activity: [{ id: 'host-activity', who: 'Host friend', what: 'Host workout', when: 'Host time', isYou: false, reactedBy: [], reactions: [{ id: 'host-reaction', emoji: '🔥', count: null, selected: false, disabled: false }] }], yourActivity: [],
-      progress: { dayStreak: null, weekStreak: null, weekMinutes: null, days: [null, null, null, null, null, null, null] }, code: { value: 'HOST-23', qr: null, disabled: false }, add: { value: 'ABC234', disabled: false, sendDisabled: false, findHandleVisible: true }, requests: [{ id: 'host-request', text: 'Host request', disabled: false }], friends: [{ id: 'host-person', handle: 'Host person', last: null, disabled: false }], referral: { title: 'Host referral title', body: 'Host referral detail' }, showBack: true });
-    for (const profile of ['desktop', 'mobile', 'vr']) {
-      const friendsKit = api.createKit(menu, pc, { profile });
-      try {
-        const persistent = friendsKit.add({ kind: 'plate', name: 'host-friends-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
-        api.hoverTip(friendsKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
-        const actions = Object.fromEntries(['guestSignIn', 'selectSection', 'react', 'invite', 'newCode', 'enterCodeKey', 'deleteCodeKey', 'sendRequest', 'findByHandle', 'acceptRequest', 'declineRequest', 'removeFriend', 'blockFriend', 'reportFriend', 'back'].map(key => [key, (...args) => calls.push([key, ...args])]));
-        const screen = createFriendsScreen({ kit: friendsKit, menu }, { model: friendsModel, actions });
-        const choose = name => { const p = screen.parts.find(part => part.name === name); assert.ok(p?.target, `${profile}: ${name}`); p.show = p.want = 1; return p; };
-        assert.equal(screen.parts.find(part => part.name === 'friends-panel').w, profile === 'desktop' ? 1300 : friendsKit.layout.centre.w);
-        const react = choose('react-host-activity-host-reaction'); react.target.onSelect('ray'); react.target.onSelect('ray');
-        assert.equal(calls.length, 2, `${profile}: reaction action; disabled=${react.disabled}`);
-        assert.deepEqual(calls.slice(-2), [['react', 'host-activity', 'host-reaction', react, 'ray'], ['react', 'host-activity', 'host-reaction', react, 'ray']], 'Friends reaction remains host intent, not optimistic success');
-        const original = screen.parts.slice(); screen.update(friendsModel); assert.deepEqual(screen.parts, original);
-        screen.update({ ...friendsModel, restriction: 'Host restricted' });
-        const restricted = choose(react.name), count = calls.length; restricted.target.onSelect('ray'); assert.equal(calls.length, count); assert.ok(!restricted.locked);
-        for (const [section, name, action, args] of [['requests', 'req-accept-host-request', 'acceptRequest', ['host-request']], ['list', 'friend-report-host-person', 'reportFriend', ['host-person']], ['code', 'friends-invite', 'invite', []], ['add', 'kp-2', 'enterCodeKey', ['2']]]) {
-          screen.update({ ...friendsModel, section, ...(section === 'add' ? { add: { ...friendsModel.add, value: 'ABC23', sendDisabled: true } } : {}) });
-          const p = choose(name); const n = calls.length; p.target.onSelect('ray');
-          assert.equal(calls.length, n + 1, `${profile} ${section}: expected native action; disabled=${p.disabled}`);
-          assert.deepEqual(calls.at(-1), [action, ...args, p, 'ray']);
-          assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)));
-        }
-        const page = choose('kp-page'); page.target.onSelect('ray'); assert.ok(screen.parts.some(part => part.name === 'kp-8'), 'Authored keypad paging is local UI and requires no host callback');
-        screen.update({ ...friendsModel, section: 'add' });
-        const send = choose('kp-send'), sentBefore = calls.length; send.target.onSelect('ray'); assert.equal(calls.length, sentBefore + 1); assert.deepEqual(calls.at(-1), ['sendRequest', 'ABC234', send, 'ray']);
-        screen.update({ ...friendsModel, section: 'add', add: { ...friendsModel.add, sendDisabled: true } });
-        const unavailable = choose('kp-send'), before = calls.length; unavailable.target.onSelect('ray'); assert.equal(calls.length, before);
-        for (const section of ['you', 'referrals']) { screen.update({ ...friendsModel, section }); assert.ok(screen.parts.some(part => part.name === (section === 'you' ? 'you-streaks' : 'friends-referrals'))); }
-        screen.update({ ...friendsModel, signedIn: false }); assert.equal(screen.parts.find(part => part.name === 'friends-panel').w, profile === 'desktop' ? 760 : friendsKit.layout.centre.w);
-        const signin = choose('friends-signin'); signin.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['guestSignIn', signin, 'ray']);
-        const candidate = createFriendsScreen({ kit: friendsKit, menu }, { model: friendsModel, actions: {} }); candidate.reveal({ delay: 0 });
-        assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length);
-        screen.remove(); screen.remove(); assert.ok(candidate.parts.every(part => part.alive && !part.removing));
-        const disabled = candidate.parts.find(part => part.name === react.name); assert.ok(!disabled.target || disabled.disabled || disabled.target.disabled);
-        candidate.remove(); candidate.remove(); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
-      } finally { friendsKit.dispose(); }
-      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
-    }
-    console.log('Shared Friends seven-section/native-ID/restriction/keypad/authoritative-state/staged-lifetime checks passed (source-only).');
     const audioModel = freezeHome({ music: { value: 6, ready: true, previousDisabled: false, nextDisabled: false }, sfx: { value: null, ready: false, previousDisabled: true, nextDisabled: true }, disabled: false, showBack: true });
     const achievementsModel = freezeHome({ achievements: [{ id: 'host-milestone', title: 'Host milestone', detail: 'Host supplied detail', selected: true, animate: true }], showBack: true });
     for (const profile of ['desktop', 'mobile', 'vr']) {

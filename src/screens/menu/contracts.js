@@ -1,41 +1,22 @@
 // @ts-check
 /**
- * Home receives plain read-only display records, not provider DTOs or services.
- * IDs are stable host identities. Artwork is already decoded; null means unavailable.
- * Nullable statistics mean unknown (rendered as an em dash), never an inferred zero.
- * Hosts replace snapshots through update; no record/array/image is mutated or serialized.
+ * Home receives read-only display records. Stable IDs, decoded art and progress
+ * come from the host. Null means unavailable, not zero or incomplete.
  *
- * @typedef {'stats'|'workouts'|'community'} HomePanel
- * @typedef {'friends'|'activity'} HomeCommunity
- * @typedef {'heart'|'applause'|'fire'} HomeReaction
+ * @typedef {'stats'|'workouts'} HomePanel
  * @typedef {'ready'|'loading'|'empty'|'error'} HomeFeedStatus
  * @typedef {Readonly<{id:string,title:string,length:string|null}>} HomeSong
  * @typedef {Readonly<{summary:string|null,songs:ReadonlyArray<HomeSong>}>} HomeHover
  * @typedef {Readonly<{id:string,name:string,artwork:CanvasImageSource|null,completed:boolean|null,disabled:boolean,hover:HomeHover|null}>} HomePlaylist
  * @typedef {Readonly<{id:string,label:string,cards:ReadonlyArray<HomePlaylist>}>} HomeWorkoutRow
  * @typedef {Readonly<{goalDays:number|null,completedDays:number|null,level:number|null,points:number|null,days:ReadonlyArray<boolean|null>}>} HomeProgress
- * @typedef {Readonly<{id:string,name:string,status:string,online:boolean,joinLabel:string,joinEnabled:boolean}>} HomeFriend
- * @typedef {Readonly<{status:HomeFeedStatus|'unavailable',title:string,detail:string,items:ReadonlyArray<HomeFriend>}>} HomeFriends
- * @typedef {Readonly<{count:number|null,selected:boolean,enabled:boolean}>} HomeReactionState
- * @typedef {Readonly<{id:string,name:string,event:string,playlist:HomePlaylist|null,achievementId:string|null,reactions:Readonly<{heart:HomeReactionState,applause:HomeReactionState,fire:HomeReactionState}>}>} HomeActivityEvent
- * @typedef {Readonly<{status:HomeFeedStatus|'unavailable',title:string,detail:string,items:ReadonlyArray<HomeActivityEvent>}>} HomeActivity
  * @typedef {Readonly<{status:HomeFeedStatus,title?:string,detail?:string}>} HomeFeed
- * @typedef {Readonly<{progress:HomeProgress,rows:ReadonlyArray<HomeWorkoutRow>,feed:HomeFeed,friends:HomeFriends,activity:HomeActivity,view?:'three-rows'|'two-rows',initialPanel?:HomePanel,initialCommunity?:HomeCommunity,initialPlaylistId?:string|null}>} HomeModel
+ * @typedef {Readonly<{progress:HomeProgress,rows:ReadonlyArray<HomeWorkoutRow>,feed:HomeFeed,today?:HomePlaylist|null,view?:'three-rows'|'two-rows',initialPanel?:HomePanel,initialPlaylistId?:string|null}>} HomeModel
  *
- * Rows/cards retain host order in one strip; `view` is compatibility-only.
- * Supply three cards per category (Recommended, Popular, New to you). Each
- * occurrence paints its own row.label. The host supplies real playlists only.
- * initialPlaylistId seeds the center, otherwise the middle occurrence centers.
- * Portrait scrolls vertically; landscape and XR scroll horizontally. End padding
- * keeps the first and last cards reachable. Only a whole settled card invokes
- * openPlaylist. Unknown completed paints no completion circle/check.
- *
- * Every action runs synchronously on the native selection stack. `part` and `input`
- * are the unmodified kit arguments (pointer/XR/webcam origins included). Hosts own
- * authorization, routing and authoritative join/reaction/retry results. Missing
- * actions disable their controls; invocation never fabricates a successful result.
- * UI-only panel/community selection is local, with optional notification intents.
- * Bars/account/settings/calibration/navigation remain entirely host-owned.
+ * Rows retain host order, newest first. Portrait scrolls vertically; landscape
+ * and XR scroll horizontally. Only a whole settled card invokes openPlaylist.
+ * The native selection stack passes the unmodified part and input to the host.
+ * Panel selection is local. Authorization, navigation and retries are host-owned.
  *
  * @callback HomeOpen
  * @param {string} id
@@ -44,13 +25,8 @@
  * @returns {void}
  * @typedef {Readonly<{
  * openPlaylist?:HomeOpen,
- * openAchievement?:HomeOpen,
- * openFriends?:(part:object,input:unknown)=>void,
- * joinFriend?:HomeOpen,
- * react?:(eventId:string,reaction:HomeReaction,part:object,input:unknown)=>void,
  * retry?:(part:object,input:unknown)=>void,
- * selectPanel?:(panel:HomePanel)=>void,
- * selectCommunity?:(community:HomeCommunity,part:object,input:unknown)=>void
+ * selectPanel?:(panel:HomePanel)=>void
  * }>} HomeActions
  */
 export {};
