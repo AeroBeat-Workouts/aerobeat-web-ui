@@ -94,9 +94,10 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           gc => { gc.translate(left - v.x + (axis === 'x' ? offset : 0), top - v.y + (axis === 'y' ? offset : 0)); raw(gc, W, H, item); });
       };
       return (x, y, busy = false, absent = false) => {
-        place(x, y, busy, absent); it.scrollAbsent = absent;
         const l = x - it.w / 2, t = y - it.h / 2;
         const inside = inputs.some(v => l >= v.x - 0.01 && l + it.w <= v.x + v.w + 0.01 && t >= v.y - 0.01 && t + it.h <= v.y + v.h + 0.01);
+        // A zero margin alone still crops intersecting cards. Omit them entirely.
+        place(x, y, busy, absent || (peek === 0 && !inside)); it.scrollAbsent = absent;
         if ((!inside && !it.hidden) || unavailable()) {
           disableTarget(menu, it, true); it.fade = (1 / 0.45) * (it.baseFade ?? 1);
         }

@@ -2372,9 +2372,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 if (p.hidden) continue;
                 const result = paint(p), n = calls.length;
                 assert.equal(result.images, 1); assert.equal(result.arcs, 2);
-                if (p.peeking) {
-                  assert.ok(p.disabled && p.target.disabled); select(p); assert.equal(calls.length, n); continue;
-                }
+                assert.ok(!p.peeking, 'Home roulette paints only whole cards');
                 const clip = p.inputViewports[0];
                 assert.ok(p.x - p.w / 2 >= clip.x - .01 && p.x + p.w / 2 <= clip.x + clip.w + .01 &&
                   p.y - p.h / 2 >= clip.y - .01 && p.y + p.h / 2 <= clip.y + clip.h + .01, `${p.name}: fully contained before opening`);
@@ -2431,7 +2429,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const cancelledAt = indexAtCenter();
             assert.ok(Math.abs(cancelledAt - Math.round(cancelledAt)) > .01, 'This is a REAL fractional content offset');
             assert.equal(region.cancelDrag(), true);
-            assert.ok(!edge.hidden && edge.peeking && edge.disabled && edge.target.disabled, 'Half-cropped native card stays disabled after busyfalse cancellation');
+            assert.ok(edge.hidden && !edge.root.enabled && !edge.peeking && edge.disabled && edge.target.disabled, 'Half-cropped native card stays unpainted and disabled after cancellation');
             for (const p of tiles.filter(p => !p.hidden && !p.peeking)) assert.ok(!p.disabled && !p.target.disabled, 'Cancellation restores only whole cards');
             const cancelledCalls = calls.length; select(edge); for (let frame = 0; frame < 60; frame++) tick();
             assert.equal(calls.length, cancelledCalls); assert.ok(Math.abs(indexAtCenter() - cancelledAt) < .001, 'Partial callback is inert even after busyfalse');
