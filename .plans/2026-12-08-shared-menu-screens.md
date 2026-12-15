@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 5:10 PM ET
+## Next acceptance checks — Dec 15, 5:33 PM ET
+
+Latest browser access restored. Game `c0905fcc+` remembered Mouse through reload, denied workout start, and cleared the choice through Demo reset (`.review/mouse92-latest7.log`). Both Latest hosts reached Popular → scroll → Preview → Library and For You → Preview at 2× without camera calls or page errors (`.review/lib92-latest8.log`, SD `mouse92-MSbfhI`). Inspect the returned row, art and first song before acceptance. SDK `78f6e3e` (cover) and `cd2ea84` (center) passed source checks and went to 467 for paired repin; confirm served SDK separately.
+
+`.19.1` isolated A/B: both hosts built against the same candidate SDK. Coder `66f06413-b07c-481b-9245-7319abe4a5a7` verified running then finished isolated game navigation edits. Game already advances directly, unlike Demo. Check branding, bottom-left build label and supply missing game B navigation before fresh review. No candidate promotion.
+
+### Prior checks — Dec 15, 5:10 PM ET
 
 Priority: repair Preview, Home and Library, verify paired pins, then pre-shell A/B. 467 confirms Latest game `2bc81fec`, demo `d9e2cc3f`, SDK `3ce5af0b` include retention and game Mouse persistence, not dual-grade host wiring. Verify rather than infer from pins. `.19.1.1` finished: isolated SD game build passed HTTP checks, not browser acceptance.
 
