@@ -9,13 +9,13 @@
  * theme. Browsing must not optimistically change current or apply a theme.
  * description, normalized focusY and two-stop fallbackColors are optional
  * host-supplied display facts. No per-theme art metadata lives here.
- * @typedef {Readonly<{themes:ReadonlyArray<ThemeRecord>,disabled?:boolean,switchDisabled:boolean,switchLocked:boolean,switchRestriction?:string,reactive?:Readonly<{value:boolean|null,enabled:boolean|null}>|null,showBack?:boolean,backDisabled?:boolean,message?:string|null,error?:string|null}>} ThemeModel
+ * @typedef {Readonly<{themes:ReadonlyArray<ThemeRecord>,disabled?:boolean,switchDisabled:boolean,switchLocked:boolean,switchRestriction?:string,reactive?:Readonly<{value:boolean|null,enabled:boolean|null,description?:string}>|null,showBack?:boolean,backDisabled?:boolean,message?:string|null,error?:string|null}>} ThemeModel
  * switchDisabled/switchLocked are real host policy flags, never inferred from
  * account identity here. Only Switch can be Premium-locked; all rows remain
  * free to browse/preview. A guest cannot override playlist-defined auto-themes;
  * that authorization and automatic switching remain entirely host-owned.
  * Optional reactive is a host-owned preference/capability fact. Missing/null
- * whole fact preserves legacy geometry. Unknown value paints an em dash, not
+ * whole fact omits the preview control and its short description. Unknown value paints an em dash, not
  * Off. Only known value + enabled===true + setReactive + existing global/native
  * guards can request !value. HOST initializes/persists its true default; C19
  * owns the music signal. No optimistic flip, loading or readiness reset here.

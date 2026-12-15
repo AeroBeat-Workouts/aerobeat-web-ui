@@ -17,10 +17,11 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     const m = kit.metrics, L = kit.layout, c = L.centre, narrow = m.id === 'mobile';
     const barGap = c.top - (L.headerY + L.headerH / 2);
     const top = narrow ? c.top + NARROW.sectionH + barGap : c.top, bottom = c.bottom;
-    const list = { x: narrow ? c.x : c.x - 290, w: narrow ? c.w : 760 };
-    const preview = { x: narrow ? c.x : c.x + 390, w: narrow ? c.w : 560 };
+    const gap = Math.max(32, m.TARGET_GAP);
+    const list = { x: narrow ? c.x : c.x - 280 - gap / 2, w: narrow ? c.w : 760 };
+    const preview = { x: narrow ? c.x : c.x + 380 + gap / 2, w: narrow ? c.w : 560 };
     const reactive = s.reactive != null, status = hasHostStatus(s);
-    const catalogBottom = bottom - PAD - (reactive ? m.TARGET_MIN + m.TARGET_GAP : 0) - (status ? m.TARGET_MIN + m.TARGET_GAP : 0);
+    const catalogBottom = bottom - PAD - (status ? m.TARGET_MIN + m.TARGET_GAP : 0);
     const rowH = Math.max(142, m.TARGET_MIN), pitch = rowH + m.TARGET_GAP;
     const rowTop = top + PAD + m.TARGET_MIN + m.TARGET_GAP, room = catalogBottom - rowTop;
     const count = s.themes.length;
@@ -96,9 +97,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
       if (!narrow || tab === 'list') {
         const inner = list.w - PAD * 2;
         const owner = panel('theme-list', list, (g) => {
-          const block = m.H2 * 1.05 + m.TEXT_MIN * 1.25, headTop = (m.TARGET_MIN - block) / 2;
-          T(g, 'Theme', PAD, PAD + headTop + m.H2 * 0.85, { size: m.H2, color: palette.text, max: inner });
-          T(g, 'The look of every menu', PAD, PAD + headTop + m.H2 * 1.05 + m.TEXT_MIN * 0.95, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: inner });
+          T(g, 'Theme', PAD, PAD + m.TARGET_MIN / 2 + m.H2 * 0.36, { size: m.H2, color: palette.text, max: inner });
         });
         const viewport = { x: list.x - inner / 2, y: rowTop, w: inner, h: Math.max(0, visible * rowH + (visible - 1) * m.TARGET_GAP) };
         offset = Math.max(0, Math.min(limit, offset));
@@ -127,7 +126,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         });
         motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paintRows, motions, owner, { axis: 'y', viewports: [viewport], pixelsPerUnit: pitch, owner, depth: 1.7 });
         if (limit > 0) {
-          const arrowY = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2;
+          const arrowY = catalogBottom - m.TARGET_MIN / 2;
           const dx = Math.max(55, (m.TARGET_MIN + m.TARGET_GAP) / 2);
           motion.arrows = ['up', 'down'].map((direction, i) => {
             const it = homeV2Chevron(ctx, `theme-${direction}`, list.x + (i ? dx : -dx), arrowY, direction, false, () => { if (!dead && !removed) motion.move(i ? 1 : -1); });
@@ -136,28 +135,16 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         }
         if (status) hostStatus(ctx, { id: 'theme-list-status', model: snapshot, x: list.x, top: catalogBottom + m.TARGET_GAP,
           w: inner, h: m.TARGET_MIN, panel: owner, motions, moving, alive: () => !dead && !removed });
-        if (reactive) {
-          reactivePart = part(kit, 'theme-reactive', list.x, bottom - PAD - m.TARGET_MIN / 2, inner, m.TARGET_MIN, (g, W, H) => {
-            rowBackground(g, W, H);
-            const scale = 1.4, value = snapshot.reactive?.value, switchW = 54 * scale;
-            T(g, 'Reactive theme', PAD, H / 2 + m.BODY * 0.36, { size: m.BODY, color: palette.text, max: W - PAD * 2 - switchW - m.TARGET_GAP });
-            if (typeof value === 'boolean') toggle(g, W - PAD - switchW, H / 2 - 15 * scale, value, { scale });
-            else T(g, '—', W - PAD - switchW / 2, H / 2 + m.TEXT_MIN * 0.36, { size: m.TEXT_MIN, align: 'center', color: palette.mutedText });
-          }, (nativePart, input) => {
-            if (!dead && !removed && nativePart.alive && !nativePart.removing && !nativePart.hidden && !nativePart.disabled && !reactiveBlocked()) {
-              actions.setReactive?.(!snapshot.reactive.value, nativePart, input);
-            }
-          }, { kind: 'plate', noMat: true, depth: 1.7 });
-          reactivePart.panel = owner;
-        }
       }
       if (!narrow || tab === 'preview') {
         const inner = preview.w - PAD * 2;
         const artTop = PAD + m.TARGET_MIN + 12, descSize = Math.max(m.TEXT_MIN, 30), ctaTop = bottom - PAD - m.TARGET_MIN;
         const statusTop = ctaTop - m.TARGET_GAP - m.TARGET_MIN;
-        const copyBottom = status ? statusTop : ctaTop;
+        const reactiveH = Math.max(m.TARGET_MIN, m.BODY + m.TEXT_MIN + 24);
+        const controlsTop = status ? statusTop : ctaTop;
+        const copyBottom = reactive ? controlsTop - m.TARGET_GAP - reactiveH : controlsTop;
         const originalArtH = Math.min(300, Math.round(inner * 9 / 16));
-        const artH = status ? Math.max(1, Math.min(originalArtH, copyBottom - top - m.TARGET_GAP - artTop - 16 - descSize * 1.3)) : originalArtH;
+        const artH = Math.max(1, Math.min(originalArtH, copyBottom - top - m.TARGET_GAP - artTop - 16 - descSize * 2.6));
         previewPanel = panel('theme-preview', preview, (g) => {
           const entry = chosen();
           T(g, clipped(g, entry?.label ?? '—', inner, m.H2), PAD, PAD + 50, { size: m.H2, color: palette.text, max: inner });
@@ -179,6 +166,23 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
           if (!dead && !removed && !nativePart.disabled && !switchBlocked() && snapshot.switchLocked === false && entry) actions.switchTheme?.(entry.id, nativePart, input);
         }, { kind: 'plate', noMat: true, depth: 1.69, locked: Boolean(chosen() && !chosen().current && !snapshot.switchRestriction && snapshot.switchLocked) });
         switchPart.panel = previewPanel;
+        if (reactive) {
+          reactivePart = part(kit, 'theme-reactive', preview.x, copyBottom + reactiveH / 2, inner, reactiveH, (g, W, H) => {
+            rowBackground(g, W, H);
+            const scale = 1.4, switchW = 54 * scale, max = W - PAD * 2 - switchW - m.TARGET_GAP;
+            const { value, description } = snapshot.reactive;
+            const mid = H / 2 - (description ? (m.TEXT_MIN + 6) / 2 : 0);
+            T(g, 'Reactive', PAD, mid + m.BODY * 0.36, { size: m.BODY, color: palette.text, max });
+            if (description) T(g, description, PAD, H / 2 + (m.BODY + 6) / 2 + m.TEXT_MIN * 0.36, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max });
+            if (typeof value === 'boolean') toggle(g, W - PAD - switchW, H / 2 - 15 * scale, value, { scale });
+            else T(g, '—', W - PAD - switchW / 2, H / 2 + m.TEXT_MIN * 0.36, { size: m.TEXT_MIN, align: 'center', color: palette.mutedText });
+          }, (nativePart, input) => {
+            if (!dead && !removed && nativePart.alive && !nativePart.removing && !nativePart.hidden && !nativePart.disabled && !reactiveBlocked()) {
+              actions.setReactive?.(!snapshot.reactive.value, nativePart, input);
+            }
+          }, { kind: 'plate', noMat: true, depth: 1.7 });
+          reactivePart.panel = previewPanel;
+        }
         if (status) hostStatus(ctx, { id: 'theme-preview-status', model: snapshot, x: preview.x, top: statusTop,
           w: inner, h: m.TARGET_MIN, panel: previewPanel, motions, moving, alive: () => !dead && !removed });
       }
@@ -203,7 +207,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         const old = prior.themes.find(t => t.selected), nextSelected = chosen();
         const previewChanged = old?.id !== nextSelected?.id || old?.label !== nextSelected?.label || old?.decodedCover !== nextSelected?.decodedCover || old?.fallbackColors !== nextSelected?.fallbackColors || old?.description !== nextSelected?.description || prior.switchRestriction !== next.switchRestriction;
         const switchChanged = old?.id !== nextSelected?.id || old?.current !== nextSelected?.current || old?.disabled !== nextSelected?.disabled || prior.disabled !== next.disabled || prior.switchDisabled !== next.switchDisabled || prior.switchLocked !== next.switchLocked || prior.switchRestriction !== next.switchRestriction;
-        const reactiveChanged = prior.reactive?.value !== next.reactive?.value || prior.reactive?.enabled !== next.reactive?.enabled || prior.disabled !== next.disabled;
+        const reactiveChanged = prior.reactive?.value !== next.reactive?.value || prior.reactive?.enabled !== next.reactive?.enabled || prior.reactive?.description !== next.reactive?.description || prior.disabled !== next.disabled;
         refresh(); if (previewChanged) previewPanel?.redraw(); if (switchChanged) switchPart?.redraw(); if (reactiveChanged) reactivePart?.redraw();
       },
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
