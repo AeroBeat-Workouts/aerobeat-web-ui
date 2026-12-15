@@ -32,8 +32,10 @@ const menu = {
     mesh, quad:mesh(), texture:() => ({ destroy:noop }), addRender(entity) { entity.render = { meshInstances:[{}] }; } },
 };
 const kit = createKit(menu, pc, { profile:'desktop', isReducedMotion:() => true });
-const names = new URLSearchParams(location.search).has('orbit') ? collections.orbit : collections.tide;
-let selected = 0, style = 'male';
+const query = new URLSearchParams(location.search);
+const collection = Object.keys(collections).find(key => query.has(key)) ?? 'tide';
+const names = collections[collection];
+let selected = 0, style = collection === 'female' ? 'female' : 'male';
 function sample() {
   const icons = names.map((art,id) => ({ id:String(id), label:art, art, selected:id === selected }));
   const figure = { style, suit:'#2074A3', accent:'#FFBC45', glow:'#33CFCC' };

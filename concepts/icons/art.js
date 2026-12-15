@@ -1,4 +1,10 @@
+import { animals, animal } from './animals.js';
+import { workout, sport } from './workout.js';
+
 export const collections = {
+  male: ['Ace', 'Sprint', 'Bass', 'Afterburn', 'Titan', 'Champion'],
+  female: ['Skye', 'Breeze', 'Melody', 'Neon', 'Vega', 'Reign'],
+  workout, animals,
   tide: ['Breakwater', 'Daybreak', 'Alpine', 'Aurora', 'Eclipse', 'Starfall'],
   orbit: ['Pip', 'Kick', 'Loop', 'Vox', 'Glitch', 'Tempo'],
 };
@@ -27,6 +33,75 @@ export function paintAvatarIcon(g, icon, cx, cy, r) {
   function star(x,y,s) {
     g.save(); g.translate(x,y); g.scale(s,s);
     shape('M0 -8 Q1 -1 7 0 Q1 1 0 8 Q-1 1 -7 0 Q-1 -1 0 -8',white); g.restore();
+  }
+  const a = animals.indexOf(icon.art), w = workout.indexOf(icon.art);
+  const female = collections.female.includes(icon.art);
+  const n = (female ? collections.female : collections.male).indexOf(icon.art);
+  if (a >= 0 || w >= 0 || n >= 0) {
+    g.clip(dot(0,0,40));
+    if (a >= 0) animal(g,a);
+    else if (w >= 0) sport(g,w);
+    else portrait();
+    g.restore(); return;
+  }
+
+  // Meshy ghost: cool pearl skin, a swept fringe or crop, raglan jersey and aqua piping.
+  function portrait() {
+    const accent = ['#24fff1','#fcfc83','#ffa6ed','#ff623e','#31f3ff','#ffc131'][n];
+    const sky = (female ? ['#8353ff','#ff664a','#1264d6','#f01591','#3d2493','#ac1949'] :
+      ['#0063bf','#ed461e','#8337c9','#302682','#02496d','#612692'])[n];
+    const hair = gradient(female?'#70499c':'#355f98',ink,ink);
+    const skin = gradient('#fff','#cfeeff','#8099de');
+    const alloy = gradient(white,'#99cfed',white,'#448dae');
+    dot(0,0,39,gradient(sky,sky,accent),2,ink);
+    g.clip(dot(0,0,36,null,2,n>=3?'#ffdf76':white));
+    if (n===1 || n===3) shape('M-40 11 L40 -29 M-40 22 L40 -18',null,4,accent);
+    if (n===2) g.rotate(female?-.23:.23);
+    if (female) {
+      shape('M-11 -21 C-30 -41 -28 4 -39 6 Q-22 12 -15 -6 L-12 10 L5 -14Z',hair,3);
+      shape('M-29 3 Q-23 -1 -22 -12',null,3,accent);
+    }
+    shape(female?'M-26 42 Q-25 23 -9 19 H9 Q25 23 26 42Z':'M-36 42 Q-34 21 -10 18 H10 Q34 21 36 42Z',ink,2);
+    shape('M-17 24 L-11 20 H11 L17 24 L13 40 H-13Z',white,3,accent);
+    shape('M-9 10 V21 L0 28 L9 21 V10', '#7090c6',3);
+    if (n===1) {
+      if (female) g.scale(-1,1);
+      shape('M-12 20 L-13 4 Q-27 -23 0 -24 Q17 -26 17 -6 L23 2 L18 4 L16 13 Q14 18 4 16 L0 23',skin,3);
+      shape('M-15 8 Q-27 -9 -18 -19 L-24 -21 Q6 -38 18 -20 L20 -13 L5 -16 L-7 -4 L-12 -6Z',hair,3);
+      shape('M-21 -11 L16 -17',null,6,accent);
+      shape('M6 -7 L14 -5 M10 9 L16 8',null,2.5); dot(12,-1,2.5,ink); return;
+    }
+    g.scale(female?.9:1,1);
+    dot(-18,1,5,skin,2); dot(18,1,5,skin,2);
+    shape(female?'M-19 -7 Q-19 -26 0 -26 Q19 -26 19 -7 L17 6 Q14 15 0 20 Q-14 15 -17 6Z':'M-19 -10 Q-19 -25 0 -25 Q19 -25 19 -10 L17 10 L7 19 H-7 L-17 10Z',skin,3);
+    shape(female?'M-19 11 Q-33 -26 -5 -27 Q18 -36 22 -9 L18 10 Q17 -8 7 -16 Q-2 -6 -15 -5Z':'M-18 1 L-23 -15 L-17 -13 L-20 -24 L-12 -21 Q-3 -33 19 -25 L15 -21 L22 -22 L18 1 L12 -12 Q0 -8 -14 -11Z',hair,3);
+    shape(female?'M-16 -12 Q-10 -21 1 -22':'M-8 -18 L6 -23 L2 -18',null,3,'#80b6fa');
+    if (n===3) {
+      shape('M-23 -6 Q0 -9 23 -6 L18 6 H6 L0 2 L-6 6 H-18Z',gradient('#ff334e','#ff9c23','#ffe683'),3);
+      shape('M-15 1 L-10 -4 M8 2 L14 -4',null,3,white);
+    } else if (n===2) {
+      shape('M-24 0 C-26 -40 26 -40 24 0',null,6,ink);
+      shape('M-24 0 C-26 -40 26 -40 24 0',null,3,accent);
+      for (const x of [-24,16]) box(x,-7,9,18,4,accent,3);
+      shape('M-13 1 Q-9 -6 -5 1 M5 1 Q9 -6 13 1',null,3);
+    } else {
+      for (const x of [-8,8]) {
+        dot(x,1,3.6,ink); dot(x-1,0,1.3,white);
+        if (female) shape(`M${x} 0 l${Math.sign(x)*5} -2`,null,2);
+      }
+      if (!female) shape('M-13 -6 L-5 -4 M13 -6 L5 -4',null,3);
+    }
+    shape(n===2?'M-7 7 H7 Q0 21 -7 7Z':'M-5 9 Q0 13 6 8',white,2.4);
+    if (n===4) {
+      shape('M-24 -1 Q-29 -31 0 -31 Q29 -31 24 -1 L15 -7 H-15Z',alloy,3);
+      shape('M-22 -20 L-8 -15 H8 L22 -20 M0 -28 V-15',null,4,'#08718f');
+      box(-8,-20,16,12,4,ink); shape('M-4 -12 L0 -16 L4 -12',null,2,accent);
+      for (const x of [-21,21]) { dot(x,1,8,alloy,3); dot(x,1,4,accent,2); }
+    }
+    if (n===5) {
+      shape('M-15 -12 L-22 -28 L-8 -22 L0 -34 L8 -22 L22 -28 L15 -12Z',gradient('#fff595','#ffab15','#ffc341'),3);
+      dot(0,-20,4,sky,2); star(-26,-6,.8); star(24,10,1);
+    }
   }
   const i = collections.tide.indexOf(icon.art);
   if (i !== -1) {
