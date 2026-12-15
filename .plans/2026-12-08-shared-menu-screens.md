@@ -2,7 +2,27 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 3:22 PM ET
+## Next acceptance checks — Dec 15, 5:10 PM ET
+
+Priority: repair Preview, Home and Library, verify paired pins, then pre-shell A/B. 467 confirms Latest game `2bc81fec`, demo `d9e2cc3f`, SDK `3ce5af0b` include retention and game Mouse persistence, not dual-grade host wiring. Verify rather than infer from pins. `.19.1.1` finished: isolated SD game build passed HTTP checks, not browser acceptance.
+
+**Diagnosis .20.6 — Preview and Library.** Problem: opening a playlist with boolean completion shows a lone ring under the description. Expected per 5:03 PM ET revision: upper-right on cover, with date/count on hover. `preview-content.js` deliberately skipped playlist cover history and appended a separate row. Previous layout assumed date/count was always supplied; missing metadata explains absent words, not the misplaced ring. `validate-menu-kit-api.js` explicitly asserted that row; Latest UI cover checks failed. Verify actual cover paint, unknown state, hover changes and no separate row. Restore the native cover mark and hover without inventing history. Retest song visibility and editor independently; whether freed space fixes masking is unknown. Game `app.js:1295` supplies empty personal arrays to `library-v2.js:51`, so an imported Easy entry cannot render through these feeds even with an empty query. Asked 467 to restore imported launch, Recent and Bookmarks and notify 06f3. Verify with real import after repin.
+
+### Earlier staging — Dec 15, 5:01 PM ET
+
+1. **Active — .41.19.1, 92.** Recovered from a failed session summary. Build the shared pre-shell in isolation. Replace the heading and subtitles with three large icon-left rows and exact hover copy. Compare A (fit panel, no nav, retain logo and Demo build label) with B (nav retained). Capture both real hosts side by side at 2–3× desktop, mobile and emulated VR. Fresh review and Cookie delivery to `/home/derrick/aerobeat-review/preshell-v2/` before any Latest promotion. No baseline change. Game build worker `.19.1.1` `1dd56796-02f5-4529-8832-70386340e9d8` verified running: stage isolated game on SD and validate rebuild command. Update README after selection.
+2. **Review complete, fixes open — .41.20.5 → .20.** Ten local captures confirmed guest navigation but showed a blank Rock Arena cover and masked first Heavy Metal Friday song. Diagnose art hydration and check the song target before and after scrolling. Prior browser attempt exited 75 (occupied), not a test result. Latest UI QA `d9e2cc3f` / `34deb376`: 261 passed, 27 failed; real description recovered. Triage Home center and Preview failures without weakening checks.
+3. **Awaiting paired verification — 467 installs, 92 tests.** Confirm current pins, retest game Mouse persistence before Search, then retention, personal feeds, Activity, Settings, HUD replay and RC toolbar. Preserve the remaining input, hands, journeys, social, wide Song and native Share checks below. Close only verified work.
+
+### Earlier handoff — Dec 15, 3:43 PM ET
+
+467 confirmed Latest still pairs demo `d0ea8daa` and game `cc3bb8bb` with SDK `ea646dae`. This SDK differs from `dd354f32` only in plan text. Neither old host proves the new Library contract. Verify the combined adapters and game Mouse persistence after integration. Check query retention, personal feed providers and both installed hosts before closure.
+
+Local demo at 2×: selecting a past Popular record returned Home because the stale-share check only knew today and direct shares. Demo `e5e2b973` now also accepts the exact selected Library record. The same click reached Preview, returned to scrolled Popular, then opened generated For You (`.review/lib92-browser3.log`, `.review/mouse92-X8S9k8`). Sent to 467. Fresh QA `.20.5` child `d4ec5434-4b14-4b21-9825-40670e273827` verified running: inspect those guest screenshots and interaction log for Home, Library and Preview mismatches and coverage gaps.
+
+Local emulated Quest with runtime `2a53973f`: squeeze moved results 0–7 to 4–11 without opening a card. Trigger operated arrows and opened Preview (`.review/grip92-quest1.log`, `.review/grip92-trigger1.log`). Not physical or installed proof.
+
+### Mouse checks — 3:22 PM ET
 
 Keep the two hosts together. 467 owns both Search retention paths and will combine the adapters locally before any Latest update. Both installed Mouse denial screenshots show the expected restriction and no workout launch. Game remembered the choice only in memory; 467 reports a local correction, not installed proof. At 3:24 PM ET both emulator links returned to setup through refresh (`.review/mouse92-Nfh8lG`), as did the game build-number link (`.review/mouse92-tF8VcG`). No camera calls or page errors. Because game already forgets Mouse on reload, repeat persistence before reset and both links after the correction.
 

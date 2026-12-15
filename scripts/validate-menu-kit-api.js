@@ -4302,9 +4302,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(screen.snapshot().modifiers[0].id, facts.modifiers[0].id);
                 expose35(); const cover = get35('preview-cover'), header = get35('preview-playlist-header');
                 assert.ok(cover.h > m.TARGET_MIN && cover.h <= 2 * m.TARGET_MIN && cover.w === cover.h, '35 enlarged square playlist art');
-                const completion = get35('preview-playlist-completion');
-                assert.ok(!painted(cover).shapes.some(s => s.path[0]?.kind === 'arc' && s.path[0].r === 11));
-                assert.ok(completion.y - completion.h / 2 >= cover.y + cover.h / 2 && painted(completion).shapes.some(s => s.path[0]?.kind === 'arc' && s.path[0].p[0] === 20 && s.path[0].p[1] === 20), 'Completion appears below the cover');
+                assert.ok(!screen.parts.some(p => p.name === 'preview-playlist-completion'));
+                assert.ok(painted(cover).shapes.some(s => s.path[0]?.kind === 'arc' && s.path[0].r === 11 && s.path[0].p[0] === cover.w - 20 && s.path[0].p[1] === 20), 'Completion is in the upper-right of the playlist cover');
                 const words = painted(header).text; for (const copy of [facts.playlist.creator, facts.playlist.length]) assert.ok(words.filter(t => t.font.startsWith('400 ')).map(t => t.value).join('').replace(/\s+/g, '').includes(copy.replace(/\s+/g, '')), '35 complete supplied formatted creator/length retain regular weight through native wrapping');
                 // Identity stays beside enlarged art, independent of the action row.
                 assert.equal(cover.h, 2 * m.TARGET_MIN, 'A2 preserves enlarged two-target artwork, never shrinks it to fit actions');
@@ -4319,9 +4318,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 }
                 for (let i = 0; i < headerActions.length; i++) for (const q of headerActions.slice(i + 1)) { const p = headerActions[i]; assert.ok(p.target !== q.target && (Math.abs(p.x - q.x) - (p.w + q.w) / 2 >= m.TARGET_GAP - .01 || Math.abs(p.y - q.y) - (p.h + q.h) / 2 >= m.TARGET_GAP - .01), 'A2 header actions remain distinct native targets with the full gap'); }
                 const modifierPanel = profile !== 'mobile' && get35('preview-modifiers');
-                for (const [completed, copy] of [[false, '• 0 of 1 completed'], [true, '• completed on Dec 15']]) {
+                for (const [completed, copy] of [[false, '0 of 1 completed'], [true, 'Completed on Dec 15']]) {
                   screen.update(freezeHome({ ...facts, playlist: { ...facts.playlist, completed, completedSongCount: 0, completedOn: 'Dec 15', songs: facts.playlist.songs.map(s => ({ ...s, source: { ...s.source, mapper: 'Long mapper '.repeat(12) } })) } })); expose35();
-                  assert.equal(painted(get35('preview-playlist-completion')).text.map(t => t.value).join(' '), copy);
+                  const badge = seek35('preview-cover');
+                  badge.target.hover = badge.target.live = true; api.updateV2Common(scoped, .1);
+                  const tip = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
+                  assert.ok(tip && !tip.hidden); assert.equal(painted(tip).text.map(t => t.value).join(' '), copy);
+                  badge.target.hover = false; api.updateV2Common(scoped, .1);
                   if (modifierPanel) assert.equal(get35('preview-modifiers'), modifierPanel, 'Provider reflow retains Modifiers');
                 }
                 const longIdentity35 = facts; facts = freezeHome({ ...facts, playlist: { ...facts.playlist, name: 'Harbour Sprint', creator: 'AeroBeat', length: '22 min' } }); screen.update(facts); expose35();
@@ -5430,9 +5433,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const old = screen.parts.slice(), targets = old.map(p => p.target), sameLayout = typeof facts.playlist.completed === typeof completed;
             publish({ ...facts, playlist: { ...facts.playlist, completed, songs: facts.playlist.songs.map((r, i) => i ? r : { ...r, playedBefore }) } });
             if (sameLayout) assert.ok(old.every((p, i) => screen.parts[i] === p && p.target === targets[i]));
-            seek(rowName(records[0].id)); history(rowCopy(records[0].id), playedBefore); history(get('preview-cover'), null);
-            if (completed == null) assert.ok(!screen.parts.some(p => p.name === 'preview-playlist-completion'));
-            else history(get('preview-playlist-completion'), completed);
+            seek(rowName(records[0].id)); history(rowCopy(records[0].id), playedBefore); history(get('preview-cover'), completed);
+            assert.equal(Boolean(get('preview-cover').target), completed != null);
             tap(get(rowName(records[0].id))); reset('preview-editor'); history(get('preview-song-cover'), playedBefore); closeEditor();
           }
           if (profile === 'mobile') { tap(get('preview-tab-playlist')); settle(); }

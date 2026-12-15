@@ -90,15 +90,10 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     return [name, /^\d+(?::\d{2})?$/.test(duration) ? `${duration} min` : duration].filter(Boolean).join(' • ');
   }
   const songDetail = r => detail(r.artist, r.length);
-  function completionLines(record, width) {
-    const { completed, completedOn, completedSongCount: count, songs } = record;
-    if (completed === true && completedOn?.trim()) return lines(`• completed on ${completedOn.trim()}`, width - 40);
-    if (completed === false && Number.isInteger(count) && count >= 0 && count <= songs.length && songs.length)
-      return lines(`• ${count} of ${songs.length} completed`, width - 40);
-    return [];
-  }
-  function completionHeight(record, width) {
-    return typeof record.completed === 'boolean' ? Math.max(40, completionLines(record, width).length * pitch) : 0;
+  function completionTip({ completed, completedOn, completedSongCount: count, songs }) {
+    if (completed) return completedOn?.trim() ? `Completed on ${completedOn.trim()}` : 'Completed';
+    return Number.isInteger(count) && count >= 0 && count <= songs.length && songs.length
+      ? `${count} of ${songs.length} completed` : 'Not completed';
   }
   function headerLayout(record, width, isPlaylist) {
     const art = 2 * target, textX = art + gap, beside = width - textX;
@@ -136,8 +131,9 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const cover = plate(isPlaylist ? 'preview-cover' : 'preview-song-cover', left + layout.art / 2, top + layout.art / 2,
         layout.art, layout.art, (g, W, H) => {
           const r = read(); coverRect(g, r.artwork, 0, 0, W, H, 12);
-          if (!isPlaylist) historyCircle(g, W, 0, r.playedBefore);
-        }, undefined, () => [read().artwork, read().playedBefore]);
+          historyCircle(g, W, 0, isPlaylist ? r.completed : r.playedBefore);
+        }, undefined, () => [read().artwork, isPlaylist ? read().completed : read().playedBefore]);
+      if (isPlaylist && typeof read().completed === 'boolean') hoverTip(kit, cover, () => completionTip(read()));
       return [words, cover];
     } };
   }
@@ -200,14 +196,6 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     frame('preview-playlist', x, w, top, bottom);
     const width = w - 48, specs = [header('playlist', playlistRecord, width)];
     const description = descriptionSpec('playlist', playlistRecord, width); if (description) specs.push(description);
-    const completion = completionHeight(playlistRecord(), width);
-    if (completion) specs.push({ height: completion, make: (x, y, W, H) => [
-      plate('preview-playlist-completion', x, y, W, H, g => {
-        const record = playlistRecord();
-        historyCircle(g, 40, 0, record.completed);
-        paintLines(g, completionLines(record, W), 40, (40 - pitch) / 2, W - 40);
-      }, undefined, () => { const r = playlistRecord(); return [r.completed, r.completedOn, r.completedSongCount, r.songs.length]; })
-    ] });
     specs.push({ height: rowH, make: (x, y, W, H) => {
       const it = plate('preview-workout-cta', x, y, W, H, (g, W, H) => {
         rr(g, 0, 0, W, H, H / 2); g.fillStyle = palette.cta; g.fill();
@@ -361,7 +349,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   const descriptionShape = (record, width) => record?.description ? Math.min(3, lines(record.description, width).length) : 0;
   function playlistShape(snapshot, innerWidth) {
     const r = snapshot.playlist;
-    return [headerLayout(r, innerWidth, true).h, completionHeight(r, innerWidth), descriptionShape(r, innerWidth), callable('shuffle') || r.shuffled != null,
+    return [headerLayout(r, innerWidth, true).h, typeof r.completed === 'boolean', descriptionShape(r, innerWidth), callable('shuffle') || r.shuffled != null,
       ...r.songs.flatMap(record => [rowLayout(record, innerWidth).h, record.audioPreview != null])];
   }
   function editorShape(snapshotSong, innerWidth) {
