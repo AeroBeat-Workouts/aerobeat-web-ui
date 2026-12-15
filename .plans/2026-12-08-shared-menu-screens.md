@@ -4,15 +4,23 @@
 
 ## Priority — Mouse without a webcam (.37.41.19)
 
+**11:33 AM ET installed check:** Latest UI `index-B5q8lTqg.js` displayed only Webcam and VR. The guest run stopped before selection (`.review/mouse92-ui1.log`). Both installed bundles included shared notice code but neither included Back to pre-shell. Retest with 467’s wired hosts. No game interaction pass inferred. Continue the isolated Search build meanwhile.
+
+**11:25 AM ET addition:** Ship Mouse and **Back to pre-shell** together before Search. 467 owns both host Demo menus (build number and 2D emulator links). The action must clear remembered input, not account data. Check that input selection appears immediately and remains after refresh. Lead92 pushed Mouse SDK `ae6f00b` separately; shared source regressions passed. Host builds and independent review still pending.
+
+Home and Search source checks passed (`.review/search92-1.log`), not installed. Home worker extracted shared playlist hover. Grid worker migrated Search checks. Lead integrated both into the shared Search body. Keep these edits out of the Mouse pin.
+
 Derrick, 11:17 AM ET: Lead92 adds Mouse beside Webcam and VR and one shared notice instead of calibration and on attempted workout starts. 467 owns both host adapters, camera bypass and workout admission. Verify no permission request, normal browsing, blocked starts and return on both Latest hosts. Review a real build independently, document the contract and push this slice separately before Search.
 
 ## December 15, Home and Search (.37.41.18), flat feedback (.2.1)
+
+**11:39 AM ET — desktop guest check:** Isolated demo `252227fd` with shared working tree `index-CkECGJaX` rendered six tabs and four columns. Genre → Artist kept the same result target. Arrow navigation, wheel motion, hover, direct Preview and Search re-entry ran without page errors (`.review/search92-grid1.log`, `.review/guest-daily92-US3OeL`). This host lacks the new position callback and hover song data. Still check retained facet/row, settled wheel and drag, narrow and Quest controls, completion, independent review and both Latest hosts.
 
 **10:59 AM ET — resumed after a session summary error.** No product blocker. Derrick’s 10:53 AM ET revision supersedes Search paging and the right detail panel. Keep one implementation in the shared UI. Do not replace baseline images.
 
 1. In progress: .18.1 Home Activity completed covers match the daily roulette shape; separate Friends | Activity. .18.2 Search grid: 2–4 columns of large rounded squares, bottom name • duration min, top-right completed check, Home hover, vertical grip/flick, drag, wheel and arrows.
 2. In progress: Lead92 .18 owns Search screen, contracts and tests. Put filter buttons in one row, refresh only the filter panel when switching filters, remove count/sort copy, share Preview’s bottom chevron spacing throughout. Widen results into the right panel. Open playlist/song directly in Preview. Search returns to retained results without Back. Coordinate adapter intake with 467.
-3. In progress: .2.1 keep flat Great/Miss horizontal placement and panels fixed, lift only to clear water. Compare the same replay moment with c19 and 467.
+3. In progress: .2.1 flat Great/Miss now use design Y 400. X, panels and VR unchanged. Lead92 inspected c19’s 1280×800 event-6 candidate `hudAB/shots/flat-low-1-{0,1}.png`: both words clear the horizon (bottom about 379 versus 400). Menu checks passed, including the new profile-specific projection assertion. 467 needs the same Y when pairing independent side updates. The right panel still clips separately; no panel lift in this change. Installed replay and fresh review remain open.
 4. Pending: run shared menu tests, compare actual desktop, phone and emulated Quest builds with baseline and approved changes, get a fresh independent review, update README, commit/push and check both Latest routes after 467 installs. Track under Lead92 session 92c70166-d9d1-4bfd-bc39-71e66ccde096, home37-functional and home37-presentation plus Search rows. Existing Settings, Preview and input checks remain open below.
 
 Verified running at launch: Home coder `3dfee713-6575-4fd5-ac9a-e8365c58816c` (.18.1, covers and divider only), grid coder `9c795e0c-ee47-435a-bab9-f02f2598c0ff` (.18.2, search-grid.js and gestures only). Both check syntax/imports. Lead92 integrates and checks rendered results.

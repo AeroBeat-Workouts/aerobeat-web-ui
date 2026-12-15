@@ -114,7 +114,7 @@ function buildPlaying(kit, menu, model, actions) {
       if (removed || !it.alive || it.removing || it.hidden || it.disabled || blocked()) return;
       actions.pause?.(state.playlistId, state.songId, it, input);
     }, { depth: 1.55, frontFacing: true, label: state.pause.label });
-    const feedbackY = () => vr && state.mode === 'boxing' ? 750 : 600;
+    const feedbackY = () => !vr ? 400 : state.mode === 'boxing' ? 750 : 600;
     const feedback = part(kit, 'hud-feedback', 800, feedbackY(), 420, 130, (g, W, H) => {
       // In VR the renderer owns the hit words, including their animation.
       const f = state.feedback; if (vr || !f?.label) return;

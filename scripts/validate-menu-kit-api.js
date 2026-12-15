@@ -4636,8 +4636,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.ok(Math.abs(plate.y - plate.h / 2 - (L.top + L.inset + 40)) < .01);
                 }
                 assert.deepEqual([score.x + score.w / 2, song.x - song.w / 2], [400 - gap, 1200 + gap]);
-                assert.deepEqual([feedback.x, feedback.y, feedback.w, feedback.h, feedback.order, feedback.noMat, feedback.hudPlate], [545, 600, 420, 130, 21, true, true]);
-                assert.ok(rays.some(([x, y]) => x === 545 && y === 600)); assert.equal(feedback.depth * -.8, -14);
+                const gradeY = profile === 'vr' ? 600 : 400;
+                assert.deepEqual([feedback.x, feedback.y, feedback.w, feedback.h, feedback.order, feedback.noMat, feedback.hudPlate], [545, gradeY, 420, 130, 21, true, true]);
+                assert.ok(rays.some(([x, y]) => x === 545 && y === gradeY)); assert.equal(feedback.depth * -.8, -14);
                 assert.equal(scoreInk.find(t => t.value === model.score).size, 96);
                 assert.equal(scoreInk.find(t => t.value === model.scoreLabel).size, Math.max(profile === 'vr' ? 38 : 28, m.TEXT_MIN));
                 assert.equal(scoreInk.find(t => t.value === model.combo).size, 60);
