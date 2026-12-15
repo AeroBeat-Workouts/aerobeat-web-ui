@@ -33,7 +33,9 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const top = c.y - c.h / 2, inner = c.w - 80, gap = Math.max(25, m.TARGET_GAP);
     const titleSize = m.H1, subtitleSize = m.BODY;
     const titleY = 62 + (titleSize - m.H3) * .95;
-    const title = wrap(s.title, inner, titleSize, 700), subtitle = wrap(s.subtitle, inner, subtitleSize, 400, 'subtitle');
+    const subtitleWeight = m.id === 'vr' ? 700 : 400;
+    const subtitleRole = m.id === 'vr' ? undefined : 'subtitle';
+    const title = wrap(s.title, inner, titleSize, 700), subtitle = wrap(s.subtitle, inner, subtitleSize, subtitleWeight, subtitleRole);
     const titleExtra = Math.max(0, title.length - 1) * titleSize * 1.25;
     const subFirst = Math.max(100, titleY + titleExtra + titleSize * .3 + subtitleSize);
     const headerBottom = Math.max(24, title.length ? titleY + titleExtra + titleSize * .3 : 24,
@@ -82,7 +84,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const shape = [s.view, tracking ? Boolean(action) : action?.kind, ...Object.values(m), c.x, c.y, c.w, c.h, c.top, c.bottom,
       headerBottom, ringY, statusTop, statusH, noticeTop, noticeH, footerY, actionH, viewH, contentEnd,
       ringSize, guidance.length, label.length, error.length, Math.max(1, framing.length)];
-    return { m, c, top, inner, gap, title, titleSize, titleY, subtitle, subtitleSize, subFirst, headerBottom, ringY, status, statusTop, statusH,
+    return { m, c, top, inner, gap, title, titleSize, titleY, subtitle, subtitleSize, subtitleWeight, subtitleRole, subFirst, headerBottom, ringY, status, statusTop, statusH,
       notice, noticeTop, noticeH, action, actionW, actionLines, actionY: footerY, actionH, scroll, viewH, stops, shape,
       tracking, guidance, guidanceTop, ringSize, label, labelTop, error, errorTop, framing, framingTop, inlineAction };
   }
@@ -144,7 +146,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       const header = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-header', x: geo.c.x, y: geo.top + geo.headerBottom / 2,
         w: geo.c.w, h: geo.headerBottom, depth: 1.7, draw: g => {
           textLines(g, geo.title, 40, geo.titleY, geo.titleSize, 700);
-          textLines(g, geo.subtitle, 40, geo.subFirst, geo.subtitleSize, 400, 'left', m.id !== 'vr', geo.subtitleSize * 1.28, 'subtitle');
+          textLines(g, geo.subtitle, 40, geo.subFirst, geo.subtitleSize, geo.subtitleWeight, 'left', m.id !== 'vr', geo.subtitleSize * 1.28, geo.subtitleRole);
         } }), () => [snapshot.title, snapshot.subtitle]);
       const viewport = { x: geo.c.x - geo.c.w / 2 + 24, y: geo.top + 24, w: geo.c.w - 48, h: geo.viewH };
       function moving(it, y, burst = false, action = false) {
