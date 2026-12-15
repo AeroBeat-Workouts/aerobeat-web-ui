@@ -1,5 +1,11 @@
 # Friends and Lobby — isolated Settings review
 
+R6 review delivered • December 15, 2026 • Lead813 • aerobeat-web-ui-xqm.37.41.17
+
+Derrick’s 12:42 PM ET update: Scan now checks for a video input instead of assuming phones have cameras. Lead92 restored the standard VR center and angled left panel. The Coordinator cleared Pico early at 1:48 PM ET. Isolated build `index-Bmv59-7_.js` passed all three Friends and Lobby journeys. Each profile showed Scan QR with a simulated camera and only manual entry with audio alone. Code and handle entry matched the sample athlete. No camera stream or live service was used.
+
+The emulated Quest center measured 1140 units wide at x=800 with zero yaw. The options panel’s left edge came forward 16° and cleared both bars. All 50 images passed dimension and integrity checks, with no missing or shortened action labels in the draw logs. Tracker adds fl-vr and revises fl-code. Lead92 checked five Quest captures and confirmed placement, complete labels and manual entry. The controller cursor brushes the Quest QR edge; use the unobstructed phone image for code review, not the Quest capture as scan proof. Cookie refreshed at 2:01 PM ET; all 51 SHA-256 hashes matched.
+
 R5 • December 15, 2026 • Lead813 • aerobeat-web-ui-xqm.37.41.17
 
 Lead92 found four clipped Quest Add friend actions in R3. R4 raised the VR width cap from 235 to 300. Derrick’s 11:17 AM ET revision supersedes Edit. No favorite-friend feature surfaced in SDK sources, web API friend methods or backend friend routes and domain. Removed the mock-only controls. Both lists use circular SDK initials. Add friend lists recent athletes. Show friend code and Scan friend code are separate options.
