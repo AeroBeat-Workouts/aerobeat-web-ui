@@ -1,5 +1,13 @@
 # Friends and Lobby — isolated Settings review
 
+R7 • Lead813 • aerobeat-web-ui-xqm.37.41.17 • December 15, 2026
+
+Derrick’s 3:34 PM ET revision: add an independent own-mic default, reuse Add friend in Recent athletes except for existing friends, and temporarily replace the header on Send report. Restore navigation with animation per approved-baseline/README.md. Check all three profiles, get one fresh review and refresh Cookie. Same isolated scope.
+
+Isolated shared SDK build `index-CaED_Rzl.js` adds Auto-mute my mic, Recent invitations and a four-second Report sent header using the kit’s reveal animation. The kit copy had no toast API, so the isolated bar now exposes one. No live SDK or backend changes. Desktop, phone and emulated Quest 3 passed the Friends portion of `*-r7.log` and separate Lobby runs in `*-lobby-r7.log` under `.review/friends813/`. The original combined harness lost the mock state on reload. Same-document navigation confirmed that Recent invitations appear in Sent and can be withdrawn. Existing friends lack the button. All four defaults combinations, both report cancellation paths, Send and header restoration passed. The tests checked the restoration endpoint, not intermediate frames. The broader menu-kit check still stops at unrelated Home artwork setup.
+
+R7QA (.17.1) reviewed nine captures and the three Lobby logs. No product defect found. Desktop toast.png showed the restored header instead of the toast. Phone and Quest showed the message. Lead813 paused the browser clock one second after Send and visually confirmed the 3200×2000 replacement capture. Navigation returned after resuming (`desktop-clock2x-r7.log`). All 53 images passed integrity and size checks, with no missing or clipped labels. At 4:24 PM ET all 54 Cookie hashes matched at `/home/derrick/aerobeat-review/friends-lobby/index.html`. All seven local design checks passed. Next: Derrick reviews the gallery via the Coordinator.
+
 R6 review delivered • December 15, 2026 • Lead813 • aerobeat-web-ui-xqm.37.41.17
 
 Derrick’s 12:42 PM ET update: Scan now checks for a video input instead of assuming phones have cameras. Lead92 restored the standard VR center and angled left panel. The Coordinator cleared Pico early at 1:48 PM ET. Isolated build `index-Bmv59-7_.js` passed all three Friends and Lobby journeys. Each profile showed Scan QR with a simulated camera and only manual entry with audio alone. Code and handle entry matched the sample athlete. No camera stream or live service was used.
