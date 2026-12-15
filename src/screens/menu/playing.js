@@ -99,14 +99,15 @@ function buildPlaying(kit, menu, model, actions) {
     for (const it of parts) { disableTarget(menu, it, true); kit.remove(it); }
   }
   try {
-    function group(name, key, x, h, draw) {
+    function group(name, key, x, h, draw, overlay = false) {
       const y = top + h / 2;
-      const panel = part(kit, name, x, y, w, h, undefined, undefined, { depth: depth(x, y), frontFacing: true });
-      const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, hudPlate: true });
+      const panel = part(kit, name, x, y, w, h, undefined, undefined, { depth: depth(x, y), frontFacing: true, overlay });
+      const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, hudPlate: true, overlay });
       return { panel, plate };
     }
     const score = group('hud-panel', 'hud-score', left(), scoreH, drawScore);
-    const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong);
+    // Water can cut through the flat Level row and expanding feedback. Keep XR world depth.
+    const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong, !vr);
     const pause = part(kit, 'hud-pause', left(), top + scoreH + gap + pauseH / 2, w, pauseH, (g, W, H) => {
       glyph(g, 'pause', 32, H / 2, 13, palette.text);
       text(g, state.pause.label, W / 2 + 14, H / 2 + meta * .35, meta, W - 96, palette.text);
@@ -123,7 +124,7 @@ function buildPlaying(kit, menu, model, actions) {
       g.lineJoin = 'round'; g.lineWidth = strokeWidth(12, m); g.strokeStyle = palette.panelFill;
       g.strokeText(f.label, W / 2, H / 2 + 31); g.restore();
       text(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, 800);
-    }, undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY(), 14), order: 21, hudPlate: true, panel: false });
+    }, undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY(), 14), order: 21, hudPlate: true, panel: false, overlay: !vr });
     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
     function update(next) {
       if (removed) return;

@@ -4517,6 +4517,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 }
                 const songPanel = find('hud-song-panel'), gap = Math.max(28, m.TARGET_GAP);
                 assert.ok(score.panel === panel && song.panel === songPanel && panel !== songPanel);
+                for (const part of [feedback, song, songPanel]) {
+                  assert.equal(part.plateMat.depthTest, profile === 'vr', `${profile} ${part.name} must not intersect flat water`);
+                }
+                assert.equal(score.plateMat.depthTest, true);
                 for (const [plate, owner] of [[score, panel], [song, songPanel]]) {
                   assert.equal(plate.noMat, true); assert.equal(plate.hudPlate, true);
                   assert.deepEqual([plate.x, plate.w, plate.depth], [owner.x, owner.w, owner.depth]);
