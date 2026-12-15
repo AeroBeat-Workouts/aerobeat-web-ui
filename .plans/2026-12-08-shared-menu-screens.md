@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 6:30 PM ET
+## Next acceptance checks — Dec 15, 6:35 PM ET
+
+**Problem:** Home .18.6 requires two faded partials. **Observed symptom:** Mouse → Home → previous on local Demo `58e6bc6` shows the far-end hero with a hard left cut and fading right edge (`mouse92-K6QSWA/ui-prev.png`). **Root cause:** `home.js` peekMover passes offset = peek; `v2-common.js` scrollViewport sets before = min(peek, offset), so start = offset > before is always false. End depends on rounding when extent equals two peeks. **Evidence:** lines 175–192 and the rendered crop. Perspective could shift the edge, but cannot enable the missing gradient. **Failed approaches:** wrapping position and travel did not change that finite extent. **Verification test:** check both gradient ends on the actual tiles, then repeat both arrows and drags on both builds. **Corrective action:** describe one additional card on either side of the visible strip, without changing clip or hit regions. **Related files:** Home and shared viewport above. **Remaining uncertainty:** phone axis and game rendering after the change.
 
 **Home .18.6 — in progress, Lead 92.** The session summary error cleared on resume. Shared motion now travels across both ends without clamping Home. The presenter maps the settled position to its playlist. `npm run check:menu-kit` passed full laps and seam drags on desktop, mobile and VR profiles (`.review/home92-wrap2.log`). Next run the local paired builds. Only 467 may repin after explicit release clearance. Verify both directions through today by arrow and drag on both hosts, then get fresh independent review. The separate .18.5 covers Quest grip.
 

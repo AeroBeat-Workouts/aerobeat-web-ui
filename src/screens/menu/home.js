@@ -273,8 +273,9 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           portrait ? center + distanceFromCenter(index, initial) * stride : stripTop + side / 2, side, side, read, panel,
           { thumbnail: true, focused: () => selected === index });
         it.scrollList = 0;
-        const place = peekMover(it, viewport, peek, () => ({ axis, offset: peek,
-          contentSize: stripLength + 2 * peek, edge: Math.max(0, peek - CARD_GAP) }), () => read().disabled);
+        // The ring continues beyond both peeks, so neither side is a list endpoint.
+        const place = peekMover(it, viewport, peek, () => ({ axis, offset: stride,
+          contentSize: stripLength + 2 * stride, edge: Math.max(0, peek - CARD_GAP) }), () => read().disabled);
         moving.push({ it, place });
       });
       const arrowsY = stripTop + side / 2;

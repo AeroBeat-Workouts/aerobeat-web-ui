@@ -2396,6 +2396,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(result.images, 1); assert.equal(result.arcs, 2);
                 if (p.peeking) {
                   assert.ok(p.disabled && p.target.disabled, 'Partial covers are decorative');
+                  const original = draw.createLinearGradient, stops = [];
+                  draw.createLinearGradient = () => ({ addColorStop: (at, color) => stops.push([at, color]) });
+                  try { p.redraw(); } finally { draw.createLinearGradient = original; }
+                  for (const edge of [0, 1]) assert.ok(stops.some(([at, color]) => at === edge && color === 'rgba(0,0,0,0)'), 'Both roulette edges fade to transparent');
                   select(p); assert.equal(calls.length, n); continue;
                 }
                 const clip = p.inputViewports[0];
