@@ -1,6 +1,6 @@
 // @ts-check
 // Native Audio body only. The host owns audio values, normalization and outcomes.
-import { part, button, homeV2Chevron, disableTarget, T, FONT, rr, palette, wrapLines } from '../../menu-kit/index.js';
+import { part, button, homeV2Chevron, disableTarget, T, FONT, rr, palette } from '../../menu-kit/index.js';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
@@ -11,15 +11,13 @@ export function createAudioScreen({ kit, menu = kit.menu }, { model, actions }) 
   let current, removed = false, revealed = false, revealOptions;
   const PAD = 24, ROW_H = 125, ctx = { kit, menu };
   const rows = [['music', 'Music'], ['sfx', 'Sound Effects']];
-  const subtitle = 'Set your music and sound effects volume.';
   const measure = document.createElement('canvas').getContext('2d');
   function textWidth(value, size) { measure.font = `700 ${size}px ${FONT}`; return measure.measureText(value).width; }
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre;
     const w = m.id === 'desktop' ? Math.min(760, L.width - 2 * L.inset) : c.w;
-    const lines = wrapLines(measure, subtitle, w - PAD * 2, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2);
-    const top = c.top + 130 + (lines.length - 1) * 32;
-    return { m, L, c, w, lines, top, shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.h, w, top, L.left, L.footerY, Boolean(s.showBack)] };
+    const top = c.top + 96;
+    return { m, L, c, w, top, shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.h, w, top, L.left, L.footerY, Boolean(s.showBack)] };
   }
   function install(next) {
     let candidate;
@@ -29,7 +27,7 @@ export function createAudioScreen({ kit, menu = kit.menu }, { model, actions }) 
   }
   function buildBody(initial) {
     let snapshot = initial, dead = false;
-    const geo = geometry(snapshot), { m, L, c, w, lines, top } = geo;
+    const geo = geometry(snapshot), { m, L, c, w, top } = geo;
     const before = new Set(kit.items), owned = [], bindings = [];
     let back;
     const blocked = (key, delta) => {
@@ -46,7 +44,6 @@ export function createAudioScreen({ kit, menu = kit.menu }, { model, actions }) 
     try {
       const panel = part(kit, 'v2-audio-panel', c.x, c.y, w, c.h, (g, W) => {
         T(g, 'Audio', PAD, 66, { size: m.H2, color: palette.text, max: W - PAD * 2 });
-        lines.forEach((line, i) => T(g, line, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: W - PAD * 2 }));
         rows.forEach(([, label], i) => {
           const y = top - c.top + 16 + i * (ROW_H + m.TARGET_GAP);
           rr(g, PAD, y, W - PAD * 2, ROW_H, 16); g.fillStyle = palette.rowFill; g.fill();
