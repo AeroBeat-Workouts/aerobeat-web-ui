@@ -1,5 +1,13 @@
 # Friends and Lobby — isolated Settings review
 
+R8 proposal • Lead813 • aerobeat-web-ui-xqm.37.41.17 • December 15, 2026
+
+Coordinator recommendations after Derrick’s 4:36 PM ET questions, subject to review. In the isolated SDK, show Friend, Add friend, Requested and Accept. Send immediately with a header toast. Show a muted mic and toggle without confirmation. Keep Block confirmation. Verify the three profiles, get one fresh review, refresh Cookie and record results here. No live changes.
+
+Capture coder `ebe35c55-3b36-41b3-a04a-7217c99fbbed` (.17.2, verified running) extended only the isolated social journey for the new controls and both timed captures. Syntax passed. Lead813 ran `review2x.cjs audit social` on desktop, phone and emulated Quest 3 against `index-BzhtZyoV.js`. All three full journeys passed. The first desktop run checked the new Friend badge too early. Waiting for the actual reveal fixed the check without a build change. Each run verified the noninteractive badges, incoming acceptance, invitation withdrawal through Friends, mute reversal, Block confirmation, direct Unblock and both header restorations. `check-gallery.py r8` verified 59 images and found no missing or clipped labels. Lead813 inspected phone states and the Quest request toast. Fresh reviewer `3531dc54-6a52-4733-bc4c-add0b5b90e10` (.17.3, verified running) was assigned the three profiles’ Recent, requested, states and report toast captures and journey logs.
+
+Review passed: 12 screenshots and three logs, no actionable issue. The wider profiles repeat the initial controls after withdrawal for comparison with the scrolled phone view. Unmute was exercised from Muted, not Recent. No exact animation timing or physical headset proof. Cookie refreshed at 4:53 PM ET with all 60 SHA-256 hashes matching. Next: Derrick reviews `/home/derrick/aerobeat-review/friends-lobby/index.html` via the Coordinator.
+
 R7 • Lead813 • aerobeat-web-ui-xqm.37.41.17 • December 15, 2026
 
 Derrick’s 3:34 PM ET revision: add an independent own-mic default, reuse Add friend in Recent athletes except for existing friends, and temporarily replace the header on Send report. Restore navigation with animation per approved-baseline/README.md. Check all three profiles, get one fresh review and refresh Cookie. Same isolated scope.
