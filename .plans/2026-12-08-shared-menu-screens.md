@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 6:40 PM ET
+## Next acceptance checks — Dec 15, 6:56 PM ET
+
+**Home .18.6 complete for desktop on both Latest hosts.** Lead 92 tested SDK `f6c11d5`, Demo `d9e2cc3f` and game `d9f3406d` at 2×. Previous moved 659 → 800 and next 941 → 800 through monotonic intermediate positions. Both drags settled on the expected hero. Independent review .18.6.2 found three whole covers, two fading partials and no actionable mismatch in ten captures. Game showed Dec 6 / Dec 15 / Dec 14. Demo’s undated neighbor does not prove chronology. Drag evidence covers settled states only. Evidence: `.review/wrap92-installed1.log`, SD `mouse92-IqcklU`. Lead 92 tracker `home37-functional` and `home37-presentation` retain outstanding XR, guard and formal fidelity checks.
+
+**Next:** Lead 92 check Library artwork and masked song access after scrolling and returning from Preview. Quest grip .18.5 remains separate. Pre-shell awaits Derrick’s choice; 467 owns installs.
+
+### Earlier checks — Dec 15, 6:40 PM ET
 
 **Home .18.6 — paired local pass, not installed.** Freeze lifted at 6:36 PM ET. Shared commits `58e6bc6` and `d1de2c3` pushed. Corrected both fade endpoints and tested transparent gradient stops (`.review/home92-wrap3.log`). Demo and game at 2× each passed previous → next → drag to far end → drag back, exactly three active covers, no media or page errors. Browser closed. See `.review/wrap92-pair2.log`, SD `mouse92-R3bIl2`. Fresh QA .18.6.1 `99599818-a6de-461e-be1e-695800cd8e0b` verified running, then reviewed ten captures and navigation results. No actionable mismatch: both fades, centered selection, matching hero and three whole tiles. Game showed Dec 6 / Dec 15 / Dec 14. Demo’s undated right neighbor leaves chronology uncertain. Still frames do not establish intermediate travel. Owner 467 scheduling paired install after cover. Next: sample intermediate positions in each direction on both Latest hosts and inspect fades. Pre-shell A/B still pending; no pre-shell changes in SDK.
 
