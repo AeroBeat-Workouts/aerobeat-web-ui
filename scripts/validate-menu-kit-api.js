@@ -3364,13 +3364,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         ink.length = 0; screen.update(five);
         original.forEach((p, i) => { assert.equal(screen.parts[i], p); assert.equal(p.target, targets[i]); });
         assert.equal(draws.get(summary), 1); assert.equal(draws.get(days[2]), 1); assert.equal(draws.get(days[4]), 1); assert.equal(draws.get(save), 1); assert.equal(draws.size, 4, 'Only affected summary/choice/copy parts redraw');
-        assert.ok(ink.some(item => item.value === '5 of 7 days')); assert.ok(ink.some(item => item.value === 'Continue')); assert.equal(save.label, 'Continue');
+        assert.ok(ink.some(item => item.value === 'Continue')); assert.equal(save.label, 'Continue');
+        screen.update({ ...five, completedDays: 2 });
+        const ring = painted(summary).text;
+        assert.deepEqual(ring.map(t => t.value), ['2', 'of', '5', 'DAYS']);
+        assert.ok(ring[0].x < ring[2].x);
+        screen.update({ ...five, completedDays: 5 });
+        assert.deepEqual(painted(summary).text, [], 'Goal reached: star replaces all ring text');
         save.target.onSelect('ray'); assert.equal(calls.length, 5); assert.deepEqual(calls.at(-1), ['save', 5, save, 'ray']);
         for (const selectedDays of [null, 0, 8, 2.5, NaN]) {
           ink.length = 0; screen.update(freezeHome({ ...goalModel, selectedDays }));
           assert.equal(choose(screen, save.name), save); assert.ok(save.disabled && save.target.disabled);
-          assert.ok(days.every(p => !p.accent)); assert.ok(!ink.some(item => item.value === '3 of 7 days'));
-          if (selectedDays === null) assert.ok(ink.some(item => item.value === '— of 7 days'));
+          assert.ok(days.every(p => !p.accent));
+          assert.deepEqual(painted(summary).text.map(t => t.value), ['—', 'of', '—', 'DAYS']);
           const n = calls.length; save.target.onSelect('ray'); assert.equal(calls.length, n, 'Invalid selection cannot Save');
         }
         screen.update({ ...goalModel, selectedDays: null }); days[0].target.onSelect('ray'); assert.equal(calls.at(-1)[1], 1, 'An unknown draft does not disable choosing a valid day');

@@ -5,6 +5,7 @@ import { rr, coverRect, palette, hoverTip, panelSwitcher, NARROW, INNER, text, c
   check, rowBackground, part, button, chevron as kitChevron, disableTarget,
   movingPart as kitMovingPart, scrollMotion as kitScrollMotion, scrollViewport, FONT, wrapLines, strokeWidth } from '../../menu-kit/index.js';
 
+import { drawGoalRing, goalMet } from './goal-ring.js';
 const unknown = n => n == null ? '—' : String(n);
 const KUDOS = { heart: { glyph: '♥', tip: 'Love this!' }, applause: { glyph: '👏', tip: 'Bravo!' }, fire: { glyph: '🔥', tip: "That's Fire!" } };
 function compactPoints(value) {
@@ -154,18 +155,14 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       it.playlist = read(); it.readPlaylist = read; it.hoverPanel = panel; hoverCards.add(it);
       return bind(it, () => cardValues(read()));
     }
+    let statsPanel, nextTwinkle = 0;
     function stats(x, W) {
       const cx = W / 2, col = W > 400 ? 150 : 80, wide = W > 400;
       const days = wide ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-      bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, g => {
+      statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, g => {
         const p = snapshot.progress, done = p.completedDays, goal = p.goalDays;
         text(g, 'My Goal', cx, 72, { size: H2, align: 'center' });
-        g.beginPath(); g.arc(cx, 205, 92, 0, Math.PI * 2); g.strokeStyle = palette.progressTrack; g.lineWidth = stroke(14); g.stroke();
-        if (done != null && goal > 0 && done > 0) { g.beginPath(); g.arc(cx, 205, 92, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, done / goal)); g.strokeStyle = palette.highlight; g.lineCap = 'round'; g.stroke(); }
-        text(g, unknown(done), cx - 46, 228, { size: 72, color: palette.highlight, align: 'center' });
-        text(g, 'of', cx, 218, { size: TEXT_MIN, color: palette.mutedText, weight: 400, align: 'center' });
-        text(g, unknown(goal), cx + 46, 228, { size: 72, align: 'center' });
-        text(g, 'DAYS', cx, 268, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
+        drawGoalRing(g, m, cx, 205, done, goal);
         text(g, 'LEVEL', cx - col, 370, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
         text(g, unknown(p.level), cx - col, 430, { size: H2, align: 'center' });
         text(g, 'POINTS', cx + col, 370, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
@@ -491,6 +488,9 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const now = performance.now();
       for (const motion of motions) motion.tick(now);
       for (const it of scrollParts) if (it.alive && it.show >= 0.99) it.root.setPosition(it.base);
+      if (statsPanel?.show >= .9 && now >= nextTwinkle && goalMet(snapshot.progress.completedDays, snapshot.progress.goalDays)) {
+        nextTwinkle = now + 80; statsPanel.redraw();
+      }
       updatePlaylistCard(now);
     };
     function remove() {

@@ -1,9 +1,9 @@
 // @ts-check
 // Canonical Weekly Goal body; the host owns unsaved draft, persistence and routing.
-import { part, T, FONT, rr, palette, glyph, strokeWidth, wrapLines, disableTarget } from '../../menu-kit/index.js';
+import { part, T, FONT, rr, palette, glyph, strokeWidth, disableTarget } from '../../menu-kit/index.js';
+import { drawGoalRing, goalMet } from './goal-ring.js';
 
 const validDays = value => Number.isInteger(value) && value >= 1 && value <= 7;
-const SUBTITLE = 'Choose how many days to work out each week. You can change it in Settings.';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
@@ -17,12 +17,11 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre;
     const w = m.id === 'desktop' ? Math.min(760, L.width - 2 * L.inset) : c.w, inner = w - PAD * 2;
-    const lines = wrapLines(measure, SUBTITLE, inner, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2);
-    const top = c.top + (lines.length ? 130 + (lines.length - 1) * 32 : 96);
+    const top = c.top + 96;
     const target = Math.max(75, m.TARGET_MIN), perRow = m.id === 'mobile' ? 4 : 7;
     const labelSize = Math.round((m.BODY + m.TEXT_MIN) / 2);
     const cw = Math.max(target, (inner - m.TARGET_GAP * (perRow - 1)) / perRow), ch = Math.max(target, m.id === 'mobile' ? 90 : 110, m.H2 + labelSize + 24);
-    return { m, L, c, w, inner, lines, top, target, perRow, cw, ch, labelSize,
+    return { m, c, w, inner, top, target, perRow, cw, ch, labelSize,
       shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.h, w, top, c.bottom, Boolean(s.showBack)] };
   }
   function install(next) {
@@ -33,16 +32,22 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
   }
   function buildBody(initial) {
     let snapshot = initial, dead = false, summary, save, back;
-    const geo = geometry(snapshot), { m, L, c, w, inner, lines, top, target, perRow, cw, ch, labelSize } = geo;
+    const geo = geometry(snapshot), { m, c, w, inner, top, target, perRow, cw, ch, labelSize } = geo;
     const before = new Set(kit.items), owned = [], choices = [];
     const chosen = () => validDays(snapshot.selectedDays) ? snapshot.selectedDays : null;
-    const summaryText = () => `${chosen() ?? '—'} of 7 days`;
+    let nextTwinkle = 0;
+    function tick() {
+      if (dead || summary.show < .9 || !goalMet(snapshot.completedDays, chosen())) return;
+      const now = performance.now();
+      if (now >= nextTwinkle) { nextTwinkle = now + 80; summary.redraw(); }
+    }
     const chooseBlocked = () => Boolean(snapshot.disabled || !actions.chooseDays);
     const saveBlocked = () => Boolean(snapshot.disabled || snapshot.saveDisabled || !actions.save || !validDays(snapshot.selectedDays));
     const backBlocked = () => Boolean(snapshot.disabled || snapshot.backDisabled || !actions.back);
     function gate(it, disabled) { if (disableTarget(menu, it, disabled)) it.redraw(); }
     function remove() {
       if (dead) return; dead = true;
+      menu.app.off('update', tick);
       for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
     }
     function pageButton(name, x, width, primary, blocked, action) {
@@ -59,17 +64,12 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
     }
     try {
       const panel = part(kit, 'weekly-goal-panel', c.x, c.y, w, c.h, (g, W) => {
-        const size = textWidth('Weekly goal', m.H2) <= inner ? m.H2 : m.H3;
-        T(g, 'Weekly goal', PAD, 66, { size, color: palette.text, max: inner });
-        lines.forEach((line, i) => T(g, line, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: W - PAD * 2 }));
+        T(g, 'Goal', PAD, 66, { size: m.H2, color: palette.text, max: inner });
       }, undefined, { v2Centre: true });
-      summary = kit.add({ kind: 'plate', noMat: true, name: 'weekly-goal-summary', x: c.x, y: top + 54, w: inner, h: 60, depth: 1.72,
-        draw: (g, W, H) => {
-          let size = m.H3; while (size > m.TEXT_MIN && textWidth(summaryText(), size) > W - 24) size--;
-          T(g, summaryText(), W / 2, H / 2 + size * 0.36, { size, align: 'center', color: palette.highlight, max: W - 24 });
-        } });
+      summary = kit.add({ kind: 'plate', noMat: true, name: 'weekly-goal-summary', x: c.x, y: top + 108, w: 216, h: 216, depth: 1.72,
+        draw: (g, W, H) => drawGoalRing(g, m, W / 2, H / 2, snapshot.completedDays, chosen()) });
       summary.panel = panel;
-      const rowTop = top + 24 + 60 + m.TARGET_GAP;
+      const rowTop = top + 216 + m.TARGET_GAP;
       for (let days = 1; days <= 7; days++) {
         const i = days - 1, row = Math.floor(i / perRow), col = i % perRow, inRow = Math.min(perRow, 7 - row * perRow);
         const choice = kit.add({ kind: 'plate', noMat: true, name: `weekly-goal-${days}`,
@@ -94,6 +94,7 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
       if (snapshot.showBack) back = pageButton('weekly-goal-back', left + buttonW / 2, buttonW, false, backBlocked, (p, input) => actions.back?.(p, input));
       save = pageButton('weekly-goal-save', snapshot.showBack ? left + inner - buttonW / 2 : c.x, buttonW, true, saveBlocked, (p, input) => actions.save?.(snapshot.selectedDays, p, input));
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
+      menu.app.on('update', tick);
     } catch (error) {
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it);
       remove(); throw error;
@@ -102,8 +103,8 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
       matches(next) { const shape = geometry(next).shape; return shape.length === geo.shape.length && shape.every((v, i) => v === geo.shape[i]); },
       update(next) {
         const priorDays = chosen(), prior = snapshot; snapshot = next;
+        if (priorDays !== chosen() || prior.completedDays !== next.completedDays) summary.redraw();
         if (priorDays !== chosen()) {
-          summary.redraw();
           choices.forEach((it, i) => { if (i + 1 === priorDays || i + 1 === chosen()) { it.accent = i + 1 === chosen(); it.redraw(); } });
         }
         choices.forEach(it => gate(it, chooseBlocked()));
