@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 15, Latest daily parity and isolated Settings review
+## Active — December 15, Latest guest sharing and isolated Settings review
+
+**6:55 AM ET — .14/.14.2/.15 installed.** Lead92 checked game `314ab6f7` (`integration-auBEgxoc`) and UI `252227fd` (`index-DzvPOxy8`) through actual guest clicks at 1600×1000. Both showed the AeroBeat glyph and 16 min. Both copied distinct playlist and second-song URLs. Fresh guests reopened Coldplay - Paradise (4:38). Game went through webcam Setup with map ID 4980. UI opened directly with index 1, shared the identical link again, dismissed the editor and separately reopened the playlist without the editor. Both showed the yellow construction hat and returned Home (game Back, UI Home). Browser released. SDK `check:menu-kit` passed with paired game `node_modules` on `NODE_PATH`; standalone renderer lacked PlayCanvas.
+
+Evidence: `.review/guest-share92-qXi2un` and `.review/guest-ui-share92-G6vbT9`, runners `.review/guest-share92.cjs --latest` and `.review/guest-ui-share92.cjs`. UI’s initial song parameter is not retained after model refresh; the runner checks the actual re-share instead. Independent QA `575fc3ca-b703-451a-afc5-b9884bfd5a3e` verified running, reviewed both hosts’ captures, runners and guest records and found no product mismatch. UI notices cleared between actions. The shared Lobby task is complete. Game Close was clicked without isolating dismissal. Game playlist-only reopening and separate notice timing remain unchecked. Chromium lacks native Share. Next: finish installed phone and VR checks and verify older daily links. No Settings promotion or broad fidelity acceptance.
 
 **6:40 AM ET — .14/.15 local game passed; Latest pending.** Lead92 built `314ab6f7` with SDK `9ccbb589` (`integration-B8fSL-72`). In Chromium at 1600×1000, two fresh guest sessions copied distinct playlist and song links. The recipient completed webcam Setup and opened Coldplay - Paradise (4980), not track one. The AeroBeat glyph, 16 min total and Link copied notice were visible. Close → Home → Lobby showed the construction hat. Back returned Home. No page errors. Evidence: `.review/guest-share92-5A0VNm/` and `.review/guest-share92-EOJOpY/`, runner `.review/guest-share92.cjs`. Use localhost port 5173; the API did not allow the numeric loopback origin on 5392. Chromium lacked native Share. This is not installed or visual fidelity acceptance. Browser released. 467 owns pairing; repeat on Latest and review independently.
 
