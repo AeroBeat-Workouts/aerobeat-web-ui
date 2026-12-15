@@ -4664,6 +4664,22 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.ok(Math.abs(box.p[0] + box.w / 2 - song.w / 2) < .01);
                 };
                 mediaClip(songInk, 1);
+                const rightGrade = { ...model.feedback, side: 'right', label: 'Miss', tone: 'muted', opacity: .3, scale: .8 };
+                const pair = { ...model, feedbackBySide: { left: model.feedback, right: rightGrade } };
+                if (profile === 'vr') {
+                  targeted(pair, []);
+                  assert.ok(feedback.hidden && !s.parts.some(p => p.name === 'hud-feedback-right'));
+                } else {
+                  const rightWord = find('hud-feedback-right');
+                  targeted(pair, ['hud-feedback-right']);
+                  assert.deepEqual([feedback.feedbackLabel, rightWord.feedbackLabel, feedback.y, rightWord.y, rightWord.x, rightWord.fade], ['Great', 'Miss', 400, 400, 1055, .3]);
+                  assert.deepEqual(rightWord.inner.scale, [.8, .8, 1]);
+                  assert.equal(painted(rightWord).text[0].value, 'Miss');
+                  targeted({ ...pair, feedbackBySide: { left: null, right: rightGrade } }, ['hud-feedback']);
+                  assert.ok(feedback.hidden && !rightWord.hidden && rightWord.fade === .3);
+                  targeted(pair, ['hud-feedback']);
+                }
+                targeted(model, profile === 'vr' ? [] : ['hud-feedback-right']);
                 const videoFrame = { videoWidth: 1280, videoHeight: 720, readyState: 2 };
                 targeted({ ...model, videoFrame }, ['hud-song']); mediaClip(painted(song), 16 / 9); assert.equal(images.at(-1)[0], videoFrame);
                 targeted(model, ['hud-song']); assert.equal(images.at(-1)[0], model.artwork);

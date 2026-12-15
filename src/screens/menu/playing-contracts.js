@@ -11,7 +11,8 @@
  * artwork:CanvasImageSource|null,progress:number|null,difficulty:PlayingDifficulty|null,
  * scoreLabel:string|null,score:string|null,comboLabel:string|null,combo:string|null,
  * multiplier?:string|null,multiplierLabel?:string|null,
- * feedback:PlayingFeedback|null,glance:Readonly<{panelOpacity:number,pauseOpacity:number}>,
+ * feedback?:PlayingFeedback|null,feedbackBySide?:Readonly<{left:PlayingFeedback|null,right:PlayingFeedback|null}>,
+ * glance:Readonly<{panelOpacity:number,pauseOpacity:number}>,
  * pause:Readonly<{label:string,enabled:boolean|null,disabled:boolean|null}>,
  * busy:boolean|null,disabled:boolean|null
  * }>} PlayingModel

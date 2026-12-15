@@ -115,15 +115,27 @@ function buildPlaying(kit, menu, model, actions) {
       actions.pause?.(state.playlistId, state.songId, it, input);
     }, { depth: 1.55, frontFacing: true, label: state.pause.label });
     const feedbackY = () => !vr ? 400 : state.mode === 'boxing' ? 750 : 600;
-    const feedback = part(kit, 'hud-feedback', 800, feedbackY(), 420, 130, (g, W, H) => {
+    // A supplied pair is authoritative: an expired side must not revive the single grade.
+    const grade = (snapshot, side) => {
+      if (vr) return snapshot.feedback;
+      const f = snapshot.feedbackBySide ? snapshot.feedbackBySide[side] : snapshot.feedback;
+      return f?.side === side ? f : null;
+    };
+    const words = (vr ? ['left'] : ['left', 'right']).map(side => {
+      const key = side === 'left' ? 'hud-feedback' : 'hud-feedback-right';
+      const feedback = part(kit, key, 800, feedbackY(), 420, 130, (g, W, H) => drawWord(g, W, H, side),
+        undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY(), 14), order: 21, hudPlate: true, panel: false });
+      return { side, feedback };
+    });
+    function drawWord(g, W, H, side) {
       // In VR the renderer owns the hit words, including their animation.
-      const f = state.feedback; if (vr || !f?.label) return;
+      const f = grade(state, side); if (vr || !f?.label) return;
       const color = f.tone === 'muted' ? palette.mutedText : f.tone === 'text' ? palette.text : palette.highlight;
       g.save(); g.font = `800 84px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       g.lineJoin = 'round'; g.lineWidth = strokeWidth(12, m); g.strokeStyle = palette.panelFill;
       g.strokeText(f.label, W / 2, H / 2 + 31); g.restore();
       text(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, 800);
-    }, undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY(), 14), order: 21, hudPlate: true, panel: false });
+    }
     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
     function update(next) {
       if (removed) return;
@@ -132,19 +144,22 @@ function buildPlaying(kit, menu, model, actions) {
       score.panel.x = score.plate.x = pause.x = left(); song.panel.x = song.plate.x = right();
       score.panel.fade = song.panel.fade = opacity(state.glance.panelOpacity); pause.fade = opacity(state.glance.pauseOpacity);
       disableTarget(menu, pause, Boolean(blocked())); pause.label = state.pause.label;
-      const f = state.feedback, side = f?.side;
-      const show = !vr && (side === 'left' || side === 'right') && f.visible === true && f.label && Number.isFinite(f.scale) && f.scale > 0;
-      // Reserve half the word plus outline and gutter inside the lane edge.
-      feedback.x = side === 'left' ? field.left + 145 : field.right - 145;
-      feedback.y = feedbackY();
-      feedback.depth = depth(feedback.x, feedback.y, 14);
-      for (const item of [feedback, score.panel, score.plate, song.panel, song.plate, pause]) {
+      for (const { side, feedback } of words) {
+        const f = grade(state, side), previous = grade(old, side);
+        const show = !vr && f?.visible === true && f.label && Number.isFinite(f.scale) && f.scale > 0;
+        // Reserve half the word plus outline and gutter inside the lane edge.
+        feedback.x = (vr ? f?.side : side) === 'left' ? field.left + 145 : field.right - 145;
+        feedback.y = feedbackY();
+        feedback.depth = depth(feedback.x, feedback.y, 14);
+        feedback.base.copy(kit.ctx.worldAt(feedback.x, feedback.y, feedback.depth));
+        feedback.hidden = !show; feedback.fade = show ? opacity(f.opacity) : 0;
+        feedback.inner.setLocalScale(show ? f.scale : 1, show ? f.scale : 1, 1);
+        feedback.feedbackLabel = vr ? '' : f?.label ?? '';
+        if (!vr && (previous?.label !== f?.label || previous?.tone !== f?.tone)) feedback.redraw();
+      }
+      for (const item of [score.panel, score.plate, song.panel, song.plate, pause]) {
         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));
       }
-      feedback.hidden = !show; feedback.fade = show ? opacity(f.opacity) : 0;
-      feedback.inner.setLocalScale(show ? f.scale : 1, show ? f.scale : 1, 1);
-      feedback.feedbackLabel = vr ? '' : f?.label ?? '';
-      if (!vr && (old.feedback?.label !== f?.label || old.feedback?.tone !== f?.tone)) feedback.redraw();
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
       if (changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
