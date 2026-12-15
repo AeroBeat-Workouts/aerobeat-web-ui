@@ -1,6 +1,14 @@
 # Friends and Lobby — isolated Settings review
 
-Delivered for design review • aerobeat-web-ui-xqm.37.41.17 • Lead813 • December 15, 2026
+R5 • December 15, 2026 • Lead813 • aerobeat-web-ui-xqm.37.41.17
+
+Lead92 found four clipped Quest Add friend actions in R3. R4 raised the VR width cap from 235 to 300. Derrick’s 11:17 AM ET revision supersedes Edit. No favorite-friend feature surfaced in SDK sources, web API friend methods or backend friend routes and domain. Removed the mock-only controls. Both lists use circular SDK initials. Add friend lists recent athletes. Show friend code and Scan friend code are separate options.
+
+R5 `index-29wGzVP5.js` passed desktop, phone and emulated Quest 3 journeys (`.review/friends813/*-r5.log`). Phone simulates a scan; desktop and VR used typed code entry. All reached the intended athlete. All 841 phone QR cells matched the sample link. No camera, real account, installed build or headset used. Checked the generated labels against the action list, with no ellipses. Lead813 inspected Quest Add, desktop match, phone requests, QR and scan. `check-gallery.py r5` verified the 2,971-byte gallery and 50 sibling 2× PNGs. Additional tracker key fl-code.
+
+Lead92 confirmed four complete Quest labels, athlete initials, separate QR and scan views and no Edit. Two observations checked: Settings is the correct highlighted parent for settings-lobby, not the multiplayer Lobby destination. Demo is part of the settings92 review host (index.html:32), not a product control. Refreshed Cookie at 11:43 AM ET; all 51 SHA-256 hashes matched. Removed superseded Edit captures. Ready for design review only.
+
+R3 delivery history • aerobeat-web-ui-xqm.37.41.17 • Lead813 • December 15, 2026
 
 Next decision: Derrick reviews the gallery via Coordinator bb753827. No live integration, backend writes, public docs change or Latest promotion. Coordinate any approved integration with Lead92. Parent: 2026-12-08-shared-menu-screens.md. Goal cap: Maximum safe integer.
 
