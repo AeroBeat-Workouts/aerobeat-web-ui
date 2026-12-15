@@ -23,11 +23,19 @@ import * as halloween from './halloween.js';
 import * as veterans from './veterans.js';
 import * as thanksgiving from './thanksgiving.js';
 import * as christmas from './christmas.js';
+import * as genres from './genres.js';
+import * as moods from './moods.js';
+import * as sports from './sports.js';
+import * as space from './space.js';
+import * as arcade from './arcade.js';
+import * as weather from './weather.js';
+import * as milestones from './milestones.js';
 
 const illustratedSets = {
   breeds, friends, entertainment, food, flags, winter, newyear, aqua,
   pets, dayone, mlk, valentine, presidents, patrick, easter, memorial,
   independence, labor, halloween, veterans, thanksgiving, christmas,
+  genres, moods, sports, space, arcade, weather, milestones,
 };
 export const collections = {
   ...Object.fromEntries(Object.entries(illustratedSets).map(([key, set]) => [key, set.names])),

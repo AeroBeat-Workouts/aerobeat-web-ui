@@ -1340,15 +1340,15 @@ function Oe(e, t, { profile: n, vrScale: r, isMotionPaused: i = () => !1, isRedu
 	}
 	function Q() {
 		if (U) {
-			for (let e of U.parts) Fe(e);
+			for (let e of U.parts) $(e);
 			for (let { target: t, owner: n, disabled: r, externalMute: i } of U.muted ?? []) n ? (n.nativeTargetMutes--, e.hands.targets.includes(t) && (n.syncTargetDisabled(), i && (t.disabled = !0))) : e.hands.targets.includes(t) && (t.disabled = r);
 			U = null;
 		}
 	}
-	function Fe(e) {
-		if (e.want = 0, e.removing = !0, e.syncTargetDisabled(), e.revealPanel === e) for (let t of V) t !== e && t.revealPanel === e && Fe(t);
+	function $(e) {
+		if (e.want = 0, e.removing = !0, e.syncTargetDisabled(), e.revealPanel === e) for (let t of V) t !== e && t.revealPanel === e && $(t);
 	}
-	function Ie(t) {
+	function Fe(t) {
 		if (t.alive) {
 			t.alive = !1, V.delete(t), t.toggleSlots.length = 0, t.root.destroy(), t.tex?.destroy();
 			for (let e of t.mats) e.destroy();
@@ -1361,10 +1361,10 @@ function Oe(e, t, { profile: n, vrScale: r, isMotionPaused: i = () => !1, isRedu
 			}
 		}
 	}
-	function Le(e, t) {
+	function Ie(e, t) {
 		e.root.enabled = t && !e.hidden, !(!e.target || !!e.renderMuted == !t) && (e.renderMuted = !t, e.syncTargetDisabled());
 	}
-	function Re(e) {
+	function Le(e) {
 		let { source: n, parts: r } = e.premiumPlacement, i = e.root.getPosition().clone(), a = [];
 		for (let e of r) for (let { instance: n } of e.renders) {
 			let { center: e, halfExtents: r } = n.aabb;
@@ -1373,15 +1373,15 @@ function Oe(e, t, { profile: n, vrScale: r, isMotionPaused: i = () => !1, isRedu
 		let o = _e(d, t, n, e.depth, i, a, u().TARGET_GAP);
 		for (let e of r) {
 			if (!o) {
-				Le(e, !1);
+				Ie(e, !1);
 				continue;
 			}
 			let t = e.root.getPosition().clone().sub(i).mulScalar(o.scale).add(o.position), n = e.root.getLocalScale().clone().mulScalar(o.scale);
 			e.root.setPosition(t), e.root.setLocalScale(n);
 		}
 	}
-	let ze = new t.Vec3();
-	function Be(e) {
+	let Re = new t.Vec3();
+	function ze(e) {
 		if (ue !== u().id) {
 			ue = u().id;
 			for (let e of V) e.alive && !e.removing && e.redraw();
@@ -1400,10 +1400,10 @@ function Oe(e, t, { profile: n, vrScale: r, isMotionPaused: i = () => !1, isRedu
 		for (let n of [...V]) {
 			let r = n.revealPanel;
 			if (r && n !== r ? n.show = n.removing && !r.removing ? 0 : r.show : r || (n.show = n.want), n.removing && n.show <= 0) {
-				Ie(n);
+				Fe(n);
 				continue;
 			}
-			if (Le(n, n.show > .001), !n.root.enabled) continue;
+			if (Ie(n, n.show > .001), !n.root.enabled) continue;
 			let a = n.target;
 			a && n.show < .99 && a.hover && (a.blocked = !0);
 			let o = a && a.hover && a.live && !n.disabled ? 1 : 0;
@@ -1429,7 +1429,7 @@ function Oe(e, t, { profile: n, vrScale: r, isMotionPaused: i = () => !1, isRedu
 			let f = n.want >= n.show ? be(n.show) : n.show;
 			je(n);
 			let m = u().id === "vr" ? 0 : (f - 1) * 90 + n.hoverAmt * 8 + n.armSm * 14;
-			ze.copy(n.base), n.root.setPosition(ze.x, ze.y + m * n.px, ze.z);
+			Re.copy(n.base), n.root.setPosition(Re.x, Re.y + m * n.px, Re.z);
 			let h = ve(n.show * 1.4) * (n.disabled ? .45 : 1) * (n.fade ?? 1);
 			for (let e of n.mats) e.setParameter("uAlpha", h);
 			n.framed && (n.frameMat.setParameter("uTime", le), n.frameMat.setParameter("uEnv", t));
@@ -1443,12 +1443,12 @@ function Oe(e, t, { profile: n, vrScale: r, isMotionPaused: i = () => !1, isRedu
 				1
 			]), e.setParameter("uHover", n.hoverAmt), n.manualProg || e.setParameter("uProg", n.accent ? Math.max(n.armSm, 1) : n.armSm), e.setParameter("uFlash", n.flash);
 		}
-		for (let e of V) e.premiumPlacement && e.show > .001 && !e.hidden && Re(e);
+		for (let e of V) e.premiumPlacement && e.show > .001 && !e.hidden && Le(e);
 		J();
 	}
-	let Ve = (e) => Be(Math.min(.1, e));
-	e.app.on("update", Ve);
-	function He() {
+	let Be = (e) => ze(Math.min(.1, e));
+	e.app.on("update", Be);
+	function Ve() {
 		let e = [];
 		for (let n of V) {
 			if (!n.corner || n.label !== "Back" || !n.alive || n.removing || n.hidden || n.show < .99 || n.want < 1) continue;
@@ -1488,17 +1488,17 @@ function Oe(e, t, { profile: n, vrScale: r, isMotionPaused: i = () => !1, isRedu
 		}
 		return e;
 	}
-	return globalThis.__mlTextBounds = He, {
+	return globalThis.__mlTextBounds = Ve, {
 		ctx: d,
 		pc: t,
 		menu: e,
 		uiLayer: T,
 		add: Me,
-		remove: Fe,
+		remove: $,
 		items: V,
 		hideTip: Q,
 		showTip: Pe,
-		textBounds: He,
+		textBounds: Ve,
 		get profile() {
 			return u().id;
 		},
@@ -1522,22 +1522,22 @@ function Oe(e, t, { profile: n, vrScale: r, isMotionPaused: i = () => !1, isRedu
 		},
 		dispose() {
 			if (!se) {
-				se = !0, e.app.off("update", Ve);
+				se = !0, e.app.off("update", Be);
 				for (let e of H) e();
 				H.clear(), Q();
-				for (let e of [...V]) Ie(e);
+				for (let e of [...V]) Fe(e);
 				h.layers = h.layers.filter((e) => e !== T.id), m.remove(T), d.quad.decRefCount();
 				for (let e of /* @__PURE__ */ new Set([
 					j,
 					...M.values(),
 					...P.values()
 				])) e.decRefCount(), e.refCount < 1 && e.destroy();
-				M.clear(), P.clear(), globalThis.__mlTextBounds === He && delete globalThis.__mlTextBounds;
+				M.clear(), P.clear(), globalThis.__mlTextBounds === Ve && delete globalThis.__mlTextBounds;
 			}
 		},
 		clear(e = () => !0) {
 			Q();
-			for (let t of V) !t.keep && e(t) && Fe(t);
+			for (let t of V) !t.keep && e(t) && $(t);
 		},
 		reveal(e, { delay: t = .12, stagger: n = .04 } = {}) {
 			let r = [...new Set(e)].filter((e) => e?.alive && !e.removing);
@@ -1680,7 +1680,7 @@ var Q = ([e, t, n]) => ({
 	key: e,
 	label: t,
 	icon: n
-}), Fe = Object.freeze([
+}), $ = Object.freeze([
 	[
 		"home",
 		"Home",
@@ -1717,19 +1717,19 @@ var Q = ([e, t, n]) => ({
 		"settings"
 	]
 ].map(Q));
-[...Fe.slice(0, 4), Q([
+[...$.slice(0, 4), Q([
 	"more",
 	"More",
 	"more"
-])], Fe.slice(4), [...Fe.slice(0, 4), Q([
+])], $.slice(4), [...$.slice(0, 4), Q([
 	"more",
 	"More",
 	"more"
-])], Fe.slice(4);
+])], $.slice(4);
 //#endregion
 //#region src/menu-kit/scroll.js
-var Ie = /* @__PURE__ */ new WeakMap();
-function Le(e, t, n, r) {
+var Fe = /* @__PURE__ */ new WeakMap();
+function Ie(e, t, n, r) {
 	if (r.axis !== "x" && r.axis !== "y") throw RangeError("Scroll region axis must be x or y");
 	let i = r.stops, a = r.pixelsPerUnit;
 	if (!(Array.isArray(i) && i.length) && !(Number.isFinite(a) && a > 0)) throw RangeError("Scroll region needs its pixel stops or positive pixelsPerUnit");
@@ -1786,8 +1786,8 @@ function Le(e, t, n, r) {
 		cancelDrag() {
 			return t.cancelDrag(!c());
 		}
-	}), m = Ie.get(e);
-	m || Ie.set(e, m = /* @__PURE__ */ new Set());
+	}), m = Fe.get(e);
+	m || Fe.set(e, m = /* @__PURE__ */ new Set());
 	for (let e of m) e.expired() && (e.region.cancelDrag(), m.delete(e));
 	return m.add({
 		region: p,
@@ -1795,7 +1795,7 @@ function Le(e, t, n, r) {
 		active: l
 	}), p;
 }
-function Re({ menu: e }, t, n, r) {
+function Le({ menu: e }, t, n, r) {
 	n = Array.isArray(n) ? n : [n];
 	let i = e.context, a = t.draw, o = {
 		x: t.x,
@@ -1842,7 +1842,7 @@ function Re({ menu: e }, t, n, r) {
 		!t.hidden && _ !== s && t.redraw(), s = t.hidden ? null : _, t.root.enabled = !t.hidden && t.show > .001, t.show >= .99 && t.root.setPosition(t.base);
 	};
 }
-function ze(e, t, n, r, i, a, o, s) {
+function Re(e, t, n, r, i, a, o, s) {
 	let c = !1, l = 0, u = 0, d = 0, f = !1, p = (e) => e, m = (e) => e, h = (e) => Math.max(0, Math.min(_.limit(), e)), g = () => _.eligible ? _.eligible() : !(o && (o.alive === !1 || o.disabled || o.hidden || o.removing || o.want === 0)), _ = {
 		owner: o,
 		region: null,
@@ -1931,9 +1931,9 @@ function ze(e, t, n, r, i, a, o, s) {
 			_.value = _.from + (_.target - _.from) * i, n === 1 ? _.complete(e) : _.paint();
 		}
 	};
-	return a?.add(_), s && (_.region = Le(e, _, a, s)), _;
+	return a?.add(_), s && (_.region = Ie(e, _, a, s)), _;
 }
-function Be(e, t, n) {
+function ze(e, t, n) {
 	let r = () => {
 		let e = performance.now();
 		for (let n of t) n.owner && !n.owner.alive ? (n.cancelDrag?.(!0), t.delete(n)) : n.tick(e);
@@ -1965,23 +1965,23 @@ Object.freeze([
 ]);
 //#endregion
 //#region src/menu-kit/transition-cue-model.js
-var Ve = Object.freeze({
+var Be = Object.freeze({
 	flow: 2400,
 	boxing: 2400,
 	arrow: 600,
 	stance: 1e3
 });
-function He(e, t = {}) {
+function Ve(e, t = {}) {
 	if (!Array.isArray(e)) throw TypeError("Transition cues must be an array");
-	let n = Ue(t, "options"), r = Ge(n.theme === void 0 ? "aqua" : n.theme), i = n.durations === void 0 ? {} : Ue(n.durations, "durations"), a = Object.freeze({
-		flow: Ke(i.flow === void 0 ? Ve.flow : i.flow),
-		boxing: Ke(i.boxing === void 0 ? Ve.boxing : i.boxing),
-		arrow: Ke(i.arrow === void 0 ? Ve.arrow : i.arrow),
-		stance: Ke(i.stance === void 0 ? Ve.stance : i.stance)
+	let n = He(t, "options"), r = We(n.theme === void 0 ? "aqua" : n.theme), i = n.durations === void 0 ? {} : He(n.durations, "durations"), a = Object.freeze({
+		flow: Ge(i.flow === void 0 ? Be.flow : i.flow),
+		boxing: Ge(i.boxing === void 0 ? Be.boxing : i.boxing),
+		arrow: Ge(i.arrow === void 0 ? Be.arrow : i.arrow),
+		stance: Ge(i.stance === void 0 ? Be.stance : i.stance)
 	}), o = /* @__PURE__ */ new Set(), s = 0, c = e.map((e) => {
-		let t = Ue(e, "cue");
+		let t = He(e, "cue");
 		if (typeof t.id != "string" || t.id.trim().length === 0 || o.has(t.id)) throw TypeError("Transition cue id must be unique and nonempty");
-		let n = We(t.kind), r = qe(t.startMs), i = qe(t.endMs);
+		let n = Ue(t.kind), r = Ke(t.startMs), i = Ke(t.endMs);
 		if (r >= i || r < s) throw TypeError("Transition cue windows must be ordered, nonoverlapping and nonempty");
 		s = i, o.add(t.id);
 		let a;
@@ -2011,29 +2011,29 @@ function He(e, t = {}) {
 		durations: a
 	});
 }
-function Ue(e, t) {
+function He(e, t) {
 	if (typeof e != "object" || !e || Array.isArray(e)) throw TypeError(`Transition ${t} must be a record`);
 	return e;
 }
-function We(e) {
+function Ue(e) {
 	if (e !== "flow" && e !== "boxing" && e !== "left" && e !== "right" && e !== "stance") throw TypeError("Invalid transition cue kind");
 	return e;
 }
-function Ge(e) {
+function We(e) {
 	if (e !== "aqua" && e !== "winter" && e !== "newyear") throw TypeError("Invalid transition cue theme");
 	return e;
 }
-function Ke(e) {
+function Ge(e) {
 	if (typeof e != "number" || !Number.isInteger(e) || e <= 0) throw TypeError("Transition durations must be positive integer milliseconds");
 	return e;
 }
-function qe(e) {
+function Ke(e) {
 	if (typeof e != "number" || !Number.isFinite(e) || e < 0) throw TypeError("Transition timestamps must be finite and nonnegative");
 	return e;
 }
 //#endregion
 //#region src/menu-kit/transition-sign-art.js
-var Je = Object.freeze({
+var qe = Object.freeze({
 	flow: "FLOW",
 	boxing: "BOXING",
 	left: "TURN LEFT",
@@ -2059,8 +2059,8 @@ Object.freeze({
 });
 //#endregion
 //#region src/menu-kit/transition-signs.js
-function Ye(e, t) {
-	return He([e === "stance" ? {
+function Je(e, t) {
+	return Ve([e === "stance" ? {
 		id: e,
 		kind: e,
 		startMs: 0,
@@ -2073,10 +2073,10 @@ function Ye(e, t) {
 		endMs: Number.MAX_VALUE
 	}], { durations: t.durations });
 }
-new Map(Object.keys(Je).map((e) => [e, Ye(e, {})]));
+new Map(Object.keys(qe).map((e) => [e, Je(e, {})]));
 //#endregion
 //#region concepts/icons/animals.js
-var Xe = [
+var Ye = [
 	"Miso",
 	"Biscuit",
 	"Chirp",
@@ -2084,7 +2084,7 @@ var Xe = [
 	"Saffron",
 	"Sonar"
 ];
-function Ze(e, t) {
+function Xe(e, t) {
 	let n = "#082341", r = "#fffef2";
 	function i(...t) {
 		let n = e.createLinearGradient(-8, -32, 8, 33);
@@ -2135,7 +2135,7 @@ function Ze(e, t) {
 }
 //#endregion
 //#region concepts/icons/workout.js
-var Qe = [
+var Ze = [
 	"Slipstream",
 	"Jab",
 	"Dash",
@@ -2143,7 +2143,7 @@ var Qe = [
 	"Gold Rush",
 	"Sky Step"
 ];
-function $e(e, t) {
+function Qe(e, t) {
 	let n = "#082341", r = "#fffef2", i = "#31faff", a = "#ff408e";
 	function o(...t) {
 		let n = e.createLinearGradient(-8, -29, 8, 30);
@@ -2188,10 +2188,10 @@ function $e(e, t) {
 }
 //#endregion
 //#region concepts/icons/breeds.js
-var et = /* @__PURE__ */ t({
-	names: () => tt,
-	paint: () => nt
-}), tt = [
+var $e = /* @__PURE__ */ t({
+	names: () => et,
+	paint: () => tt
+}), et = [
 	"Siamese",
 	"Beagle",
 	"Scottish Fold",
@@ -2199,7 +2199,7 @@ var et = /* @__PURE__ */ t({
 	"Maine Coon",
 	"Poodle"
 ];
-function nt(e, t) {
+function tt(e, t) {
 	let n = "#142039", r = "#fffaf0", i = "#ff809b";
 	function a(t, n) {
 		let r = e.createLinearGradient(-6, -30, 6, 30);
@@ -2253,10 +2253,10 @@ function nt(e, t) {
 }
 //#endregion
 //#region concepts/icons/friends.js
-var rt = /* @__PURE__ */ t({
-	names: () => it,
-	paint: () => at
-}), it = [
+var nt = /* @__PURE__ */ t({
+	names: () => rt,
+	paint: () => it
+}), rt = [
 	"Clover",
 	"Russet",
 	"Bao",
@@ -2264,7 +2264,7 @@ var rt = /* @__PURE__ */ t({
 	"Scallop",
 	"Prince"
 ];
-function at(e, t) {
+function it(e, t) {
 	let n = "#211a40", r = "#fff9e9", i = "#ff7696";
 	function a(t, n) {
 		let r = e.createLinearGradient(0, -30, 0, 32);
@@ -2321,10 +2321,10 @@ function at(e, t) {
 }
 //#endregion
 //#region concepts/icons/entertainment.js
-var ot = /* @__PURE__ */ t({
-	names: () => st,
-	paint: () => ct
-}), st = [
+var at = /* @__PURE__ */ t({
+	names: () => ot,
+	paint: () => st
+}), ot = [
 	"Rimshot",
 	"Bassline",
 	"Strum",
@@ -2332,7 +2332,7 @@ var ot = /* @__PURE__ */ t({
 	"Premiere",
 	"Encore"
 ];
-function ct(e, t) {
+function st(e, t) {
 	let n = "#121639", r = "#fffde8", i = "#59ffde", a = "#ff4385";
 	function o(...t) {
 		let n = e.createLinearGradient(-10, -29, 10, 28);
@@ -2384,10 +2384,10 @@ function ct(e, t) {
 }
 //#endregion
 //#region concepts/icons/food.js
-var lt = /* @__PURE__ */ t({
-	names: () => ut,
-	paint: () => dt
-}), ut = [
+var ct = /* @__PURE__ */ t({
+	names: () => lt,
+	paint: () => ut
+}), lt = [
 	"Melon Pop",
 	"Avo",
 	"Berry Blend",
@@ -2395,7 +2395,7 @@ var lt = /* @__PURE__ */ t({
 	"Royal Pine",
 	"Aurora Swirl"
 ];
-function dt(e, t) {
+function ut(e, t) {
 	let n = "#23183e", r = "#fff9db";
 	function i(...t) {
 		let n = e.createLinearGradient(-6, -26, 6, 28);
@@ -2438,10 +2438,10 @@ function dt(e, t) {
 }
 //#endregion
 //#region concepts/icons/flags.js
-var ft = /* @__PURE__ */ t({
-	names: () => pt,
-	paint: () => mt
-}), pt = [
+var dt = /* @__PURE__ */ t({
+	names: () => ft,
+	paint: () => pt
+}), ft = [
 	"Checkered",
 	"Pennant",
 	"Bunting",
@@ -2449,7 +2449,7 @@ var ft = /* @__PURE__ */ t({
 	"Jetstream",
 	"Podium"
 ];
-function mt(e, t) {
+function pt(e, t) {
 	let n = "#062344", r = "#f6ffff", i = "#28fff0", a = "#ffcf35", o = "#ff4661";
 	function s(t, n) {
 		let r = e.createLinearGradient(-15, -30, 16, 32);
@@ -2517,10 +2517,10 @@ function mt(e, t) {
 }
 //#endregion
 //#region concepts/icons/winter.js
-var ht = /* @__PURE__ */ t({
-	names: () => gt,
-	paint: () => _t
-}), gt = [
+var mt = /* @__PURE__ */ t({
+	names: () => ht,
+	paint: () => gt
+}), ht = [
 	"Star Fir",
 	"Snowcap",
 	"Glow String",
@@ -2528,7 +2528,7 @@ var ht = /* @__PURE__ */ t({
 	"Ruby Wreath",
 	"Frost Prism"
 ];
-function _t(e, t) {
+function gt(e, t) {
 	let n = "#112047", r = "#fffef5", i = "#ffda45", a = "#ff385e", o = "#45ffb0";
 	function s(...t) {
 		let n = e.createLinearGradient(-8, -32, 8, 32);
@@ -2648,10 +2648,10 @@ function _t(e, t) {
 }
 //#endregion
 //#region concepts/icons/newyear.js
-var vt = /* @__PURE__ */ t({
-	names: () => yt,
-	paint: () => bt
-}), yt = [
+var _t = /* @__PURE__ */ t({
+	names: () => vt,
+	paint: () => yt
+}), vt = [
 	"Party Hat",
 	"Confetti",
 	"Float",
@@ -2659,7 +2659,7 @@ var vt = /* @__PURE__ */ t({
 	"Midnight",
 	"Sky Bloom"
 ];
-function bt(e, t) {
+function yt(e, t) {
 	let n = "#160e46", r = "#fffde4", i = "#62ffeb", a = "#ff4999", o = "#ffdf52";
 	function s(...t) {
 		let n = e.createLinearGradient(-12, -27, 12, 28);
@@ -2713,10 +2713,10 @@ function bt(e, t) {
 }
 //#endregion
 //#region concepts/icons/aqua.js
-var xt = /* @__PURE__ */ t({
-	names: () => St,
-	paint: () => Ct
-}), St = [
+var bt = /* @__PURE__ */ t({
+	names: () => xt,
+	paint: () => St
+}), xt = [
 	"Fizz",
 	"Zephyr",
 	"Kite",
@@ -2724,7 +2724,7 @@ var xt = /* @__PURE__ */ t({
 	"Trade Winds",
 	"Hibiscus"
 ];
-function Ct(e, t) {
+function St(e, t) {
 	let n = "#063467", r = "#fff";
 	function i(...t) {
 		let n = e.createLinearGradient(0, -36, 0, 36);
@@ -2759,10 +2759,10 @@ function Ct(e, t) {
 }
 //#endregion
 //#region concepts/icons/pets.js
-var wt = /* @__PURE__ */ t({
-	names: () => Tt,
-	paint: () => Et
-}), Tt = [
+var Ct = /* @__PURE__ */ t({
+	names: () => wt,
+	paint: () => Tt
+}), wt = [
 	"Bombay",
 	"Labrador",
 	"Persian",
@@ -2770,7 +2770,7 @@ var wt = /* @__PURE__ */ t({
 	"Bengal",
 	"Papillon"
 ];
-function Et(e, t) {
+function Tt(e, t) {
 	let n = "#17142e", r = "#fffdf5", i = "#ff829c";
 	function a(t, n) {
 		let r = e.createLinearGradient(-8, -27, 8, 30);
@@ -2826,10 +2826,10 @@ function Et(e, t) {
 }
 //#endregion
 //#region concepts/icons/dayone.js
-var Dt = /* @__PURE__ */ t({
-	names: () => Ot,
-	paint: () => kt
-}), Ot = [
+var Et = /* @__PURE__ */ t({
+	names: () => Dt,
+	paint: () => Ot
+}), Dt = [
 	"Page One",
 	"First Rays",
 	"New Leaf",
@@ -2837,7 +2837,7 @@ var Dt = /* @__PURE__ */ t({
 	"Peak Promise",
 	"Golden Goal"
 ];
-function kt(e, t) {
+function Ot(e, t) {
 	let n = "#201644", r = "#fffde9", i = "#ffdb39", a = "#ff4269";
 	function o(t, n) {
 		let r = e.createLinearGradient(-6, -28, 6, 31);
@@ -2876,10 +2876,10 @@ function kt(e, t) {
 }
 //#endregion
 //#region concepts/icons/mlk.js
-var At = /* @__PURE__ */ t({
-	names: () => jt,
-	paint: () => Mt
-}), jt = [
+var kt = /* @__PURE__ */ t({
+	names: () => At,
+	paint: () => jt
+}), At = [
 	"Food Drive",
 	"Shared Roots",
 	"Book Share",
@@ -2887,7 +2887,7 @@ var At = /* @__PURE__ */ t({
 	"Unity Circle",
 	"Dream Block"
 ];
-function Mt(e, t) {
+function jt(e, t) {
 	let n = "#241739", r = "#fff8dd", i = "#ffce46", a = "#ff556c", o = "#39efbe";
 	function s(t, n) {
 		let r = e.createLinearGradient(-8, -32, 8, 32);
@@ -2925,10 +2925,10 @@ function Mt(e, t) {
 }
 //#endregion
 //#region concepts/icons/valentine.js
-var Nt = /* @__PURE__ */ t({
-	names: () => Pt,
-	paint: () => Ft
-}), Pt = [
+var Mt = /* @__PURE__ */ t({
+	names: () => Nt,
+	paint: () => Pt
+}), Nt = [
 	"Love Post",
 	"Berry Dip",
 	"Blush Rose",
@@ -2936,7 +2936,7 @@ var Nt = /* @__PURE__ */ t({
 	"Velvet Lock",
 	"Prism Crush"
 ];
-function Ft(e, t) {
+function Pt(e, t) {
 	let n = "#401436", r = "#fff9df", i = "#ff235a";
 	function a(t, n) {
 		let r = e.createLinearGradient(-8, -30, 8, 30);
@@ -2970,10 +2970,10 @@ function Ft(e, t) {
 }
 //#endregion
 //#region concepts/icons/presidents.js
-var It = /* @__PURE__ */ t({
-	names: () => Lt,
-	paint: () => Rt
-}), Lt = [
+var Ft = /* @__PURE__ */ t({
+	names: () => It,
+	paint: () => Lt
+}), It = [
 	"Town Hall",
 	"Bronze Toll",
 	"Clock Tower",
@@ -2981,7 +2981,7 @@ var It = /* @__PURE__ */ t({
 	"Moon Rotunda",
 	"Civic Seal"
 ];
-function Rt(e, t) {
+function Lt(e, t) {
 	let n = "#121d40", r = "#fff7d7", i = "#40e4c0", a = "#ffb434";
 	function o(t, n) {
 		let r = e.createLinearGradient(-10, -32, 10, 32);
@@ -3017,10 +3017,10 @@ function Rt(e, t) {
 }
 //#endregion
 //#region concepts/icons/patrick.js
-var zt = /* @__PURE__ */ t({
-	names: () => Bt,
-	paint: () => Vt
-}), Bt = [
+var Rt = /* @__PURE__ */ t({
+	names: () => zt,
+	paint: () => Bt
+}), zt = [
 	"Lucky Leaf",
 	"Jig Hat",
 	"Golden Shoe",
@@ -3028,7 +3028,7 @@ var zt = /* @__PURE__ */ t({
 	"Emerald Cut",
 	"Honey Harp"
 ];
-function Vt(e, t) {
+function Bt(e, t) {
 	let n = "#092d39", r = "#ffcf37", i = "#fff9b5", a = "#00bf63";
 	function o(t, n) {
 		let r = e.createLinearGradient(-5, -30, 5, 30);
@@ -3094,10 +3094,10 @@ function Vt(e, t) {
 }
 //#endregion
 //#region concepts/icons/easter.js
-var Ht = /* @__PURE__ */ t({
-	names: () => Ut,
-	paint: () => Wt
-}), Ut = [
+var Vt = /* @__PURE__ */ t({
+	names: () => Ht,
+	paint: () => Ut
+}), Ht = [
 	"Zigzag Egg",
 	"Peep Hatch",
 	"Carrot Crunch",
@@ -3105,7 +3105,7 @@ var Ht = /* @__PURE__ */ t({
 	"Pastel Haul",
 	"Jewel Yolk"
 ];
-function Wt(e, t) {
+function Ut(e, t) {
 	let n = "#30163f", r = "#fff9e8", i = "#ff629d", a = "#ffcf39", o = "#49ffd0";
 	function s(...t) {
 		let n = e.createLinearGradient(-8, -30, 8, 30);
@@ -3177,10 +3177,10 @@ function Wt(e, t) {
 }
 //#endregion
 //#region concepts/icons/memorial.js
-var Gt = /* @__PURE__ */ t({
-	names: () => Kt,
-	paint: () => qt
-}), Kt = [
+var Wt = /* @__PURE__ */ t({
+	names: () => Gt,
+	paint: () => Kt
+}), Gt = [
 	"Field Poppy",
 	"Still Light",
 	"White Tulip",
@@ -3188,7 +3188,7 @@ var Gt = /* @__PURE__ */ t({
 	"Memory Spray",
 	"Ever Flame"
 ];
-function qt(e, t) {
+function Kt(e, t) {
 	let n = "#19203f", r = "#fffbea", i = "#ffcf52", a = "#66efb4";
 	function o(t, n) {
 		let r = e.createLinearGradient(0, -31, 0, 31);
@@ -3231,10 +3231,10 @@ function qt(e, t) {
 }
 //#endregion
 //#region concepts/icons/independence.js
-var Jt = /* @__PURE__ */ t({
-	names: () => Yt,
-	paint: () => Xt
-}), Yt = [
+var qt = /* @__PURE__ */ t({
+	names: () => Jt,
+	paint: () => Yt
+}), Jt = [
 	"July Pop",
 	"Parade Drum",
 	"Picnic Slice",
@@ -3242,7 +3242,7 @@ var Jt = /* @__PURE__ */ t({
 	"July Finale",
 	"Regatta"
 ];
-function Xt(e, t) {
+function Yt(e, t) {
 	let n = "#141840", r = "#fffceb", i = "#ff334f", a = "#1879ff", o = "#ffcd39";
 	function s(t, n) {
 		let r = e.createLinearGradient(-6, -29, 6, 30);
@@ -3302,10 +3302,10 @@ function Xt(e, t) {
 }
 //#endregion
 //#region concepts/icons/labor.js
-var Zt = /* @__PURE__ */ t({
-	names: () => Qt,
-	paint: () => $t
-}), Qt = [
+var Xt = /* @__PURE__ */ t({
+	names: () => Zt,
+	paint: () => Qt
+}), Zt = [
 	"Site Crew",
 	"Lunch Pail",
 	"Fresh Coat",
@@ -3313,7 +3313,7 @@ var Zt = /* @__PURE__ */ t({
 	"Night Builder",
 	"Steam Break"
 ];
-function $t(e, t) {
+function Qt(e, t) {
 	let n = "#171939", r = "#fffde7", i = "#ffc537", a = "#27efcf", o = "#ff5055";
 	function s(t, n) {
 		let r = e.createLinearGradient(-8, -26, 8, 26);
@@ -3361,10 +3361,10 @@ function $t(e, t) {
 }
 //#endregion
 //#region concepts/icons/halloween.js
-var en = /* @__PURE__ */ t({
-	names: () => tn,
-	paint: () => nn
-}), tn = [
+var $t = /* @__PURE__ */ t({
+	names: () => en,
+	paint: () => tn
+}), en = [
 	"Boo Buddy",
 	"Candy Peak",
 	"Grin Gourd",
@@ -3372,7 +3372,7 @@ var en = /* @__PURE__ */ t({
 	"Velvet Web",
 	"Fizz Flask"
 ];
-function nn(e, t) {
+function tn(e, t) {
 	let n = "#1c1037", r = "#fffbea", i = "#ffdb40", a = "#abff42", o = "#ff5799";
 	function s(...t) {
 		let n = e.createLinearGradient(-6, -30, 6, 30);
@@ -3479,10 +3479,10 @@ function nn(e, t) {
 }
 //#endregion
 //#region concepts/icons/veterans.js
-var rn = /* @__PURE__ */ t({
-	names: () => an,
-	paint: () => on
-}), an = [
+var nn = /* @__PURE__ */ t({
+	names: () => rn,
+	paint: () => an
+}), rn = [
 	"Yellow Loop",
 	"Kind Note",
 	"Honor Pin",
@@ -3490,7 +3490,7 @@ var rn = /* @__PURE__ */ t({
 	"Service Seal",
 	"Laurel Heart"
 ];
-function on(e, t) {
+function an(e, t) {
 	let n = "#172045", r = "#fffae5", i = "#ffcf45", a = "#ff5066";
 	function o(t, n) {
 		let r = e.createLinearGradient(-8, -30, 8, 30);
@@ -3566,10 +3566,10 @@ function on(e, t) {
 }
 //#endregion
 //#region concepts/icons/thanksgiving.js
-var sn = /* @__PURE__ */ t({
-	names: () => cn,
-	paint: () => ln
-}), cn = [
+var on = /* @__PURE__ */ t({
+	names: () => sn,
+	paint: () => cn
+}), sn = [
 	"Pie Slice",
 	"Sweet Corn",
 	"Cider Sip",
@@ -3577,7 +3577,7 @@ var sn = /* @__PURE__ */ t({
 	"Harvest Gold",
 	"Berry Basket"
 ];
-function ln(e, t) {
+function cn(e, t) {
 	let n = "#361632", r = "#fff6d6", i = "#ffcf38", a = "#f53351";
 	function o(t, n) {
 		let r = e.createLinearGradient(0, -30, 0, 30);
@@ -3638,10 +3638,10 @@ function ln(e, t) {
 }
 //#endregion
 //#region concepts/icons/christmas.js
-var un = /* @__PURE__ */ t({
-	names: () => dn,
-	paint: () => fn
-}), dn = [
+var ln = /* @__PURE__ */ t({
+	names: () => un,
+	paint: () => dn
+}), un = [
 	"Mint Hook",
 	"Jolly Sock",
 	"Ginger Snap",
@@ -3649,7 +3649,7 @@ var un = /* @__PURE__ */ t({
 	"Disco Bauble",
 	"Sleigh Ride"
 ];
-function fn(e, t) {
+function dn(e, t) {
 	let n = "#1d163e", r = "#fffdf0", i = "#ff284f", a = "#4cffbc", o = "#ffcd37";
 	function s(t, n) {
 		let r = e.createLinearGradient(-10, -25, 10, 26);
@@ -3701,32 +3701,516 @@ function fn(e, t) {
 	e.restore();
 }
 //#endregion
+//#region concepts/icons/genres.js
+var fn = /* @__PURE__ */ t({
+	names: () => pn,
+	paint: () => mn
+}), pn = [
+	"Rock",
+	"Pop",
+	"Hip Hop",
+	"Jazz",
+	"Disco",
+	"Synthwave"
+];
+function mn(e, t) {
+	let n = "#191333", r = "#fffbe4", i = [
+		["#ffce49", "#ee3949"],
+		["#ffa5de", "#9037cd"],
+		["#92ffd3", "#0798ae"],
+		["#46309b", "#101533"],
+		["#fa47ab", "#45169c"],
+		["#22125e", "#ec268b"]
+	];
+	function a(t, n) {
+		let r = e.createLinearGradient(0, -40, 0, 40);
+		return r.addColorStop(0, t), r.addColorStop(1, n), r;
+	}
+	function o(t, r, i) {
+		return e.fillStyle = r, e.fill(t), i && (e.strokeStyle = n, e.lineWidth = i, e.stroke(t)), t;
+	}
+	let s = (e, t, n) => o(new Path2D(e), t, n);
+	function c(e, t, n, r, i, a) {
+		let s = new Path2D();
+		return s.ellipse(e, t, n, r, 0, 0, Math.PI * 2), o(s, i, a);
+	}
+	function l(t, n, r) {
+		e.strokeStyle = n, e.lineWidth = r, e.stroke(new Path2D(t));
+	}
+	function u(t, n, i) {
+		e.save(), e.translate(t, n), e.scale(i, i), s("M0 -1 Q.1 -.1 .85 0 Q.1 .1 0 1 Q-.1 .1 -.85 0 Q-.1 -.1 0 -1", r), e.restore();
+	}
+	if (e.save(), e.lineJoin = e.lineCap = "round", e.clip(c(0, 0, 40, 40, a(...i[t]))), t === 0) s("M-26 -13 L-10 -26 L-13 -16 L-2 -20 L-21 -3 L-18 -14Z", r), e.rotate(Math.PI / 4), s("M-5 1 Q-17 -12 -15 3 C-12 15 -24 13 -19 26 Q-15 35 0 33 Q21 34 19 19 C18 12 9 14 15 -1 Q10 4 5 4Z", "#42e6ec", 3.5), s("M-4 12 V-23 L-7 -31 L5 -35 L4 12Z", "#633663", 3), l("M0 -26 V20", r, 2), l("M-7 20 H7 M-5 12 H5", n, 4), c(11, 25, 2, 2, n);
+	else if (t === 1) u(-21, -13, 10), u(20, 14, 7), e.rotate(.63), s("M-10 -4 L-5 30 Q0 34 5 30 L10 -4Z", "#4de8ff", 3.5), c(0, -14, 16, 16, a(r, "#ffa02d"), 3.5), l("M-15 -14 H15 M0 9 V14", n, 4), l("M-9 -21 Q-6 -25 -2 -25", r, 3), l("M-5 -8 H5", "#ed673b", 2.5);
+	else if (t === 2) {
+		e.rotate(-.12), l("M-15 -15 V-25 H15 V-15", n, 5), s("M-30 -15 H30 V18 H-30Z", "#ffe24a", 3.5);
+		for (let e of [-17, 17]) c(e, 3, 10, 10, "#4b3868", 3), c(e, 3, 4, 4, "#ff5880", 2);
+		s("M-8 -12 H8 V-4 H-8Z", n), l("M-4 -8 H3", "#68ffde", 3), l("M-3 5 H3 M-3 11 H3", n, 2.5);
+	} else if (t === 3) {
+		u(8, -24, 7), u(-26, 6, 5), s("M-28 -20 Q-13 -34 -5 -18 L-3 10 Q-1 21 6 12 L8 4 Q8 -4 3 -10 L29 -4 Q21 1 20 9 C16 37 -14 35 -16 13 L-14 -15 Q-16 -23 -25 -16Z", a("#fff7a3", "#ff8c17"), 3.5), e.rotate(.23), c(14, -10, 14, 5, "#aa402d", 3), l("M3 -12 H24", "#fffbb3", 2), e.rotate(-.23);
+		for (let e of [
+			-9,
+			0,
+			9
+		]) c(-11, e, 3.5, 3.5, r, 2);
+		l("M-6 21 Q2 27 10 18", "#fffab2", 3);
+	} else if (t === 4) l("M0 -40 V-22", r, 3), e.save(), e.clip(c(0, 3, 26, 26, a("#f9ffff", "#42b9ff"), 4)), s("M-27 2 H-8 V14 H-27 M8 -10 H25 V2 H8 M-8 14 H8 V30 H-8", "#9874fe"), s("M-8 -10 H8 V2 H-8 M8 14 H24 V26 H8", "#ffb8fc"), l("M-27 2 H27 M-25 -12 Q0 -7 25 -12 M-25 16 Q0 11 25 16 M-3 -24 Q-14 2 -3 30 M3 -24 Q14 2 3 30 M-9 -23 Q-30 2 -9 29 M9 -23 Q30 2 9 29", "#493586", 2), e.restore(), u(-19, -14, 12), u(23, 15, 9), u(23, -21, 5);
+	else {
+		c(0, -10, 21, 21, a("#fff33b", "#ff266e")), l("M-22 -12 H22 M-22 -5 H22 M-22 2 H22", "#672071", 3), u(-25, -20, 5), u(25, -16, 4), e.rotate(-.13), s("M-27 -4 H27 L31 19 H-31Z", "#64fffc", 3.5), s("M-26 1 H26 L29 17 H-29Z", r, 2);
+		for (let e of [
+			-20,
+			-12,
+			-4,
+			4,
+			12,
+			20
+		]) l(`M${e} 2 v15`, n, 1.8), e !== -4 && l(`M${e} 2 v7`, n, 5);
+		l("M-24 25 H24 M-13 31 H13", "#ff92da", 2.5);
+	}
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/moods.js
+var hn = /* @__PURE__ */ t({
+	names: () => gn,
+	paint: () => _n
+}), gn = [
+	"Giggles",
+	"Blue",
+	"Cheeky",
+	"Fired Up",
+	"Smitten",
+	"Starstruck"
+];
+function _n(e, t) {
+	let n = "#271738", [r, i, a, o] = [
+		[
+			"#ff7564",
+			"#98204e",
+			"#fff992",
+			"#ffac23"
+		],
+		[
+			"#7760cd",
+			"#202058",
+			"#a2faff",
+			"#429eff"
+		],
+		[
+			"#27cdbc",
+			"#075065",
+			"#eaff81",
+			"#60de82"
+		],
+		[
+			"#622454",
+			"#190f33",
+			"#ffef76",
+			"#ff4428"
+		],
+		[
+			"#ff9771",
+			"#9e1765",
+			"#ffebf6",
+			"#ff72ac"
+		],
+		[
+			"#27e4ff",
+			"#35228e",
+			"#7850ca",
+			"#20174b"
+		]
+	][t];
+	function s(t, n) {
+		let r = e.createLinearGradient(-8, -30, 8, 30);
+		return r.addColorStop(0, t), r.addColorStop(1, n), r;
+	}
+	function c(t, r = n) {
+		e.fillStyle = r, e.fill(new Path2D(t));
+	}
+	function l(t, r = 4, i = n) {
+		e.strokeStyle = i, e.lineWidth = r, e.stroke(new Path2D(t));
+	}
+	function u(t, r, i, a, o = n) {
+		e.beginPath(), e.ellipse(t, r, i, a, 0, 0, Math.PI * 2), e.fillStyle = o, e.fill();
+	}
+	e.save(), e.lineCap = e.lineJoin = "round", u(0, 0, 40, 40, s(r, i)), e.clip();
+	let d = s(a, o);
+	if (t === 0) {
+		e.rotate(-.15), u(0, 1, 30, 28, d), l("M-20 -5 Q-14 -17 -7 -5 M7 -5 Q14 -17 20 -5");
+		for (let e of [-22, 22]) u(e, 3, 5, 3, "#ff8050");
+		c("M-16 3 Q0 7 16 3 C13 28 -13 28 -16 3"), c("M-9 16 Q0 8 9 16 Q0 24 -9 16", "#ff6279");
+	} else if (t === 1) c("M0 -34 C-6 -22 -28 -9 -28 6 C-28 40 28 40 28 6 C28 -9 6 -22 0 -34", d), l("M-19 0 Q-11 0 -7 -6 M7 -6 Q11 0 19 0 M-7 18 Q0 10 7 18"), c("M-15 3 C-32 23 -1 23 -15 3", "#efffff");
+	else if (t === 2) e.rotate(.18), c("M-29 1 Q-29 -25 -6 -25 L10 -25 Q30 -24 29 3 Q29 29 0 29 Q-30 29 -29 1", d), u(-13, -6, 5, 8), u(-14, -9, 2, 2, "white"), l("M7 -10 L19 -6 L8 -3 M-16 6 Q-3 18 17 4"), c("M0 13 L13 7 C21 25 4 29 0 13", "#ff4679"), l("M7 11 L9 15", 2, "#b92459");
+	else if (t === 3) c("M-27 3 L-31 -17 L-18 -9 Q-20 -23 -3 -36 Q-4 -25 9 -15 L17 -28 Q29 -16 28 4 C28 40 -31 41 -27 3", d), c("M-21 -6 L-4 2 Q-20 15 -21 -6 M21 -6 L4 2 Q20 15 21 -6"), l("M-22 -7 L-5 1 M22 -7 L5 1 M-9 18 Q0 8 9 18");
+	else if (t === 4) {
+		c("M0 32 C-60 -4 -21 -44 0 -20 C21 -44 60 -4 0 32", d), l("M-21 -7 Q-15 4 -8 -7 M8 -7 Q15 4 21 -7 M-6 7 Q0 15 6 7");
+		for (let e of [-17, 17]) u(e, 4, 5, 3, "#fa3977");
+		c("M21 -25 L24 -34 L27 -25 L34 -23 L27 -20 L24 -12 L21 -20 L14 -23", "#fffba4");
+	} else {
+		u(0, 0, 30, 30, d);
+		for (let t of [-14, 14]) e.save(), e.translate(t, -6), c("M0 -14 L4 -5 L14 -4 L6 3 L9 13 L0 8 L-9 13 L-6 3 L-14 -4 L-4 -5", "#ffdf53"), c("M0 -8 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2", "white"), e.restore();
+		u(0, 16, 6, 8, "#a6ffff"), u(0, 17, 3, 5), l("M-8 -25 L-11 -31 M0 -26 V-35 M8 -25 L11 -31", 3, "#fff");
+	}
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/sports.js
+var vn = /* @__PURE__ */ t({
+	names: () => yn,
+	paint: () => xn
+}), yn = [
+	"Kickoff",
+	"Tipoff",
+	"Touchdown",
+	"Fireball",
+	"Orbit Ace",
+	"Royal Strike"
+], bn = [
+	["#acfa64", "#00765b"],
+	["#68eaff", "#4132ad"],
+	["#ffda67", "#e74258"],
+	["#712984", "#190f46"],
+	["#224392", "#100c39"],
+	["#fe72bf", "#50168d"]
+];
+function xn(e, t) {
+	let n = "#121937", r = "#fffef2";
+	function i(t, n) {
+		let r = e.createLinearGradient(-8, -30, 8, 30);
+		return r.addColorStop(0, t), r.addColorStop(1, n), r;
+	}
+	function a(t, r, i = 0, a = n) {
+		return r && (e.fillStyle = r, e.fill(t)), i && (e.lineWidth = i, e.strokeStyle = a, e.stroke(t)), t;
+	}
+	let o = (e, ...t) => a(new Path2D(e), ...t);
+	function s(e, t, n, ...r) {
+		let i = new Path2D();
+		return i.arc(e, t, n, 0, Math.PI * 2), a(i, ...r);
+	}
+	if (e.save(), e.lineJoin = e.lineCap = "round", e.clip(s(0, 0, 40, i(...bn[t]))), t === 0) {
+		e.rotate(-.21), s(0, 0, 28, i(r, "#addcf5"), 4), o("M0 -12 L12 -4 7 10 -7 10 -12 -4Z", n);
+		for (let t = 0; t < 5; t++) o("M0 -10 V-23", null, 3), o("M0 -19 L-9 -23 -7 -27 Q0 -29 7 -27 L9 -23Z", n), e.rotate(2 * Math.PI / 5);
+	} else if (t === 1) e.rotate(.45), s(0, 0, 28, i("#ffdf59", "#ff491e"), 4), o("M-28 0 H28 M0 -28 V28 M-20 -19 Q0 0 -20 19 M20 -19 Q0 0 20 19", null, 3.5), o("M-10 -21 L-6 -23", null, 3, "#fff6af");
+	else if (t === 2) e.rotate(-.62), o("M-34 0 C-19 -28 19 -28 34 0 C19 28 -19 28 -34 0Z", i("#ed9042", "#772432"), 4), o("M-21 -12 Q-16 0 -21 12 M21 -12 Q16 0 21 12", null, 5, r), o("M-11 0 H11 M-7 -5 V5 M0 -5 V5 M7 -5 V5", null, 3.5, r);
+	else if (t === 3) {
+		o("M-28 9 Q-28 -12 1 -32 L-3 -20 Q12 -29 29 -27 Q15 -15 14 -5 L26 -10 Q18 13 -5 25Z", "#ff4b25", 3), o("M-24 11 L-10 -16 -10 -8 15 -21 3 0 13 -2 -6 22Z", "#ffcf32"), e.translate(-8, 9), e.rotate(.35), s(0, 0, 19, i(r, "#ffc89a"), 3);
+		for (let t = 0; t < 2; t++) o("M-11 -15 Q0 0 -11 15 M-12 -8 L-5 -11 M-9 0 H-2 M-12 8 L-5 11", null, 2.6, "#cb2443"), e.scale(-1, 1);
+	} else t === 4 ? (o("M-30 -14 H-20 M-25 -19 V-9 M17 22 H25 M21 18 V26", null, 3, r), e.rotate(-.48), o("M-35 0 C-35 -14 35 -14 35 0", null, 5, "#bf71ff"), s(0, 0, 22, i("#ffff86", "#73da19"), 3), o("M-15 -14 Q0 -7 -15 14 M15 -14 Q0 -7 15 14", null, 4, r), o("M-35 0 C-35 16 35 16 35 0", null, 8), o("M-35 0 C-35 16 35 16 35 0", null, 4, "#4dfaff"), s(26, 8, 5, r, 2)) : t === 5 && (o("M-17 -7 L-22 -26 -9 -20 0 -33 9 -20 22 -26 17 -7Z", i("#fff789", "#ff9416"), 3), o("M0 -24 L4 -19 0 -14 -4 -19Z", "#e33165"), s(0, 8, 23, i("#78f9ff", "#3536bf"), 3.5), s(-9, 3, 4, n), s(2, -3, 4, n), s(4, 10, 4.5, n), o("M-14 16 Q-9 24 0 24", null, 3, "#8af8ff"), o("M22 -5 L25 2 32 5 25 8 22 15 19 8 12 5 19 2Z", r));
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/space.js
+var Sn = /* @__PURE__ */ t({
+	names: () => Cn,
+	paint: () => wn
+}), Cn = [
+	"Moon Chip",
+	"Peach Rings",
+	"Lift Off",
+	"Solar Relay",
+	"Void Tide",
+	"Nova Bloom"
+];
+function wn(e, t) {
+	let n = "#100e34", r = "#edffff", i = "#ffda51", a = "#49faff";
+	function o(...t) {
+		let n = e.createLinearGradient(-10, -32, 10, 32);
+		return t.forEach((e, r) => n.addColorStop(r / (t.length - 1), e)), n;
+	}
+	function s(t, r, i = 0, a = n) {
+		r && (e.fillStyle = r, e.fill(t)), i && (e.strokeStyle = a, e.lineWidth = i, e.stroke(t));
+	}
+	let c = (e, ...t) => s(new Path2D(e), ...t);
+	function l(e, t, n, ...r) {
+		let i = new Path2D();
+		i.arc(e, t, n, 0, Math.PI * 2), s(i, ...r);
+	}
+	e.save(), e.lineJoin = e.lineCap = "round", e.fillStyle = o(n, [
+		"#525ac9",
+		"#752575",
+		"#0063a4",
+		"#007a82",
+		"#6221bc",
+		"#ae1958"
+	][t]), e.fillRect(-50, -50, 100, 100);
+	for (let [e, t] of [
+		[-26, -17],
+		[8, -32],
+		[29, 14],
+		[-12, 31]
+	]) l(e, t, 1.4, r);
+	if (t === 0) {
+		c("M3 -28 A28 28 0 1 0 27 7 C5 18 -14 -7 3 -28Z", o(r, "#87cfff"), 3);
+		for (let [e, t, n] of [
+			[
+				-17,
+				-6,
+				5
+			],
+			[
+				-10,
+				13,
+				4
+			],
+			[
+				2,
+				20,
+				2
+			]
+		]) l(e, t, n, "#637ace");
+		c("M16 -26 L19 -17 28 -14 19 -11 16 -2 13 -11 4 -14 13 -17Z", i, 2);
+	} else if (t === 1) {
+		e.rotate(-.42), l(0, 0, 24, o("#fff995", "#ff9858", "#e52a68"), 3), c("M-18 -12 Q0 -6 18 -12 M-12 16 Q0 20 12 16", null, 4, "#ffec9e");
+		let t = "M-26 -6 C-65 14 65 14 26 -6";
+		c(t, null, 10), c(t, null, 6, a);
+	} else if (t === 2) e.rotate(.7), c("M-8 12 Q-9 26 0 36 Q9 26 8 12Z", i, 3), c("M-10 -3 Q-23 4 -22 23 L0 12 22 23 Q23 4 10 -3Z", "#ff4266", 3), c("M0 -34 Q-19 -16 -11 15 H11 Q19 -16 0 -34Z", o(r, "#87ddff"), 3), c("M0 -32 Q-7 -25 -9 -18 H9 Q7 -25 0 -32", "#ff4266"), l(0, -4, 7, a, 3), l(-2, -6, 2, r);
+	else if (t === 3) {
+		e.rotate(-.55), c("M-29 3 H29", null, 6, r);
+		for (let t of [-33, 13]) e.save(), e.translate(t, 3), c("M0 -11 H20 V11 H0Z", "#3651de", 3, r), c("M10 -10 V10 M1 0 H19", null, 2, a), e.restore();
+		c("M-9 -9 H9 V17 L0 23 -9 17Z", i, 3), c("M0 -27 V-13", null, 3, r), l(0, -28, 4, "#ff5264"), c("M-17 -19 H17 C13 0 -13 0 -17 -19Z", r, 3), l(0, 8, 4, n);
+	} else if (t === 4) e.rotate(-.28), l(0, 0, 24, "#ff358e"), l(0, 0, 19, "#05031c", 4, i), c("M-37 2 Q0 -11 37 2 Q0 20 -37 2Z", "#ff4265"), c("M-36 2 Q0 -6 36 2 Q0 9 -36 2Z", "#fff7bb"), c("M-17 -17 Q0 -34 19 -14", null, 3, r);
+	else {
+		for (let t = 0; t < 8; t++) {
+			e.rotate(Math.PI / 4);
+			let n = t % 2 ? 36 : 29;
+			c(`M-7 -9 Q-13 -21 0 -${n} Q13 -21 7 -9Z`, t % 2 ? i : "#ff67b2", 2), c(`M0 -${n - 5} L5 -12 H0Z`, "#ff7637");
+		}
+		l(0, 0, 14, n, 3, r), c("M0 -14 L4 -4 14 0 4 4 0 14 -4 4 -14 0 -4 -4Z", a), l(0, 0, 4, r);
+	}
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/arcade.js
+var Tn = /* @__PURE__ */ t({
+	names: () => En,
+	paint: () => Dn
+}), En = [
+	"Extra Life",
+	"Volt Token",
+	"Brick Pop",
+	"Neon Racer",
+	"Prize Claw",
+	"Night Shift"
+];
+function Dn(e, t) {
+	let n = "#160f39", r = "#fffbe4", i = "#ffda46", a = "#ff4088", o = "#58ffee", [s, c] = [
+		["#29227d", "#07bcca"],
+		["#7316ae", "#ed4376"],
+		["#122360", "#6e34c1"],
+		["#351074", "#ff5668"],
+		["#004079", "#16dfc3"],
+		["#31145b", "#a725ca"]
+	][t], l = e.createLinearGradient(0, -40, 0, 40);
+	l.addColorStop(0, s), l.addColorStop(1, c);
+	let u = (t, n, r, i, a) => {
+		e.fillStyle = a, e.fillRect(t, n, r, i);
+	}, d = (t, n) => {
+		e.fillStyle = n, e.fill(new Path2D(t));
+	};
+	function f(e, t) {
+		u(e - 5, t - 1.5, 10, 3, r), u(e - 1.5, t - 5, 3, 10, r);
+	}
+	e.save();
+	let p = new Path2D();
+	if (p.arc(0, 0, 40, 0, Math.PI * 2), e.clip(p), u(-40, -40, 80, 80, l), t === 0) {
+		let e = {
+			X: n,
+			W: r,
+			H: "#ff96ad",
+			R: "#ff395d",
+			S: "#be145c"
+		};
+		[
+			"..XXX...XXX..",
+			".XHHHXXXHHHX.",
+			"XHWWRHXHRRRRX",
+			"XHWRRRRRRRRSX",
+			"XRRRRRRRRRRSX",
+			"XRRRRRRRRRSSX",
+			".XRRRRRRRSSX.",
+			"..XRRRRRSSX..",
+			"...XRRRSSX...",
+			"....XRSSX....",
+			".....XSX.....",
+			"......X......"
+		].forEach((t, n) => [...t].forEach((t, r) => {
+			t !== "." && u(r * 5 - 32.5, n * 5 - 28, 5, 5, e[t]);
+		})), f(23, 14);
+	} else if (t === 1) {
+		let t = "M-12 -29H12L27 -14V12L12 27H-12L-27 12V-14Z";
+		e.translate(0, 5), d(t, n), e.translate(0, -5), d(t, i), d("M-12 -29H12L6 -23H-10L-21 -12V1L-27 7V-14Z", r), d("M-9 -20H9L19 -10V9L9 19H-9L-19 9V-10Z", "#ab391c"), d("M1 -16H12L3 -4H12L-7 16L-3 3H-12Z", i), f(22, -19);
+	} else if (t === 2) {
+		for (let e = 0; e < 3; e++) for (let t = 0; t < 3; t++) {
+			if (e === 2 && t !== 0) continue;
+			let n = t * 19 - 27, r = e * 10 - 23;
+			u(n, r, 16, 8, [
+				a,
+				i,
+				o
+			][e]), u(n, r, 16, 2, "#ffffff88");
+		}
+		d("M-6 22L9 1L15 6Z", "#ff9a54"), u(8, 0, 9, 9, r), u(-24, 21, 36, 7, a), u(-18, 21, 24, 7, o), u(22, -1, 5, 5, o), u(0, 3, 4, 4, o);
+	} else if (t === 3) {
+		d("M-21 -11A21 21 0 0 1 21 -11Z", i), u(-20, -8, 40, 4, "#ff9e40"), u(-40, 0, 80, 40, n), d("M-12 0H12L40 40H-40Z", "#544098"), d("M-11 0H-14L-38 30H-30ZM11 0H14L38 30H30Z", o), u(-21, 19, 10, 10, n), u(11, 19, 10, 10, n), d("M-26 8L-18 4L-11 -8H11L18 4L26 8V23H-26Z", a), d("M-14 4L-9 -4H9L14 4Z", n), u(-23, 10, 46, 9, n);
+		for (let e of [-20, 7]) u(e, 12, 13, 5, i);
+		u(-6, 21, 12, 4, o);
+	} else if (t === 4) {
+		u(-5, -40, 10, 24, n);
+		for (let t of [-1, 1]) e.save(), e.scale(t, 1), d("M3 -23H15L30 -6V7L16 19L20 3V-3L6 -13Z", n), d("M8 -19H14L26 -5V5L22 9V-4Z", r), e.restore();
+		u(-10, -28, 20, 17, i), u(-5, -23, 10, 7, n), d("M-17 10L-9 0H9L17 10L0 32Z", n), d("M-13 10L-7 3H7L13 10L0 26Z", a), d("M-13 10L-7 3H7L13 10Z", "#ffadce"), d("M-5 10L0 3L5 10L0 26Z", r), f(-20, 21);
+	} else {
+		d("M-21 -31H21V-18L18 -14V4L25 12V18H19V32H-19V18H-25V12L-18 4V-14L-21 -18Z", o), u(-18, -28, 36, 8, a);
+		for (let e of [
+			-12,
+			-3,
+			6
+		]) d(`M${e} -22l5 -4h6l-5 4Z`, r);
+		u(-15, -17, 30, 22, n), d("M-10 1L0 -13L10 1L0 -3Z", i), d("M-17 7H17L21 13H-21Z", "#6561ce"), u(-12, 4, 4, 8, n), u(-14, 1, 8, 6, a), u(3, 9, 5, 3, i), u(11, 9, 5, 3, a), u(-16, 18, 32, 14, n), u(-6, 20, 12, 9, a), u(-2, 21, 4, 6, n), f(-29, -9), f(29, 0);
+	}
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/weather.js
+var On = /* @__PURE__ */ t({
+	names: () => kn,
+	paint: () => jn
+}), kn = [
+	"Sunbeam",
+	"Drizzle",
+	"Gust",
+	"Volt",
+	"Prism",
+	"Cyclone"
+], An = [
+	["#ef395e", "#ff983c"],
+	["#18479e", "#107fa9"],
+	["#07575c", "#21ae89"],
+	["#17143f", "#9339ce"],
+	["#34217b", "#2778c5"],
+	["#071833", "#124c86"]
+];
+function jn(e, t) {
+	function n(t, n, r = -40, i = 40) {
+		let a = e.createLinearGradient(0, r, 0, i);
+		return a.addColorStop(0, t), a.addColorStop(1, n), a;
+	}
+	function r(t, n) {
+		e.fillStyle = n, e.fill(new Path2D(t));
+	}
+	function i(t, n, r) {
+		e.strokeStyle = n, e.lineWidth = r, e.stroke(new Path2D(t));
+	}
+	function a(t, n, r, i) {
+		let a = new Path2D();
+		return a.arc(t, n, r, 0, Math.PI * 2), e.fillStyle = i, e.fill(a), a;
+	}
+	if (e.save(), e.lineCap = e.lineJoin = "round", e.clip(a(0, 0, 40, n(...An[t]))), t === 0) {
+		for (let t = 0; t < 8; t++) i("M0 -24V-31", "#fff7ad", 6), e.rotate(Math.PI / 4);
+		a(0, 0, 18, n("#fffed2", "#ffcf28", -18, 18)), i("M-12 -3Q-10 -10 -4 -12", "#fff", 4);
+	} else if (t === 1) r("M-18 4C-34 4 -34 -17 -18 -17C-12 -34 12 -32 15 -17C32 -19 34 4 18 4Z", n("#fff", "#b1eaff", -16, 4)), i("M-13 12L-18 22M2 12L-5 27M17 12L12 22", "#69ffff", 6);
+	else if (t === 2) i("M-24 -7H-6C10 -7 4 -29 -7 -22Q-10 -20 -10 -18M-29 4H17C34 4 30 -19 17 -13L14 -10", "#edfff9", 6), i("M-14 15H5C17 15 13 31 3 25", "#baff92", 6);
+	else if (t === 3) {
+		i("M-30 0L-22 -4M21 10L29 6M-20 18L-24 24M21 -16L26 -22", "#ff94ef", 4);
+		let e = "M2 -30H17L5 -7H21L-11 31L-5 6H-20Z";
+		i(e, "#ff52ac", 6), r(e, n("#fffcba", "#ffbb21", -18, 18)), r("M2 -30H10L-8 0L-20 6Z", "#fffde7");
+	} else if (t === 4) {
+		[
+			"#ff597c",
+			"#ffd34b",
+			"#46ffd7",
+			"#94aaff"
+		].forEach((e, t) => {
+			let n = 29 - t * 5;
+			i(`M${-n} 11a${n} ${n} 0 0 1 ${2 * n} 0`, e, 5.5);
+		});
+		for (let e of [-21, 21]) a(e, 12, 10, "#fff"), a(e - 7, 16, 6, "#fff"), a(e + 7, 16, 6, "#fff");
+		r("M0 -34L3 -29L9 -27L3 -25L0 -20L-3 -25L-9 -27L-3 -29Z", "#fff");
+	} else if (t === 5) {
+		for (let t of ["#65ffe2", "#7ccaff"]) r("M29 -20C12 -38 -23 -28 -23 -3C-23 13 -10 20 3 16C-13 13 -15 -5 -4 -12C5 -19 20 -13 29 -20Z", n(t, "#fff", -27, 15)), i("M-30 6Q-32 -9 -25 -17", t, 3), e.rotate(Math.PI);
+		a(0, 0, 6, "#fff3ac");
+	}
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/milestones.js
+var Mn = /* @__PURE__ */ t({
+	names: () => Nn,
+	paint: () => Fn
+}), Nn = [
+	"Peak Flag",
+	"Pulse Medal",
+	"Sun Cup",
+	"Winged Gem",
+	"Ember Torch",
+	"Aurora Crown"
+], Pn = [
+	["#55e4eb", "#2352a4"],
+	["#ffad78", "#b22261"],
+	["#59dba5", "#07546b"],
+	["#ad61ee", "#231352"],
+	["#4654ab", "#180f34"],
+	["#146689", "#201144"]
+];
+function Fn(e, t) {
+	let n = "#fffbea", r = (t, n) => {
+		let r = e.createLinearGradient(-10, -32, 10, 32);
+		return r.addColorStop(0, t), r.addColorStop(1, n), r;
+	}, i = r("#fff8a7", "#ff971c"), a = r("#ddffff", "#4cc4f6");
+	function o(t, n, r = 0, i = "#201835") {
+		return n && (e.fillStyle = n, e.fill(t)), r && (e.lineWidth = r, e.strokeStyle = i, e.stroke(t)), t;
+	}
+	let s = (e, ...t) => o(new Path2D(e), ...t);
+	function c(e, t, n, ...r) {
+		let i = new Path2D();
+		return i.arc(e, t, n, 0, Math.PI * 2), o(i, ...r);
+	}
+	function l(t) {
+		e.save(), t(), e.scale(-1, 1), t(), e.restore();
+	}
+	e.save(), e.lineJoin = e.lineCap = "round", e.clip(c(0, 0, 40, r(...Pn[t]))), t === 0 ? (c(-18, -12, 10, "#fff6ac"), s("M-3 -29V0", null, 4), s("M-3 -28L24 -21L-3 -12Z", "#ff5452", 3), s("M-42 34L-3 -9L14 10L21 4L43 31V42H-42Z", a, 3), s("M-3 -7L-6 18L-20 39H38L20 7L14 14Z", "#3973cc"), s("M-19 11L-3 -7L12 10L4 8L0 14L-7 7Z", n)) : t === 1 ? (l(() => s("M-25 -26H-8L7 0L-7 8Z", "#58eaff", 3)), c(0, 9, 21, i, 3), c(0, 9, 15, "#76264e", 2), s("M-11 10H-6L-2 1L3 17L6 9H11", null, 3.5, n)) : t === 2 ? (l(() => {
+		let e = "M-16 -16H-29Q-28 2 -12 2";
+		s(e, null, 9), s(e, null, 4, i);
+	}), s("M-19 -23H19Q19 4 5 8V17L15 20V26H-15V20L-5 17V8Q-19 4 -19 -23Z", i, 3), s("M-13 -17Q-13 -7 -9 -4", null, 4, n), s("M2 -18L5 -11L11 -9L5 -6L2 1L-1 -6L-7 -9L-1 -11Z", "#ab4526")) : t === 3 ? (l(() => {
+		s("M-8 -7L-33 -16Q-30 7 -12 13L-5 10Z", a, 3), s("M-28 -3L-16 2M-23 5L-14 8", null, 2.5, "#473287");
+	}), s("M0 -23L16 -4L0 24L-16 -4Z", "#ff65b2", 3.5), s("M0 -20L-14 -4H-5Z", n), s("M-14 -4H14L0 21Z", "#ab207f"), s("M0 -20L6 -4L0 21L-5 -4Z", "#ffadd5"), s("M-6 29L0 32L6 29", null, 3, i)) : t === 4 ? (s("M-16 2C-24 -13 -5 -15 -6 -33Q10 -26 8 -13L16 -20Q25 -4 13 5Z", r("#ff9861", "#fa164e"), 3), s("M-8 3Q-11 -5 1 -17Q1 -10 7 -6Q11 -1 7 4Z", "#fff498"), s("M-15 6H15L7 15L4 30H-4L-7 15Z", i, 3), s("M-18 2H18V9H-18Z", a, 3), l(() => s("M-24 -9L-28 -15M-24 5L-30 7", null, 3, "#ffda85"))) : (l(() => {
+		s("M-19 -14L-17 -23L-12 -19L-14 -11Z", "#7dffeb"), c(-28, -17, 4, i, 2);
+	}), s("M-28 -14L-12 -4L0 -26L12 -4L28 -14L20 17L0 23L-20 17Z", i, 3), s("M-20 9L0 14L20 9L19 16L0 21L-19 16Z", "#c35a28"), s("M0 -14L10 0L0 14L-10 0Z", "#21e7ca", 3), s("M0 -11V0H-7Z", n), s("M0 11V0H7Z", "#086995"), c(0, -27, 4, n, 2)), e.restore();
+}
+//#endregion
 //#region concepts/icons/art.js
-var pn = {
-	breeds: et,
-	friends: rt,
-	entertainment: ot,
-	food: lt,
-	flags: ft,
-	winter: ht,
-	newyear: vt,
-	aqua: xt,
-	pets: wt,
-	dayone: Dt,
-	mlk: At,
-	valentine: Nt,
-	presidents: It,
-	patrick: zt,
-	easter: Ht,
-	memorial: Gt,
-	independence: Jt,
-	labor: Zt,
-	halloween: en,
-	veterans: rn,
-	thanksgiving: sn,
-	christmas: un
-}, mn = {
-	...Object.fromEntries(Object.entries(pn).map(([e, t]) => [e, t.names])),
+var In = {
+	breeds: $e,
+	friends: nt,
+	entertainment: at,
+	food: ct,
+	flags: dt,
+	winter: mt,
+	newyear: _t,
+	aqua: bt,
+	pets: Ct,
+	dayone: Et,
+	mlk: kt,
+	valentine: Mt,
+	presidents: Ft,
+	patrick: Rt,
+	easter: Vt,
+	memorial: Wt,
+	independence: qt,
+	labor: Xt,
+	halloween: $t,
+	veterans: nn,
+	thanksgiving: on,
+	christmas: ln,
+	genres: fn,
+	moods: hn,
+	sports: vn,
+	space: Sn,
+	arcade: Tn,
+	weather: On,
+	milestones: Mn
+}, Ln = {
+	...Object.fromEntries(Object.entries(In).map(([e, t]) => [e, t.names])),
 	male: [
 		"Ace",
 		"Sprint",
@@ -3743,8 +4227,8 @@ var pn = {
 		"Vega",
 		"Reign"
 	],
-	workout: Qe,
-	animals: Xe,
+	workout: Ze,
+	animals: Ye,
 	tide: [
 		"Breakwater",
 		"Daybreak",
@@ -3762,7 +4246,7 @@ var pn = {
 		"Tempo"
 	]
 };
-function hn(e, t, n, r, i) {
+function Rn(e, t, n, r, i) {
 	e.save(), e.translate(n, r), e.scale(i / 40, i / 40), e.lineJoin = e.lineCap = "round";
 	let a = "#082341", o = "#fffef2";
 	function s(...t) {
@@ -3784,16 +4268,16 @@ function hn(e, t, n, r, i) {
 	function f(t, n, r) {
 		e.save(), e.translate(t, n), e.scale(r, r), l("M0 -8 Q1 -1 7 0 Q1 1 0 8 Q-1 1 -7 0 Q-1 -1 0 -8", o), e.restore();
 	}
-	for (let n of Object.values(pn)) {
+	for (let n of Object.values(In)) {
 		let r = n.names.indexOf(t.art);
 		if (!(r < 0)) {
 			e.clip(u(0, 0, 40)), n.paint(e, r), e.restore();
 			return;
 		}
 	}
-	let p = Xe.indexOf(t.art), m = Qe.indexOf(t.art), h = mn.female.includes(t.art), g = (h ? mn.female : mn.male).indexOf(t.art);
+	let p = Ye.indexOf(t.art), m = Ze.indexOf(t.art), h = Ln.female.includes(t.art), g = (h ? Ln.female : Ln.male).indexOf(t.art);
 	if (p >= 0 || m >= 0 || g >= 0) {
-		e.clip(u(0, 0, 40)), p >= 0 ? Ze(e, p) : m >= 0 ? $e(e, m) : _(), e.restore();
+		e.clip(u(0, 0, 40)), p >= 0 ? Xe(e, p) : m >= 0 ? Qe(e, m) : _(), e.restore();
 		return;
 	}
 	function _() {
@@ -3838,7 +4322,7 @@ function hn(e, t, n, r, i) {
 		}
 		g === 5 && (l("M-15 -12 L-22 -28 L-8 -22 L0 -34 L8 -22 L22 -28 L15 -12Z", s("#fff595", "#ffab15", "#ffc341"), 3), u(0, -20, 4, n, 2), f(-26, -6, .8), f(24, 10, 1));
 	}
-	let v = mn.tide.indexOf(t.art);
+	let v = Ln.tide.indexOf(t.art);
 	if (v !== -1) {
 		u(0, 0, 38, v < 3 ? s(o, "#79c4df", o, "#3386ad") : s("#fffac7", "#ffae39", "#fff8c7", "#dc702f"), 3);
 		let t = [
@@ -3875,7 +4359,7 @@ function hn(e, t, n, r, i) {
 		][v];
 		e.save(), e.clip(u(0, 0, 33, s(...t), 2)), v === 0 ? (u(15, -14, 8, "#ffffc5"), l("M-39 5 Q-20 -34 4 -14 Q12 -7 6 -2 C-6 -9 -6 19 36 3 V37 H-40Z", s("#b6ffff", "#02c2da", "#003d9d"), 3, o), l("M-34 15 Q-22 -11 -8 -11 Q-17 10 20 24 Q-13 24 -18 6Z", "#006ab7"), l("M-32 21 Q-21 15 -8 23 T32 20", null, 3, "#8fffee"), u(-5, -22, 2, o)) : v === 1 ? (u(4, -4, 18, "#fff9c1"), l("M-36 -6 L-14 3 L-7 10 L26 -3 L37 -2 V36 H-36Z", "#963764"), l("M-36 6 H36 V36 H-36Z", s("#ffb163", "#ff6953", "#9e2866")), l("M-9 8 H17 M-5 14 H11 M-2 20 H7 M1 26 H4", null, 3, "#fff7ad"), l("M-34 11 L-15 18 L-7 33 H-36Z M36 14 L18 22 L13 32 H36Z", a)) : v === 2 ? (u(-17, -13, 8, o), l("M-37 18 L-19 -4 L-11 2 L4 -24 L35 15 V36 H-36Z", "#174990"), l("M-22 19 L4 -24 L6 1 L14 13 L3 9 L-6 21Z", "#49bce9"), l("M-11 1 L4 -24 L22 0 L10 -6 L6 0 L1 -8Z", o), l("M-34 7 Q-10 27 34 7 L34 35 H-34Z", "#0b365d"), l("M-24 25 Q-1 13 28 16 Q3 19 -6 34Z", "#40eedc")) : v === 3 ? (l("M-38 -27 Q-19 13 -4 -15 T39 -23 L35 -5 Q16 -19 5 -1 T-34 -4Z", s("#0ab7c9", "#96ff9f", "#07fbe6")), l("M-36 -20 Q-20 13 -3 -11 T37 -17", null, 3, "#edffac"), f(-13, -18, .75), f(16, 1, .6), l("M-35 21 L-21 2 L-7 16 L4 3 L17 12 L31 3 L35 36 H-36Z", a), l("M-23 25 Q-3 14 29 20 Q10 20 1 33Z", "#56fada")) : v === 4 ? (u(0, -4, 19, "#ff931e", 7, "#ff7044"), u(0, -4, 18, "#270e46", 4, "#fffac1"), f(-14, -17, 1.35), l("M-38 12 Q-23 4 -6 18 Q17 7 35 13 V35 H-38Z", "#581654"), l("M-36 10 Q-7 27 37 15 L37 37 H-36Z", a), l("M-16 16 Q3 23 27 17", null, 2, "#ff9459")) : (f(-15, -16, .74), f(21, 2, .66), f(2, -24, .4), l("M-20 6 Q-8 -9 30 -26 Q9 -4 -9 15Z", "#ff6d99"), l("M-17 7 Q0 -11 25 -21 L-10 11Z", "#ffe878"), u(-13, 8, 7, o), f(-13, 8, 1.65), l("M-36 22 Q-23 14 0 20 Q18 5 34 14 V36 H-36Z", "#352777"), l("M-29 28 Q-4 12 33 25 V36 H-29Z", a)), e.restore(), l("M-31 -15 Q-23 -31 -7 -34", null, 2.5, o);
 	} else {
-		let n = mn.orbit.indexOf(t.art), [r, i, c] = [
+		let n = Ln.orbit.indexOf(t.art), [r, i, c] = [
 			[
 				"#bafffc",
 				"#20e9dc",
@@ -3955,7 +4439,7 @@ function hn(e, t, n, r, i) {
 }
 //#endregion
 //#region src/screens/menu/avatar.js
-function gn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
+function zn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 	let i, a = n, o = !1, s = !1, l, u = "avatar", d = "edit", f = 0, p = {
 		kit: e,
 		menu: t
@@ -4103,9 +4587,9 @@ function gn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 				dx: r,
 				i,
 				h: t.h,
-				place: Re(p, n, v, M)
+				place: Le(p, n, v, M)
 			})));
-			if (g = ze(t, f, h, (e) => {
+			if (g = Re(t, f, h, (e) => {
 				f = e;
 			}, (e, i) => {
 				y.forEach((t) => {
@@ -4152,7 +4636,7 @@ function gn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 						make: (e, t, c) => n.map((n, l) => {
 							let u = (e) => e.models[n], d = (c - (a - 1) * b.TARGET_GAP) / a, f = -c / 2 + d / 2 + l * (d + b.TARGET_GAP), p = () => !!(i.disabled || u(i).disabled || !r.chooseModel), m = L(P(`avatar-model-${u(i).id}`, e + f, t, d, E, (e, t, n) => {
 								let r = u(i), a = r.selected ? B.highlight : B.text;
-								ee(e, t, n, r.selected), _n(e, 40, n / 2, r.style === "female", a, b), F(e, r.label, 76, n / 2 + b.BODY * .36, b.BODY, t - 76 - 48, { color: a }), r.selected && we(e, "check", t - 30, n / 2, 11, B.highlight);
+								ee(e, t, n, r.selected), Bn(e, 40, n / 2, r.style === "female", a, b), F(e, r.label, 76, n / 2 + b.BODY * .36, b.BODY, t - 76 - 48, { color: a }), r.selected && we(e, "check", t - 30, n / 2, 11, B.highlight);
 							}, (e, t) => {
 								!s && !o && !e.disabled && !p() && r.chooseModel?.(u(i).id, e, t);
 							}), u);
@@ -4222,7 +4706,7 @@ function gn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 							let u = (e) => e.sections[n].icons[o], d = r ? s : E, f = r ? 0 : (l - (a - 1) / 2) * D, p = L(P(`avatar-${r ? "ach" : "icon"}-${u(i).id}`, e + f, t, d, E, (e, t, n) => {
 								let a = u(i);
 								if (ee(e, t, n, a.selected), r) {
-									hn(e, a, 42, n / 2, 25, b);
+									Rn(e, a, 42, n / 2, 25, b);
 									let r = (n - (b.BODY * 1.05 + b.TEXT_MIN * 1.25)) / 2;
 									F(e, a.label, 84, r + b.BODY * .85, b.BODY, t - 140, { color: a.earned === !0 ? B.text : B.mutedText }), F(e, a.detail, 84, r + b.BODY * 1.05 + b.TEXT_MIN * .95, b.TEXT_MIN, t - 140, {
 										weight: 400,
@@ -4239,7 +4723,7 @@ function gn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 										i = l, o = i + e, s = n - i - e;
 									}
 									if (i <= 0) throw RangeError("Avatar icon has no drawable space outside actual locked badge bounds");
-									hn(e, a, o, s, i, b);
+									Rn(e, a, o, s, i, b);
 								}
 							}, (e, t) => re(u, r, e, t), { locked: !!u(i).locked }), u);
 							return p.iconId = u(i).id, z(p, () => V(u(i), r), () => !!u(i).locked), {
@@ -4268,12 +4752,12 @@ function gn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 				e.ghostCaption,
 				e.figure?.glow,
 				!!e.figure
-			]), v = xn(e, t, n.x, S, T, () => i.figure, () => i.previewTime);
+			]), v = Wn(e, t, n.x, S, T, () => i.figure, () => i.previewTime);
 		}
 		function oe(e) {
 			R("avatar-profile", e, (e, t) => {
 				let n = i.profile, r = t - 48;
-				F(e, n.title, 24, 69, b.H2, r), K(e, 24, 100, r, T - 100 - 24, 18), e.fillStyle = B.cardFill, e.fill(), e.beginPath(), e.arc(104, 180, 56, 0, 7), e.fillStyle = B.rowFill, e.fill(), n.glow && (e.lineWidth = c(4, b), e.strokeStyle = n.glow, e.stroke()), hn(e, n.icon, 104, 180, 40, b);
+				F(e, n.title, 24, 69, b.H2, r), K(e, 24, 100, r, T - 100 - 24, 18), e.fillStyle = B.cardFill, e.fill(), e.beginPath(), e.arc(104, 180, 56, 0, 7), e.fillStyle = B.rowFill, e.fill(), n.glow && (e.lineWidth = c(4, b), e.strokeStyle = n.glow, e.stroke()), Rn(e, n.icon, 104, 180, 40, b);
 				let a = 24 + r - 24 - 184;
 				F(e, n.name, 184, 174, b.H3, a), F(e, n.tier, 184, 210, b.TEXT_MIN, a, {
 					weight: 400,
@@ -4317,7 +4801,7 @@ function gn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 				}
 			}), (!x || d === "edit") && ae(w[0]), (!x || d === "ghost") && H(w[1]), (!x || d === "profile") && oe(w[2]);
 			for (let t of e.items) !O.has(t) && !t.keep && k.push(t);
-			te(), N.size && (l = Be(t, N, M));
+			te(), N.size && (l = ze(t, N, M));
 		} catch (t) {
 			for (let t of e.items) !O.has(t) && !t.keep && !k.includes(t) && k.push(t);
 			throw ne(), t;
@@ -4357,16 +4841,16 @@ function gn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 		}
 	};
 }
-function _n(e, t, n, r, i, a) {
+function Bn(e, t, n, r, i, a) {
 	e.save(), e.fillStyle = i, e.strokeStyle = i, e.lineCap = "round", e.lineWidth = c(6, a), e.beginPath(), e.arc(t, n - 16, 8, 0, 7), e.fill(), r && (e.beginPath(), e.arc(t + 9, n - 19, 4, 0, 7), e.fill()), e.beginPath(), e.moveTo(t - (r ? 9 : 12), n - 3), e.lineTo(t + (r ? 9 : 12), n - 3), e.moveTo(t, n - 3), e.lineTo(t, n + 10), e.moveTo(t, n + 10), e.lineTo(t - 7, n + 22), e.moveTo(t, n + 10), e.lineTo(t + 7, n + 22), e.stroke(), e.restore();
 }
-var vn = {
+var Vn = {
 	upper: [70, 28],
 	fore: [64, 24],
 	thigh: [110, 38],
 	shin: [104, 32]
 };
-function yn(e, t, n) {
+function Hn(e, t, n) {
 	let r = e ? 44 : 54, i = e ? 27 : 22, a = Math.sin(t * 1.6) * 6, o = Math.sin(t * 3.2) * 3, s = {
 		head: [n + a, 382 + o],
 		hair: [n + a + 30, 374 + o],
@@ -4389,11 +4873,11 @@ function yn(e, t, n) {
 	}
 	return s;
 }
-function bn(e, t, n, r, i) {
+function Un(e, t, n, r, i) {
 	let a = Math.min(t, n) / 2;
 	K(e, 0, 0, t, n, a), e.fillStyle = r, e.fill(), i && (e.save(), K(e, 0, 0, t, n, a), e.clip(), e.fillStyle = i, e.fillRect(0, n * .3, t, n * .09), e.fillRect(t * .44, n * .3, t * .12, n * .55), e.restore()), e.save(), K(e, 0, 0, t, n, a), e.clip(), e.fillStyle = "rgba(255,255,255,0.22)", t >= n ? e.fillRect(0, 0, t, n * .32) : e.fillRect(0, 0, t * .3, n), e.restore();
 }
-function xn(e, t, n, r, i, a, o) {
+function Wn(e, t, n, r, i, a, o) {
 	let s = a()?.style, c = s === "female", l = {}, u = Math.max(0, Math.min(1, (i - 24 - 145) / 481)), d = 1.7;
 	if (!s || u <= 0) return {
 		place() {},
@@ -4411,14 +4895,14 @@ function xn(e, t, n, r, i, a, o) {
 			depth: c,
 			draw: s
 		});
-	}, p = (e, t, n) => bn(e, t, n, a().suit);
+	}, p = (e, t, n) => Un(e, t, n, a().suit);
 	for (let e of ["l", "r"]) {
-		for (let t of Object.keys(vn)) f(`${t}-${e}`, vn[t][0] + vn[t][1] * .6, vn[t][1], p, d - (t === "upper" || t === "fore" ? .02 : 0));
+		for (let t of Object.keys(Vn)) f(`${t}-${e}`, Vn[t][0] + Vn[t][1] * .6, Vn[t][1], p, d - (t === "upper" || t === "fore" ? .02 : 0));
 		f(`hand-${e}`, 38, 38, (e, t) => {
 			e.beginPath(), e.arc(t / 2, t / 2, t / 2 - 2, 0, 7), e.fillStyle = a().accent, e.fill();
-		}, 1.67), f(`foot-${e}`, 58, 28, (e, t, n) => bn(e, t, n, a().accent), 1.69);
+		}, 1.67), f(`foot-${e}`, 58, 28, (e, t, n) => Un(e, t, n, a().accent), 1.69);
 	}
-	f("torso", c ? 72 : 86, 168, (e, t, n) => bn(e, t, n, a().suit, a().accent), 1.71), c && f("hair", 38, 38, (e, t) => {
+	f("torso", c ? 72 : 86, 168, (e, t, n) => Un(e, t, n, a().suit, a().accent), 1.71), c && f("hair", 38, 38, (e, t) => {
 		e.beginPath(), e.arc(t / 2, t / 2, t / 2 - 2, 0, 7), e.fillStyle = a().accent, e.fill();
 	}, 1.72), f("head", 78, 78, (e, t) => {
 		e.beginPath(), e.arc(t / 2, t / 2, t / 2 - 2, 0, 7), e.fillStyle = a().suit, e.fill(), K(e, t * .2, t * .36, t * .6, t * .2, t * .1), e.fillStyle = a().glow, e.fill();
@@ -4427,12 +4911,12 @@ function xn(e, t, n, r, i, a, o) {
 		let e = o(), i = Number.isFinite(e) && e !== null;
 		for (let e of Object.values(l)) e.hidden = !i, e.root && (e.root.enabled = i && e.show > .001);
 		if (!i) return;
-		let a = yn(c, e, n), s = t.context, d = (e, t, i, a = 0) => {
+		let a = Hn(c, e, n), s = t.context, d = (e, t, i, a = 0) => {
 			!e?.alive || e.removing || (e.x = n + (t - n) * u, e.y = r + 145 + (i - 343) * u, e.base.copy(s.worldAt(e.x, e.y, e.depth)), e.inner.setLocalEulerAngles(0, 0, a), e.show >= .99 && e.root.setPosition(e.base));
 		};
 		d(l.head, ...a.head), l.hair && d(l.hair, ...a.hair), d(l.torso, ...a.torso);
 		for (let e of ["l", "r"]) {
-			for (let t of Object.keys(vn)) {
+			for (let t of Object.keys(Vn)) {
 				let [n, r] = a[`${t}-${e}`];
 				d(l[`${t}-${e}`], (n[0] + r[0]) / 2, (n[1] + r[1]) / 2, Math.atan2(-(r[1] - n[1]), r[0] - n[0]) * 180 / Math.PI);
 			}
@@ -4448,7 +4932,7 @@ function xn(e, t, n, r, i, a, o) {
 }
 //#endregion
 //#region concepts/icons/panel.js
-var Sn = () => {}, Cn = () => ({ incRefCount: Sn });
+var Gn = () => {}, Kn = () => ({ incRefCount: Gn });
 D({
 	C: {
 		ink: "#0B4566",
@@ -4460,11 +4944,11 @@ D({
 	VS: "canvas",
 	FS_TEX: "canvas",
 	FS_GLASS_TINT: "canvas",
-	sphereMesh: Cn,
-	torusMesh: Cn,
-	roundedBox: () => ({ mesh: Cn() })
+	sphereMesh: Kn,
+	torusMesh: Kn,
+	roundedBox: () => ({ mesh: Kn() })
 }), ne("light");
-var wn = class {
+var qn = class {
 	addChild() {}
 	setPosition() {}
 	setRotation() {}
@@ -4474,7 +4958,7 @@ var wn = class {
 	setLocalEulerAngles(e, t, n) {
 		this.angle = -n * Math.PI / 180;
 	}
-}, Tn = class {
+}, Jn = class {
 	constructor(e, t, n) {
 		this.set(e, t, n);
 	}
@@ -4491,9 +4975,9 @@ var wn = class {
 	copy(e) {
 		return Object.assign(this, e);
 	}
-}, En = {
-	Entity: wn,
-	Vec3: Tn,
+}, Yn = {
+	Entity: qn,
+	Vec3: Jn,
 	Layer: class {},
 	ShaderMaterial: class {
 		setParameter() {}
@@ -4514,51 +4998,51 @@ var wn = class {
 			};
 		}
 	}
-}, Dn = {}, On = [], kn = /* @__PURE__ */ new Set(), An = {
-	hands: { targets: On },
+}, Xn = {}, Zn = [], Qn = /* @__PURE__ */ new Set(), $n = {
+	hands: { targets: Zn },
 	addTarget(e, t, n) {
 		let r = {
 			name: e,
 			...n
 		};
-		return On.push(r), r;
+		return Zn.push(r), r;
 	},
 	app: {
-		on: (e, t) => kn.add(t),
-		off: (e, t) => kn.delete(t),
+		on: (e, t) => Qn.add(t),
+		off: (e, t) => Qn.delete(t),
 		scene: { layers: {
-			layerList: [Dn],
-			insert: Sn
+			layerList: [Xn],
+			insert: Gn
 		} },
 		root: {
-			addChild: Sn,
-			findByName: () => ({ render: { meshInstances: [{ material: { getParameter: Sn } }] } })
+			addChild: Gn,
+			findByName: () => ({ render: { meshInstances: [{ material: { getParameter: Gn } }] } })
 		}
 	},
 	context: {
-		worldLayer: Dn,
+		worldLayer: Xn,
 		camera: { camera: { layers: [] } },
 		pxAt: (e) => e / 1e3,
-		worldAt: (e, t, n) => new Tn(e, t, n),
-		mesh: Cn,
-		quad: Cn(),
-		texture: () => ({ destroy: Sn }),
+		worldAt: (e, t, n) => new Jn(e, t, n),
+		mesh: Kn,
+		quad: Kn(),
+		texture: () => ({ destroy: Gn }),
 		addRender(e) {
 			e.render = { meshInstances: [{}] };
 		}
 	}
-}, jn = Oe(An, En, {
+}, er = Oe($n, Yn, {
 	profile: "desktop",
 	isReducedMotion: () => !0
-}), Mn = new URLSearchParams(location.search), Nn = Object.keys(mn).find((e) => Mn.has(e)) ?? "tide", Pn = mn[Nn], Fn = 0, In = Nn === "female" ? "female" : "male";
-function Ln() {
-	let e = Pn.map((e, t) => ({
+}), tr = new URLSearchParams(location.search), nr = Object.keys(Ln).find((e) => tr.has(e)) ?? "tide", rr = Ln[nr], ir = 0, ar = nr === "female" ? "female" : "male";
+function or() {
+	let e = rr.map((e, t) => ({
 		id: String(t),
 		label: e,
 		art: e,
-		selected: t === Fn
+		selected: t === ir
 	})), t = {
-		style: In,
+		style: ar,
 		suit: "#2074A3",
 		accent: "#FFBC45",
 		glow: "#33CFCC"
@@ -4568,7 +5052,7 @@ function Ln() {
 			id: e,
 			style: e,
 			label: t ? "Female" : "Male",
-			selected: e === In
+			selected: e === ar
 		})),
 		colours: [],
 		sections: [{
@@ -4590,7 +5074,7 @@ function Ln() {
 			title: "Profile preview",
 			name: "Avery",
 			tier: "Premium",
-			icon: e[Fn],
+			icon: e[ir],
 			glow: t.glow,
 			stats: [{ label: "24 sessions" }, { label: "7 day streak" }],
 			activityTitle: "Recent activity",
@@ -4604,45 +5088,45 @@ function Ln() {
 		}
 	};
 }
-var Rn = gn({
-	kit: jn,
-	menu: An
+var sr = zn({
+	kit: er,
+	menu: $n
 }, {
-	model: Ln(),
+	model: or(),
 	actions: {
 		chooseIcon(e) {
-			Fn = Number(e), Rn.update(Ln());
+			ir = Number(e), sr.update(or());
 		},
 		chooseModel(e) {
-			In = e, Rn.update(Ln());
+			ar = e, sr.update(or());
 		}
 	}
-}), $ = document.querySelector("canvas"), zn = $.getContext("2d");
-function Bn() {
-	for (let e = 0; e < 12; e++) for (let e of kn) e(1 / 30);
+}), cr = document.querySelector("canvas"), lr = cr.getContext("2d");
+function ur() {
+	for (let e = 0; e < 12; e++) for (let e of Qn) e(1 / 30);
 }
-Rn.reveal({ delay: 0 }), Bn(), Rn.parts.find((e) => e.name === "avatar-tab-icon").target.onSelect("click");
-function Vn() {
-	Bn();
-	let { width: e, height: t } = jn.layout;
-	$.width = innerWidth * devicePixelRatio, $.height = innerHeight * devicePixelRatio, zn.scale($.width / e, $.height / t), zn.translate(e / 2 - 800, t / 2 - 500);
-	for (let e of [...Rn.parts].sort((e, t) => t.depth - e.depth)) {
+sr.reveal({ delay: 0 }), ur(), sr.parts.find((e) => e.name === "avatar-tab-icon").target.onSelect("click");
+function dr() {
+	ur();
+	let { width: e, height: t } = er.layout;
+	cr.width = innerWidth * devicePixelRatio, cr.height = innerHeight * devicePixelRatio, lr.scale(cr.width / e, cr.height / t), lr.translate(e / 2 - 800, t / 2 - 500);
+	for (let e of [...sr.parts].sort((e, t) => t.depth - e.depth)) {
 		if (e.hidden) continue;
-		zn.save(), zn.translate(e.x, e.y), zn.rotate(e.inner.angle || 0);
+		lr.save(), lr.translate(e.x, e.y), lr.rotate(e.inner.angle || 0);
 		let [t, n] = e.canvasSize;
-		zn.drawImage(e.canvas, -t / 2, -n / 2, t, n), zn.restore();
+		lr.drawImage(e.canvas, -t / 2, -n / 2, t, n), lr.restore();
 	}
 }
-function Hn(e) {
-	let { width: t, height: n } = jn.layout, r = 800 + (e.clientX / innerWidth - .5) * t, i = 500 + (e.clientY / innerHeight - .5) * n;
-	return Rn.parts.find((e) => e.target && !e.target.disabled && Math.abs(e.x - r) <= e.w / 2 && Math.abs(e.y - i) <= e.h / 2);
+function fr(e) {
+	let { width: t, height: n } = er.layout, r = 800 + (e.clientX / innerWidth - .5) * t, i = 500 + (e.clientY / innerHeight - .5) * n;
+	return sr.parts.find((e) => e.target && !e.target.disabled && Math.abs(e.x - r) <= e.w / 2 && Math.abs(e.y - i) <= e.h / 2);
 }
-$.onpointermove = (e) => {
-	$.style.cursor = Hn(e) ? "pointer" : "default";
-}, $.onclick = (e) => {
-	Hn(e)?.target.onSelect("click"), Vn();
+cr.onpointermove = (e) => {
+	cr.style.cursor = fr(e) ? "pointer" : "default";
+}, cr.onclick = (e) => {
+	fr(e)?.target.onSelect("click"), dr();
 }, window.onresize = () => {
-	Rn.update(Ln()), Vn();
-}, Vn();
+	sr.update(or()), dr();
+}, dr();
 //#endregion
 </script></html>
