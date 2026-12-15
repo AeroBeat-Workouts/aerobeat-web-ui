@@ -4,6 +4,10 @@
 
 ## Active — December 14, shared SDK promotion and retired menus
 
+Gameplay HUD · efh.10 #14 · C19 relayed the Coordinator’s 8:23 PM ET decision: the renderer alone draws VR hit words. Keep the SDK feedback plate hidden and blank in VR; flat and phone retain the current word animation. The SDK suite passed including per-profile stroke, fill and update checks. Pair with C19’s host fix through 467 and verify a single word per hit on Latest. Do not ship VR suppression with renderer words disabled.
+
+10h.9 · Flow stroke fix pushed in `8074a8a`. Reviewer c1f08c29 confirmed clear labels on desktop and phone. Additional phone frames 4 and 6 show crossed and open poses.
+
 10h.9 · 813 gave `423676b4` a local GO after checking 24/24 links. Promoted the four SDK files in `0ef0fba8`, pushed main and handed off to 467. Preserved 12px clearance for locked Mix by centering inside the area left of the crown. Worker a748f9e9 updated the canvas recorder and animation regressions, exposing the locked Mix collision. After correction, worker and parent both passed `npm run check:menu-kit` (source only). Next: 467 publishes and retests both Latest hosts. Review assets alone are not a release.
 
 10h.13 · Lead92 · aerobeat-web-ui-xqm.37.41.13. Quest 3 still reached Friends. Remove the Home Friends and Activity tabs and standalone Friends UI. Retain the daily cover, history roulette and progress. Leave backend data untouched. Home removal passed the SDK checks. Sent isolated demo.patch to 467. Reviewer 0351b306 found Account → Your progress disabled. Restored it via Home stats in progress.patch and sent that to 467. Paired local Playwright checks passed Home, Settings, Account and Progress at 1600×1000 and 360×780, including scrolling to the phone card. Fresh reviewer 9a12e2e4 confirmed nine local captures. Internal selection did not test hit areas or More. Compatible Home shipped to main in `dcfb6c2`. 467 confirmed both imports gone and demo `d88321dd` pushed. Removed the standalone Friends export, presenter and contracts; `check:menu-kit` passed. Recheck both Latest hosts after integration.
