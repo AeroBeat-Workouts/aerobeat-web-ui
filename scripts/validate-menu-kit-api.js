@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
+import { createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -840,7 +840,7 @@ const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {},
   arc(...args) { let payload = ['arc', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
   moveTo(...args) { let payload = ['moveTo', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
   lineTo(...args) { let payload = ['lineTo', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
-  strokeRect(...args) { let payload = ['strokeRect', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); }, setLineDash() {}, quadraticCurveTo() {},
+  strokeRect(...args) { let payload = ['strokeRect', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); }, setLineDash() {}, quadraticCurveTo() {}, bezierCurveTo() {},
   closePath() {}, fillText(text) { textDraws.push([text, this.fillStyle]); }, measureText(text) { return { width: String(text).length * 8 }; },
   createLinearGradient() { return { addColorStop() {} }; } };
 let recordedFont;
@@ -2254,6 +2254,23 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
         api.hoverTip(homeKit, persistent, 'Host chrome tooltip');
         const kitUpdates = updates.size; // Both kit tick and kit-owned shared tooltip survive the body.
+        ink.length = 0;
+        const lobby = createComingSoonScreen({ kit: homeKit, menu }, { model: { name: 'v2-lobby' } });
+        lobby.reveal({ delay: 0 });
+        const [panel] = lobby.parts;
+        assert.equal(lobby.parts.length, 1);
+        assert.equal(panel.name, 'v2-lobby-panel');
+        assert.equal(panel.w, profile === 'mobile' ? 600 : homeKit.layout.centre.w);
+        assert.equal(panel.h, homeKit.layout.centre.h);
+        for (const text of ['Lobby', 'COMING SOON', 'Something new is on the way.']) assert.ok(ink.some(row => row.value === text), `${profile}: ${text}`);
+        ink.length = 0;
+        lobby.update({ title: 'Events', message: 'Check back soon.' });
+        assert.equal(lobby.parts[0], panel);
+        for (const text of ['Events', 'Check back soon.']) assert.ok(ink.some(row => row.value === text));
+        lobby.remove(); lobby.remove();
+        assert.ok(panel.removing);
+        for (const tick of updates) tick(.1);
+        assert.ok(!homeKit.items.has(panel) && homeKit.items.has(persistent));
         ink.length = 0;
         const firstHome = createHomeScreen({ kit: homeKit, menu }, { model: homeModel, actions });
         assert.ok(firstHome.parts.length > 0);

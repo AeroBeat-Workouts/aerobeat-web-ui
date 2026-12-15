@@ -14,6 +14,7 @@
 /** @typedef {import('./account-contracts.js').AccountModel} AccountModel */
 /** @typedef {import('./account-contracts.js').AccountActions} AccountActions */
 export { createHomeScreen } from './home.js';
+export { createComingSoonScreen } from './coming-soon.js';
 export { createLibraryScreen } from './library.js';
 export { createSearchScreen } from './search.js';
 export { createPreviewScreen } from './preview.js';

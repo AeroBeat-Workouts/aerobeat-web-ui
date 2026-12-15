@@ -60,6 +60,8 @@ The focused producer check is `npm run check:brand:browser`. Build without launc
 
 ## Native screen presenters (additive)
 
+`createComingSoonScreen({ kit }, { model })` from `@aerobeat/web-ui/screens` draws the Lobby construction hat panel. The host owns Back and navigation. At mount, `model.name` sets the part prefix and `x`, `y`, `w`, `h` can override the profile’s centre layout. `update({ title, message })` replaces the displayed copy without remounting. Omitted fields default to “Lobby” and “Something new is on the way.”
+
 `@aerobeat/web-ui/screens` exports `createHomeScreen`, `createLibraryScreen`, `createSearchScreen`, `createPreviewScreen`, `createSettingsScreen`, `createAccountScreen`, `createAccountPrivacyScreen`, `createFriendsScreen`, `createAudioScreen`, `createAchievementsScreen`, `createThemeScreen`, `createThemeSwapScreen`, `createWeeklyGoalScreen`, `createCountryScreen`, `createBirthdayScreen`, `createBirthdayHelloScreen`, `createHandleScreen`, `createAvatarScreen`, `createSafetyScreen` and `createDataScreen` for shared native screen bodies. They use an already-created menu kit; they do not create a world, register Web Components, fetch content or start application services.
 
 ```js
