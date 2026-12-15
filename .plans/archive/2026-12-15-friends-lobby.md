@@ -1,5 +1,15 @@
 # Friends and Lobby — isolated Settings review
 
+R9 • Lead813 • aerobeat-web-ui-xqm.37.41.17 • December 15, 2026
+
+Derrick’s 5:03 PM ET revision replaces busy rows throughout Friends and Lobby with two reusable SDK athlete cards per row. Large circular icon, handle, tier and optional Friend badges, level. Open actions in a popup. Preserve requests, mute, Block confirmation and report toast. Lead813 integrates isolated source and validates all profiles. Component .17.4, browser journey .17.5, fresh review .17.6. Refresh Cookie and record results here. No live SDK or Latest edits.
+
+Card9 `637e93ef-1d63-46d4-b190-585e983d369c` (.17.4) exported `athleteCard` in the isolated menu kit. Test9 `4efb48b2-223e-427a-9c51-0ce8f556b573` (.17.5) adapted the social browser journey. Both were verified running and passed syntax checks. Lead813 connected every athlete list in these two pages to the card, routed Safety back to the originating list, and added cancellation checks from Friends. Initial phone inspection found a redundant Close beside Cancel on removal. Removed Close there and rebuilt as `index-D8grIkjf.js` for all three profiles.
+
+R9 passed 7/7 local-built checks. Desktop, phone and emulated Quest 3 completed `review2x.cjs audit social`, including request changes, mute reversal, safety returns and header restoration. `check-gallery.py r9` verified 68 captures with no missing or clipped labels. Fresh reviewer R9QA `5bb0507b-7aa0-46f0-85fd-3580b1478000` (.17.6, verified running) inspected 17 screenshots, component wiring and journey logs. No actionable changes. Cookie matched all 69 SHA-256 hashes at 5:35 PM ET. Ready for Derrick at `/home/derrick/aerobeat-review/friends-lobby/index.html`.
+
+Synthetic data only. No physical headset, installed build, live services or pinned golden comparison. The broader menu-kit check remained unavailable due to the unrelated Home artwork error.
+
 R8 proposal • Lead813 • aerobeat-web-ui-xqm.37.41.17 • December 15, 2026
 
 Coordinator recommendations after Derrick’s 4:36 PM ET questions, subject to review. In the isolated SDK, show Friend, Add friend, Requested and Accept. Send immediately with a header toast. Show a muted mic and toggle without confirmation. Keep Block confirmation. Verify the three profiles, get one fresh review, refresh Cookie and record results here. No live changes.
