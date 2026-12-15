@@ -6,11 +6,19 @@ body { margin:0; background:linear-gradient(155deg,#a4e2ef,#418ab0 50%,#0b4566);
 canvas { display:block; width:100vw; height:100vh; touch-action:manipulation; }
 </style>
 <canvas aria-label="Avatar and athlete icon preview"></canvas>
-<script type="module">var e = { current: null }, t = Object.freeze({
+<script type="module">//#region \0rolldown/runtime.js
+var e = Object.defineProperty, t = (t, n) => {
+	let r = {};
+	for (var i in t) e(r, i, {
+		get: t[i],
+		enumerable: !0
+	});
+	return n || e(r, Symbol.toStringTag, { value: "Module" }), r;
+}, n = { current: null }, r = Object.freeze({
 	width: 1.5,
 	height: 1.5,
 	sideYawDegrees: 16
-}), n = Object.freeze({
+}), i = Object.freeze({
 	MOBILE: Object.freeze({
 		id: "mobile",
 		TEXT_MIN: 22,
@@ -51,30 +59,30 @@ canvas { display:block; width:100vw; height:100vh; touch-action:manipulation; }
 		ICON: 48
 	})
 });
-function r(e = "desktop") {
-	let t = n[String(e).toUpperCase()];
+function a(e = "desktop") {
+	let t = i[String(e).toUpperCase()];
 	if (!t) throw RangeError(`Unknown menu size profile: ${e}`);
 	return t;
 }
-function i(e = {}, t, i) {
-	if (t != null) return r(t);
-	if (e.xr?.active) return n.VR;
-	let a = i?.width ?? (typeof innerWidth == "number" ? innerWidth : 1600), o = a / (i?.height ?? (typeof innerHeight == "number" ? innerHeight : 1e3)), s = a / Math.max(1600, 1e3 * o) * n.DESKTOP.TEXT_MIN;
-	return o < .6 || s < 12 ? n.MOBILE : n.DESKTOP;
+function o(e = {}, t, n) {
+	if (t != null) return a(t);
+	if (e.xr?.active) return i.VR;
+	let r = n?.width ?? (typeof innerWidth == "number" ? innerWidth : 1600), o = r / (n?.height ?? (typeof innerHeight == "number" ? innerHeight : 1e3)), s = r / Math.max(1600, 1e3 * o) * i.DESKTOP.TEXT_MIN;
+	return o < .6 || s < 12 ? i.MOBILE : i.DESKTOP;
 }
-function a(e = {}, { profile: n, vrScale: r = {}, viewport: a, projection: o } = {}) {
-	let s = i(e, n, a), c = s.id === "vr", l = s.id === "mobile", u = c ? r.width ?? t.width : 1, d = c ? r.height ?? t.height : 1, f = c && r.width == null ? 1.5 : 1;
+function s(e = {}, { profile: t, vrScale: n = {}, viewport: i, projection: a } = {}) {
+	let s = o(e, t, i), c = s.id === "vr", l = s.id === "mobile", u = c ? n.width ?? r.width : 1, d = c ? n.height ?? r.height : 1, f = c && n.width == null ? 1.5 : 1;
 	if (![u, d].every((e) => Number.isFinite(e) && e > 0)) throw RangeError("VR UI scale must be positive and finite");
-	let p = c ? 176 : 102, m = c ? 248 : 124, h = s.TARGET_GAP, g = a?.width ?? (typeof innerWidth == "number" ? innerWidth : l ? 648 : 1600), _ = a?.height ?? (typeof innerHeight == "number" ? innerHeight : 1e3);
+	let p = c ? 176 : 102, m = c ? 248 : 124, h = s.TARGET_GAP, g = i?.width ?? (typeof innerWidth == "number" ? innerWidth : l ? 648 : 1600), _ = i?.height ?? (typeof innerHeight == "number" ? innerHeight : 1e3);
 	if (![g, _].every((e) => Number.isFinite(e) && e > 0)) throw RangeError("Menu viewport must be positive and finite");
-	let v = g / _, y = c ? 1600 * u * f : l ? 648 : Math.max(1600, 1e3 * v), b = c ? 1e3 * d : l ? Math.max(1e3, y / v) : Math.max(1e3, 1600 / v), x = 800 - y / 2, S = 500 - b / 2, C = S + 24 + 102 - p / 2, w = S + b - 24 - 124 + m / 2, T = C + p / 2 + h + 24, E = w - m / 2 - h - 24, D = l ? 600 : 760 + (c ? 1600 * u - 1600 : 0), O = D * f, k = c ? r.sideYawDegrees ?? t.sideYawDegrees : 0;
+	let v = g / _, y = c ? 1600 * u * f : l ? 648 : Math.max(1600, 1e3 * v), b = c ? 1e3 * d : l ? Math.max(1e3, y / v) : Math.max(1e3, 1600 / v), x = 800 - y / 2, S = 500 - b / 2, C = S + 24 + 102 - p / 2, w = S + b - 24 - 124 + m / 2, T = C + p / 2 + h + 24, E = w - m / 2 - h - 24, D = l ? 600 : 760 + (c ? 1600 * u - 1600 : 0), O = D * f, k = c ? n.sideYawDegrees ?? r.sideYawDegrees : 0;
 	if (!Number.isFinite(k)) throw RangeError("VR side yaw must be finite");
-	if (c && k !== 0 && o) {
-		let e = o.pxPerDepth;
+	if (c && k !== 0 && a) {
+		let e = a.pxPerDepth;
 		if (!Number.isFinite(e) || e <= 0) throw RangeError("Menu projection scale must be positive and finite");
 		let t = k * Math.PI / 180, n = ((f > 1 ? 530 * f : O / 2) + 12) * Math.abs(Math.sin(t)) + 12 * Math.abs(Math.cos(t)), r = 1 - e * n, i = 1 + e * n;
 		if (r <= 0) throw RangeError("VR panel frame reaches the projection eye plane");
-		let a = C + p / 2 + 12 - 500, s = w - m / 2 - 12 - 500, c = a / (1 + (a < 0 ? 1 : -1) * e * 12) + h, l = s / (1 + (s > 0 ? 1 : -1) * e * 12) - h;
+		let o = C + p / 2 + 12 - 500, s = w - m / 2 - 12 - 500, c = o / (1 + (o < 0 ? 1 : -1) * e * 12) + h, l = s / (1 + (s > 0 ? 1 : -1) * e * 12) - h;
 		if (T = Math.max(T, 500 + c * (c < 0 ? r : i) + 12), E = Math.min(E, 500 + l * (l > 0 ? r : i) - 12), E <= T) throw RangeError("VR projection leaves no safe centre area");
 	}
 	let A = {
@@ -90,15 +98,15 @@ function a(e = {}, { profile: n, vrScale: r = {}, viewport: a, projection: o } =
 	function M(e = [D]) {
 		if (!Array.isArray(e) || !e.length || e.some((e) => !Number.isFinite(e) || e <= 0)) throw RangeError("Column widths must be positive and finite");
 		let t = e.reduce((e, t) => e + t, 0), n = j;
-		if (f > 1 && k !== 0 && o && e.length > 1) {
-			let r = o.pxPerDepth, i = k * Math.PI / 180, a = (t * f + j * (e.length - 1)) / 2 + 12, s = 12 * (Math.abs(Math.sin(i)) + Math.abs(Math.cos(i)));
-			n += r * (12 + s) * a / (1 - r * 12);
+		if (f > 1 && k !== 0 && a && e.length > 1) {
+			let r = a.pxPerDepth, i = k * Math.PI / 180, o = (t * f + j * (e.length - 1)) / 2 + 12, s = 12 * (Math.abs(Math.sin(i)) + Math.abs(Math.cos(i)));
+			n += r * (12 + s) * o / (1 - r * 12);
 		}
 		let r = n * (e.length - 1), i = y - 48 - r;
 		if (i <= 0) throw RangeError("Column gutters exceed the menu frame");
-		let a = f > 1 ? f : Math.min(1, i / t), s = 800 - (t * a + r) / 2;
+		let o = f > 1 ? f : Math.min(1, i / t), s = 800 - (t * o + r) / 2;
 		return e.map((e) => {
-			let t = e * a, r = s;
+			let t = e * o, r = s;
 			return s += t + n, {
 				...A,
 				x: r + t / 2,
@@ -134,11 +142,11 @@ function a(e = {}, { profile: n, vrScale: r = {}, viewport: a, projection: o } =
 		sideYawDegrees: k
 	};
 }
-function o(t = 2, r = e.current?.metrics ?? n.DESKTOP) {
-	return Math.max(2, r.STROKE_MIN ?? 2, Number.isFinite(t) ? t : 2);
+function c(e = 2, t = n.current?.metrics ?? i.DESKTOP) {
+	return Math.max(2, t.STROKE_MIN ?? 2, Number.isFinite(e) ? e : 2);
 }
-var { TEXT_MIN: s, BODY: c, H3: l, H2: u, H1: d, TARGET_MIN: f, TARGET_HAND: p, TARGET_GAP: m } = n.DESKTOP, h, g, _, v, y, b, x, S, C = !1, w = /* @__PURE__ */ new Set();
-function T(e) {
+var { TEXT_MIN: l, BODY: u, H3: d, H2: f, H1: p, TARGET_MIN: m, TARGET_HAND: h, TARGET_GAP: g } = i.DESKTOP, _, v, y, b, x, S, C, w, T = !1, E = /* @__PURE__ */ new Set();
+function D(e) {
 	if (!e || !e.C || [
 		"ink",
 		"cloud",
@@ -154,18 +162,18 @@ function T(e) {
 		"torusMesh",
 		"roundedBox"
 	].some((t) => typeof e[t] != "function")) throw TypeError("bindMenuTheme requires { C, FONT, VS, FS_GLASS_TINT, FS_TEX, sphereMesh, torusMesh, roundedBox } from the owning theme");
-	({C: h, FONT: g, VS: _, FS_GLASS_TINT: v, FS_TEX: y, sphereMesh: b, torusMesh: x, roundedBox: S} = e), C = !0;
-	for (let e of w) e();
+	({C: _, FONT: v, VS: y, FS_GLASS_TINT: b, FS_TEX: x, sphereMesh: S, torusMesh: C, roundedBox: w} = e), T = !0;
+	for (let e of E) e();
 }
-function E() {
-	if (!C) throw Error("Menu theme is not bound. Call bindMenuTheme({ C, FONT, VS, FS_GLASS_TINT, FS_TEX, sphereMesh, torusMesh, roundedBox }) before createKit(menu, pc).");
+function O() {
+	if (!T) throw Error("Menu theme is not bound. Call bindMenuTheme({ C, FONT, VS, FS_GLASS_TINT, FS_TEX, sphereMesh, torusMesh, roundedBox }) before createKit(menu, pc).");
 }
-function D(e) {
-	return w.add(e), C && e(), () => w.delete(e);
+function k(e) {
+	return E.add(e), T && e(), () => E.delete(e);
 }
 //#endregion
 //#region src/brand/index.js
-var O = Object.freeze({
+var A = Object.freeze({
 	title: Object.freeze({
 		family: "AeroBeat Michroma",
 		weight: 400,
@@ -195,25 +203,25 @@ new URL("data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBo
 });
 //#endregion
 //#region src/menu-kit/themes.js
-var k = {
+var j = {
 	surface: "#0B4566",
 	text: "#F6F9FC",
 	muted: "#B4C5CF",
 	accent: "#FFD978",
 	border: "#F6F9FC",
 	backing: "#0B4566"
-}, A = {
+}, M = {
 	surface: "#F6F9FC",
 	text: "#0B4566",
 	muted: "#41657B",
 	accent: "#00687F",
 	border: "#F6F9FC",
 	backing: "#F6F9FC"
-}, j = [
+}, N = [
 	{
 		id: "frutiger-aqua",
 		label: "Frutiger Aqua",
-		tokens: k,
+		tokens: j,
 		borders: []
 	},
 	{
@@ -245,7 +253,7 @@ var k = {
 	{
 		id: "frutiger-aero",
 		label: "Frutiger Aero",
-		tokens: k,
+		tokens: j,
 		borders: [
 			["aero-bevel", "Chrome-aqua bevel & highlight sweep"],
 			["aero-aurora", "Aurora edge ribbons"],
@@ -254,7 +262,7 @@ var k = {
 			["chrome-cobalt", "Chrome & cobalt"]
 		]
 	}
-], M = j.flatMap((e) => [{
+], P = N.flatMap((e) => [{
 	id: e.id,
 	baseId: e.id,
 	label: e.label,
@@ -266,19 +274,19 @@ var k = {
 	label: `${e.label} — ${n}`,
 	border: t,
 	adminOnly: !0
-}))]).map((e) => Object.freeze(e)), N = /* @__PURE__ */ new Set(), P = {
+}))]).map((e) => Object.freeze(e)), F = /* @__PURE__ */ new Set(), I = {
 	active: !1,
-	...M[0]
+	...P[0]
 };
-function F(e) {
-	return N.add(e), () => N.delete(e);
+function ee(e) {
+	return F.add(e), () => F.delete(e);
 }
-function ee(e = "dark") {
-	return !P.active || P.baseId === "frutiger-aqua" ? null : P.baseId === "frutiger-aero" && e === "light" ? A : j.find((e) => e.id === P.baseId)?.tokens ?? null;
+function L(e = "dark") {
+	return !I.active || I.baseId === "frutiger-aqua" ? null : I.baseId === "frutiger-aero" && e === "light" ? M : N.find((e) => e.id === I.baseId)?.tokens ?? null;
 }
 //#endregion
 //#region src/menu-kit/palette.js
-var I = {}, L = Object.freeze({
+var R = {}, te = Object.freeze({
 	fill: "#0B4566",
 	alpha: .75,
 	strip: "#0B4566",
@@ -286,22 +294,22 @@ var I = {}, L = Object.freeze({
 	mutedText: "#B4C5CF",
 	check: "#FFD978",
 	checkOff: "#A6BAC6"
-}), R = {
+}), z = {
 	name: "dark",
-	cover: L
-}, te;
-D(() => {
-	Object.assign(I, {
+	cover: te
+}, ne;
+k(() => {
+	Object.assign(R, {
 		dark: {
 			label: "Dark",
 			panelMaterial: "glass",
-			panelFill: h.ink,
+			panelFill: _.ink,
 			panelOutline: null,
-			text: h.cloud,
+			text: _.cloud,
 			mutedText: "#B4C5CF",
-			highlight: h.sun,
-			cta: h.sun,
-			ctaText: h.ink,
+			highlight: _.sun,
+			cta: _.sun,
+			ctaText: _.ink,
 			disabled: "#708392",
 			rowFill: "rgba(78,122,147,0.25)",
 			selectedFill: "rgba(255,255,255,0.14)",
@@ -312,21 +320,21 @@ D(() => {
 			badgeOff: "#A6BAC6",
 			heart: "#FF78B0",
 			error: "#FF9B91",
-			tooltipFill: h.ink,
-			tooltipOutline: h.sun,
-			tooltipText: h.cloud,
+			tooltipFill: _.ink,
+			tooltipOutline: _.sun,
+			tooltipText: _.cloud,
 			kitSubText: "#4E7A93"
 		},
 		light: {
 			label: "Light",
 			panelMaterial: "glass",
-			panelFill: h.cloud,
+			panelFill: _.cloud,
 			panelOutline: "rgba(11,69,102,0.55)",
-			text: h.ink,
+			text: _.ink,
 			mutedText: "#41657B",
 			highlight: "#00687F",
-			cta: h.sun,
-			ctaText: h.ink,
+			cta: _.sun,
+			ctaText: _.ink,
 			disabled: "#9AABB6",
 			rowFill: "rgba(78,122,147,0.14)",
 			selectedFill: "rgba(11,69,102,0.10)",
@@ -338,20 +346,20 @@ D(() => {
 			heart: "#D6337F",
 			error: "#B3261E",
 			tooltipFill: "#FFFFFF",
-			tooltipOutline: h.ink,
-			tooltipText: h.ink,
+			tooltipOutline: _.ink,
+			tooltipText: _.ink,
 			kitSubText: "#41657B"
 		}
-	}), z(R.name);
+	}), re(z.name);
 });
-function z(e) {
-	let t = I[e];
+function re(e) {
+	let t = R[e];
 	if (!t || e !== "dark" && e !== "light") return !1;
-	let n = ee(e), r = n ? I[P.baseId === "new-years" || P.baseId === "frutiger-aero" && e === "light" ? "light" : "dark"] : t;
-	return Object.assign(R, r, {
+	let n = L(e), r = n ? R[I.baseId === "new-years" || I.baseId === "frutiger-aero" && e === "light" ? "light" : "dark"] : t;
+	return Object.assign(z, r, {
 		name: e,
-		cover: L
-	}), n && Object.assign(R, {
+		cover: te
+	}), n && Object.assign(z, {
 		panelFill: n.surface,
 		text: n.text,
 		mutedText: n.muted,
@@ -361,18 +369,18 @@ function z(e) {
 		tooltipOutline: n.border,
 		tooltipText: n.text,
 		kitSubText: n.muted
-	}), te = R.kitSubText, !0;
+	}), ne = z.kitSubText, !0;
 }
-F(() => z(R.name));
-function ne(e, t, n, r = 18) {
-	if (e.beginPath(), e.roundRect(0, 0, t, n, r), e.fillStyle = R.panelFill, e.fill(), R.panelOutline) {
-		let i = o(1.6), a = i / 2;
-		e.beginPath(), e.roundRect(a, a, t - i, n - i, Math.max(0, r - a)), e.lineWidth = i, e.strokeStyle = R.panelOutline, e.stroke();
+ee(() => re(z.name));
+function B(e, t, n, r = 18) {
+	if (e.beginPath(), e.roundRect(0, 0, t, n, r), e.fillStyle = z.panelFill, e.fill(), z.panelOutline) {
+		let i = c(1.6), a = i / 2;
+		e.beginPath(), e.roundRect(a, a, t - i, n - i, Math.max(0, r - a)), e.lineWidth = i, e.strokeStyle = z.panelOutline, e.stroke();
 	}
 }
 //#endregion
 //#region src/menu-kit/theme-materials.js
-var re = "\nuniform sampler2D uTex; uniform vec2 uFrameSize;\nuniform float uAlpha; uniform float uSink; uniform float uFloor;\nvarying vec2 vUv; varying vec3 vWorld;\nfloat sd(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}\nvoid main(){\n  vec2 p=(vUv-.5)*uFrameSize;\n  if(sd(p,uFrameSize*.5-10.,8.)>0.)discard;\n  vec4 t=texture2D(uTex,vec2(vUv.x,1.-vUv.y));\n  float under=clamp((uFloor-vWorld.y)/uSink,0.,1.);\n  vec3 c=mix(t.rgb,vec3(0.1804,0.7882,0.8118),min(under*4.,1.)*.6);\n  float a=t.a*uAlpha*(1.-under);\n  if(a<.01)discard;\n  gl_FragColor=vec4(c*a,a);\n}", ie = `
+var ie = "\nuniform sampler2D uTex; uniform vec2 uFrameSize;\nuniform float uAlpha; uniform float uSink; uniform float uFloor;\nvarying vec2 vUv; varying vec3 vWorld;\nfloat sd(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}\nvoid main(){\n  vec2 p=(vUv-.5)*uFrameSize;\n  if(sd(p,uFrameSize*.5-10.,8.)>0.)discard;\n  vec4 t=texture2D(uTex,vec2(vUv.x,1.-vUv.y));\n  float under=clamp((uFloor-vWorld.y)/uSink,0.,1.);\n  vec3 c=mix(t.rgb,vec3(0.1804,0.7882,0.8118),min(under*4.,1.)*.6);\n  float a=t.a*uAlpha*(1.-under);\n  if(a<.01)discard;\n  gl_FragColor=vec4(c*a,a);\n}", ae = `
 varying vec3 vNormal; varying vec3 vLocal; varying vec3 vWorld;
 uniform sampler2D uEnv; uniform sampler2D uFace; uniform vec2 uFrameSize;
 uniform vec3 uColor; uniform float uMode; uniform float uTime;
@@ -449,7 +457,7 @@ void main(){
  if(a<.01)discard;
  gl_FragColor=vec4(c*a,a);
 }`;
-function ae(e) {
+function oe(e) {
 	switch (e) {
 		case "christmas-lights": return 1;
 		case "gold-sparkle": return 2;
@@ -459,22 +467,22 @@ function ae(e) {
 		default: return 0;
 	}
 }
-var oe = (e, t, n, r, i, a) => {
+var V = (e, t, n, r, i, a) => {
 	e.beginPath(), e.roundRect(t, n, r, i, Math.min(a, r / 2, i / 2));
 };
 function se(e, t, n, r) {
-	if (ae(r) >= 3) return;
+	if (oe(r) >= 3) return;
 	let i = {
 		borderStyle: r,
 		seconds: 0
 	};
-	e.save(), oe(e, 0, 0, t, n, 18), e.clip(), e.beginPath(), e.rect(0, 0, t, n), e.roundRect(10, 10, t - 20, n - 20, 8), e.clip("evenodd");
+	e.save(), V(e, 0, 0, t, n, 18), e.clip(), e.beginPath(), e.rect(0, 0, t, n), e.roundRect(10, 10, t - 20, n - 20, 8), e.clip("evenodd");
 	let a = (r, i, a = i / 2) => {
-		i = o(i), a = Math.max(a, i / 2), oe(e, a, a, t - a * 2, n - a * 2, 18 - a), e.strokeStyle = r, e.lineWidth = i, e.stroke();
-	}, s = (t) => {
+		i = c(i), a = Math.max(a, i / 2), V(e, a, a, t - a * 2, n - a * 2, 18 - a), e.strokeStyle = r, e.lineWidth = i, e.stroke();
+	}, o = (t) => {
 		let r = e.createLinearGradient(0, 0, 0, n);
 		return t.forEach(([e, t]) => r.addColorStop(e, t)), r;
-	}, c = (e, r) => {
+	}, s = (e, r) => {
 		let i = 0;
 		for (let a = 20; a <= t - 20; a += e) r(a, 5, i++, 0), r(a, n - 5, i++, Math.PI);
 		for (let a = 20; a <= n - 20; a += e) r(5, a, i++, -Math.PI / 2), r(t - 5, a, i++, Math.PI / 2);
@@ -489,7 +497,7 @@ function se(e, t, n, r) {
 				"#61EC78",
 				"#FFD65C"
 			];
-			c(27, (n, r, a, o) => {
+			s(27, (n, r, a, o) => {
 				let s = .56 + .44 * (.5 + .5 * Math.sin(i.seconds * 2.8 + a * 1.7));
 				e.save(), e.translate(n, r), e.rotate(o), e.fillStyle = "#18442C", e.fillRect(-2, -4, 4, 3), e.globalAlpha = s, e.fillStyle = t[a % 3], e.beginPath(), e.ellipse(0, 1, 3.6, 4.2, 0, 0, Math.PI * 2), e.fill(), e.globalAlpha = .7 * s, e.fillStyle = "#FFFFFF", e.beginPath(), e.arc(-1, -.5, 1.1, 0, Math.PI * 2), e.fill(), e.restore();
 			});
@@ -501,14 +509,14 @@ function se(e, t, n, r) {
 			a("#FFFFFF", 1.4, 1.2), a("#A51A32", 1, 9.3);
 			break;
 		case "gold-sparkle":
-			a(s([
+			a(o([
 				[0, "#FFF0AD"],
 				[.22, "#BC7D1F"],
 				[.5, "#FFE8A0"],
 				[.8, "#C9932E"],
 				[1, "#FFE7A0"]
-			]), 9, 5), a("#8C5D18", 1, 9), a("#FFF4BF", 1, 1.2), c(25, (t, n, r) => {
-				e.strokeStyle = "#8C5D18", e.lineWidth = o(.9), e.beginPath(), e.ellipse(t, n, 6, 2.7, r % 2 ? .45 : -.45, 0, Math.PI * 2), e.stroke(), r % 3 == 0 && (e.strokeStyle = "#FFFFFF", e.lineWidth = o(1.3), l(t, n, 4));
+			]), 9, 5), a("#8C5D18", 1, 9), a("#FFF4BF", 1, 1.2), s(25, (t, n, r) => {
+				e.strokeStyle = "#8C5D18", e.lineWidth = c(.9), e.beginPath(), e.ellipse(t, n, 6, 2.7, r % 2 ? .45 : -.45, 0, Math.PI * 2), e.stroke(), r % 3 == 0 && (e.strokeStyle = "#FFFFFF", e.lineWidth = c(1.3), l(t, n, 4));
 			});
 			break;
 		case "confetti": {
@@ -520,13 +528,13 @@ function se(e, t, n, r) {
 				"#9A9AFF",
 				"#FFFFFF"
 			];
-			c(14, (n, r, i, a) => {
-				e.save(), e.translate(n, r), e.rotate(a + (i % 3 - 1) * .6), e.fillStyle = t[i % t.length], i % 4 == 0 ? (e.strokeStyle = t[i % t.length], e.lineWidth = o(1.5), l(0, 0, 3.5)) : e.fillRect(-2, -3.5, 4, 7), e.restore();
+			s(14, (n, r, i, a) => {
+				e.save(), e.translate(n, r), e.rotate(a + (i % 3 - 1) * .6), e.fillStyle = t[i % t.length], i % 4 == 0 ? (e.strokeStyle = t[i % t.length], e.lineWidth = c(1.5), l(0, 0, 3.5)) : e.fillRect(-2, -3.5, 4, 7), e.restore();
 			});
 			break;
 		}
 		case "white-lacquer":
-			a("#B1BED1", 10, 5), a(s([
+			a("#B1BED1", 10, 5), a(o([
 				[0, "#FFFFFF"],
 				[.4, "#FFFFFF"],
 				[.55, "#E2E8EF"],
@@ -535,7 +543,7 @@ function se(e, t, n, r) {
 			]), 7, 4.5), a("#FFFFFF", 2, 1.5), a("#899EBB", 1, 9.2);
 			break;
 		case "chrome-cobalt":
-			a("#1647BC", 10, 5), a(s([
+			a("#1647BC", 10, 5), a(o([
 				[0, "#FFFFFF"],
 				[.12, "#BBC9DE"],
 				[.24, "#526783"],
@@ -547,45 +555,45 @@ function se(e, t, n, r) {
 				[1, "#F8FCFF"]
 			]), 6, 4), a("#2156DA", 2.5, 8.5), a("#DDEAFF", 1, 1);
 			break;
-		default: a(s([
+		default: a(o([
 			[0, "#ECFDFF"],
 			[.18, "#7DBED7"],
 			[.48, "#315F89"],
 			[.73, "#A8ECF5"],
 			[1, "#E4FBFF"]
-		]), 10, 5), a("rgba(255,255,255,.9)", 2.2, 2), a("rgba(193,245,255,.6)", 1.5, 8.3), e.strokeStyle = "#FFFFFF", e.lineWidth = o(2), e.lineCap = "round", e.beginPath(), e.moveTo(24, 5), e.lineTo(t * .38, 5), e.stroke(), e.beginPath(), e.moveTo(t - 5, n * .69), e.lineTo(t - 5, n - 24), e.stroke();
+		]), 10, 5), a("rgba(255,255,255,.9)", 2.2, 2), a("rgba(193,245,255,.6)", 1.5, 8.3), e.strokeStyle = "#FFFFFF", e.lineWidth = c(2), e.lineCap = "round", e.beginPath(), e.moveTo(24, 5), e.lineTo(t * .38, 5), e.stroke(), e.beginPath(), e.moveTo(t - 5, n * .69), e.lineTo(t - 5, n - 24), e.stroke();
 	}
 	e.restore();
 }
 //#endregion
 //#region src/menu-kit/calibration-art.js
-var B = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg\n   width=\"780\"\n   height=\"902\"\n   viewBox=\"0 0 780 902\"\n   version=\"1.1\"\n   id=\"svg1\"\n   sodipodi:docname=\"tpose-icon.svg\"\n   xmlns:inkscape=\"http://www.inkscape.org/namespaces/inkscape\"\n   xmlns:sodipodi=\"http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd\"\n   xmlns=\"http://www.w3.org/2000/svg\"\n   xmlns:svg=\"http://www.w3.org/2000/svg\">\n  <defs\n     id=\"defs1\" />\n  <sodipodi:namedview\n     id=\"namedview1\"\n     pagecolor=\"#ffffff\"\n     bordercolor=\"#000000\"\n     borderopacity=\"0.25\"\n     inkscape:showpageshadow=\"2\"\n     inkscape:pageopacity=\"0.0\"\n     inkscape:pagecheckerboard=\"0\"\n     inkscape:deskcolor=\"#d1d1d1\">\n    <inkscape:page\n       x=\"0\"\n       y=\"0\"\n       width=\"780\"\n       height=\"902\"\n       id=\"page2\"\n       margin=\"0\"\n       bleed=\"0\" />\n  </sodipodi:namedview>\n  <g\n     fill=\"#000000\"\n     id=\"g1\"\n     style=\"fill:#ffffff;fill-opacity:1\"\n     transform=\"translate(-20,-15)\">\n    <circle\n       cx=\"410\"\n       cy=\"128\"\n       r=\"113\"\n       id=\"circle1\"\n       style=\"fill:#ffffff;fill-opacity:1\" />\n    <path\n       d=\"m 72,261 h 676 a 52,52 0 0 1 0,104 H 534 q -11,0 -11,13 v 487 a 52,52 0 0 1 -104,0 V 621 q 0,-12 -9,-12 -9,0 -9,12 v 244 a 52,52 0 0 1 -104,0 V 378 q 0,-13 -11,-13 H 72 a 52,52 0 0 1 0,-104 z\"\n       id=\"path1\"\n       style=\"fill:#ffffff;fill-opacity:1\" />\n  </g>\n</svg>\n", V = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"256\" height=\"256\" viewBox=\"0 0 256 256\">\n  <g fill=\"none\" stroke=\"#fff\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M18 62 V18 H62 M194 18 H238 V62 M238 194 V238 H194 M62 238 H18 V194\"/>\n  </g>\n  <g fill=\"#fff\" transform=\"translate(47 34) scale(.1975)\">\n    <circle cx=\"410\" cy=\"128\" r=\"113\"/>\n    <path d=\"M72 261 H748 A52 52 0 0 1 748 365 H544 Q523 365 523 386 V865 A52 52 0 0 1 419 865 V621 Q419 609 410 609 Q401 609 401 621 V865 A52 52 0 0 1 297 865 V386 Q297 365 276 365 H72 A52 52 0 0 1 72 261 Z\"/>\n  </g>\n</svg>\n";
-Object.freeze([...B.matchAll(/\bd="([^"]+)"/g)].map((e) => e[1]));
-var ce = Object.freeze([...V.matchAll(/\bd="([^"]+)"/g)].map((e) => e[1])), le;
-function H(e, t, n, r, i = "currentColor") {
-	le ??= ce.map((e) => new Path2D(e)), e.save(), e.translate(t, n), e.scale(r / 256, r / 256), i !== "currentColor" && (e.fillStyle = i);
+var ce = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n<svg\n   width=\"780\"\n   height=\"902\"\n   viewBox=\"0 0 780 902\"\n   version=\"1.1\"\n   id=\"svg1\"\n   sodipodi:docname=\"tpose-icon.svg\"\n   xmlns:inkscape=\"http://www.inkscape.org/namespaces/inkscape\"\n   xmlns:sodipodi=\"http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd\"\n   xmlns=\"http://www.w3.org/2000/svg\"\n   xmlns:svg=\"http://www.w3.org/2000/svg\">\n  <defs\n     id=\"defs1\" />\n  <sodipodi:namedview\n     id=\"namedview1\"\n     pagecolor=\"#ffffff\"\n     bordercolor=\"#000000\"\n     borderopacity=\"0.25\"\n     inkscape:showpageshadow=\"2\"\n     inkscape:pageopacity=\"0.0\"\n     inkscape:pagecheckerboard=\"0\"\n     inkscape:deskcolor=\"#d1d1d1\">\n    <inkscape:page\n       x=\"0\"\n       y=\"0\"\n       width=\"780\"\n       height=\"902\"\n       id=\"page2\"\n       margin=\"0\"\n       bleed=\"0\" />\n  </sodipodi:namedview>\n  <g\n     fill=\"#000000\"\n     id=\"g1\"\n     style=\"fill:#ffffff;fill-opacity:1\"\n     transform=\"translate(-20,-15)\">\n    <circle\n       cx=\"410\"\n       cy=\"128\"\n       r=\"113\"\n       id=\"circle1\"\n       style=\"fill:#ffffff;fill-opacity:1\" />\n    <path\n       d=\"m 72,261 h 676 a 52,52 0 0 1 0,104 H 534 q -11,0 -11,13 v 487 a 52,52 0 0 1 -104,0 V 621 q 0,-12 -9,-12 -9,0 -9,12 v 244 a 52,52 0 0 1 -104,0 V 378 q 0,-13 -11,-13 H 72 a 52,52 0 0 1 0,-104 z\"\n       id=\"path1\"\n       style=\"fill:#ffffff;fill-opacity:1\" />\n  </g>\n</svg>\n", le = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"256\" height=\"256\" viewBox=\"0 0 256 256\">\n  <g fill=\"none\" stroke=\"#fff\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M18 62 V18 H62 M194 18 H238 V62 M238 194 V238 H194 M62 238 H18 V194\"/>\n  </g>\n  <g fill=\"#fff\" transform=\"translate(47 34) scale(.1975)\">\n    <circle cx=\"410\" cy=\"128\" r=\"113\"/>\n    <path d=\"M72 261 H748 A52 52 0 0 1 748 365 H544 Q523 365 523 386 V865 A52 52 0 0 1 419 865 V621 Q419 609 410 609 Q401 609 401 621 V865 A52 52 0 0 1 297 865 V386 Q297 365 276 365 H72 A52 52 0 0 1 72 261 Z\"/>\n  </g>\n</svg>\n";
+Object.freeze([...ce.matchAll(/\bd="([^"]+)"/g)].map((e) => e[1]));
+var H = Object.freeze([...le.matchAll(/\bd="([^"]+)"/g)].map((e) => e[1])), ue;
+function de(e, t, n, r, i = "currentColor") {
+	ue ??= H.map((e) => new Path2D(e)), e.save(), e.translate(t, n), e.scale(r / 256, r / 256), i !== "currentColor" && (e.fillStyle = i);
 	let a = r / 256;
-	e.strokeStyle = e.fillStyle, e.lineWidth = o(9 * a) / a, e.lineCap = "round", e.lineJoin = "round", e.stroke(le[0]), e.translate(47, 34), e.scale(.1975, .1975), e.beginPath(), e.arc(410, 128, 113, 0, Math.PI * 2), e.fill(), e.fill(le[1]), e.restore();
+	e.strokeStyle = e.fillStyle, e.lineWidth = c(9 * a) / a, e.lineCap = "round", e.lineJoin = "round", e.stroke(ue[0]), e.translate(47, 34), e.scale(.1975, .1975), e.beginPath(), e.arc(410, 128, 113, 0, Math.PI * 2), e.fill(), e.fill(ue[1]), e.restore();
 }
-var ue = Object.freeze([..."<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" fill=\"none\">\n  <rect x=\"3\" y=\"3\" width=\"58\" height=\"58\" rx=\"4\" stroke=\"#FFFFFF\" stroke-width=\"2.5\"/>\n  <g stroke=\"#FFFFFF\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M35 14 H50 V29\"/>\n    <path d=\"M14 35 V50 H29\"/>\n  </g>\n</svg>\n".matchAll(/\bd="([^"]+)"/g)].map((e) => e[1])), de;
-function fe(e, t, n, r) {
-	de ??= ue.map((e) => new Path2D(e));
+var fe = Object.freeze([..."<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" fill=\"none\">\n  <rect x=\"3\" y=\"3\" width=\"58\" height=\"58\" rx=\"4\" stroke=\"#FFFFFF\" stroke-width=\"2.5\"/>\n  <g stroke=\"#FFFFFF\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n    <path d=\"M35 14 H50 V29\"/>\n    <path d=\"M14 35 V50 H29\"/>\n  </g>\n</svg>\n".matchAll(/\bd="([^"]+)"/g)].map((e) => e[1])), pe;
+function me(e, t, n, r) {
+	pe ??= fe.map((e) => new Path2D(e));
 	let i = r / 64;
-	e.save(), e.translate(t, n), e.scale(i, i), e.strokeStyle = "#FFFFFF", e.lineCap = "butt", e.lineJoin = "miter", e.lineWidth = o(2.5 * i) / i, e.beginPath(), e.roundRect(3, 3, 58, 58, 4), e.stroke(), e.lineWidth = o(4 * i) / i, e.lineCap = "round", e.lineJoin = "round";
-	for (let t of de) e.stroke(t);
+	e.save(), e.translate(t, n), e.scale(i, i), e.strokeStyle = "#FFFFFF", e.lineCap = "butt", e.lineJoin = "miter", e.lineWidth = c(2.5 * i) / i, e.beginPath(), e.roundRect(3, 3, 58, 58, 4), e.stroke(), e.lineWidth = c(4 * i) / i, e.lineCap = "round", e.lineJoin = "round";
+	for (let t of pe) e.stroke(t);
 	e.restore();
 }
-var pe = Object.freeze([..."<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><g fill=\"#FFFFFF\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linejoin=\"round\"><path d=\"M6 51 25 20 44 51Z\"/><path d=\"M35 36 45 23 58 51H44Z\"/><circle cx=\"47\" cy=\"12\" r=\"4.5\" stroke=\"none\"/></g></svg>\n".matchAll(/\bd="([^"]+)"/g)].map((e) => e[1])), me;
-function he(e, t, n, r) {
-	me ??= pe.map((e) => new Path2D(e));
+var he = Object.freeze([..."<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><g fill=\"#FFFFFF\" stroke=\"#FFFFFF\" stroke-width=\"2.5\" stroke-linejoin=\"round\"><path d=\"M6 51 25 20 44 51Z\"/><path d=\"M35 36 45 23 58 51H44Z\"/><circle cx=\"47\" cy=\"12\" r=\"4.5\" stroke=\"none\"/></g></svg>\n".matchAll(/\bd="([^"]+)"/g)].map((e) => e[1])), ge;
+function _e(e, t, n, r) {
+	ge ??= he.map((e) => new Path2D(e));
 	let i = r / 64;
-	e.save(), e.translate(t, n), e.scale(i, i), e.fillStyle = "#FFFFFF", e.strokeStyle = "#FFFFFF", e.lineCap = "butt", e.lineJoin = "round", e.lineWidth = o(2.5 * i) / i;
-	for (let t of me) e.fill(t), e.stroke(t);
+	e.save(), e.translate(t, n), e.scale(i, i), e.fillStyle = "#FFFFFF", e.strokeStyle = "#FFFFFF", e.lineCap = "butt", e.lineJoin = "round", e.lineWidth = c(2.5 * i) / i;
+	for (let t of ge) e.fill(t), e.stroke(t);
 	e.beginPath(), e.arc(47, 12, 4.5, 0, Math.PI * 2), e.fill(), e.restore();
 }
 //#endregion
 //#region src/menu-kit/tooltip-placement.js
-function ge(e, t, n, r, i, a, o) {
+function ve(e, t, n, r, i, a, o) {
 	let s = e.camera.camera.camera, c = e.worldAt(801, 500, r).sub(e.worldAt(800, 500, r)), l = e.worldAt(800, 501, r).sub(e.worldAt(800, 500, r)), u = new t.Vec3().cross(c, l).normalize(), d = e.camera.getPosition(), f = u.dot(i.clone().sub(d)), p = s.xrViews?.length ? s.xrViews.map((e) => new t.Mat4().mul2(e.projMat, e.viewOffMat)) : [new t.Mat4().mul2(s.projectionMatrix, s.viewMatrix)], m = [];
 	for (let e of p) {
 		let n = e.data;
@@ -680,32 +688,32 @@ function ge(e, t, n, r, i, a, o) {
 }
 //#endregion
 //#region src/menu-kit/kit.js
-function _e({ size: e, weight: t = 700, font: n = g, role: r } = {}) {
-	let i = r ? O[r] : null;
+function U({ size: e, weight: t = 700, font: n = v, role: r } = {}) {
+	let i = r ? A[r] : null;
 	if (r && !i) throw RangeError(`Unknown brand text role: ${r}`);
 	return `${i?.style === "italic" ? "italic " : ""}${i?.weight ?? t} ${e}px ${i ? `"${i.family}"` : n}`;
 }
-var U = e, ve = (e) => Math.min(1, Math.max(0, e)), ye = (e, t, n, r = 10) => e + (t - e) * Math.min(1, n * r), be = (e) => (e = ve(e), 1 + 2.5 * (e - 1) ** 3 + 1.5 * (e - 1) ** 2);
-function xe(e, t, n, r = 2) {
+var W = n, ye = (e) => Math.min(1, Math.max(0, e)), be = (e, t, n, r = 10) => e + (t - e) * Math.min(1, n * r), xe = (e) => (e = ye(e), 1 + 2.5 * (e - 1) ** 3 + 1.5 * (e - 1) ** 2);
+function Se(e, t, n, r = 2) {
 	let i = document.createElement("canvas");
 	i.width = Math.max(2, Math.ceil(e * r)), i.height = Math.max(2, Math.ceil(t * r));
 	let a = i.getContext("2d");
 	if (!a) throw Error("Menu kit requires a Canvas 2D context");
 	return a.scale(r, r), n(a, e, t), i;
 }
-var W = (e, t, n, r, i, a) => {
+var G = (e, t, n, r, i, a) => {
 	e.beginPath(), e.roundRect(t, n, r, i, Math.min(a, r / 2, i / 2));
 };
-function G(e, t, n, r, { size: i = U.current?.metrics?.BODY ?? c, weight: a = 700, color: o = h.ink, align: s = "left", max: l = 9999, font: u = g, role: d, inkCenter: f = !1, onBounds: p } = {}) {
-	e.save(), e.font = _e({
+function K(e, t, n, r, { size: i = W.current?.metrics?.BODY ?? u, weight: a = 700, color: o = _.ink, align: s = "left", max: c = 9999, font: l = v, role: d, inkCenter: f = !1, onBounds: p } = {}) {
+	e.save(), e.font = U({
 		size: i,
 		weight: a,
-		font: u,
+		font: l,
 		role: d
 	});
-	let m = d ? Math.tan(O[d].skewDegrees * Math.PI / 180) : 0, _ = Math.abs(m) * i, v = Math.max(0, l - _), y = String(t), b = e.measureText(y).width + _;
-	if (b > l) {
-		for (; y.length > 1 && e.measureText(y + "…").width > v;) y = y.slice(0, -1);
+	let m = d ? Math.tan(A[d].skewDegrees * Math.PI / 180) : 0, h = Math.abs(m) * i, g = Math.max(0, c - h), y = String(t), b = e.measureText(y).width + h;
+	if (b > c) {
+		for (; y.length > 1 && e.measureText(y + "…").width > g;) y = y.slice(0, -1);
 		y += "…";
 	}
 	e.textAlign = s, e.textBaseline = "alphabetic", e.fillStyle = o;
@@ -721,16 +729,16 @@ function G(e, t, n, r, { size: i = U.current?.metrics?.BODY ?? c, weight: a = 70
 	});
 	let w = x.width;
 	e.restore();
-	let T = s === "center" ? n - w / 2 : s === "right" ? n - w : n, E = U.current, D = E?.round ? E.w / 2 - 3 : 0, k = r - i * .72, A = r + i * .2, j = E?.round && [
+	let T = s === "center" ? n - w / 2 : s === "right" ? n - w : n, E = W.current, D = E?.round ? E.w / 2 - 3 : 0, O = r - i * .72, k = r + i * .2, j = E?.round && [
+		[T, O],
+		[T + w, O],
 		[T, k],
-		[T + w, k],
-		[T, A],
-		[T + w, A]
+		[T + w, k]
 	].some(([e, t]) => Math.hypot(e - E.w / 2, t - E.h / 2) > D), M = Number.isFinite(x.actualBoundingBoxAscent) ? x.actualBoundingBoxAscent : i * .8, N = Number.isFinite(x.actualBoundingBoxDescent) ? x.actualBoundingBoxDescent : i * .25;
-	return E && (b > l + .5 || j || T < -.5 || T + w > E.w + .5 || r - M < -.5 || r + N > E.h + .5) && (globalThis.__mlOverflow ??= []).push({
+	return E && (b > c + .5 || j || T < -.5 || T + w > E.w + .5 || r - M < -.5 || r + N > E.h + .5) && (globalThis.__mlOverflow ??= []).push({
 		part: E.name,
 		text: String(t),
-		cut: b > l + .5,
+		cut: b > c + .5,
 		x: Math.round(T),
 		w: Math.round(w),
 		boxW: Math.round(E.w),
@@ -738,31 +746,31 @@ function G(e, t, n, r, { size: i = U.current?.metrics?.BODY ?? c, weight: a = 70
 		y: Math.round(r)
 	}), w;
 }
-function Se(e, t, n, r, { size: i = U.current?.metrics?.BODY ?? c, minSize: a = U.current?.metrics?.TEXT_MIN ?? s, max: o = 9999, weight: l = 700, font: u = g, role: d, ...f } = {}) {
+function Ce(e, t, n, r, { size: i = W.current?.metrics?.BODY ?? u, minSize: a = W.current?.metrics?.TEXT_MIN ?? l, max: o = 9999, weight: s = 700, font: c = v, role: d, ...f } = {}) {
 	if (!Number.isFinite(i) || !Number.isFinite(a)) throw RangeError("fitText sizes must be finite");
-	let p = Math.max(U.current?.metrics?.TEXT_MIN ?? s, a);
+	let p = Math.max(W.current?.metrics?.TEXT_MIN ?? l, a);
 	i = Math.max(p, i);
 	let m;
 	e.save();
 	try {
 		do {
-			if (e.font = _e({
+			if (e.font = U({
 				size: i,
-				weight: l,
-				font: u,
+				weight: s,
+				font: c,
 				role: d
-			}), m = e.measureText(String(t)).width + (d ? Math.abs(Math.tan(O[d].skewDegrees * Math.PI / 180)) * i : 0), m <= o || i === p) break;
+			}), m = e.measureText(String(t)).width + (d ? Math.abs(Math.tan(A[d].skewDegrees * Math.PI / 180)) * i : 0), m <= o || i === p) break;
 			i = Math.max(p, i - 1);
 		} while (!0);
 	} finally {
 		e.restore();
 	}
-	let h = G(e, t, n, r, {
+	let h = K(e, t, n, r, {
 		...f,
 		size: i,
 		max: o,
-		weight: l,
-		font: u,
+		weight: s,
+		font: c,
 		role: d
 	});
 	return {
@@ -772,131 +780,131 @@ function Se(e, t, n, r, { size: i = U.current?.metrics?.BODY ?? c, minSize: a = 
 		overflow: m > o
 	};
 }
-function Ce(e, t, n, { size: r = U.current?.metrics?.BODY ?? c, weight: i = 400, font: a = g, role: o } = {}) {
-	e.save(), e.font = _e({
+function we(e, t, n, { size: r = W.current?.metrics?.BODY ?? u, weight: i = 400, font: a = v, role: o } = {}) {
+	e.save(), e.font = U({
 		size: r,
 		weight: i,
 		font: a,
 		role: o
 	});
-	let s = n - (o ? Math.abs(Math.tan(O[o].skewDegrees * Math.PI / 180)) * r : 0), l = [], u = "";
+	let s = n - (o ? Math.abs(Math.tan(A[o].skewDegrees * Math.PI / 180)) * r : 0), c = [], l = "";
 	for (let n of String(t).split(/\s+/)) {
-		let t = u ? u + " " + n : n;
-		!u || e.measureText(t).width <= s ? u = t : (l.push(u), u = n);
+		let t = l ? l + " " + n : n;
+		!l || e.measureText(t).width <= s ? l = t : (c.push(l), l = n);
 	}
-	return u && l.push(u), e.restore(), l;
+	return l && c.push(l), e.restore(), c;
 }
-function we(e, t, n, r, i, a = h.ink) {
-	let c = U.current?.metrics?.TEXT_MIN ?? s;
-	e.save(), e.fillStyle = a, e.strokeStyle = a, e.lineWidth = o(i * .22, U.current?.metrics), e.lineCap = "round", e.lineJoin = "round";
-	let l = (...t) => {
+function Te(e, t, n, r, i, a = _.ink) {
+	let o = W.current?.metrics?.TEXT_MIN ?? l;
+	e.save(), e.fillStyle = a, e.strokeStyle = a, e.lineWidth = c(i * .22, W.current?.metrics), e.lineCap = "round", e.lineJoin = "round";
+	let s = (...t) => {
 		e.beginPath(), e.moveTo(n + t[0] * i, r + t[1] * i);
 		for (let a = 2; a < t.length; a += 2) e.lineTo(n + t[a] * i, r + t[a + 1] * i);
 		e.stroke();
 	};
-	if (t === "pause") W(e, n - i * .78, r - i, i * .55, i * 2, i * .16), e.fill(), W(e, n + i * .23, r - i, i * .55, i * 2, i * .16), e.fill();
+	if (t === "pause") G(e, n - i * .78, r - i, i * .55, i * 2, i * .16), e.fill(), G(e, n + i * .23, r - i, i * .55, i * 2, i * .16), e.fill();
 	else if (t === "play" || t === "resume") e.beginPath(), e.moveTo(n - i * .6, r - i), e.lineTo(n + i * 1.05, r), e.lineTo(n - i * .6, r + i), e.closePath(), e.fill();
-	else if (t === "calibrate") H(e, n - i, r - i, i * 2, a);
+	else if (t === "calibrate") de(e, n - i, r - i, i * 2, a);
 	else if (t === "volume" || t === "music") e.beginPath(), e.moveTo(n - i * 1.05, r - i * .36), e.lineTo(n - i * .6, r - i * .36), e.lineTo(n - i * .1, r - i * .86), e.lineTo(n - i * .1, r + i * .86), e.lineTo(n - i * .6, r + i * .36), e.lineTo(n - i * 1.05, r + i * .36), e.closePath(), e.fill(), e.beginPath(), e.arc(n + i * .05, r, i * .5, -.85, .85), e.stroke(), e.beginPath(), e.arc(n + i * .05, r, i * .95, -.85, .85), e.stroke();
-	else if (t === "fullscreen") fe(e, n - i, r - i, i * 2);
-	else if (t === "show-surroundings") he(e, n - i, r - i, i * 2);
+	else if (t === "fullscreen") me(e, n - i, r - i, i * 2);
+	else if (t === "show-surroundings") _e(e, n - i, r - i, i * 2);
 	else if (t === "recenter") {
 		let t = i * .88, a = -.3 * Math.PI, o = 1.42 * Math.PI;
 		e.beginPath(), e.arc(n, r, t, a, o), e.stroke();
 		let s = n + t * Math.cos(o), c = r + t * Math.sin(o), l = -Math.sin(o), u = Math.cos(o), d = Math.cos(o), f = Math.sin(o), p = i * .46;
 		e.beginPath(), e.moveTo(s + l * p, c + u * p), e.lineTo(s + d * p * .75, c + f * p * .75), e.lineTo(s - d * p * .75, c - f * p * .75), e.closePath(), e.fill(), e.beginPath(), e.arc(n, r, i * .24, 0, Math.PI * 2), e.fill();
-	} else if (t === "exitvr") e.lineWidth = o(i * .2, U.current?.metrics), W(e, n - i * 1.05, r - i * .38, i * 2.1, i * 1, i * .3), e.stroke(), e.beginPath(), e.arc(n, r + i * .62, i * .26, Math.PI, 0), e.stroke(), l(0, -.15, 0, -1.1), l(-.36, -.76, 0, -1.12, .36, -.76);
+	} else if (t === "exitvr") e.lineWidth = c(i * .2, W.current?.metrics), G(e, n - i * 1.05, r - i * .38, i * 2.1, i * 1, i * .3), e.stroke(), e.beginPath(), e.arc(n, r + i * .62, i * .26, Math.PI, 0), e.stroke(), s(0, -.15, 0, -1.1), s(-.36, -.76, 0, -1.12, .36, -.76);
 	else if (t === "settings") {
-		e.lineWidth = o(i * .2, U.current?.metrics);
+		e.lineWidth = c(i * .2, W.current?.metrics);
 		for (let e = 0; e < 8; e++) {
 			let t = e * Math.PI / 4;
-			l(Math.cos(t) * .62, Math.sin(t) * .62, Math.cos(t) * 1, Math.sin(t) * 1);
+			s(Math.cos(t) * .62, Math.sin(t) * .62, Math.cos(t) * 1, Math.sin(t) * 1);
 		}
-		e.lineWidth = o(i * .24, U.current?.metrics), e.beginPath(), e.arc(n, r, i * .62, 0, 7), e.stroke(), e.beginPath(), e.arc(n, r, i * .24, 0, 7), e.stroke();
+		e.lineWidth = c(i * .24, W.current?.metrics), e.beginPath(), e.arc(n, r, i * .62, 0, 7), e.stroke(), e.beginPath(), e.arc(n, r, i * .24, 0, 7), e.stroke();
 	} else if (t === "account") e.beginPath(), e.arc(n, r - i * .38, i * .42, 0, 7), e.fill(), e.beginPath(), e.arc(n, r + i * 1.05, i * .9, Math.PI * 1.12, Math.PI * 1.88), e.closePath(), e.fill();
-	else if (t === "back") e.lineWidth = o(i * .3, U.current?.metrics), l(.4, -.9, -.5, 0, .4, .9);
-	else if (t === "next") e.lineWidth = o(i * .3, U.current?.metrics), l(-.4, -.9, .5, 0, -.4, .9);
+	else if (t === "back") e.lineWidth = c(i * .3, W.current?.metrics), s(.4, -.9, -.5, 0, .4, .9);
+	else if (t === "next") e.lineWidth = c(i * .3, W.current?.metrics), s(-.4, -.9, .5, 0, -.4, .9);
 	else if (t === "library") {
-		e.lineWidth = o(i * .18, U.current?.metrics);
+		e.lineWidth = c(i * .18, W.current?.metrics);
 		for (let t of [
 			-.72,
 			0,
 			.72
-		]) W(e, n + t * i - i * .24, r - i * .9, i * .48, i * 1.8, i * .08), e.stroke();
-	} else if (t === "search") e.lineWidth = o(i * .24, U.current?.metrics), e.beginPath(), e.arc(n - i * .2, r - i * .2, i * .62, 0, 7), e.stroke(), l(.25, .25, .95, .95);
-	else if (t === "check") e.lineWidth = o(i * .3, U.current?.metrics), l(-.8, 0, -.25, .6, .85, -.6);
-	else if (t === "close") e.lineWidth = o(i * .28, U.current?.metrics), l(-.7, -.7, .7, .7), l(.7, -.7, -.7, .7);
-	else if (t === "rewind") e.lineWidth = o(i * .22, U.current?.metrics), e.beginPath(), e.arc(n, r, i * .85, -.5 * Math.PI, 1.2 * Math.PI), e.stroke(), l(-.35, -1.15, .05, -.85, -.35, -.5), G(e, "10", n, r + i * .35, {
-		size: Math.max(c, i * .9),
+		]) G(e, n + t * i - i * .24, r - i * .9, i * .48, i * 1.8, i * .08), e.stroke();
+	} else if (t === "search") e.lineWidth = c(i * .24, W.current?.metrics), e.beginPath(), e.arc(n - i * .2, r - i * .2, i * .62, 0, 7), e.stroke(), s(.25, .25, .95, .95);
+	else if (t === "check") e.lineWidth = c(i * .3, W.current?.metrics), s(-.8, 0, -.25, .6, .85, -.6);
+	else if (t === "close") e.lineWidth = c(i * .28, W.current?.metrics), s(-.7, -.7, .7, .7), s(.7, -.7, -.7, .7);
+	else if (t === "rewind") e.lineWidth = c(i * .22, W.current?.metrics), e.beginPath(), e.arc(n, r, i * .85, -.5 * Math.PI, 1.2 * Math.PI), e.stroke(), s(-.35, -1.15, .05, -.85, -.35, -.5), K(e, "10", n, r + i * .35, {
+		size: Math.max(o, i * .9),
 		align: "center"
 	});
-	else if (t === "restart") e.lineWidth = o(i * .22, U.current?.metrics), e.beginPath(), e.arc(n, r, i * .85, -.3 * Math.PI, 1.5 * Math.PI), e.stroke(), l(.25, -1.2, .5, -.7, 0, -.55);
-	else if (t === "quit") e.lineWidth = o(i * .22, U.current?.metrics), W(e, n - i * .9, r - i, i * 1.1, i * 2, i * .2), e.stroke(), l(0, 0, 1, 0), l(.65, -.35, 1, 0, .65, .35);
-	else if (t === "skip") e.beginPath(), e.moveTo(n - i * .9, r - i * .8), e.lineTo(n + i * .4, r), e.lineTo(n - i * .9, r + i * .8), e.closePath(), e.fill(), W(e, n + i * .5, r - i * .8, i * .32, i * 1.6, i * .1), e.fill();
-	else if (t === "shuffle") l(-1, -.65, -.5, -.65, .5, .65, 1, .65), l(-1, .65, -.5, .65, .5, -.65, 1, -.65), l(.6, -1, 1, -.65, .6, -.3), l(.6, .3, 1, .65, .6, 1);
+	else if (t === "restart") e.lineWidth = c(i * .22, W.current?.metrics), e.beginPath(), e.arc(n, r, i * .85, -.3 * Math.PI, 1.5 * Math.PI), e.stroke(), s(.25, -1.2, .5, -.7, 0, -.55);
+	else if (t === "quit") e.lineWidth = c(i * .22, W.current?.metrics), G(e, n - i * .9, r - i, i * 1.1, i * 2, i * .2), e.stroke(), s(0, 0, 1, 0), s(.65, -.35, 1, 0, .65, .35);
+	else if (t === "skip") e.beginPath(), e.moveTo(n - i * .9, r - i * .8), e.lineTo(n + i * .4, r), e.lineTo(n - i * .9, r + i * .8), e.closePath(), e.fill(), G(e, n + i * .5, r - i * .8, i * .32, i * 1.6, i * .1), e.fill();
+	else if (t === "shuffle") s(-1, -.65, -.5, -.65, .5, .65, 1, .65), s(-1, .65, -.5, .65, .5, -.65, 1, -.65), s(.6, -1, 1, -.65, .6, -.3), s(.6, .3, 1, .65, .6, 1);
 	else if (t === "options") {
-		e.lineWidth = o(i * .2, U.current?.metrics);
+		e.lineWidth = c(i * .2, W.current?.metrics);
 		for (let [t, a] of [
 			[-.6, -.3],
 			[0, .4],
 			[.6, -.1]
-		]) l(-1, t, 1, t), e.beginPath(), e.arc(n + a * i, r + t * i, i * .22, 0, 7), e.fillStyle = h.cloud, e.fill(), e.stroke();
-	} else if (t === "link") e.lineWidth = o(i * .22, U.current?.metrics), W(e, n - i * 1, r - i * .4, i * 1.1, i * .8, i * .4), e.stroke(), W(e, n - i * .1, r - i * .4, i * 1.1, i * .8, i * .4), e.stroke();
-	else if (t === "browser") e.lineWidth = o(i * .2, U.current?.metrics), W(e, n - i, r - i * .8, i * 2, i * 1.6, i * .2), e.stroke(), l(-1, -.35, 1, -.35);
-	else if (t === "phone") e.lineWidth = o(i * .2, U.current?.metrics), W(e, n - i * .55, r - i, i * 1.1, i * 2, i * .25), e.stroke(), l(-.15, .72, .15, .72);
-	else if (t === "webcam") e.lineWidth = o(i * .2, U.current?.metrics), e.beginPath(), e.arc(n, r - i * .15, i * .75, 0, 7), e.stroke(), e.beginPath(), e.arc(n, r - i * .15, i * .3, 0, 7), e.fill(), l(-.6, 1, .6, 1), l(0, .6, 0, 1);
-	else if (t === "headset") e.lineWidth = o(i * .2, U.current?.metrics), W(e, n - i * 1.05, r - i * .5, i * 2.1, i * 1, i * .35), e.stroke(), e.beginPath(), e.arc(n, r + i * .5, i * .26, Math.PI, 0), e.stroke(), e.beginPath(), e.arc(n - i * .5, r, i * .18, 0, 7), e.arc(n + i * .5, r, i * .18, 0, 7), e.fill();
-	else if (t === "flow") e.lineWidth = o(i * .26, U.current?.metrics), e.beginPath(), e.moveTo(n - i, r + i * .5), e.bezierCurveTo(n - i * .3, r - i * 1.2, n + i * .3, r + i * 1.2, n + i, r - i * .5), e.stroke();
-	else if (t === "boxing") W(e, n - i * .75, r - i * .9, i * 1.5, i * 1.3, i * .55), e.fill(), W(e, n - i * .5, r + i * .45, i * 1, i * .5, i * .12), e.fill();
+		]) s(-1, t, 1, t), e.beginPath(), e.arc(n + a * i, r + t * i, i * .22, 0, 7), e.fillStyle = _.cloud, e.fill(), e.stroke();
+	} else if (t === "link") e.lineWidth = c(i * .22, W.current?.metrics), G(e, n - i * 1, r - i * .4, i * 1.1, i * .8, i * .4), e.stroke(), G(e, n - i * .1, r - i * .4, i * 1.1, i * .8, i * .4), e.stroke();
+	else if (t === "browser") e.lineWidth = c(i * .2, W.current?.metrics), G(e, n - i, r - i * .8, i * 2, i * 1.6, i * .2), e.stroke(), s(-1, -.35, 1, -.35);
+	else if (t === "phone") e.lineWidth = c(i * .2, W.current?.metrics), G(e, n - i * .55, r - i, i * 1.1, i * 2, i * .25), e.stroke(), s(-.15, .72, .15, .72);
+	else if (t === "webcam") e.lineWidth = c(i * .2, W.current?.metrics), e.beginPath(), e.arc(n, r - i * .15, i * .75, 0, 7), e.stroke(), e.beginPath(), e.arc(n, r - i * .15, i * .3, 0, 7), e.fill(), s(-.6, 1, .6, 1), s(0, .6, 0, 1);
+	else if (t === "headset") e.lineWidth = c(i * .2, W.current?.metrics), G(e, n - i * 1.05, r - i * .5, i * 2.1, i * 1, i * .35), e.stroke(), e.beginPath(), e.arc(n, r + i * .5, i * .26, Math.PI, 0), e.stroke(), e.beginPath(), e.arc(n - i * .5, r, i * .18, 0, 7), e.arc(n + i * .5, r, i * .18, 0, 7), e.fill();
+	else if (t === "flow") e.lineWidth = c(i * .26, W.current?.metrics), e.beginPath(), e.moveTo(n - i, r + i * .5), e.bezierCurveTo(n - i * .3, r - i * 1.2, n + i * .3, r + i * 1.2, n + i, r - i * .5), e.stroke();
+	else if (t === "boxing") G(e, n - i * .75, r - i * .9, i * 1.5, i * 1.3, i * .55), e.fill(), G(e, n - i * .5, r + i * .45, i * 1, i * .5, i * .12), e.fill();
 	else if (t === "friends") for (let [t, a] of [[-.45, .8], [.5, 1]]) e.beginPath(), e.arc(n + t * i, r - i * .35, i * .32 * a, 0, 7), e.fill(), e.beginPath(), e.arc(n + t * i, r + i * .85, i * .62 * a, Math.PI * 1.1, Math.PI * 1.9), e.closePath(), e.fill();
-	else if (t === "mic" || t === "artist") W(e, n - i * .35, r - i, i * .7, i * 1.3, i * .35), e.fill(), e.lineWidth = o(i * .18, U.current?.metrics), e.beginPath(), e.arc(n, r - i * .05, i * .65, .1 * Math.PI, .9 * Math.PI), e.stroke(), l(0, .6, 0, 1), l(-.4, 1, .4, 1);
-	else if (t === "genre") e.beginPath(), e.ellipse(n - i * .3, r + i * .6, i * .48, i * .32, -.3, 0, Math.PI * 2), e.fill(), l(.12, .55, .12, -.95, .8, -.6, .8, -.15);
-	else if (t === "creator") l(-.85, .9, -.65, .25, .5, -.9, .95, -.45, -.2, .7, -.85, .9), l(.25, -.65, .7, -.2);
-	else if (t === "tag") l(-.95, -.85, .05, -.85, .95, .05, .05, .95, -.95, -.05, -.95, -.85), e.beginPath(), e.arc(n - i * .5, r - i * .4, i * .13, 0, Math.PI * 2), e.fill();
-	else if (t === "time") e.beginPath(), e.arc(n, r, i * .95, 0, Math.PI * 2), e.stroke(), l(0, -.55, 0, 0, .45, .25);
+	else if (t === "mic" || t === "artist") G(e, n - i * .35, r - i, i * .7, i * 1.3, i * .35), e.fill(), e.lineWidth = c(i * .18, W.current?.metrics), e.beginPath(), e.arc(n, r - i * .05, i * .65, .1 * Math.PI, .9 * Math.PI), e.stroke(), s(0, .6, 0, 1), s(-.4, 1, .4, 1);
+	else if (t === "genre") e.beginPath(), e.ellipse(n - i * .3, r + i * .6, i * .48, i * .32, -.3, 0, Math.PI * 2), e.fill(), s(.12, .55, .12, -.95, .8, -.6, .8, -.15);
+	else if (t === "creator") s(-.85, .9, -.65, .25, .5, -.9, .95, -.45, -.2, .7, -.85, .9), s(.25, -.65, .7, -.2);
+	else if (t === "tag") s(-.95, -.85, .05, -.85, .95, .05, .05, .95, -.95, -.05, -.95, -.85), e.beginPath(), e.arc(n - i * .5, r - i * .4, i * .13, 0, Math.PI * 2), e.fill();
+	else if (t === "time") e.beginPath(), e.arc(n, r, i * .95, 0, Math.PI * 2), e.stroke(), s(0, -.55, 0, 0, .45, .25);
 	else if (t === "cloud") e.beginPath(), e.moveTo(n - i * .55, r + i * .65), e.lineTo(n + i * .55, r + i * .65), e.quadraticCurveTo(n + i * 1.2, r + i * .65, n + i * 1.05, r), e.quadraticCurveTo(n + i * .95, r - i * .45, n + i * .5, r - i * .35), e.quadraticCurveTo(n + i * .25, r - i * 1.15, n - i * .4, r - i * .65), e.quadraticCurveTo(n - i * .65, r - i * .45, n - i * .65, r - i * .15), e.quadraticCurveTo(n - i * 1.2, r - i * .15, n - i * 1.05, r + i * .35), e.quadraticCurveTo(n - i * .95, r + i * .65, n - i * .55, r + i * .65), e.closePath(), e.stroke();
-	else if (t === "plus" || t === "create") e.lineWidth = o(i * 2.6 / 12, U.current?.metrics), t === "create" && (e.beginPath(), e.arc(n, r, i, 0, Math.PI * 2), e.stroke()), e.beginPath(), e.moveTo(n - i / 2, r), e.lineTo(n + i / 2, r), e.moveTo(n, r - i / 2), e.lineTo(n, r + i / 2), e.stroke();
-	else if (t === "record") e.lineWidth = o(i * 2.6 / 12, U.current?.metrics), e.beginPath(), e.arc(n, r, i, 0, Math.PI * 2), e.stroke(), e.beginPath(), e.arc(n, r, i / 2, 0, Math.PI * 2), e.fill();
+	else if (t === "plus" || t === "create") e.lineWidth = c(i * 2.6 / 12, W.current?.metrics), t === "create" && (e.beginPath(), e.arc(n, r, i, 0, Math.PI * 2), e.stroke()), e.beginPath(), e.moveTo(n - i / 2, r), e.lineTo(n + i / 2, r), e.moveTo(n, r - i / 2), e.lineTo(n, r + i / 2), e.stroke();
+	else if (t === "record") e.lineWidth = c(i * 2.6 / 12, W.current?.metrics), e.beginPath(), e.arc(n, r, i, 0, Math.PI * 2), e.stroke(), e.beginPath(), e.arc(n, r, i / 2, 0, Math.PI * 2), e.fill();
 	else if (t === "more") for (let t of [
 		-10,
 		0,
 		10
 	]) e.beginPath(), e.arc(n + t * i / 12, r, 3.2 * i / 12, 0, Math.PI * 2), e.fill();
-	else t === "warning" ? (e.beginPath(), e.arc(n, r, i, 0, 7), e.fillStyle = R.cta, e.fill(), G(e, "!", n, r + 10 * i / 18, {
-		size: Math.max(c, 28 * i / 18),
+	else t === "warning" ? (e.beginPath(), e.arc(n, r, i, 0, 7), e.fillStyle = z.cta, e.fill(), K(e, "!", n, r + 10 * i / 18, {
+		size: Math.max(o, 28 * i / 18),
 		align: "center",
 		color: a
-	})) : t === "crown" ? Te(e, n, r, i) : t === "lock" && (e.lineWidth = o(i * .22, U.current?.metrics), e.beginPath(), e.arc(n, r - i * .25, i * .5, Math.PI, 0), e.stroke(), W(e, n - i * .75, r - i * .25, i * 1.5, i * 1.15, i * .2), e.fill());
+	})) : t === "crown" ? Ee(e, n, r, i) : t === "lock" && (e.lineWidth = c(i * .22, W.current?.metrics), e.beginPath(), e.arc(n, r - i * .25, i * .5, Math.PI, 0), e.stroke(), G(e, n - i * .75, r - i * .25, i * 1.5, i * 1.15, i * .2), e.fill());
 	e.restore();
 }
-function Te(e, t, n, r) {
-	e.save(), e.beginPath(), e.moveTo(t - r, n + r * .6), e.lineTo(t - r, n - r * .35), e.lineTo(t - r * .45, n + r * .05), e.lineTo(t, n - r * .7), e.lineTo(t + r * .45, n + r * .05), e.lineTo(t + r, n - r * .35), e.lineTo(t + r, n + r * .6), e.closePath(), e.fillStyle = "#FFC93C", e.fill(), e.lineWidth = o(r * .14, U.current?.metrics), e.lineJoin = "round", e.strokeStyle = h.ink, e.stroke(), e.restore();
+function Ee(e, t, n, r) {
+	e.save(), e.beginPath(), e.moveTo(t - r, n + r * .6), e.lineTo(t - r, n - r * .35), e.lineTo(t - r * .45, n + r * .05), e.lineTo(t, n - r * .7), e.lineTo(t + r * .45, n + r * .05), e.lineTo(t + r, n - r * .35), e.lineTo(t + r, n + r * .6), e.closePath(), e.fillStyle = "#FFC93C", e.fill(), e.lineWidth = c(r * .14, W.current?.metrics), e.lineJoin = "round", e.strokeStyle = _.ink, e.stroke(), e.restore();
 }
-function Ee(e, t, n) {
-	let r = e - (Math.min(22, t * .32) + 4), i = t / 2, a = Math.min(18, t * .28), s = a + o(1.6, n) / 2;
+function De(e, t, n) {
+	let r = e - (Math.min(22, t * .32) + 4), i = t / 2, a = Math.min(18, t * .28), o = a + c(1.6, n) / 2;
 	return {
 		cx: r,
 		cy: i,
 		r: a,
-		left: r - s,
-		top: i - s,
-		right: r + s,
-		bottom: i + s
+		left: r - o,
+		top: i - o,
+		right: r + o,
+		bottom: i + o
 	};
 }
-function De(e, t, n, r) {
-	e.beginPath(), e.arc(t, n, r, 0, 7), e.fillStyle = "#fff", e.fill(), e.lineWidth = o(1.6, U.current?.metrics), e.strokeStyle = "rgba(11,69,102,0.55)", e.stroke(), Te(e, t, n + r * .05, r * .58);
+function Oe(e, t, n, r) {
+	e.beginPath(), e.arc(t, n, r, 0, 7), e.fillStyle = "#fff", e.fill(), e.lineWidth = c(1.6, W.current?.metrics), e.strokeStyle = "rgba(11,69,102,0.55)", e.stroke(), Ee(e, t, n + r * .05, r * .58);
 }
-function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReducedMotion: c, getEnvironmentTexture: l } = {}) {
-	E();
-	let u = () => i(e, n), d = e.context, f = () => a(e, {
+function ke(e, t, { profile: n, vrScale: r, isMotionPaused: i = () => !1, isReducedMotion: a, getEnvironmentTexture: l } = {}) {
+	O();
+	let u = () => o(e, n), d = e.context, f = () => s(e, {
 		profile: n,
 		vrScale: r,
 		projection: { pxPerDepth: d.pxAt(1.75) / 1.75 }
 	});
 	f();
-	let p = () => !e.xr?.active && e.hands.tracking === !0, m = e.app.scene.layers, C = d.camera.camera, w = m.layerList.lastIndexOf(d.worldLayer);
-	if (w < 0) throw Error("Menu kit requires the runtime World layer");
+	let p = () => !e.xr?.active && e.hands.tracking === !0, m = e.app.scene.layers, h = d.camera.camera, g = m.layerList.lastIndexOf(d.worldLayer);
+	if (g < 0) throw Error("Menu kit requires the runtime World layer");
 	let T = new t.Layer({
 		name: "AeroBeat Menu UI",
 		opaqueSortMode: t.SORTMODE_MANUAL,
@@ -905,25 +913,25 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 		clearDepthBuffer: !1,
 		clearStencilBuffer: !1
 	});
-	m.insert(T, w + 1), C.layers = [...C.layers, T.id];
-	let D = e.app.root.findByName("sky").render.meshInstances[0].material, O = D.getParameter("uSky")?.data, k = D.getParameter("uSkyLo")?.data, A = (e) => (e.incRefCount(), e);
+	m.insert(T, g + 1), h.layers = [...h.layers, T.id];
+	let E = e.app.root.findByName("sky").render.meshInstances[0].material, D = E.getParameter("uSky")?.data, k = E.getParameter("uSkyLo")?.data, A = (e) => (e.incRefCount(), e);
 	A(d.quad);
-	let j = A(b(d.mesh)), M = /* @__PURE__ */ new Map(), N = (e, t, n, r) => {
+	let j = A(S(d.mesh)), M = /* @__PURE__ */ new Map(), N = (e, t, n, r) => {
 		let i = [
 			e,
 			t,
 			n,
 			r
 		].map((e) => Math.round(e)).join();
-		return M.has(i) || M.set(i, A(S(d.mesh, e, t, n, r).mesh)), M.get(i);
-	}, I = /* @__PURE__ */ new Map(), L = (e, t) => {
+		return M.has(i) || M.set(i, A(w(d.mesh, e, t, n, r).mesh)), M.get(i);
+	}, P = /* @__PURE__ */ new Map(), F = (e, t) => {
 		let n = e + "," + t;
-		return I.has(n) || I.set(n, A(x(d.mesh, e, t, 96, 22))), I.get(n);
+		return P.has(n) || P.set(n, A(C(d.mesh, e, t, 96, 22))), P.get(n);
 	};
-	function z(e, n, { cull: r = t.CULLFACE_NONE, params: i = {} } = {}) {
+	function R(e, n, { cull: r = t.CULLFACE_NONE, params: i = {} } = {}) {
 		let a = new t.ShaderMaterial({
 			uniqueName: "ml-" + e,
-			vertexGLSL: _,
+			vertexGLSL: y,
 			fragmentGLSL: n,
 			attributes: {
 				aPosition: t.SEMANTIC_POSITION,
@@ -937,13 +945,13 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			uAlpha: 1,
 			uSink: 1e3,
 			uFloor: -100,
-			uSky: O,
+			uSky: D,
 			uSkyLo: k,
 			...i
 		})) a.setParameter(e, t);
 		return a.update(), a;
 	}
-	let ne = (e, n = 1, r = {}) => z("glass", v, {
+	let te = (e, n = 1, r = {}) => R("glass", b, {
 		cull: t.CULLFACE_BACK,
 		params: {
 			uTint: [
@@ -963,87 +971,87 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			uPx: .001,
 			...r
 		}
-	}), oe = (e) => z("tex", y, { params: {
+	}), re = (e) => R("tex", x, { params: {
 		uTex: e,
 		uSink: 1
-	} }), B = /* @__PURE__ */ new Set(), V = /* @__PURE__ */ new Set(), ce = !1, le = 0, H = null, ue = 0, de = u().id, fe = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)"), pe = () => c?.() ?? fe?.matches ?? !1, me = l ?? (() => D.getParameter("uSky")?.data), he = (e, t) => {
+	} }), B = /* @__PURE__ */ new Set(), V = /* @__PURE__ */ new Set(), ce = !1, le = 0, H = null, ue = 0, de = u().id, fe = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)"), pe = () => a?.() ?? fe?.matches ?? !1, me = l ?? (() => E.getParameter("uSky")?.data), he = (e, t) => {
 		for (let n of e.render.meshInstances) n.material = t;
 	};
-	function _e(e, t, n, r, i) {
+	function ge(e, t, n, r, i) {
 		d.addRender(t, n, r, i, T);
 		for (let n of t.render.meshInstances) e.renders.push({
 			instance: n,
 			order: i
 		});
 	}
-	function Se(e) {
+	function _e(e) {
 		let t = !(e.overlay || e.corner);
 		for (let n of e.mats) {
 			let e = n.depthTest !== t || n.depthWrite || n.depthBias !== 0 || n.slopeDepthBias !== 0;
 			n.depthTest = t, n.depthWrite = !1, n.depthBias = 0, n.slopeDepthBias = 0, e && n.update();
 		}
 	}
-	let K = (e) => e.order ?? (e.kind === "panel" || e.kind === "plate" ? 150 : 160), q = (e, t) => K(e) - K(t) || e.renderSequence - t.renderSequence;
-	function Oe(e) {
+	let U = (e) => e.order ?? (e.kind === "panel" || e.kind === "plate" ? 150 : 160), Ce = (e, t) => U(e) - U(t) || e.renderSequence - t.renderSequence;
+	function ke(e) {
 		if (e.panel === !1) return null;
 		let t = e.panel ?? (e.removing ? e.renderParent : null);
 		if (t !== e && t?.kind === "panel" && B.has(t)) return t;
-		let n = [...B].filter((t) => t !== e && t.kind === "panel" && t.renderSequence < e.renderSequence && t.removing === e.removing && K(t) <= K(e) && (e.kind !== "panel" || K(t) === K(e) && (t.depth ?? 1.75) === (e.depth ?? 1.75)) && Ae(t, e)).sort((e, t) => Y(e) - Y(t) || t.renderSequence - e.renderSequence)[0];
+		let n = [...B].filter((t) => t !== e && t.kind === "panel" && t.renderSequence < e.renderSequence && t.removing === e.removing && U(t) <= U(e) && (e.kind !== "panel" || U(t) === U(e) && (t.depth ?? 1.75) === (e.depth ?? 1.75)) && Y(t, e)).sort((e, t) => J(e) - J(t) || t.renderSequence - e.renderSequence)[0];
 		if (n) return n;
 		let r = e.revealPanel;
-		return r !== e && r?.kind === "panel" && B.has(r) && K(r) <= K(e) ? r : null;
+		return r !== e && r?.kind === "panel" && B.has(r) && U(r) <= U(e) ? r : null;
 	}
-	function ke() {
+	function q() {
 		let e = /* @__PURE__ */ new Map(), t = [];
 		for (let n of B) {
-			let r = Oe(n);
+			let r = ke(n);
 			n.renderParent = r, r ? (e.has(r) || e.set(r, []), e.get(r).push(n)) : t.push(n);
 		}
 		let n = 0, r = /* @__PURE__ */ new Set(), i = (t) => {
 			if (!r.has(t)) {
 				r.add(t);
 				for (let e of [...t.renders].sort((e, t) => e.order - t.order)) e.instance.drawOrder = n++;
-				for (let n of (e.get(t) ?? []).sort(q)) i(n);
+				for (let n of (e.get(t) ?? []).sort(Ce)) i(n);
 			}
 		};
-		for (let e of t.sort(q)) i(e);
-		for (let e of [...B].sort(q)) i(e);
+		for (let e of t.sort(Ce)) i(e);
+		for (let e of [...B].sort(Ce)) i(e);
 	}
-	function J(e) {
-		let n = !!(P.active && P.border && e.frameEntity);
-		if (n && !e.frameMat && (e.frameMat = z("theme-frame", ie, { params: { uSink: 1 } }), e.framedPlateMat = z("theme-face", re, { params: { uSink: 1 } }), e.mats.push(e.frameMat, e.framedPlateMat)), e.framed = n, e.plateMat = n ? e.framedPlateMat : e.nativePlateMat, he(e.plate, e.plateMat), e.frameEntity && he(e.frameEntity, n ? e.frameMat : e.nativeFrameMat), n) {
-			let n = [...e.plateSize], r = new t.Color().fromString(ee(R.name)?.border ?? "#F6F9FC");
+	function Ae(e) {
+		let n = !!(I.active && I.border && e.frameEntity);
+		if (n && !e.frameMat && (e.frameMat = R("theme-frame", ae, { params: { uSink: 1 } }), e.framedPlateMat = R("theme-face", ie, { params: { uSink: 1 } }), e.mats.push(e.frameMat, e.framedPlateMat)), e.framed = n, e.plateMat = n ? e.framedPlateMat : e.nativePlateMat, he(e.plate, e.plateMat), e.frameEntity && he(e.frameEntity, n ? e.frameMat : e.nativeFrameMat), n) {
+			let n = [...e.plateSize], r = new t.Color().fromString(L(z.name)?.border ?? "#F6F9FC");
 			e.frameMat.setParameter("uFrameSize", n), e.framedPlateMat.setParameter("uFrameSize", n), e.frameMat.setParameter("uColor", [
 				r.r,
 				r.g,
 				r.b
 			]);
-			let i = ae(P.border);
+			let i = oe(I.border);
 			e.frameMat.cull = i === 1 || i === 2 ? t.CULLFACE_BACK : t.CULLFACE_NONE, e.frameMat.setParameter("uMode", i), e.frameMat.setParameter("uTime", ue), e.frameMat.setParameter("uEnv", me());
 		}
-		Se(e);
+		_e(e);
 	}
-	V.add(F(() => {
+	V.add(ee(() => {
 		ue = 0;
-		for (let e of B) e.alive && !e.removing && (J(e), e.redraw());
+		for (let e of B) e.alive && !e.removing && (Ae(e), e.redraw());
 	}));
-	let Y = (e) => e.w * (e.h ?? e.w), Ae = (e, t) => e !== t && Y(e) > Y(t) && Math.abs(t.x - e.x) + t.w / 2 <= e.w / 2 + 12 && Math.abs(t.y - e.y) + (t.h ?? t.w) / 2 <= (e.h ?? e.w) / 2 + 12;
+	let J = (e) => e.w * (e.h ?? e.w), Y = (e, t) => e !== t && J(e) > J(t) && Math.abs(t.x - e.x) + t.w / 2 <= e.w / 2 + 12 && Math.abs(t.y - e.y) + (t.h ?? t.w) / 2 <= (e.h ?? e.w) / 2 + 12;
 	function je(e) {
 		if (e.panel === !1) return null;
 		if (e.kind === "panel") return e;
 		let t = e.panel ?? (e.removing ? e.containingPanel : null) ?? e.revealPanel;
-		return t?.kind === "panel" && t.alive ? t : [...B].filter((t) => t.kind === "panel" && t.alive && !t.removing && (t.order ?? 150) <= (e.order ?? 160) && Ae(t, e)).sort((e, t) => Y(e) - Y(t))[0];
+		return t?.kind === "panel" && t.alive ? t : [...B].filter((t) => t.kind === "panel" && t.alive && !t.removing && (t.order ?? 150) <= (e.order ?? 160) && Y(t, e)).sort((e, t) => J(e) - J(t))[0];
 	}
 	function Me(e) {
 		let t = u().id === "vr", n = t ? je(e) : null;
 		if (!n && !e.panelProjected) {
-			Se(e);
+			_e(e);
 			return;
 		}
 		let r = n ?? e, i = r.depth ?? 1.75, a = n && !n.frontFacing && Math.abs(n.x - 800) > 1e-9 ? Math.sign(800 - n.x) * f().sideYawDegrees : 0, o = a ? Math.sign(800 - r.x) * r.w / 2 : 0, s = n && !a ? n.pitchDegrees ?? 0 : 0, c = r.y + Math.sign(s) * r.h / 2, l = d.pxAt(i), p = d.worldAt(r.x + o, c, i), m = d.worldAt(r.x + o + 1, c, i), h = d.worldAt(r.x + o, c + 1, i), g = m.x - p.x, _ = m.y - p.y, v = m.z - p.z, y = h.x - p.x, b = h.y - p.y, x = h.z - p.z, S = b * v - x * _, C = x * g - y * v, w = y * _ - b * g, T = l / (Math.hypot(S, C, w) || 1), E = a * Math.PI / 180, D = s * Math.PI / 180, O = e.x - r.x - o, k = e.y - c, A = O * Math.cos(E), j = k * Math.cos(D), M = -(O * Math.sin(E) + k * Math.sin(D)) * T;
-		e.base.x = p.x + A * g + j * y + M * S, e.base.y = p.y + A * _ + j * b + M * C, e.base.z = p.z + A * v + j * x + M * w, e.px = l, e.panelProjected = !!n, e.containingPanel = n, e.root.setRotation(d.cameraRotation), (s || a) && e.root.rotateLocal(s, a, 0), e.root.setLocalScale(l, l, l), e.plate.setLocalPosition(0, 0, t ? 0 : e.kind === "bubble" ? e.w * .05 : 0), Se(e);
+		e.base.x = p.x + A * g + j * y + M * S, e.base.y = p.y + A * _ + j * b + M * C, e.base.z = p.z + A * v + j * x + M * w, e.px = l, e.panelProjected = !!n, e.containingPanel = n, e.root.setRotation(d.cameraRotation), (s || a) && e.root.rotateLocal(s, a, 0), e.root.setLocalScale(l, l, l), e.plate.setLocalPosition(0, 0, t ? 0 : e.kind === "bubble" ? e.w * .05 : 0), _e(e);
 	}
-	function X(n) {
+	function Ne(n) {
 		if (ce) throw Error("Cannot add parts to a disposed menu kit");
 		n.onSelect && (n = {
 			...n,
@@ -1067,36 +1075,36 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			alive: !0
 		}, i = n.depth ?? 1.75, a = d.pxAt(i);
 		r.depth = i, r.px = a;
-		let s = new t.Entity(r.id);
-		e.app.root.addChild(s), r.root = s, r.base = d.worldAt(n.x, n.y, i), s.setPosition(r.base), s.setRotation(d.cameraRotation), s.setLocalScale(a, a, a);
-		let c = new t.Entity("inner");
-		s.addChild(c), r.inner = c;
+		let o = new t.Entity(r.id);
+		e.app.root.addChild(o), r.root = o, r.base = d.worldAt(n.x, n.y, i), o.setPosition(r.base), o.setRotation(d.cameraRotation), o.setLocalScale(a, a, a);
+		let s = new t.Entity("inner");
+		o.addChild(s), r.inner = s;
 		let l = n.order ?? (n.kind === "panel" || n.kind === "plate" ? 150 : 160), f = n.w, m = n.h ?? n.w;
 		r.canvasSize = [f, m];
 		let h = n.kind === "bubble" ? f * .86 : n.kind === "ring" ? f * .7 : f, g = n.kind === "bubble" ? f * .86 : n.kind === "ring" ? f * .7 : m;
 		r.plateSize = [h, g];
 		let _ = new t.Entity("plate");
-		if (c.addChild(_), r.plateMat = oe(null), r.nativePlateMat = r.plateMat, r.mats.push(r.plateMat), _e(r, _, d.quad, r.plateMat, n.corner ? l + 2 : l), _.setLocalScale(h, g, 1), r.plate = _, n.kind === "panel" || n.kind === "pill") {
-			let e = n.kind === "panel" ? 12 : 6, i = n.kind === "panel" ? 12 : Math.min((m + 2 * e) / 2, (f + 2 * e) / 2), a = n.kind === "panel" ? 12 : i, o = ne(n.kind === "panel" ? .05 : .06, 1);
+		if (s.addChild(_), r.plateMat = re(null), r.nativePlateMat = r.plateMat, r.mats.push(r.plateMat), ge(r, _, d.quad, r.plateMat, n.corner ? l + 2 : l), _.setLocalScale(h, g, 1), r.plate = _, n.kind === "panel" || n.kind === "pill") {
+			let e = n.kind === "panel" ? 12 : 6, i = n.kind === "panel" ? 12 : Math.min((m + 2 * e) / 2, (f + 2 * e) / 2), a = n.kind === "panel" ? 12 : i, o = te(n.kind === "panel" ? .05 : .06, 1);
 			r.glassMats.push(o), r.mats.push(o);
-			let s = new t.Entity("slab");
-			c.addChild(s), n.kind === "panel" && (r.frameEntity = s, r.nativeFrameMat = o), _e(r, s, N(f / 2 + e, m / 2 + e, a, i), o, l + 1), _.setLocalPosition(0, 0, 0);
+			let c = new t.Entity("slab");
+			s.addChild(c), n.kind === "panel" && (r.frameEntity = c, r.nativeFrameMat = o), ge(r, c, N(f / 2 + e, m / 2 + e, a, i), o, l + 1), _.setLocalPosition(0, 0, 0);
 		} else if (n.kind === "bubble") {
-			let e = ne(.07, 1);
+			let e = te(.07, 1);
 			r.glassMats.push(e), r.mats.push(e);
 			let n = new t.Entity("ball");
-			c.addChild(n), _e(r, n, j, e, l + 1), n.setLocalScale(f / 2, f / 2, f / 2), _.setLocalPosition(0, 0, f * .05);
+			s.addChild(n), ge(r, n, j, e, l + 1), n.setLocalScale(f / 2, f / 2, f / 2), _.setLocalPosition(0, 0, f * .05);
 		} else if (n.kind === "ring") {
-			let e = f / 2, n = f * .068, i = ne(.45, 0, { uTube: n });
+			let e = f / 2, n = f * .068, i = te(.45, 0, { uTube: n });
 			r.glassMats.push(i), r.mats.push(i);
 			let a = new t.Entity("ring");
-			c.addChild(a), a.setLocalEulerAngles(0, 14, 0), _e(r, a, L(e - n, n), i, l + 1);
+			s.addChild(a), a.setLocalEulerAngles(0, 14, 0), ge(r, a, F(e - n, n), i, l + 1);
 		}
 		r.toggleSlots = [], r.redraw = (e = r.draw) => {
 			r.draw = e;
 			let [t, i] = r.plateSize;
 			r.textBounds = [];
-			let a = U.current, s = {
+			let a = W.current, o = {
 				name: r.key ?? r.id,
 				w: t,
 				h: i,
@@ -1106,36 +1114,36 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 				toggleIndex: 0,
 				reducedMotion: pe
 			};
-			U.current = s, globalThis.__mlOverflow && (globalThis.__mlOverflow = globalThis.__mlOverflow.filter((e) => e.part !== (r.key ?? r.id)));
-			let c;
+			W.current = o, globalThis.__mlOverflow && (globalThis.__mlOverflow = globalThis.__mlOverflow.filter((e) => e.part !== (r.key ?? r.id)));
+			let s;
 			try {
-				c = xe(t, i, (e) => {
-					let a = Array.isArray(r.scrollViewports) ? r.scrollViewports : r.scrollViewports ? [r.scrollViewports] : [], s = a.length > 0;
-					if (s) {
+				s = Se(t, i, (e) => {
+					let a = Array.isArray(r.scrollViewports) ? r.scrollViewports : r.scrollViewports ? [r.scrollViewports] : [], o = a.length > 0;
+					if (o) {
 						e.save(), e.beginPath();
 						for (let n of a) e.rect(n.x - (r.x - t / 2), n.y - (r.y - i / 2), n.w, n.h);
 						e.clip();
 					}
 					try {
-						if (Ne(e, t, i, r), r.locked && (e.save(), e.globalCompositeOperation = "source-atop", e.fillStyle = "rgba(0,20,35,0.28)", e.fillRect(0, 0, t, i), e.restore()), r.framed && se(e, t, i, P.border), r.holdProgress > 0) {
-							e.save(), e.strokeStyle = R.highlight, e.lineWidth = o(3, u());
+						if (Pe(e, t, i, r), r.locked && (e.save(), e.globalCompositeOperation = "source-atop", e.fillStyle = "rgba(0,20,35,0.28)", e.fillRect(0, 0, t, i), e.restore()), r.framed && se(e, t, i, I.border), r.holdProgress > 0) {
+							e.save(), e.strokeStyle = z.highlight, e.lineWidth = c(3, u());
 							let a = e.lineWidth / 2 + 2;
 							if (n.kind === "bubble" || n.kind === "ring") e.beginPath(), e.arc(t / 2, i / 2, Math.min(t, i) / 2 - a, -Math.PI / 2, -Math.PI / 2 + r.holdProgress * Math.PI * 2);
 							else {
 								let o = t - a * 2, s = i - a * 2, c = Math.min(n.kind === "pill" ? s / 2 : 24, o / 2, s / 2), l = 2 * (o + s - 4 * c) + 2 * Math.PI * c;
-								e.setLineDash([l * r.holdProgress, l]), W(e, a, a, o, s, c);
+								e.setLineDash([l * r.holdProgress, l]), G(e, a, a, o, s, c);
 							}
 							e.stroke(), e.restore();
 						}
 					} finally {
-						s && e.restore();
+						o && e.restore();
 					}
 				}, n.canvasScale ?? (n.kind === "panel" || n.kind === "plate" ? 2 : 3));
 			} finally {
-				r.toggleSlots.length = s.toggleIndex, U.current = a;
+				r.toggleSlots.length = o.toggleIndex, W.current = a;
 			}
 			let l = r.tex;
-			r.canvas = c, r.tex = d.texture(c, { mips: !0 }), r.nativePlateMat.setParameter("uTex", r.tex), r.framedPlateMat?.setParameter("uTex", r.tex), r.frameMat?.setParameter("uFace", r.tex), l && l.destroy();
+			r.canvas = s, r.tex = d.texture(s, { mips: !0 }), r.nativePlateMat.setParameter("uTex", r.tex), r.framedPlateMat?.setParameter("uTex", r.tex), r.frameMat?.setParameter("uFace", r.tex), l && l.destroy();
 		}, r.nativeTargetMutes = 0;
 		let v;
 		return r.syncTargetDisabled = (e = !1) => {
@@ -1143,8 +1151,8 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			let t = !!(ce || r.disabled || r.hidden || r.renderMuted || r.removing || !r.alive || r.nativeTargetMutes);
 			(e || t || t !== v) && (r.target.disabled = t), v = t, r.target.disabled && (r.target.hover = !1, r.target.arm = 0);
 		}, r.set = (e) => {
-			Object.assign(r, e), Object.prototype.hasOwnProperty.call(e, "disabled") && r.syncTargetDisabled(!0), Se(r), r.redraw(), ke();
-		}, J(r), r.redraw(), s.enabled = !1, n.onSelect && (r.target = e.addTarget(r.id, s, { onSelect: (t) => {
+			Object.assign(r, e), Object.prototype.hasOwnProperty.call(e, "disabled") && r.syncTargetDisabled(!0), _e(r), r.redraw(), q();
+		}, Ae(r), r.redraw(), o.enabled = !1, n.onSelect && (r.target = e.addTarget(r.id, o, { onSelect: (t) => {
 			if (ce || !r.alive || r.show < .9 || r.want < 1 || r.disabled || r.target?.disabled || r.selectionDisabled || r.hidden || r.removing) return;
 			let i = t === "click" ? "pointer" : t === "ray" ? "xr" : t === "dwell" && e.hands.tracking === !0 ? "webcam" : t;
 			if (!(i === "webcam" && !p())) {
@@ -1154,47 +1162,47 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 				}
 				i === "webcam" && p() && r.inner.setLocalScale(1.06, 1.06, 1), r.flash = 1, n.onSelect(r, t);
 			}
-		} }), r.syncTargetDisabled()), B.add(r), Me(r), ke(), r;
+		} }), r.syncTargetDisabled()), B.add(r), Me(r), q(), r;
 	}
-	function Ne(e, t, n, r) {
-		let { TEXT_MIN: i, BODY: a } = u(), s = r.kind;
-		if (s === "bubble" || s === "ring") {
+	function Pe(e, t, n, r) {
+		let { TEXT_MIN: i, BODY: a } = u(), o = r.kind;
+		if (o === "bubble" || o === "ring") {
 			let a = t / 2;
-			if ((s === "ring" || r.label || r.icon || r.draw) && (e.beginPath(), e.arc(a, a, a - 1.5, 0, Math.PI * 2), e.fillStyle = r.accent ? h.sun : h.cloud, e.fill(), e.lineWidth = o(1.6, U.current?.metrics), e.strokeStyle = "rgba(11,69,102,0.55)", e.beginPath(), e.arc(a, a, a - 2, 0, Math.PI * 2), e.stroke()), r.draw) r.draw(e, t, n, r);
+			if ((o === "ring" || r.label || r.icon || r.draw) && (e.beginPath(), e.arc(a, a, a - 1.5, 0, Math.PI * 2), e.fillStyle = r.accent ? _.sun : _.cloud, e.fill(), e.lineWidth = c(1.6, W.current?.metrics), e.strokeStyle = "rgba(11,69,102,0.55)", e.beginPath(), e.arc(a, a, a - 2, 0, Math.PI * 2), e.stroke()), r.draw) r.draw(e, t, n, r);
 			else {
 				let n = !!r.icon;
-				if (n && we(e, r.icon, a, r.label ? a - t * .12 : a, t * .16), r.label && !n && [...r.label].length <= 2) G(e, r.label, a, a + t * .17, {
+				if (n && Te(e, r.icon, a, r.label ? a - t * .12 : a, t * .16), r.label && !n && [...r.label].length <= 2) K(e, r.label, a, a + t * .17, {
 					size: Math.max(i, Math.round(t * .46)),
 					align: "center"
 				});
 				else if (r.label) {
-					let o = Math.max(i, Math.round(t * .15)), s = Math.max(i, Math.round(t * .11)), c = Math.max(t * .16, o * 1.2, s * 1.2), l = Ce(e, r.label, t * .76, {
+					let o = Math.max(i, Math.round(t * .15)), s = Math.max(i, Math.round(t * .11)), c = Math.max(t * .16, o * 1.2, s * 1.2), l = we(e, r.label, t * .76, {
 						size: o,
 						weight: 700
 					}).slice(0, 2), u = n ? a + t * .2 : a + o * .36 - (l.length - 1 + +!!r.sub) * c / 2;
-					l.forEach((n, r) => G(e, n, a, u + r * c, {
+					l.forEach((n, r) => K(e, n, a, u + r * c, {
 						size: o,
 						align: "center",
 						max: t * .8
-					})), r.sub && G(e, r.sub, a, u + l.length * c, {
+					})), r.sub && K(e, r.sub, a, u + l.length * c, {
 						size: s,
 						weight: 400,
 						align: "center",
-						color: te,
+						color: ne,
 						max: t * .74
 					});
 				}
 			}
-			r.locked && De(e, t * .78, n / 2, t * .12);
+			r.locked && Oe(e, t * .78, n / 2, t * .12);
 			return;
 		}
-		let c = s === "pill" ? n / 2 : 26;
-		if (r.noMat || (W(e, 2, 2, t - 4, n - 4, c), e.fillStyle = r.accent && !r.corner ? h.sun : h.cloud, e.fill(), e.lineWidth = o(1.6, U.current?.metrics), e.strokeStyle = "rgba(11,69,102,0.55)", W(e, 2.5, 2.5, t - 5, n - 5, c), e.stroke()), r.draw) r.draw(e, t, n, r);
-		else if (s === "pill" && r.corner) {
+		let s = o === "pill" ? n / 2 : 26;
+		if (r.noMat || (G(e, 2, 2, t - 4, n - 4, s), e.fillStyle = r.accent && !r.corner ? _.sun : _.cloud, e.fill(), e.lineWidth = c(1.6, W.current?.metrics), e.strokeStyle = "rgba(11,69,102,0.55)", G(e, 2.5, 2.5, t - 5, n - 5, s), e.stroke()), r.draw) r.draw(e, t, n, r);
+		else if (o === "pill" && r.corner) {
 			let a = r.size ?? Math.max(i, Math.round(Math.min(40, n * .32))), o = Math.max(i, Math.round(a * .58)), s = r.sub ? n / 2 - o * .65 : n / 2;
-			e.font = `700 ${a}px ${g}`;
+			e.font = `700 ${a}px ${v}`;
 			let c = e.measureText(r.label ?? "").width;
-			r.icon && we(e, r.icon, t / 2 - c / 2 - a * .36 - 12, s, a * .36);
+			r.icon && Te(e, r.icon, t / 2 - c / 2 - a * .36 - 12, s, a * .36);
 			let l = (e) => r.label === "Back" ? {
 				inkCenter: !0,
 				onBounds: (t) => r.textBounds.push({
@@ -1202,42 +1210,42 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 					...t
 				})
 			} : {};
-			G(e, r.label ?? "", t / 2, s + a * .36, {
+			K(e, r.label ?? "", t / 2, s + a * .36, {
 				size: a,
 				align: "center",
 				max: t - 32,
 				...l("label")
-			}), r.sub && G(e, r.sub, t / 2, s + a * .36 + o * 1.35, {
+			}), r.sub && K(e, r.sub, t / 2, s + a * .36 + o * 1.35, {
 				size: o,
 				weight: 400,
 				align: "center",
-				color: te,
+				color: ne,
 				max: t - 32,
 				...l("subtitle")
 			});
-		} else if (s === "pill") {
+		} else if (o === "pill") {
 			let o = r.size ?? Math.max(i, Math.round(Math.min(a, n * .36)));
-			e.font = `700 ${o}px ${g}`;
+			e.font = `700 ${o}px ${v}`;
 			let s = r.label ? e.measureText(r.label).width : 0, c = r.icon ? o * 1.1 : 0, l = r.icon && r.label ? 12 : 0, u = Math.max(i, Math.round(o * .62)), d = Math.max(o * .89, u * 1.2), f = (t - s - c - l) / 2, p = r.sub ? n / 2 - d / 2 : n / 2;
-			r.icon && we(e, r.icon, f + c / 2, p, o * .42), r.label && G(e, r.label, f + c + l, p + o * .36, { size: o }), r.sub && G(e, r.sub, t / 2, p + o * .36 + d, {
+			r.icon && Te(e, r.icon, f + c / 2, p, o * .42), r.label && K(e, r.label, f + c + l, p + o * .36, { size: o }), r.sub && K(e, r.sub, t / 2, p + o * .36 + d, {
 				size: u,
 				weight: 400,
 				align: "center",
-				color: te,
+				color: ne,
 				max: t - 24
 			});
 		}
 		if (r.locked) {
-			let { cx: r, cy: i, r: a } = Ee(t, n, u());
-			De(e, r, i, a);
+			let { cx: r, cy: i, r: a } = De(t, n, u());
+			Oe(e, r, i, a);
 		}
 	}
-	let Pe = () => {};
+	let X = () => {};
 	function Fe(t) {
 		let { TEXT_MIN: n } = u();
 		if (!t.alive || t.removing || t.want < 1 || H && H.of === t) return;
 		Z();
-		let r = t.x, i = t.y, a = X({
+		let r = t.x, i = t.y, a = Ne({
 			kind: "plate",
 			x: 800,
 			y: 500,
@@ -1252,7 +1260,7 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			draw: (e, t, n) => {
 				e.fillStyle = "rgba(0,15,30,0.48)", e.fillRect(0, 0, t, n);
 			}
-		}), o = X({
+		}), o = Ne({
 			kind: "panel",
 			x: r,
 			y: i,
@@ -1263,15 +1271,15 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			overlay: !0,
 			name: "premium-tip",
 			draw: (e) => {
-				Te(e, 38, 52, 16), Ce(e, "Part of AeroBeat Premium", 304, {
+				Ee(e, 38, 52, 16), we(e, "Part of AeroBeat Premium", 304, {
 					size: n,
 					weight: 700
-				}).forEach((t, r) => G(e, t, 70, 59 + r * 32, {
+				}).forEach((t, r) => K(e, t, 70, 59 + r * 32, {
 					size: n,
 					max: 304
 				}));
 			}
-		}), s = X({
+		}), s = Ne({
 			kind: "bubble",
 			panel: o,
 			x: r + 200 + 6,
@@ -1283,7 +1291,7 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			overlay: !0,
 			name: "premium-close",
 			onSelect: () => Z()
-		}), c = X({
+		}), c = Ne({
 			kind: "pill",
 			x: r,
 			y: i + 55,
@@ -1296,7 +1304,7 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			overlay: !0,
 			name: "premium-upgrade",
 			onSelect: () => {
-				Z(), Pe(t);
+				Z(), X(t);
 			}
 		});
 		for (let e of [
@@ -1332,15 +1340,15 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 	}
 	function Z() {
 		if (H) {
-			for (let e of H.parts) Ie(e);
+			for (let e of H.parts) Q(e);
 			for (let { target: t, owner: n, disabled: r, externalMute: i } of H.muted ?? []) n ? (n.nativeTargetMutes--, e.hands.targets.includes(t) && (n.syncTargetDisabled(), i && (t.disabled = !0))) : e.hands.targets.includes(t) && (t.disabled = r);
 			H = null;
 		}
 	}
-	function Ie(e) {
-		if (e.want = 0, e.removing = !0, e.syncTargetDisabled(), e.revealPanel === e) for (let t of B) t !== e && t.revealPanel === e && Ie(t);
+	function Q(e) {
+		if (e.want = 0, e.removing = !0, e.syncTargetDisabled(), e.revealPanel === e) for (let t of B) t !== e && t.revealPanel === e && Q(t);
 	}
-	function Le(t) {
+	function Ie(t) {
 		if (t.alive) {
 			t.alive = !1, B.delete(t), t.toggleSlots.length = 0, t.root.destroy(), t.tex?.destroy();
 			for (let e of t.mats) e.destroy();
@@ -1353,33 +1361,33 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			}
 		}
 	}
-	function Re(e, t) {
+	function Le(e, t) {
 		e.root.enabled = t && !e.hidden, !(!e.target || !!e.renderMuted == !t) && (e.renderMuted = !t, e.syncTargetDisabled());
 	}
-	function ze(e) {
+	function Re(e) {
 		let { source: n, parts: r } = e.premiumPlacement, i = e.root.getPosition().clone(), a = [];
 		for (let e of r) for (let { instance: n } of e.renders) {
 			let { center: e, halfExtents: r } = n.aabb;
 			for (let n of [-r.x, r.x]) for (let o of [-r.y, r.y]) for (let s of [-r.z, r.z]) a.push(new t.Vec3(e.x + n, e.y + o, e.z + s).sub(i));
 		}
-		let o = ge(d, t, n, e.depth, i, a, u().TARGET_GAP);
+		let o = ve(d, t, n, e.depth, i, a, u().TARGET_GAP);
 		for (let e of r) {
 			if (!o) {
-				Re(e, !1);
+				Le(e, !1);
 				continue;
 			}
 			let t = e.root.getPosition().clone().sub(i).mulScalar(o.scale).add(o.position), n = e.root.getLocalScale().clone().mulScalar(o.scale);
 			e.root.setPosition(t), e.root.setLocalScale(n);
 		}
 	}
-	let Q = new t.Vec3();
+	let ze = new t.Vec3();
 	function Be(e) {
 		if (de !== u().id) {
 			de = u().id;
 			for (let e of B) e.alive && !e.removing && e.redraw();
 		}
-		ae(P.border) > 0 && !s() && !(c?.() ?? fe?.matches ?? !1) && (ue += e);
-		let t = P.border ? me() : null;
+		oe(I.border) > 0 && !i() && !(a?.() ?? fe?.matches ?? !1) && (ue += e);
+		let t = I.border ? me() : null;
 		for (let e of B) if (e.premiumPlacement) for (let t of e.premiumPlacement.parts) t.root.setLocalScale(t.px, t.px, t.px);
 		for (let t of B) if (t.revealPanel === t) {
 			let n = e;
@@ -1392,37 +1400,37 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 		for (let n of [...B]) {
 			let r = n.revealPanel;
 			if (r && n !== r ? n.show = n.removing && !r.removing ? 0 : r.show : r || (n.show = n.want), n.removing && n.show <= 0) {
-				Le(n);
+				Ie(n);
 				continue;
 			}
-			if (Re(n, n.show > .001), !n.root.enabled) continue;
-			let i = n.target;
-			i && n.show < .99 && i.hover && (i.blocked = !0);
-			let a = i && i.hover && i.live && !n.disabled ? 1 : 0;
-			n.hoverAmt = ye(n.hoverAmt, a, e, 10);
-			let o = p() && i && i.live && !i.blocked && !i.disabled && !n.disabled && n.want === 1 && n.show >= .99 ? ve(Number.isFinite(i.arm) ? i.arm : 0) : 0;
-			n.armSm = ye(n.armSm, o, e, 12);
+			if (Le(n, n.show > .001), !n.root.enabled) continue;
+			let a = n.target;
+			a && n.show < .99 && a.hover && (a.blocked = !0);
+			let o = a && a.hover && a.live && !n.disabled ? 1 : 0;
+			n.hoverAmt = be(n.hoverAmt, o, e, 10);
+			let s = p() && a && a.live && !a.blocked && !a.disabled && !n.disabled && n.want === 1 && n.show >= .99 ? ye(Number.isFinite(a.arm) ? a.arm : 0) : 0;
+			n.armSm = be(n.armSm, s, e, 12);
 			let c = !1;
 			for (let t of n.toggleSlots) {
 				if (t.value === t.target) continue;
 				let n = t.value;
 				if (pe()) t.value = t.target, t.elapsed = .2;
-				else if (!s()) {
+				else if (!i()) {
 					t.elapsed = Math.min(.2, t.elapsed + Math.max(0, e));
 					let n = t.elapsed / .2;
 					t.value = n >= 1 ? t.target : t.from + (t.target - t.from) * n * n * (3 - 2 * n);
 				}
 				t.value !== n && (c = !0);
 			}
-			let l = Math.round(o * 100) / 100;
+			let l = Math.round(s * 100) / 100;
 			(n.holdProgress ?? 0) !== l && (n.holdProgress = l, c = !0), c && n.redraw();
-			let d = 1 + .06 * ve((o - .8) / .2);
+			let d = 1 + .06 * ye((s - .8) / .2);
 			n.inner.setLocalScale(d, d, 1), n.flash = Math.max(0, n.flash - e * 2.5);
-			let f = n.want >= n.show ? be(n.show) : n.show;
+			let f = n.want >= n.show ? xe(n.show) : n.show;
 			Me(n);
 			let m = u().id === "vr" ? 0 : (f - 1) * 90 + n.hoverAmt * 8 + n.armSm * 14;
-			Q.copy(n.base), n.root.setPosition(Q.x, Q.y + m * n.px, Q.z);
-			let h = ve(n.show * 1.4) * (n.disabled ? .45 : 1) * (n.fade ?? 1);
+			ze.copy(n.base), n.root.setPosition(ze.x, ze.y + m * n.px, ze.z);
+			let h = ye(n.show * 1.4) * (n.disabled ? .45 : 1) * (n.fade ?? 1);
 			for (let e of n.mats) e.setParameter("uAlpha", h);
 			n.framed && (n.frameMat.setParameter("uTime", ue), n.frameMat.setParameter("uEnv", t));
 			for (let e of n.glassMats) e.setParameter("uTint", n.locked ? [
@@ -1435,8 +1443,8 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 				1
 			]), e.setParameter("uHover", n.hoverAmt), n.manualProg || e.setParameter("uProg", n.accent ? Math.max(n.armSm, 1) : n.armSm), e.setParameter("uFlash", n.flash);
 		}
-		for (let e of B) e.premiumPlacement && e.show > .001 && !e.hidden && ze(e);
-		ke();
+		for (let e of B) e.premiumPlacement && e.show > .001 && !e.hidden && Re(e);
+		q();
 	}
 	let Ve = (e) => Be(Math.min(.1, e));
 	e.app.on("update", Ve);
@@ -1485,8 +1493,8 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 		pc: t,
 		menu: e,
 		uiLayer: T,
-		add: X,
-		remove: Ie,
+		add: Ne,
+		remove: Q,
 		items: B,
 		hideTip: Z,
 		showTip: Fe,
@@ -1495,7 +1503,7 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			return u().id;
 		},
 		get motionPaused() {
-			return !!s();
+			return !!i();
 		},
 		get reducedMotion() {
 			return !!pe();
@@ -1507,7 +1515,7 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 			return f();
 		},
 		set onUpgrade(e) {
-			Pe = e;
+			X = e;
 		},
 		onDispose(e) {
 			return ce ? e() : V.add(e), () => V.delete(e);
@@ -1517,29 +1525,29 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 				ce = !0, e.app.off("update", Ve);
 				for (let e of V) e();
 				V.clear(), Z();
-				for (let e of [...B]) Le(e);
-				C.layers = C.layers.filter((e) => e !== T.id), m.remove(T), d.quad.decRefCount();
+				for (let e of [...B]) Ie(e);
+				h.layers = h.layers.filter((e) => e !== T.id), m.remove(T), d.quad.decRefCount();
 				for (let e of /* @__PURE__ */ new Set([
 					j,
 					...M.values(),
-					...I.values()
+					...P.values()
 				])) e.decRefCount(), e.refCount < 1 && e.destroy();
-				M.clear(), I.clear(), globalThis.__mlTextBounds === He && delete globalThis.__mlTextBounds;
+				M.clear(), P.clear(), globalThis.__mlTextBounds === He && delete globalThis.__mlTextBounds;
 			}
 		},
 		clear(e = () => !0) {
 			Z();
-			for (let t of B) !t.keep && e(t) && Ie(t);
+			for (let t of B) !t.keep && e(t) && Q(t);
 		},
 		reveal(e, { delay: t = .12, stagger: n = .04 } = {}) {
 			let r = [...new Set(e)].filter((e) => e?.alive && !e.removing);
 			if (!r.length) return;
-			let i = r.filter((e) => e.kind === "panel"), a = i.filter((e) => !i.some((t) => Ae(t, e)));
+			let i = r.filter((e) => e.kind === "panel"), a = i.filter((e) => !i.some((t) => Y(t, e)));
 			a.length || a.push(r[0]);
 			let o = (e, t) => Math.hypot(Math.max(0, Math.abs(t.x - e.x) - e.w / 2), Math.max(0, Math.abs(t.y - e.y) - (e.h ?? e.w) / 2));
 			for (let e of r) {
-				let t = a.filter((t) => t === e || Ae(t, e));
-				e.revealPanel = (t.length ? t.sort((e, t) => Y(e) - Y(t)) : [...a].sort((t, n) => o(t, e) - o(n, e)))[0], e.show = 0, e.want = 0;
+				let t = a.filter((t) => t === e || Y(t, e));
+				e.revealPanel = (t.length ? t.sort((e, t) => J(e) - J(t)) : [...a].sort((t, n) => o(t, e) - o(n, e)))[0], e.show = 0, e.want = 0;
 			}
 			a.forEach((e, r) => {
 				e.revealDelay = t + r * n;
@@ -1550,74 +1558,74 @@ function K(e, t, { profile: n, vrScale: r, isMotionPaused: s = () => !1, isReduc
 }
 //#endregion
 //#region src/menu-kit/v2-common.js
-var q = a({}, {
+var q = s({}, {
 	profile: "mobile",
 	viewport: {
 		width: 648,
 		height: 1e3
 	}
-}), Oe = 104, ke = q.centre.top + Oe + q.gap, J = Object.freeze({
+}), Ae = 104, J = q.centre.top + Ae + q.gap, Y = Object.freeze({
 	breakpoint: .6,
 	width: q.centre.w,
 	inner: 24,
 	x: 800,
 	headerY: q.headerY,
 	headerH: q.headerH,
-	sectionY: q.centre.top + Oe / 2,
-	sectionH: Oe,
-	panelY: (ke + q.centre.bottom) / 2,
-	panelH: q.centre.bottom - ke,
-	top: ke,
+	sectionY: q.centre.top + Ae / 2,
+	sectionH: Ae,
+	panelY: (J + q.centre.bottom) / 2,
+	panelH: q.centre.bottom - J,
+	top: J,
 	bottom: q.centre.bottom,
 	footerY: q.footerY,
 	footerH: q.footerH
 });
-function Y({ kit: e, menu: t = e.menu }, { id: n, tabs: r, selected: o, onSelect: s, labelSize: c }) {
-	let l = e.metrics ?? i(t), { TARGET_MIN: u, TARGET_GAP: d } = l;
+function je({ kit: e, menu: t = e.menu }, { id: n, tabs: r, selected: i, onSelect: a, labelSize: c }) {
+	let l = e.metrics ?? o(t), { TARGET_MIN: u, TARGET_GAP: d } = l;
 	if (c ??= l.TEXT_MIN, (e.profile ?? l.id) !== "mobile" || r.length < 2) return [];
-	let f = e.layout ?? a(t, { profile: e.profile }), p = r.length, m = f.centre.top + J.sectionH / 2, h = Math.max(u + d, Math.min(184, (f.centre.w - J.inner * 2 + d) / p)), g = h - d;
+	let f = e.layout ?? s(t, { profile: e.profile }), p = r.length, m = f.centre.top + Y.sectionH / 2, h = Math.max(u + d, Math.min(184, (f.centre.w - Y.inner * 2 + d) / p)), g = h - d;
 	return [e.add({
 		kind: "panel",
 		name: `${n}-tabs-bg`,
 		x: f.centre.x,
 		y: m,
 		w: f.centre.w,
-		h: J.sectionH,
+		h: Y.sectionH,
 		depth: 1.8,
-		draw: (e, t, n) => ne(e, t, n)
-	}), ...r.map(({ key: t, label: r }, i) => e.add({
+		draw: (e, t, n) => B(e, t, n)
+	}), ...r.map(({ key: t, label: r }, o) => e.add({
 		kind: "plate",
 		noMat: !0,
 		name: `${n}-tab-${t}`,
-		x: f.centre.x + (i - (p - 1) / 2) * h,
+		x: f.centre.x + (o - (p - 1) / 2) * h,
 		y: m,
 		w: g,
 		h: u,
 		depth: 1.8,
 		switcherTab: t,
-		draw: (e, n, i) => G(e, r, n / 2, i / 2 + c * .36, {
+		draw: (e, n, a) => K(e, r, n / 2, a / 2 + c * .36, {
 			size: c,
 			align: "center",
-			color: t === o ? R.highlight : R.text,
+			color: t === i ? z.highlight : z.text,
 			max: n - 18
 		}),
-		onSelect: () => s?.(t)
+		onSelect: () => a?.(t)
 	}))];
 }
-function Ae(e, t, n, r, { axis: i = "y", edge: a = 18, start: o = !0, end: s = !0 } = {}) {
+function Me(e, t, n, r, { axis: i = "y", edge: a = 18, start: o = !0, end: s = !0 } = {}) {
 	if (!o && !s || a <= 0) return;
 	let { x: c, y: l, w: u, h: d } = r, f = i === "x" ? u : d;
 	if (f <= 0) return;
 	let p = Math.min(.49, a / f), m = i === "x" ? e.createLinearGradient(c, 0, c + u, 0) : e.createLinearGradient(0, l, 0, l + d);
 	m.addColorStop(0, o ? "rgba(0,0,0,0)" : "#000"), m.addColorStop(p, "#000"), m.addColorStop(1 - p, "#000"), m.addColorStop(1, s ? "rgba(0,0,0,0)" : "#000"), e.save(), e.beginPath(), e.rect(c, l, u, d), e.clip(), e.globalCompositeOperation = "destination-in", e.fillStyle = m, e.fillRect(0, 0, t, n), e.restore();
 }
-J.inner, Object.freeze({
-	headerY: J.headerY,
-	tabsY: J.sectionY,
-	footerY: J.footerY
+Y.inner, Object.freeze({
+	headerY: Y.headerY,
+	tabsY: Y.sectionY,
+	footerY: Y.footerY
 });
-var je = (e) => e.metrics ?? i(e.menu);
-function Me(e, t, n, r, i, a, o, s, c = {}) {
+var Ne = (e) => e.metrics ?? o(e.menu);
+function Pe(e, t, n, r, i, a, o, s, c = {}) {
 	return e.add({
 		kind: "panel",
 		name: t,
@@ -1627,7 +1635,7 @@ function Me(e, t, n, r, i, a, o, s, c = {}) {
 		h: a,
 		depth: 1.8,
 		draw: (e, t, n, r) => {
-			c.noMat || ne(e, t, n), o?.(e, t, n, r);
+			c.noMat || B(e, t, n), o?.(e, t, n, r);
 		},
 		onSelect: s,
 		...c
@@ -1642,8 +1650,8 @@ function X(e, t, n) {
 	}
 	return n && t.target && (t.target.hover = !1, t.target.arm = 0), r;
 }
-function Ne({ kit: e, menu: t }, n, r, i, a, s, c, { size: l = 18 } = {}) {
-	let u = je(e), d = Math.max(u.TARGET_MIN, l * 2 + o(2.5, u)), f = l / 18, p = e.add({
+function Fe({ kit: e, menu: t }, n, r, i, a, o, s, { size: l = 18 } = {}) {
+	let u = Ne(e), d = Math.max(u.TARGET_MIN, l * 2 + c(2.5, u)), f = l / 18, p = e.add({
 		kind: "plate",
 		noMat: !0,
 		name: n,
@@ -1652,27 +1660,27 @@ function Ne({ kit: e, menu: t }, n, r, i, a, s, c, { size: l = 18 } = {}) {
 		w: d,
 		h: d,
 		depth: 1.8,
-		disabled: s,
+		disabled: o,
 		draw: (e, t, n, r) => {
-			let i = t / 2, s = n / 2;
-			e.strokeStyle = r.disabled ? R.disabled : R.text, e.lineWidth = o(2.5, u), e.lineCap = "round", e.lineJoin = "round", e.beginPath(), e.arc(i, s, l, 0, Math.PI * 2), e.stroke();
-			let c = {
+			let i = t / 2, o = n / 2;
+			e.strokeStyle = r.disabled ? z.disabled : z.text, e.lineWidth = c(2.5, u), e.lineCap = "round", e.lineJoin = "round", e.beginPath(), e.arc(i, o, l, 0, Math.PI * 2), e.stroke();
+			let s = {
 				right: 0,
 				down: Math.PI / 2,
 				left: Math.PI,
 				up: -Math.PI / 2
 			}[a];
-			e.save(), e.translate(i, s), e.rotate(c), e.beginPath(), e.moveTo(-4 * f, -7 * f), e.lineTo(4 * f, 0), e.lineTo(-4 * f, 7 * f), e.stroke(), e.restore();
+			e.save(), e.translate(i, o), e.rotate(s), e.beginPath(), e.moveTo(-4 * f, -7 * f), e.lineTo(4 * f, 0), e.lineTo(-4 * f, 7 * f), e.stroke(), e.restore();
 		},
-		onSelect: c
+		onSelect: s
 	});
-	return X(t, p, s), p;
+	return X(t, p, o), p;
 }
-var Pe = ([e, t, n]) => ({
+var Z = ([e, t, n]) => ({
 	key: e,
 	label: t,
 	icon: n
-}), Fe = Object.freeze([
+}), Q = Object.freeze([
 	[
 		"home",
 		"Home",
@@ -1708,20 +1716,20 @@ var Pe = ([e, t, n]) => ({
 		"Settings",
 		"settings"
 	]
-].map(Pe));
-[...Fe.slice(0, 4), Pe([
+].map(Z));
+[...Q.slice(0, 4), Z([
 	"more",
 	"More",
 	"more"
-])], Fe.slice(4), [...Fe.slice(0, 4), Pe([
+])], Q.slice(4), [...Q.slice(0, 4), Z([
 	"more",
 	"More",
 	"more"
-])], Fe.slice(4);
+])], Q.slice(4);
 //#endregion
 //#region src/menu-kit/scroll.js
-var Z = /* @__PURE__ */ new WeakMap();
-function Ie(e, t, n, r) {
+var Ie = /* @__PURE__ */ new WeakMap();
+function Le(e, t, n, r) {
 	if (r.axis !== "x" && r.axis !== "y") throw RangeError("Scroll region axis must be x or y");
 	let i = r.stops, a = r.pixelsPerUnit;
 	if (!(Array.isArray(i) && i.length) && !(Number.isFinite(a) && a > 0)) throw RangeError("Scroll region needs its pixel stops or positive pixelsPerUnit");
@@ -1778,8 +1786,8 @@ function Ie(e, t, n, r) {
 		cancelDrag() {
 			return t.cancelDrag(!c());
 		}
-	}), m = Z.get(e);
-	m || Z.set(e, m = /* @__PURE__ */ new Set());
+	}), m = Ie.get(e);
+	m || Ie.set(e, m = /* @__PURE__ */ new Set());
 	for (let e of m) e.expired() && (e.region.cancelDrag(), m.delete(e));
 	return m.add({
 		region: p,
@@ -1787,7 +1795,7 @@ function Ie(e, t, n, r) {
 		active: l
 	}), p;
 }
-function Le({ menu: e }, t, n, r) {
+function Re({ menu: e }, t, n, r) {
 	n = Array.isArray(n) ? n : [n];
 	let i = e.context, a = t.draw, o = {
 		x: t.x,
@@ -1806,11 +1814,11 @@ function Le({ menu: e }, t, n, r) {
 				w: i.w,
 				h: i.h
 			};
-			Ae(e, t, r, n, {
+			Me(e, t, r, n, {
 				axis: "x",
 				start: o < i.x - .01,
 				end: o + t > i.x + i.w + .01
-			}), Ae(e, t, r, n, {
+			}), Me(e, t, r, n, {
 				axis: "y",
 				start: s < i.y - .01,
 				end: s + r > i.y + i.h + .01
@@ -1834,7 +1842,7 @@ function Le({ menu: e }, t, n, r) {
 		!t.hidden && _ !== s && t.redraw(), s = t.hidden ? null : _, t.root.enabled = !t.hidden && t.show > .001, t.show >= .99 && t.root.setPosition(t.base);
 	};
 }
-function Re(e, t, n, r, i, a, o, s) {
+function ze(e, t, n, r, i, a, o, s) {
 	let c = !1, l = 0, u = 0, d = 0, f = !1, p = (e) => e, m = (e) => e, h = (e) => Math.max(0, Math.min(_.limit(), e)), g = () => _.eligible ? _.eligible() : !(o && (o.alive === !1 || o.disabled || o.hidden || o.removing || o.want === 0)), _ = {
 		owner: o,
 		region: null,
@@ -1923,9 +1931,9 @@ function Re(e, t, n, r, i, a, o, s) {
 			_.value = _.from + (_.target - _.from) * i, n === 1 ? _.complete(e) : _.paint();
 		}
 	};
-	return a?.add(_), s && (_.region = Ie(e, _, a, s)), _;
+	return a?.add(_), s && (_.region = Le(e, _, a, s)), _;
 }
-function ze(e, t, n) {
+function Be(e, t, n) {
 	let r = () => {
 		let e = performance.now();
 		for (let n of t) n.owner && !n.owner.alive ? (n.cancelDrag?.(!0), t.delete(n)) : n.tick(e);
@@ -1957,23 +1965,23 @@ Object.freeze([
 ]);
 //#endregion
 //#region src/menu-kit/transition-cue-model.js
-var Q = Object.freeze({
+var Ve = Object.freeze({
 	flow: 2400,
 	boxing: 2400,
 	arrow: 600,
 	stance: 1e3
 });
-function Be(e, t = {}) {
+function He(e, t = {}) {
 	if (!Array.isArray(e)) throw TypeError("Transition cues must be an array");
-	let n = Ve(t, "options"), r = Ue(n.theme === void 0 ? "aqua" : n.theme), i = n.durations === void 0 ? {} : Ve(n.durations, "durations"), a = Object.freeze({
-		flow: We(i.flow === void 0 ? Q.flow : i.flow),
-		boxing: We(i.boxing === void 0 ? Q.boxing : i.boxing),
-		arrow: We(i.arrow === void 0 ? Q.arrow : i.arrow),
-		stance: We(i.stance === void 0 ? Q.stance : i.stance)
+	let n = Ue(t, "options"), r = Ge(n.theme === void 0 ? "aqua" : n.theme), i = n.durations === void 0 ? {} : Ue(n.durations, "durations"), a = Object.freeze({
+		flow: Ke(i.flow === void 0 ? Ve.flow : i.flow),
+		boxing: Ke(i.boxing === void 0 ? Ve.boxing : i.boxing),
+		arrow: Ke(i.arrow === void 0 ? Ve.arrow : i.arrow),
+		stance: Ke(i.stance === void 0 ? Ve.stance : i.stance)
 	}), o = /* @__PURE__ */ new Set(), s = 0, c = e.map((e) => {
-		let t = Ve(e, "cue");
+		let t = Ue(e, "cue");
 		if (typeof t.id != "string" || t.id.trim().length === 0 || o.has(t.id)) throw TypeError("Transition cue id must be unique and nonempty");
-		let n = He(t.kind), r = Ge(t.startMs), i = Ge(t.endMs);
+		let n = We(t.kind), r = qe(t.startMs), i = qe(t.endMs);
 		if (r >= i || r < s) throw TypeError("Transition cue windows must be ordered, nonoverlapping and nonempty");
 		s = i, o.add(t.id);
 		let a;
@@ -2003,29 +2011,29 @@ function Be(e, t = {}) {
 		durations: a
 	});
 }
-function Ve(e, t) {
+function Ue(e, t) {
 	if (typeof e != "object" || !e || Array.isArray(e)) throw TypeError(`Transition ${t} must be a record`);
 	return e;
 }
-function He(e) {
+function We(e) {
 	if (e !== "flow" && e !== "boxing" && e !== "left" && e !== "right" && e !== "stance") throw TypeError("Invalid transition cue kind");
 	return e;
 }
-function Ue(e) {
+function Ge(e) {
 	if (e !== "aqua" && e !== "winter" && e !== "newyear") throw TypeError("Invalid transition cue theme");
 	return e;
 }
-function We(e) {
+function Ke(e) {
 	if (typeof e != "number" || !Number.isInteger(e) || e <= 0) throw TypeError("Transition durations must be positive integer milliseconds");
 	return e;
 }
-function Ge(e) {
+function qe(e) {
 	if (typeof e != "number" || !Number.isFinite(e) || e < 0) throw TypeError("Transition timestamps must be finite and nonnegative");
 	return e;
 }
 //#endregion
 //#region src/menu-kit/transition-sign-art.js
-var Ke = Object.freeze({
+var Je = Object.freeze({
 	flow: "FLOW",
 	boxing: "BOXING",
 	left: "TURN LEFT",
@@ -2051,8 +2059,8 @@ Object.freeze({
 });
 //#endregion
 //#region src/menu-kit/transition-signs.js
-function qe(e, t) {
-	return Be([e === "stance" ? {
+function Ye(e, t) {
+	return He([e === "stance" ? {
 		id: e,
 		kind: e,
 		startMs: 0,
@@ -2065,10 +2073,10 @@ function qe(e, t) {
 		endMs: Number.MAX_VALUE
 	}], { durations: t.durations });
 }
-new Map(Object.keys(Ke).map((e) => [e, qe(e, {})]));
+new Map(Object.keys(Je).map((e) => [e, Ye(e, {})]));
 //#endregion
 //#region concepts/icons/animals.js
-var Je = [
+var Xe = [
 	"Miso",
 	"Biscuit",
 	"Chirp",
@@ -2076,7 +2084,7 @@ var Je = [
 	"Saffron",
 	"Sonar"
 ];
-function Ye(e, t) {
+function Ze(e, t) {
 	let n = "#082341", r = "#fffef2";
 	function i(...t) {
 		let n = e.createLinearGradient(-8, -32, 8, 33);
@@ -2127,7 +2135,7 @@ function Ye(e, t) {
 }
 //#endregion
 //#region concepts/icons/workout.js
-var Xe = [
+var Qe = [
 	"Slipstream",
 	"Jab",
 	"Dash",
@@ -2135,7 +2143,7 @@ var Xe = [
 	"Gold Rush",
 	"Sky Step"
 ];
-function Ze(e, t) {
+function $e(e, t) {
 	let n = "#082341", r = "#fffef2", i = "#31faff", a = "#ff408e";
 	function o(...t) {
 		let n = e.createLinearGradient(-8, -29, 8, 30);
@@ -2179,8 +2187,589 @@ function Ze(e, t) {
 	e.restore();
 }
 //#endregion
+//#region concepts/icons/breeds.js
+var et = /* @__PURE__ */ t({
+	names: () => tt,
+	paint: () => nt
+}), tt = [
+	"Siamese",
+	"Beagle",
+	"Scottish Fold",
+	"Husky",
+	"Maine Coon",
+	"Poodle"
+];
+function nt(e, t) {
+	let n = "#142039", r = "#fffaf0", i = "#ff809b";
+	function a(t, n) {
+		let r = e.createLinearGradient(-6, -30, 6, 30);
+		return r.addColorStop(0, t), r.addColorStop(1, n), r;
+	}
+	function o(t, n, r = 0) {
+		return n && (e.fillStyle = n, e.fill(t)), r && (e.lineWidth = r, e.stroke(t)), t;
+	}
+	let s = (e, ...t) => o(new Path2D(e), ...t);
+	function c(e, t, n, r, ...i) {
+		let a = new Path2D();
+		return a.ellipse(e, t, n, r, 0, 0, 2 * Math.PI), o(a, ...i);
+	}
+	function l(t) {
+		t(), e.save(), e.scale(-1, 1), t(), e.restore();
+	}
+	e.save(), e.strokeStyle = n, e.lineJoin = e.lineCap = "round";
+	let u = [
+		["#08adbc", "#bcffcd"],
+		["#ea4974", "#ffdb76"],
+		["#7445dc", "#ffaad8"],
+		["#331489", "#0cffee"],
+		["#8f154c", "#ffb346"],
+		["#3721a9", "#f553cf"]
+	][t];
+	if (e.clip(c(0, 0, 40, 40, a(...u))), t >= 3 && l(() => s("M30 -23 Q31 -17 36 -16 Q31 -15 30 -9 Q29 -15 24 -16 Q29 -17 30 -23", r)), t === 0) l(() => s("M25 0 Q29 -21 22 -30 L6 -15Z", n, 3)), s("M-25 0 Q-20 -19 0 -19 Q20 -19 25 0 Q25 13 6 25 Q0 28 -6 25 Q-25 13 -25 0Z", a(r, "#efb57d"), 3), s("M-21 -7 Q-14 -14 0 -6 Q14 -14 21 -7 Q21 7 6 20 Q0 25 -6 20 Q-21 7 -21 -7", a("#955b55", n));
+	else if (t === 1) l(() => s("M10 -19 Q36 -21 35 9 Q34 26 19 20Z", a("#834026", "#47213c"), 3)), c(0, 2, 23, 26, a("#ed7629", "#ffcb6d"), 3), s("M-3 -22 Q-2 0 -14 10 Q-19 24 0 26 Q19 24 14 10 Q2 0 3 -22Z", r);
+	else if (t === 2) c(0, 2, 29, 25, a("#7289b2", "#d9ecff"), 3), l(() => s("M9 -19 Q28 -28 30 -6 Q21 -4 13 -13", a("#526a91", "#94aed4"), 3)), s("M-9 -20 L-5 -10 L-2 -21 H2 L5 -10 L9 -20Z", "#455579");
+	else if (t === 3) s("M-24 -7 L-20 -30 Q-14 -30 -7 -19 H7 Q14 -30 20 -30 L24 -7 L28 10 Q0 48 -28 10Z", a(n, "#4962ad"), 3), l(() => {
+		s("M19 -23 L12 -15 L21 -10Z", i), s("M0 -13 L5 1 Q19 -17 22 -2 L20 6 L25 8 Q12 24 0 26Z", r);
+	});
+	else if (t === 4) s("M-24 -4 L-19 -32 L-8 -17 H8 L19 -32 L24 -4 L31 5 L25 6 L30 14 L19 15 L21 22 L0 32 L-21 22 L-19 15 L-30 14 L-25 6 L-31 5Z", a("#e85a20", "#ffdb72"), 3), l(() => {
+		s("M18 -23 L12 -13 L21 -8Z", "#93302a"), s("M3 -16 L10 -15 L4 -6Z M26 4 L17 8 L24 10Z", "#aa3823"), s("M0 11 L19 13 L13 17 L15 20 L0 29Z", r);
+	});
+	else {
+		let e = a("#fff1fd", "#bb79ed");
+		l(() => c(24, 8, 11, 16, e, 3)), c(0, 6, 20, 22, a("#ffafd5", "#ffdfdd"), 3), s("M-22 -4 C-34 -8 -26 -26 -15 -24 C-12 -36 12 -36 15 -24 C26 -26 34 -8 22 -4 Q13 0 9 -6 Q0 2 -9 -6 Q-13 0 -22 -4Z", e, 3), s("M-10 -20 Q-2 -30 6 -22 Q11 -16 3 -13 Q-2 -12 0 -18", null, 2.5);
+	}
+	let d = t % 2 == 0;
+	l(() => {
+		let e = t === 5 ? 10 : 12, i = t === 5 ? 5 : 2;
+		c(e, i, 6, 6.5, [
+			"#61edff",
+			"#ffa950",
+			"#ffda48",
+			"#50cbff",
+			"#71ffc1",
+			"#974bcd"
+		][t], 2.5), c(e, i, 3, 4.5, n), c(e - 2, i - 2, 2, 2, r), d && s("M17 12 L29 9 M17 15 L27 18", null, 2), c(5, 14, 8, 6, r);
+	}), d || c(0, 20, 5, 6, i, 2), s("M-8 16 Q-4 21 0 15 Q4 21 8 16 M0 15 V12", null, 2.5), s("M-5 10 Q0 7 5 10 Q5 13 0 15 Q-5 13 -5 10Z", d ? i : n, 2), e.restore();
+}
+//#endregion
+//#region concepts/icons/friends.js
+var rt = /* @__PURE__ */ t({
+	names: () => it,
+	paint: () => at
+}), it = [
+	"Clover",
+	"Russet",
+	"Bao",
+	"Flurry",
+	"Scallop",
+	"Prince"
+];
+function at(e, t) {
+	let n = "#211a40", r = "#fff9e9", i = "#ff7696";
+	function a(t, n) {
+		let r = e.createLinearGradient(0, -30, 0, 32);
+		return r.addColorStop(0, t), r.addColorStop(1, n), r;
+	}
+	function o(t, n, r) {
+		return n && (e.fillStyle = n, e.fill(t)), r && (e.lineWidth = r, e.stroke(t)), t;
+	}
+	let s = (e, t, n) => o(new Path2D(e), t, n);
+	function c(e, t, n, r, i, a) {
+		let s = new Path2D();
+		return s.ellipse(e, t, n, r, 0, 0, Math.PI * 2), o(s, i, a);
+	}
+	function l(t) {
+		t(), e.save(), e.scale(-1, 1), t(), e.restore();
+	}
+	function u(e, t) {
+		for (let r of [-e, e]) c(r, t, 5, 6, n), c(r - 1.5, t - 2, 2, 2, "white");
+	}
+	let d = [
+		["#8c43ed", "#ffa8d9"],
+		["#04abb0", "#acffda"],
+		["#ff8153", "#ffe885"],
+		["#593ada", "#40eaff"],
+		["#0254a2", "#14e8c3"],
+		["#ac2389", "#ffb476"]
+	][t];
+	if (e.save(), e.lineJoin = e.lineCap = "round", e.strokeStyle = n, e.clip(c(0, 0, 40, 40, a(...d))), t === 0) e.rotate(-.13), l(() => {
+		s("M5 -6 C1 -43 24 -43 19 -19 L16 -5Z", r, 3), c(12, -19, 3.5, 10, i);
+	}), c(0, 9, 27, 21, a("white", "#ffe3de"), 3), l(() => c(18, 15, 5, 3, i)), u(12, 7), s("M-4 12 Q0 10 4 12 L0 16Z", "#d94271"), s("M-6 17 Q-3 21 0 16 Q3 21 6 17", null, 2.4);
+	else if (t === 1) {
+		let e = a("#ffbd3b", "#f34a29");
+		l(() => {
+			s("M6 -13 Q24 -35 25 -25 L26 1Z", e, 3), s("M13 -11 L21 -21 L22 -5Z", n);
+		}), s("M-32 5 Q0 -39 32 5 Q28 20 0 28 Q-28 20 -32 5Z", e, 3), s("M-30 5 Q-15 1 0 17 Q15 1 30 5 Q26 19 0 26 Q-26 19 -30 5", r), u(12, 2), s("M-6 13 Q0 10 6 13 Q0 25 -6 13", n);
+	} else if (t === 2) e.rotate(.12), l(() => c(19, -18, 10, 10, n)), c(0, 3, 29, 25, a("white", "#cdeaff"), 3), l(() => {
+		s("M5 2 C6 -15 23 -7 22 6 C21 17 4 13 5 2", "#453d68"), c(20, 14, 4, 2.5, i);
+	}), u(12, 2), c(0, 10, 4, 3, n), s("M-5 15 Q0 21 5 15", null, 2.5);
+	else if (t === 3) c(0, 5, 28, 29, a("#4753a9", n), 3), s("M0 0 C-17 -18 -35 19 -8 26 H8 C35 19 17 -18 0 0", r), u(11, 8), s("M-7 15 Q0 7 7 15 L0 21Z", "#ffb523", 2), s("M-24 -11 Q-20 -34 4 -29 Q17 -28 23 -10Z", a("#ff5876", "#ab0853"), 3), c(9, -29, 7, 7, r, 2.5), s("M-25 -8 Q0 -18 25 -8 M-19 24 Q0 32 19 24", null, 12), e.strokeStyle = "#ff4362", s("M-25 -8 Q0 -18 25 -8 M-19 24 Q0 32 19 24", null, 7), e.strokeStyle = r, l(() => s("M13 -14 L11 -9 M11 25 L13 30", null, 4));
+	else if (t === 4) {
+		let e = a("#ffca72", "#9b432e");
+		l(() => c(22, -14, 7, 7, e, 3)), c(0, -3, 27, 22, e, 3), l(() => {
+			c(6, 7, 10, 8, r), s("M14 5 L32 2 M15 9 L30 13", null, 2.3);
+		}), u(12, -6), c(0, 2, 6, 4, n), s("M-6 8 Q-3 12 0 7 Q3 12 6 8 M0 7 V4", null, 2.2), s("M-5 34 L-16 22 Q-17 14 -8 17 Q0 8 8 17 Q17 14 16 22 L5 34Z", a("white", "#ff6194"), 2.6), l(() => {
+			s("M3 31 L7 19", null, 2), c(16, 23, 6, 7, e, 2.5);
+		});
+	} else {
+		let e = a("#d6ff63", "#1cd88b");
+		c(0, 10, 30, 20, e, 3), l(() => {
+			c(16, -7, 13, 14, e, 3), c(16, -7, 9, 10, r), c(21, 12, 5, 3, i);
+		}), u(15, -6), s("M-13 10 Q0 14 13 10 Q0 34 -13 10Z", n), c(0, 18, 5, 2.5, i), s("M-9 -13 L-14 -29 L-5 -24 L0 -36 L5 -24 L14 -29 L9 -13Z", a("#fff587", "#ff8c14"), 2.5), c(0, -20, 3, 3, "#e72771");
+	}
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/entertainment.js
+var ot = /* @__PURE__ */ t({
+	names: () => st,
+	paint: () => ct
+}), st = [
+	"Rimshot",
+	"Bassline",
+	"Strum",
+	"Turbo Pad",
+	"Premiere",
+	"Encore"
+];
+function ct(e, t) {
+	let n = "#121639", r = "#fffde8", i = "#59ffde", a = "#ff4385";
+	function o(...t) {
+		let n = e.createLinearGradient(-10, -29, 10, 28);
+		return t.forEach((e, r) => n.addColorStop(r / (t.length - 1), e)), n;
+	}
+	function s(t, r, i = 0, a = n) {
+		return r && (e.fillStyle = r, e.fill(t)), i && (e.lineWidth = i, e.strokeStyle = a, e.stroke(t)), t;
+	}
+	let c = (e, ...t) => s(new Path2D(e), ...t);
+	function l(e, t, n, r, ...i) {
+		let a = new Path2D();
+		return a.ellipse(e, t, n, r, 0, 0, 2 * Math.PI), s(a, ...i);
+	}
+	function u(e, t, n, r, i, ...a) {
+		let o = new Path2D();
+		o.roundRect(e, t, n, r, i), s(o, ...a);
+	}
+	let d = o(r, "#ffdf55", "#ff841b"), f = [
+		["#28baca", "#aaffce"],
+		["#fa5484", "#ffe486"],
+		["#5040cc", "#55f0fa"],
+		["#211056", "#a530ef"],
+		["#650d59", "#ff504e"],
+		["#102077", "#00b6bd"]
+	][t];
+	if (e.save(), e.lineJoin = e.lineCap = "round", e.clip(l(0, 0, 40, 40, o(...f))), t >= 3) {
+		for (let t = 0; t < 12; t++) c("M0 0 L-5 -41 H5 Z", "#ffffff18"), e.rotate(Math.PI / 6);
+		for (let [e, t] of [
+			[-21, -23],
+			[23, 21],
+			[17, -27],
+			[-28, 13]
+		]) c(`M${e} ${t - 7} l2 5 4 2 -4 2 -2 5 -2 -5 -4 -2 4 -2Z`, r);
+	}
+	if (t === 0) {
+		c("M-26 -2 V17 C-26 31 26 31 26 17 V-2Z", o("#ffbc49", a, "#c21646"), 4), c("M-24 2 L-16 21 -8 7 0 24 8 7 16 21 24 2", null, 3.5, d), l(0, -2, 26, 10, r, 4);
+		for (let t of [-1, 1]) {
+			e.save(), e.scale(t, 1);
+			let n = "M-7 -3 L-20 -25";
+			c(n, null, 8), c(n, null, 3.5, d), l(-7, -3, 4, 4, d, 2.5), e.restore();
+		}
+	} else if (t === 1) {
+		let e = "M-25 9 V-3 A25 25 0 0 1 25 -3 V9";
+		c(e, null, 11), c(e, null, 5, i);
+		for (let e of [-24, 10]) u(e, -4, 14, 28, 6, o(r, i, "#1685eb"), 4), u(e + 4, 1, 4, 12, 2, r);
+		c("M-5 7 V13 M0 1 V19 M5 5 V15", null, 3, n);
+	} else t === 2 ? (e.rotate(.73), c("M0 -7 C-10 -15 -19 -6 -14 4 C-29 16 -17 33 0 33 C17 33 29 16 14 4 C19 -6 10 -15 0 -7Z", d, 3.5), u(-4, -28, 8, 32, 2, "#ab4b43", 3), c("M-8 -31 H8 M-8 -25 H8", null, 3), u(-5, -35, 10, 13, 3, d, 3), l(0, 8, 8, 8, n, 2, r), c("M-8 21 H8", null, 4)) : t === 3 ? (c("M-15 -17 Q-24 -19 -28 -6 L-33 11 C-35 24 -25 28 -17 19 L-10 11 H10 L17 19 C25 28 35 24 33 11 L28 -6 Q24 -19 15 -17 Q0 -13 -15 -17Z", o(r, i, "#3972ff"), 4), c("M-22 -2 H-8 M-15 -9 V5", null, 5), l(12, 1, 4, 4, a, 2.5), l(21, -6, 4, 4, d, 2.5), c("M-3 -8 H3 L-1 -2 H4 L-4 7 -2 0 H-6Z", n)) : t === 4 ? (u(-25, -8, 50, 31, 5, o("#704097", n), 3.5, n), u(-25, -9, 50, 9, 2, d, 3), c("M-18 -8 L-12 -1 H-5 L-11 -8Z M-2 -8 L4 -1 H11 L5 -8Z M14 -8 L20 -1 H25 L20 -8Z", n), e.translate(-24, -11), e.rotate(-.32), u(0, -9, 50, 9, 2, r, 3), c("M4 -1 L10 -8 H17 L11 -1Z M20 -1 L26 -8 H33 L27 -1Z M36 -1 L42 -8 H49 L43 -1Z", n), e.rotate(.32), e.translate(24, 11), c("M0 1 L3 7 11 8 5 13 7 20 0 16 -7 20 -5 13 -11 8 -3 7Z", d)) : (e.rotate(.63), c("M-10 -4 H10 L6 29 Q0 34 -6 29Z", o(a, "#a034bc", n), 3.5), l(0, -14, 17, 17, d, 4), c("M-15 -18 H15 M-15 -11 H15 M-5 -28 Q-10 -14 -5 -2 M5 -28 Q10 -14 5 -2", null, 2.5), u(-12, -2, 24, 7, 3, d, 3), u(-2, 9, 4, 9, 2, i));
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/food.js
+var lt = /* @__PURE__ */ t({
+	names: () => ut,
+	paint: () => dt
+}), ut = [
+	"Melon Pop",
+	"Avo",
+	"Berry Blend",
+	"Orbit Glaze",
+	"Royal Pine",
+	"Aurora Swirl"
+];
+function dt(e, t) {
+	let n = "#23183e", r = "#fff9db";
+	function i(...t) {
+		let n = e.createLinearGradient(-6, -26, 6, 28);
+		return t.forEach((e, r) => n.addColorStop(r / (t.length - 1), e)), n;
+	}
+	function a(t, r, i = 0, a = n) {
+		return r && (e.fillStyle = r, e.fill(t, "evenodd")), i && (e.strokeStyle = a, e.lineWidth = i, e.stroke(t)), t;
+	}
+	let o = (e, ...t) => a(new Path2D(e), ...t);
+	function s(e, t, n, r, ...i) {
+		let o = new Path2D();
+		return o.ellipse(e, t, n, r, 0, 0, Math.PI * 2), a(o, ...i);
+	}
+	function c(e) {
+		for (let t of [-9, 9]) s(t, e, 2.6, 3.4, n);
+		o(`M-4 ${e + 2} q4 6 8 0`, null, 2.5);
+	}
+	e.save(), e.lineCap = e.lineJoin = "round";
+	let l = [
+		["#00b7cd", "#aaffbf"],
+		["#ff8647", "#ffef89"],
+		["#6055dc", "#ffabc9"],
+		["#201157", "#705aff"],
+		["#63105a", "#ff546e"],
+		["#00427e", "#07edbe"]
+	][t];
+	if (e.clip(s(0, 0, 40, 40, i(...l))), t >= 3) for (let e of [-26, 26]) o(`M${e} -24 l2 6 5 2 -5 2 -2 6 -2 -6 -5 -2 5 -2Z`, r);
+	if (t === 0) {
+		e.rotate(-.22), o("M-32 0 L0 -25 32 0 A32 32 0 0 1 -32 0Z", "#29ce72", 3), o("M-27 -3 L0 -25 27 -3 C25 34 -25 34 -27 -3Z", r), o("M-25 -5 L0 -25 25 -5 C22 29 -22 29 -25 -5Z", i("#ff9480", "#ff174d"));
+		for (let [e, t] of [
+			[0, -14],
+			[-17, 5],
+			[17, 5],
+			[-7, 12],
+			[7, 12]
+		]) s(e, t, 1.6, 2.7, n);
+		c(-3);
+	} else t === 1 ? (e.rotate(.23), o("M0 -30 C16 -30 16 -12 22 1 C39 40 -39 40 -22 1 C-16 -12 -16 -30 0 -30Z", "#00975e", 3), o("M0 -26 C12 -26 12 -10 18 2 C31 34 -31 34 -18 2 C-12 -10 -12 -26 0 -26Z", i("#bafa4c", r)), s(0, 12, 11, 10, i("#ffda73", "#a13f2a"), 2.5), s(-4, 9, 3, 2, "#ffd693"), c(-10)) : t === 2 ? (o("M4 -10 L12 -29 23 -26", null, 8), o("M4 -10 L12 -29 23 -26", null, 3.5, "#57ffde"), o("M-19 -12 H19 L14 26 Q0 31 -14 26Z", i("#ffdb88", "#ff588d", "#9821bb"), 3), o("M-19 -12 Q-18 -25 -7 -22 Q4 -29 11 -20 Q18 -21 19 -12Z", r, 3), s(-12, -22, 6, 6, "#fc345d", 2.5), o("M-22 -13 H22 V-7 H-22Z", "#adfff2", 3), c(5), o("M-10 20 Q0 23 10 20", null, 3, r)) : t === 3 ? (e.rotate(-.35), s(0, 0, 25, 25, i("#ffe780", "#df6726"), 3), o("M-23 -2 C-26 -26 16 -33 22 -9 Q27 6 18 5 Q15 17 8 10 Q1 23 -6 12 Q-18 21 -17 7 Q-24 7 -23 -2Z", i("#ffbeed", "#ff41ae", "#862cff"), 2.5), s(0, 0, 7, 7, "#492899", 3), o("M-13 -9 l4 -4 M4 -16 l5 2 M12 -5 l3 3", null, 3, "#84fffd"), o("M-24 -8 C-58 9 55 9 24 -8", null, 4, "#ffe76b"), s(29, 0, 5, 5, "#4afffe", 2)) : t === 4 ? (o("M-10 -9 L-19 -27 -6 -20 0 -35 7 -20 19 -27 10 -9Z", i("#40ffbb", "#018259"), 3), s(0, 7, 21, 23, i("#fffc88", "#ffc52b", "#ff7824"), 3), o("M-17 16 L-4 26 M-8 14 L6 26 M3 14 L14 22 M17 16 L4 26 M8 14 L-6 26 M-3 14 L-14 22", null, 2, "#c46320"), o("M-15 -12 L-18 -22 -7 -17 0 -25 7 -17 18 -22 15 -12Z", "#ffe953", 2.5), s(0, -17, 3, 3, "#ff3075"), c(2)) : t === 5 && (o("M-17 6 H17 L2 32 H-2Z", i(r, "#ff9c36"), 3), o("M-9 15 L4 24 M9 15 L-4 24", null, 2, "#b95729"), o("M-14 -12 Q-18 -21 -6 -23 Q3 -25 0 -33 Q18 -27 13 -16 Q24 -11 18 -3 Q31 10 12 11 H-13 Q-30 10 -19 -3 Q-23 -9 -14 -12Z", i("#fff999", "#ff8bcc", "#70ffff", "#6a51ff"), 3), o("M-14 -12 Q4 -11 13 -16 M-19 -3 Q0 1 18 -3", null, 2.5, "#772d96"), o("M-9 -18 L-4 -20 M-13 4 L-6 5", null, 3, r));
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/flags.js
+var ft = /* @__PURE__ */ t({
+	names: () => pt,
+	paint: () => mt
+}), pt = [
+	"Checkered",
+	"Pennant",
+	"Bunting",
+	"Finish Line",
+	"Jetstream",
+	"Podium"
+];
+function mt(e, t) {
+	let n = "#062344", r = "#f6ffff", i = "#28fff0", a = "#ffcf35", o = "#ff4661";
+	function s(t, n) {
+		let r = e.createLinearGradient(-15, -30, 16, 32);
+		return r.addColorStop(0, t), r.addColorStop(1, n), r;
+	}
+	function c(t, r, i = 0, a = n) {
+		let o = new Path2D(t);
+		return r && (e.fillStyle = r, e.fill(o)), i && (e.strokeStyle = a, e.lineWidth = i, e.stroke(o)), o;
+	}
+	function l(e, t, n) {
+		let i = `M${e} ${t} V${n}`;
+		c(i, null, 7), c(i, null, 3, r);
+	}
+	if (e.fillStyle = s(...[
+		[i, "#1390f8"],
+		["#fff277", "#ff763a"],
+		["#0087de", "#51ffd6"],
+		["#44178e", "#eb3377"],
+		["#064bc3", "#130e51"],
+		["#fe5679", "#7113ba"]
+	][t]), e.fillRect(-40, -40, 80, 80), t === 0 || t === 1 || t === 4) {
+		e.rotate(t === 1 ? .25 : -.24), l(-20, -28, 25);
+		let a = t === 1 ? "M-18 -23 L32 -6 L-18 10Z" : "M-18 -23 Q-7 -28 4 -22 T28 -21 V9 Q18 15 4 9 T-18 9Z";
+		if (e.save(), e.clip(c(a, [
+			r,
+			o,
+			null,
+			null,
+			s(i, "#008acc")
+		][t])), t === 0) {
+			e.fillStyle = n;
+			for (let t = 0; t < 5; t++) for (let n = 0; n < 6; n++) (t + n) % 2 == 0 && e.fillRect(-20 + 9 * n, -26 + 9 * t + (n > 2 ? 4 : 0), 9.3, 9.3);
+		} else t === 1 ? c("M-18 -26 L-6 -6 L-18 14 M-6 -26 L6 -6 L-6 14", null, 5, r) : c("M-15 3 Q-4 -16 21 -12 L11 4 L7 -5Z", r, 2);
+		e.restore(), c(a, null, 3), t === 4 && c("M-35 -12 H-27 M-38 -3 H-30 M-32 6 H-26", null, 3, i);
+	} else if (t === 2) {
+		e.rotate(-.32);
+		for (let [e, t, n] of [
+			[
+				-27,
+				-14,
+				o
+			],
+			[
+				0,
+				-9,
+				a
+			],
+			[
+				27,
+				-14,
+				i
+			]
+		]) c(`M${e - 13} ${t} l13 30 13 -30Z`, n, 3), c(`M${e - 6} ${t + 6} h12`, null, 3, r);
+		c("M-44 -21 Q0 0 44 -21", null, 6), c("M-44 -21 Q0 0 44 -21", null, 2, r);
+	} else if (t === 3) {
+		c("M-36 32 L-7 -4 H7 L36 32Z", n), c("M-19 30 L-4 -1 M19 30 L4 -1", null, 3, i);
+		for (let e of [-24, 24]) l(e, -23, 13);
+		c("M-24 -21 H24 V-5 H-24Z", r, 3), e.fillStyle = n;
+		for (let t = 0; t < 6; t++) e.fillRect(-24 + t * 8, -21 + t % 2 * 8, 8, 8);
+		c("M-27 12 Q0 21 27 12", null, 7, o);
+	} else {
+		for (let t of [-1, 1]) e.save(), e.scale(t, 1), e.rotate(-.58), l(-6, -21, 25), c("M-8 -20 L-31 -10 L-8 0Z", t === 1 ? i : a, 3), e.restore();
+		c("M0 -17 L6 -5 L20 -4 L10 6 L13 20 L0 13 L-13 20 L-10 6 L-20 -4 L-6 -5Z", s(r, a), 3);
+	}
+}
+//#endregion
+//#region concepts/icons/winter.js
+var ht = /* @__PURE__ */ t({
+	names: () => gt,
+	paint: () => _t
+}), gt = [
+	"Star Fir",
+	"Snowcap",
+	"Glow String",
+	"Aurora Lodge",
+	"Ruby Wreath",
+	"Frost Prism"
+];
+function _t(e, t) {
+	let n = "#112047", r = "#fffef5", i = "#ffda45", a = "#ff385e", o = "#45ffb0";
+	function s(...t) {
+		let n = e.createLinearGradient(-8, -32, 8, 32);
+		return t.forEach((e, r) => n.addColorStop(r / (t.length - 1), e)), n;
+	}
+	function c(t, r, i = 0, a = n) {
+		return r && (e.fillStyle = r, e.fill(t)), i && (e.lineWidth = i, e.strokeStyle = a, e.stroke(t)), t;
+	}
+	let l = (e, ...t) => c(new Path2D(e), ...t);
+	function u(e, t, n, ...r) {
+		let i = new Path2D();
+		return i.arc(e, t, n, 0, Math.PI * 2), c(i, ...r);
+	}
+	function d(t, n, i) {
+		e.save(), e.translate(t, n), e.scale(i, i), l("M0 -1 Q.12 -.12 1 0 Q.12 .12 0 1 Q-.12 .12 -1 0 Q-.12 -.12 0 -1", r), e.restore();
+	}
+	if (e.save(), e.lineJoin = e.lineCap = "round", e.clip(u(0, 0, 40, s(...[
+		["#41208c", "#ff83a8"],
+		["#1558b7", "#5df4ee"],
+		["#121541", "#78369d"],
+		[
+			"#241060",
+			"#117ca8",
+			"#ff91c9"
+		],
+		["#770040", "#ff8051"],
+		[
+			"#16124e",
+			"#6932d6",
+			"#f055cc"
+		]
+	][t]))), t < 2 || t === 3) {
+		for (let [e, t] of [
+			[-28, -13],
+			[26, -19],
+			[31, 6],
+			[-19, -26],
+			[-32, 12],
+			[14, -30]
+		]) u(e, t, 2, r);
+		l("M-42 21 Q-18 14 4 22 T42 16 V42 H-42Z", s(r, r, "#89d8ff"));
+	}
+	if (t === 0) {
+		l("M-5 13 H5 V28 H-5Z", "#a65236", 3), l("M0 -26 L16 -5 H10 L22 8 H15 L28 22 Q0 27 -28 22 L-15 8 H-22 L-10 -5 H-16Z", s(o, "#00bb78", "#00634f"), 3), l("M-12 -5 Q0 2 12 -5 M-18 8 Q0 17 18 8", null, 3, i);
+		for (let [e, t, n] of [
+			[
+				-7,
+				0,
+				a
+			],
+			[
+				7,
+				4,
+				"#63efff"
+			],
+			[
+				-14,
+				14,
+				"#63efff"
+			],
+			[
+				1,
+				17,
+				a
+			],
+			[
+				16,
+				15,
+				i
+			]
+		]) u(e, t, 3.5, n, 1.6);
+		l("M0 -35 L3 -29 L11 -28 L5 -22 L7 -15 L0 -19 L-7 -15 L-5 -22 L-11 -28 L-3 -29Z", i, 2);
+	} else if (t === 1) {
+		u(0, 33, 24, r, 3), u(0, 1, 21, s(r, r, "#81dfff"), 3), l("M-19 13 Q0 22 19 13 Q27 18 21 23 L27 34 L15 37 L10 26 Q-7 29 -21 23 Q-26 17 -19 13Z", a, 3), l("M-21 -10 Q-18 -35 10 -28 L21 -11Z", a, 3), u(12, -28, 7, r, 2.5), l("M-20 -14 Q0 -18 20 -14 Q27 -10 21 -5 Q0 -8 -21 -5 Q-27 -9 -20 -14Z", r, 3);
+		for (let e of [-10, 10]) u(e, 1, 3.4, n), u(e, 8, 3, "#ff90a0");
+		l("M-3 3 L8 7 L-3 10Z", "#ff9023", 1.5);
+	} else if (t === 2) {
+		l("M-42 -30 Q0 13 42 -30", null, 5, n);
+		for (let [t, n, s, c] of [
+			[
+				-22,
+				-14,
+				.42,
+				a
+			],
+			[
+				0,
+				-8,
+				0,
+				i
+			],
+			[
+				22,
+				-14,
+				-.42,
+				o
+			]
+		]) {
+			e.save(), e.translate(t, n), e.rotate(s);
+			let i = e.createRadialGradient(0, 17, 5, 0, 17, 23);
+			i.addColorStop(0, c), i.addColorStop(1, c + "00"), u(0, 17, 23, i), l("M-5 -2 H5 V10 H-5Z", "#849aba", 3), l("M-5 6 H5 C15 15 7 31 0 31 S-15 15 -5 6Z", c, 3), l("M-4 13 L-4 18", null, 3, r), e.restore();
+		}
+		d(-9, -23, 6), d(12, 24, 5);
+	} else if (t === 3) {
+		l("M-40 -10 Q-23 -34 -7 -27 T34 -38 Q12 -10 -7 -17 T-40 2Z", s(o, "#39dcff")), u(16, -21, 8, "#fff6ad"), l("M-19 23 V-1 L0 -17 L19 -1 V23Z", s("#ffbb42", "#cb4a36", "#751944"), 3), l("M-26 1 L-3 -20 Q0 -23 3 -20 L26 1 Q28 9 20 7 L0 -10 L-20 7 Q-28 9 -26 1Z", r, 3), l("M-9 22 V5 Q0 -4 9 5 V22Z", i, 3), l("M0 2 V22 M-9 12 H9", null, 2.5, "#9d3823");
+		for (let t of [-26, 26]) e.save(), e.translate(t, 0), l("M0 -7 L9 10 H5 L12 23 H-12 L-5 10 H-9Z", "#009e80", 2.5), l("M-6 5 L0 -7 L6 5 L0 2Z", r), e.restore();
+		l("M-40 26 Q-18 19 0 24 T40 22 V35 Q12 24 -40 32Z", r), d(-22, -17, 6), d(7, -30, 4);
+	} else if (t === 4) {
+		u(0, 0, 22, null, 22, n), u(0, 0, 22, null, 17, s(o, "#00a973", "#005553"));
+		for (let t = 0; t < 12; t++) e.rotate(Math.PI / 6), l("M-10 -21 Q-9 -32 5 -32 Q4 -21 -10 -21Z", t % 2 ? o : "#11ce84", 1.6), u(1, -20, 4.6, t % 2 ? i : a, 1.8), u(0, -22, 1.5, r);
+		l("M0 19 Q-24 0 -19 28 Q-14 34 0 24 Q14 34 19 28 Q24 0 0 19Z", a, 3), u(0, 21, 6, i, 2), d(-16, -20, 7), d(23, 0, 6);
+	} else {
+		for (let t = 0; t < 6; t++) e.rotate(Math.PI / 3), l("M0 -35 L5 -26 L3 -18 L12 -23 L10 -15 L3 -10 L0 0 L-3 -10 L-10 -15 L-12 -23 L-3 -18 L-5 -26Z", t % 2 ? "#76faff" : r, 2), l("M0 -32 L3 -26 L0 -13Z", "#459afa");
+		l("M0 -13 L12 -7 V7 L0 13 L-12 7 V-7Z", "#4ffaff", 3), l("M0 -13 L12 -7 L0 0 L-12 -7Z", r), l("M0 0 L12 -7 V7 L0 13Z", "#238bfb"), d(-17, -26, 6), d(18, 25, 7), d(31, -2, 5);
+	}
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/newyear.js
+var vt = /* @__PURE__ */ t({
+	names: () => yt,
+	paint: () => bt
+}), yt = [
+	"Party Hat",
+	"Confetti",
+	"Float",
+	"Mirrorball",
+	"Midnight",
+	"Sky Bloom"
+];
+function bt(e, t) {
+	let n = "#160e46", r = "#fffde4", i = "#62ffeb", a = "#ff4999", o = "#ffdf52";
+	function s(...t) {
+		let n = e.createLinearGradient(-12, -27, 12, 28);
+		return t.forEach((e, r) => n.addColorStop(r / (t.length - 1), e)), n;
+	}
+	function c(t, r, i = 0, a = n) {
+		return r && (e.fillStyle = r, e.fill(t)), i && (e.lineWidth = i, e.strokeStyle = a, e.stroke(t)), t;
+	}
+	let l = (e, ...t) => c(new Path2D(e), ...t);
+	function u(e, t, n, ...r) {
+		let i = new Path2D();
+		return i.arc(e, t, n, 0, Math.PI * 2), c(i, ...r);
+	}
+	function d(t, n, i, a = r) {
+		e.save(), e.translate(t, n), e.scale(i, i), l("M0 -1 Q.14 -.12 .8 0 Q.14 .12 0 1 Q-.14 .12 -.8 0 Q-.14 -.12 0 -1", a), e.restore();
+	}
+	let f = [
+		["#00bda9", "#95fffb"],
+		["#431592", "#a544ff"],
+		["#ff685b", "#ffdb64"],
+		["#240962", "#fc2798"],
+		["#090a42", "#3d28ae"],
+		["#08082a", "#1849af"]
+	][t];
+	e.save(), e.lineCap = e.lineJoin = "round", e.clip(u(0, 0, 40, s(...f)));
+	let p = s(r, o, "#ff9226");
+	if (t < 3 && (l("M-27 -16l4 -6 M24 20l6 -3 M16 -26l4 3", null, 4, t === 0 ? a : i), l("M-31 8l4 4 M28 -7l3 -5 M-11 30l4 1", null, 4, t === 2 ? n : o)), t === 0) {
+		e.rotate(.2);
+		let t = l("M0 -26 L22 20 Q0 29 -22 20Z", s("#ff85ca", a, "#ae176a"), 3);
+		e.save(), e.clip(t), l("M-16 -3L13 -14 M-21 16L21 0", null, 8, o), e.restore(), l("M-21 19 Q0 27 21 19", null, 10), l("M-21 19 Q0 27 21 19", null, 5, r), u(0, -25, 8, p, 3), u(-2, -27, 2.5, r);
+	} else if (t === 1) l("M-24 24L-15 -8Q4 -5 8 15Z", p, 3), l("M-18 5Q-8 7 -5 18L2 16Q-3 2 -16 -2Z", a), l("M-15 -8C-9 -15 15 9 8 15S-21 -2 -15 -8Z", n), l("M-7 -6Q-13 -28 1 -20", null, 4, i), l("M6 5Q13 -4 18 3T32 1", null, 4, o), l("M1 -3L11 -14", null, 5, a), d(16, -15, 10), d(-17, -27, 5, o);
+	else if (t === 2) l("M0 12C13 24 -12 26 1 39", null, 3), l("M0 10L-5 19H5Z", i, 3), l("M0 14C-11 12 -21 1 -20 -11C-19 -36 19 -36 20 -11C21 1 11 12 0 14Z", s(i, "#178bed", "#5b20b8"), 3), l("M-12 -9Q-12 -17 -5 -20", null, 5, r), d(11, 0, 8), d(-22, 16, 7);
+	else if (t === 3) l("M0 -40V-24", null, 4, r), e.rotate(.26), u(0, 0, 26, s(r, i, "#5672ff", "#c225ff"), 3), e.save(), e.clip(u(0, 0, 25)), l("M-10 -12H0V0H-10Z M10 0H20V11H10Z M-20 11H-10V21H-20Z", r), l("M0 -26V26 M-5 -26Q-17 0 -5 26 M5 -26Q17 0 5 26 M-12 -26Q-29 0 -12 26 M12 -26Q29 0 12 26 M-26 0H26 M-26 -14Q0 -8 26 -14 M-26 14Q0 8 26 14 M-26 24Q0 16 26 24 M-26 -24Q0 -16 26 -24", null, 2, n), e.restore(), d(-18, -13, 14), d(22, 9, 11), d(20, -24, 6, o);
+	else if (t === 4) {
+		u(0, 0, 29, p, 3), u(0, 0, 23, s("#532686", n), 2), e.save();
+		for (let t = 0; t < 12; t++) u(0, -19, t % 3 ? 1.4 : 2.4, o), e.rotate(Math.PI / 6);
+		e.restore(), l("M-7 -12L0 0V-18", null, 4, r), u(0, 0, 4, a, 2), d(-23, -19, 11), d(22, 20, 10), d(29, -13, 5, i);
+	} else {
+		e.translate(0, -3), e.save();
+		for (let t = 0; t < 12; t++) {
+			let n = [
+				o,
+				a,
+				i
+			][t % 3];
+			l("M0 -10Q0 -17 3 -22", null, 4, n), u(6, -28, 2.5, n), e.rotate(Math.PI / 6);
+		}
+		e.restore(), l("M0 -13L4 -5L13 -4L6 3L8 12L0 8L-8 12L-6 3L-13 -4L-4 -5Z", p, 2), d(0, -1, 7), d(-21, -16, 9), d(22, 14, 10), d(-11, 31, 6, i);
+	}
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/aqua.js
+var xt = /* @__PURE__ */ t({
+	names: () => St,
+	paint: () => Ct
+}), St = [
+	"Fizz",
+	"Zephyr",
+	"Kite",
+	"Pearlwing",
+	"Trade Winds",
+	"Hibiscus"
+];
+function Ct(e, t) {
+	let n = "#063467", r = "#fff";
+	function i(...t) {
+		let n = e.createLinearGradient(0, -36, 0, 36);
+		return t.forEach((e, r) => n.addColorStop(r / (t.length - 1), e)), n;
+	}
+	function a(t, r, i = 0, a = n) {
+		r && (e.fillStyle = r, e.fill(t)), i && (e.lineWidth = i, e.strokeStyle = a, e.stroke(t));
+	}
+	let o = (e, ...t) => a(new Path2D(e), ...t);
+	function s(e, t, n, ...r) {
+		let i = new Path2D();
+		i.arc(e, t, n, 0, Math.PI * 2), a(i, ...r);
+	}
+	function c(t, n, i, a = "#38ebff") {
+		let c = e.createRadialGradient(t - i * .2, n - i * .3, 0, t, n, i);
+		c.addColorStop(0, "#ffffff55"), c.addColorStop(.64, "#007cd655"), c.addColorStop(.88, a), c.addColorStop(1, "#edffff"), s(t, n, i, c, 1.5, r), e.save(), e.translate(t, n), e.scale(i / 20, i / 20), o("M-15 -5 Q-13 -13 -5 -15", null, 4, r), o("M5 15 Q12 13 15 6", null, 2.5, "#fff9bd"), s(1, -16, 1.7, r), e.restore();
+	}
+	function l(t, n) {
+		e.save(), e.translate(t, n), o("M0 -9 Q1 -1 7 0 Q1 1 0 9 Q-1 1 -7 0 Q-1 -1 0 -9", r), e.restore();
+	}
+	if (e.save(), e.lineCap = e.lineJoin = "round", s(0, 0, 40, t === 0 || t === 3 ? i("#51ffd7", "#008fcd", "#202879") : i("#126aec", "#54dfff", "#fffcc2")), t === 0) o("M-30 -33 L-15 32 L10 -40 Z M17 -40 L-4 39 L33 -26 Z", "#ffffff28"), c(19, -20, 10, "#ceff72"), c(-7, 4, 23), c(19, 18, 12, "#ff99ec"), l(-21, -15);
+	else if (t === 1) o("M-37 3 H12 C34 3 30 -25 14 -21 Q6 -19 8 -12 M-29 15 H5 C22 15 18 32 8 29 M-35 -9 H-6", null, 5, r), o("M-24 -16 Q-19 -35 5 -28 Q-3 -9 -24 -16Z", i("#efff64", "#12c94a"), 2.5), o("M-24 -16 L-8 -23", null, 2, "#008768"), c(27, 11, 7);
+	else if (t === 2) o("M-44 23 Q-30 6 -21 16 Q-6 12 -2 26 Q20 18 41 24 V41 H-44Z", r), o("M3 9 C24 29 -26 13 -15 34", null, 3, n), o("M-20 18 L-7 24 L-6 14 L-20 26Z", "#ff376c", 2), o("M-20 -12 L9 -30 L28 -7 L3 13Z", "#ff4268", 3), o("M-20 -12 L6 -9 L9 -30Z M6 -9 L28 -7 L3 13Z", "#ffec53"), o("M9 -29 L3 12 M-19 -12 L27 -7", null, 2, n), c(-26, 4, 6);
+	else if (t === 3) c(-23, -17, 8), c(20, -22, 6), o("M-8 23 Q-40 4 -25 -8 Q-27 -22 -11 -20 Q0 -35 11 -20 Q27 -22 25 -8 Q40 4 8 23 L13 29 H-13Z", i("#fffabc", "#ff99df", "#9451fb"), 3), o("M-24 -7 L0 22 L24 -7 M-11 -19 L0 22 L11 -19", null, 3, "#ad3c9e"), o("M-26 10 Q0 -2 26 10 Q0 37 -26 10Z", "#792589", 3), c(0, 2, 15, "#ffe7ff"), o("M-27 10 Q0 25 27 10 Q0 45 -27 10Z", i("#ff90da", "#ffe47c"), 2.5), l(13, -9), l(-25, 13);
+	else if (t === 4) s(-16, -15, 12, "#fff471"), o("M-42 11 H42 V41 H-42Z", i("#bffff5", "#03d6bd", "#0059bf")), o("M-34 19 H-20 M-9 29 H12 M21 23 H31", null, 3, r), o("M-17 13 L-2 -32 Q21 -18 24 5Z", "#ff5260", 3), o("M-10 -2 L13 -10 L19 -3 L-14 7Z", "#ffed42"), o("M-2 -30 L-1 9 L-16 12Z", r, 2), o("M-30 15 L29 8 Q23 20 -16 21Z", "#cdff34", 3), c(23, -19, 7), l(-22, 6);
+	else {
+		o("M-41 9 H41 V41 H-41Z", i("#affff4", "#00cebf", "#056cc4")), c(0, 0, 32), c(26, -21, 7), o("M-5 9 Q-20 2 -33 19 Q-16 27 -5 9 M0 8 Q23 5 24 29 Q2 29 0 8", "#72ef4b", 2.5);
+		for (let t = 0; t < 5; t++) e.save(), e.rotate(t * Math.PI * 2 / 5), o("M0 4 C-24 -14 -9 -30 0 -23 C12 -30 19 -11 0 4", i("#ffb576", "#ff245f", "#ac0054"), 2, "#aa174a"), o("M0 0 L-4 -15 L3 -4", "#ff945b"), e.restore();
+		s(0, 0, 6, "#ffd23c"), o("M0 0 Q6 -9 16 -10", null, 3, "#fff78a"), s(16, -10, 4, "#ffdf31", 1.5, "#ad2432"), l(-23, -18), l(23, 17);
+	}
+	e.restore();
+}
+//#endregion
 //#region concepts/icons/art.js
-var Qe = {
+var wt = {
+	breeds: et,
+	friends: rt,
+	entertainment: ot,
+	food: lt,
+	flags: ft,
+	winter: ht,
+	newyear: vt,
+	aqua: xt
+}, Tt = {
+	...Object.fromEntries(Object.entries(wt).map(([e, t]) => [e, t.names])),
 	male: [
 		"Ace",
 		"Sprint",
@@ -2197,8 +2786,8 @@ var Qe = {
 		"Vega",
 		"Reign"
 	],
-	workout: Xe,
-	animals: Je,
+	workout: Qe,
+	animals: Xe,
 	tide: [
 		"Breakwater",
 		"Daybreak",
@@ -2216,7 +2805,7 @@ var Qe = {
 		"Tempo"
 	]
 };
-function $e(e, t, n, r, i) {
+function Et(e, t, n, r, i) {
 	e.save(), e.translate(n, r), e.scale(i / 40, i / 40), e.lineJoin = e.lineCap = "round";
 	let a = "#082341", o = "#fffef2";
 	function s(...t) {
@@ -2238,9 +2827,16 @@ function $e(e, t, n, r, i) {
 	function f(t, n, r) {
 		e.save(), e.translate(t, n), e.scale(r, r), l("M0 -8 Q1 -1 7 0 Q1 1 0 8 Q-1 1 -7 0 Q-1 -1 0 -8", o), e.restore();
 	}
-	let p = Je.indexOf(t.art), m = Xe.indexOf(t.art), h = Qe.female.includes(t.art), g = (h ? Qe.female : Qe.male).indexOf(t.art);
+	for (let n of Object.values(wt)) {
+		let r = n.names.indexOf(t.art);
+		if (!(r < 0)) {
+			e.clip(u(0, 0, 40)), n.paint(e, r), e.restore();
+			return;
+		}
+	}
+	let p = Xe.indexOf(t.art), m = Qe.indexOf(t.art), h = Tt.female.includes(t.art), g = (h ? Tt.female : Tt.male).indexOf(t.art);
 	if (p >= 0 || m >= 0 || g >= 0) {
-		e.clip(u(0, 0, 40)), p >= 0 ? Ye(e, p) : m >= 0 ? Ze(e, m) : _(), e.restore();
+		e.clip(u(0, 0, 40)), p >= 0 ? Ze(e, p) : m >= 0 ? $e(e, m) : _(), e.restore();
 		return;
 	}
 	function _() {
@@ -2285,7 +2881,7 @@ function $e(e, t, n, r, i) {
 		}
 		g === 5 && (l("M-15 -12 L-22 -28 L-8 -22 L0 -34 L8 -22 L22 -28 L15 -12Z", s("#fff595", "#ffab15", "#ffc341"), 3), u(0, -20, 4, n, 2), f(-26, -6, .8), f(24, 10, 1));
 	}
-	let v = Qe.tide.indexOf(t.art);
+	let v = Tt.tide.indexOf(t.art);
 	if (v !== -1) {
 		u(0, 0, 38, v < 3 ? s(o, "#79c4df", o, "#3386ad") : s("#fffac7", "#ffae39", "#fff8c7", "#dc702f"), 3);
 		let t = [
@@ -2322,7 +2918,7 @@ function $e(e, t, n, r, i) {
 		][v];
 		e.save(), e.clip(u(0, 0, 33, s(...t), 2)), v === 0 ? (u(15, -14, 8, "#ffffc5"), l("M-39 5 Q-20 -34 4 -14 Q12 -7 6 -2 C-6 -9 -6 19 36 3 V37 H-40Z", s("#b6ffff", "#02c2da", "#003d9d"), 3, o), l("M-34 15 Q-22 -11 -8 -11 Q-17 10 20 24 Q-13 24 -18 6Z", "#006ab7"), l("M-32 21 Q-21 15 -8 23 T32 20", null, 3, "#8fffee"), u(-5, -22, 2, o)) : v === 1 ? (u(4, -4, 18, "#fff9c1"), l("M-36 -6 L-14 3 L-7 10 L26 -3 L37 -2 V36 H-36Z", "#963764"), l("M-36 6 H36 V36 H-36Z", s("#ffb163", "#ff6953", "#9e2866")), l("M-9 8 H17 M-5 14 H11 M-2 20 H7 M1 26 H4", null, 3, "#fff7ad"), l("M-34 11 L-15 18 L-7 33 H-36Z M36 14 L18 22 L13 32 H36Z", a)) : v === 2 ? (u(-17, -13, 8, o), l("M-37 18 L-19 -4 L-11 2 L4 -24 L35 15 V36 H-36Z", "#174990"), l("M-22 19 L4 -24 L6 1 L14 13 L3 9 L-6 21Z", "#49bce9"), l("M-11 1 L4 -24 L22 0 L10 -6 L6 0 L1 -8Z", o), l("M-34 7 Q-10 27 34 7 L34 35 H-34Z", "#0b365d"), l("M-24 25 Q-1 13 28 16 Q3 19 -6 34Z", "#40eedc")) : v === 3 ? (l("M-38 -27 Q-19 13 -4 -15 T39 -23 L35 -5 Q16 -19 5 -1 T-34 -4Z", s("#0ab7c9", "#96ff9f", "#07fbe6")), l("M-36 -20 Q-20 13 -3 -11 T37 -17", null, 3, "#edffac"), f(-13, -18, .75), f(16, 1, .6), l("M-35 21 L-21 2 L-7 16 L4 3 L17 12 L31 3 L35 36 H-36Z", a), l("M-23 25 Q-3 14 29 20 Q10 20 1 33Z", "#56fada")) : v === 4 ? (u(0, -4, 19, "#ff931e", 7, "#ff7044"), u(0, -4, 18, "#270e46", 4, "#fffac1"), f(-14, -17, 1.35), l("M-38 12 Q-23 4 -6 18 Q17 7 35 13 V35 H-38Z", "#581654"), l("M-36 10 Q-7 27 37 15 L37 37 H-36Z", a), l("M-16 16 Q3 23 27 17", null, 2, "#ff9459")) : (f(-15, -16, .74), f(21, 2, .66), f(2, -24, .4), l("M-20 6 Q-8 -9 30 -26 Q9 -4 -9 15Z", "#ff6d99"), l("M-17 7 Q0 -11 25 -21 L-10 11Z", "#ffe878"), u(-13, 8, 7, o), f(-13, 8, 1.65), l("M-36 22 Q-23 14 0 20 Q18 5 34 14 V36 H-36Z", "#352777"), l("M-29 28 Q-4 12 33 25 V36 H-29Z", a)), e.restore(), l("M-31 -15 Q-23 -31 -7 -34", null, 2.5, o);
 	} else {
-		let n = Qe.orbit.indexOf(t.art), [r, i, c] = [
+		let n = Tt.orbit.indexOf(t.art), [r, i, c] = [
 			[
 				"#bafffc",
 				"#20e9dc",
@@ -2402,13 +2998,13 @@ function $e(e, t, n, r, i) {
 }
 //#endregion
 //#region src/screens/menu/avatar.js
-function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
-	let i, a = n, s = !1, c = !1, l, u = "avatar", d = "edit", f = 0, p = {
+function Dt({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
+	let i, a = n, o = !1, s = !1, l, u = "avatar", d = "edit", f = 0, p = {
 		kit: e,
 		menu: t
 	}, m = (e) => JSON.stringify(e);
 	function h(t) {
-		let n = e.metrics, r = e.layout, i = r.centre, a = n.id === "mobile", o = i.top - (r.headerY + r.headerH / 2), s = a ? i.top + J.sectionH + o : i.top, c = a ? [
+		let n = e.metrics, r = e.layout, i = r.centre, a = n.id === "mobile", o = i.top - (r.headerY + r.headerH / 2), s = a ? i.top + Y.sectionH + o : i.top, c = a ? [
 			{
 				x: i.x,
 				w: i.w
@@ -2456,7 +3052,7 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 	function g(e) {
 		let t = f, n;
 		try {
-			n = v(e), c && n.reveal(l);
+			n = v(e), s && n.reveal(l);
 		} catch (e) {
 			throw n?.remove(), f = t, e;
 		}
@@ -2464,7 +3060,7 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 		i = n, a = e, r?.remove();
 	}
 	function _(e, t = !1) {
-		if (s || e === (t ? d : u)) return;
+		if (o || e === (t ? d : u)) return;
 		let n = t ? d : u, r = f;
 		t ? d = e : (u = e, f = 0);
 		try {
@@ -2474,21 +3070,21 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 		}
 	}
 	function v(n) {
-		let i = n, c = !1, l, g, v, y = h(n), { m: b, narrow: x, top: S, bottom: C, slots: w } = y, T = C - S, E = b.TARGET_MIN, D = E + b.TARGET_GAP, O = new Set(e.items), k = [], A = [], j = [], M = /* @__PURE__ */ new Set(), N = /* @__PURE__ */ new Set(), P = (t, n, r, i, a, o, s, c = {}) => Me(e, t, n, r, i, a, o, s, {
+		let i = n, s = !1, l, g, v, y = h(n), { m: b, narrow: x, top: S, bottom: C, slots: w } = y, T = C - S, E = b.TARGET_MIN, D = E + b.TARGET_GAP, O = new Set(e.items), k = [], A = [], j = [], M = /* @__PURE__ */ new Set(), N = /* @__PURE__ */ new Set(), P = (t, n, r, i, a, o, s, c = {}) => Pe(e, t, n, r, i, a, o, s, {
 			kind: "plate",
 			noMat: !0,
 			depth: 1.69,
 			...c
-		}), F = (e, t, n, r, i, a, o = {}) => Se(e, t ?? "", n, r, {
+		}), F = (e, t, n, r, i, a, o = {}) => Ce(e, t ?? "", n, r, {
 			size: i,
 			minSize: b.TEXT_MIN,
 			max: Math.max(0, a),
-			color: R.text,
+			color: z.text,
 			...o
-		}), ee = (e, t, n) => {
-			W(e, 1.5, 1.5, t - 3, n - 3, 15), e.strokeStyle = R.highlight, e.lineWidth = o(3, b), e.stroke();
-		}, I = (e, t, n, r) => {
-			W(e, 0, 0, t, n, 16), e.fillStyle = r ? R.selectedFill : R.rowFill, e.fill(), r && ee(e, t, n);
+		}), I = (e, t, n) => {
+			G(e, 1.5, 1.5, t - 3, n - 3, 15), e.strokeStyle = z.highlight, e.lineWidth = c(3, b), e.stroke();
+		}, ee = (e, t, n, r) => {
+			G(e, 0, 0, t, n, 16), e.fillStyle = r ? z.selectedFill : z.rowFill, e.fill(), r && I(e, t, n);
 		};
 		function L(e, t) {
 			return A.push({
@@ -2497,10 +3093,10 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 				value: m(t(i))
 			}), e;
 		}
-		function te(t, n, r, i) {
-			return L(Me(e, t, n.x, (S + C) / 2, n.w, T, r, void 0, { v2Centre: !0 }), i);
+		function R(t, n, r, i) {
+			return L(Pe(e, t, n.x, (S + C) / 2, n.w, T, r, void 0, { v2Centre: !0 }), i);
 		}
-		function z(e, t, n = () => !1) {
+		function te(e, t, n = () => !1) {
 			return j.push({
 				it: e,
 				blocked: t,
@@ -2516,24 +3112,24 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 			}
 		}
 		function re() {
-			if (!c) {
-				c = !0, l?.();
+			if (!s) {
+				s = !0, l?.();
 				for (let n of k) X(t, n, !0), e.remove(n);
 				M.clear(), N.clear();
 			}
 		}
-		let ie = (e, t) => !!(i.disabled || e.disabled || !r.chooseIcon || t && e.earned !== !0);
-		function ae(e, t, n, a) {
-			let o = e(i);
-			!c && !s && !n.disabled && !o.locked && !ie(o, t) && r.chooseIcon?.(o.id, n, a);
+		let B = (e, t) => !!(i.disabled || e.disabled || !r.chooseIcon || t && e.earned !== !0);
+		function ie(e, t, n, a) {
+			let c = e(i);
+			!s && !o && !n.disabled && !c.locked && !B(c, t) && r.chooseIcon?.(c.id, n, a);
 		}
-		function oe(e, n, r, i) {
-			let a = n.w - 48, o = C - 24 - r, l = 0, u = i.map((e) => {
+		function ae(e, n, r, i) {
+			let a = n.w - 48, c = C - 24 - r, l = 0, u = i.map((e) => {
 				let t = l;
 				return l += e.h + (e.after ?? b.TARGET_GAP), t;
 			});
 			i.length && (l -= i.at(-1).after ?? b.TARGET_GAP);
-			let d = l > o + .5, m = o - (d ? E + b.TARGET_GAP : 0);
+			let d = l > c + .5, m = c - (d ? E + b.TARGET_GAP : 0);
 			if (m < E && i.length) throw RangeError(`Avatar list needs ${E}px row plus arrows; only ${m}px remains`);
 			let h = 0;
 			for (; h < i.length - 1 && l - u[h] > m + .5;) h++;
@@ -2550,9 +3146,9 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 				dx: r,
 				i,
 				h: t.h,
-				place: Le(p, n, v, M)
+				place: Re(p, n, v, M)
 			})));
-			if (g = Re(t, f, h, (e) => {
+			if (g = ze(t, f, h, (e) => {
 				f = e;
 			}, (e, i) => {
 				y.forEach((t) => {
@@ -2568,24 +3164,24 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 			}), d) {
 				let t = Math.max(55, D / 2), i = r + m + b.TARGET_GAP + E / 2;
 				g.arrows = ["up", "down"].map((r, a) => {
-					let o = Ne(p, `avatar-icons-${r}`, n.x + (a ? t : -t), i, r, !1, () => {
-						!c && !s && g.move(a ? 1 : -1);
+					let c = Fe(p, `avatar-icons-${r}`, n.x + (a ? t : -t), i, r, !1, () => {
+						!s && !o && g.move(a ? 1 : -1);
 					});
-					return o.panel = e, M.add(o), o;
+					return c.panel = e, M.add(c), c;
 				});
 			}
 			g.reset(f);
 		}
-		function se(e) {
-			let t = e.w - 48, n = S + 24 + D, a = te("avatar-edit", e, () => {}, () => null);
+		function oe(e) {
+			let t = e.w - 48, n = S + 24 + D, a = R("avatar-edit", e, () => {}, () => null);
 			["avatar", "icon"].forEach((n, r) => {
 				let i = (t - b.TARGET_GAP) / 2, l = P(`avatar-tab-${n}`, e.x + (r ? 1 : -1) * (i + b.TARGET_GAP) / 2, S + 24 + E / 2, i, E, (e, t, r) => {
-					W(e, 1, 1, t - 2, r - 2, 16), e.fillStyle = u === n ? R.selectedFill : "transparent", e.fill(), u !== n && (e.strokeStyle = R.divider, e.lineWidth = o(2, b), e.stroke()), F(e, n === "avatar" ? "Avatar" : "Icon", t / 2, r / 2 + b.H3 * .36, b.H3, t - 16, {
+					G(e, 1, 1, t - 2, r - 2, 16), e.fillStyle = u === n ? z.selectedFill : "transparent", e.fill(), u !== n && (e.strokeStyle = z.divider, e.lineWidth = c(2, b), e.stroke()), F(e, n === "avatar" ? "Avatar" : "Icon", t / 2, r / 2 + b.H3 * .36, b.H3, t - 16, {
 						align: "center",
-						color: u === n ? R.highlight : R.text
+						color: u === n ? z.highlight : z.text
 					});
 				}, () => {
-					!c && !s && _(n);
+					!s && !o && _(n);
 				});
 				l.panel = a;
 			});
@@ -2596,14 +3192,14 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 					let n = Array.from({ length: Math.min(a, e - t) }, (e, n) => t + n);
 					l.push({
 						h: E,
-						make: (e, t, o) => n.map((n, l) => {
-							let u = (e) => e.models[n], d = (o - (a - 1) * b.TARGET_GAP) / a, f = -o / 2 + d / 2 + l * (d + b.TARGET_GAP), p = () => !!(i.disabled || u(i).disabled || !r.chooseModel), m = L(P(`avatar-model-${u(i).id}`, e + f, t, d, E, (e, t, n) => {
-								let r = u(i), a = r.selected ? R.highlight : R.text;
-								I(e, t, n, r.selected), tt(e, 40, n / 2, r.style === "female", a, b), F(e, r.label, 76, n / 2 + b.BODY * .36, b.BODY, t - 76 - 48, { color: a }), r.selected && we(e, "check", t - 30, n / 2, 11, R.highlight);
+						make: (e, t, c) => n.map((n, l) => {
+							let u = (e) => e.models[n], d = (c - (a - 1) * b.TARGET_GAP) / a, f = -c / 2 + d / 2 + l * (d + b.TARGET_GAP), p = () => !!(i.disabled || u(i).disabled || !r.chooseModel), m = L(P(`avatar-model-${u(i).id}`, e + f, t, d, E, (e, t, n) => {
+								let r = u(i), a = r.selected ? z.highlight : z.text;
+								ee(e, t, n, r.selected), Ot(e, 40, n / 2, r.style === "female", a, b), F(e, r.label, 76, n / 2 + b.BODY * .36, b.BODY, t - 76 - 48, { color: a }), r.selected && Te(e, "check", t - 30, n / 2, 11, z.highlight);
 							}, (e, t) => {
-								!c && !s && !e.disabled && !p() && r.chooseModel?.(u(i).id, e, t);
+								!s && !o && !e.disabled && !p() && r.chooseModel?.(u(i).id, e, t);
 							}), u);
-							return m.modelId = u(i).id, z(m, p), {
+							return m.modelId = u(i).id, te(m, p), {
 								it: m,
 								dx: f
 							};
@@ -2623,18 +3219,18 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 										let a = i.colours[n];
 										F(e, a.label, 0, r / 2 - 3, b.BODY, t), F(e, a.options.find((e) => e.selected)?.label, 0, r / 2 + b.TEXT_MIN * 1.2, b.TEXT_MIN, t, {
 											weight: 400,
-											color: R.mutedText
+											color: z.mutedText
 										});
 									}), (e) => e.colours[n]),
 									dx: -d / 2 + f / 2
 								}, ...u.map((t, f) => {
 									let p = (e) => e.colours[n].options[t], m = d / 2 - E / 2 - (u.length - 1 - f) * D, h = () => !!(i.disabled || p(i).disabled || !r.chooseColour), g = L(P(`avatar-colour-${n}-${t}`, a + m, l, E, E, (e, t, n) => {
 										let r = p(i);
-										I(e, t, n, r.selected), e.beginPath(), e.arc(t / 2, n / 2, Math.min(25, E / 2 - o(2, b)), 0, 7), e.fillStyle = r.color, e.fill(), e.strokeStyle = "rgba(11,69,102,0.45)", e.lineWidth = o(2, b), e.stroke(), r.selected && we(e, "check", t / 2, n / 2, 9, "#0B4566");
+										ee(e, t, n, r.selected), e.beginPath(), e.arc(t / 2, n / 2, Math.min(25, E / 2 - c(2, b)), 0, 7), e.fillStyle = r.color, e.fill(), e.strokeStyle = "rgba(11,69,102,0.45)", e.lineWidth = c(2, b), e.stroke(), r.selected && Te(e, "check", t / 2, n / 2, 9, "#0B4566");
 									}, (t, n) => {
-										!c && !s && !t.disabled && !h() && r.chooseColour?.(e.id, p(i).id, t, n);
+										!s && !o && !t.disabled && !h() && r.chooseColour?.(e.id, p(i).id, t, n);
 									}), p);
-									return g.colourGroupId = e.id, g.colourId = p(i).id, z(g, h), {
+									return g.colourGroupId = e.id, g.colourId = p(i).id, te(g, h), {
 										it: g,
 										dx: m
 									};
@@ -2648,48 +3244,48 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 					h: 50,
 					after: 12,
 					make: (t, r, a) => [{ it: L(P(`avatar-sec-${e.id}`, t, r, a, 50, (e, t, r) => {
-						let a = i.sections[n], o = G(e, a.label, 0, r / 2 + b.H3 * .36, {
+						let a = i.sections[n], o = K(e, a.label, 0, r / 2 + b.H3 * .36, {
 							size: b.H3,
-							color: R.text,
+							color: z.text,
 							max: t - (a.note ? 100 : 0)
 						});
-						a.kind === "paid" && a.icons.some((e) => e.locked) && Te(e, o + 28, r / 2, 14), a.note && F(e, a.note, t, r / 2 + b.TEXT_MIN * .36, b.TEXT_MIN, t - o - 60, {
+						a.kind === "paid" && a.icons.some((e) => e.locked) && Ee(e, o + 28, r / 2, 14), a.note && F(e, a.note, t, r / 2 + b.TEXT_MIN * .36, b.TEXT_MIN, t - o - 60, {
 							align: "right",
 							weight: 400,
-							color: R.mutedText
+							color: z.mutedText
 						});
 					}), (e) => e.sections[n]) }]
 				});
 				let r = e.kind === "achievements", a = Math.max(1, Math.min(4, Math.floor((t + b.TARGET_GAP) / D)));
 				for (let t = 0; t < e.icons.length; t += r ? 1 : a) {
-					let s = Array.from({ length: Math.min(r ? 1 : a, e.icons.length - t) }, (e, n) => t + n);
+					let o = Array.from({ length: Math.min(r ? 1 : a, e.icons.length - t) }, (e, n) => t + n);
 					l.push({
 						h: E,
-						make: (e, t, c) => s.map((s, l) => {
-							let u = (e) => e.sections[n].icons[s], d = r ? c : E, f = r ? 0 : (l - (a - 1) / 2) * D, p = L(P(`avatar-${r ? "ach" : "icon"}-${u(i).id}`, e + f, t, d, E, (e, t, n) => {
+						make: (e, t, s) => o.map((o, l) => {
+							let u = (e) => e.sections[n].icons[o], d = r ? s : E, f = r ? 0 : (l - (a - 1) / 2) * D, p = L(P(`avatar-${r ? "ach" : "icon"}-${u(i).id}`, e + f, t, d, E, (e, t, n) => {
 								let a = u(i);
-								if (I(e, t, n, a.selected), r) {
-									$e(e, a, 42, n / 2, 25, b);
+								if (ee(e, t, n, a.selected), r) {
+									Et(e, a, 42, n / 2, 25, b);
 									let r = (n - (b.BODY * 1.05 + b.TEXT_MIN * 1.25)) / 2;
-									F(e, a.label, 84, r + b.BODY * .85, b.BODY, t - 140, { color: a.earned === !0 ? R.text : R.mutedText }), F(e, a.detail, 84, r + b.BODY * 1.05 + b.TEXT_MIN * .95, b.TEXT_MIN, t - 140, {
+									F(e, a.label, 84, r + b.BODY * .85, b.BODY, t - 140, { color: a.earned === !0 ? z.text : z.mutedText }), F(e, a.detail, 84, r + b.BODY * 1.05 + b.TEXT_MIN * .95, b.TEXT_MIN, t - 140, {
 										weight: 400,
-										color: a.earned === !0 ? R.mutedText : R.text
-									}), we(e, a.earned === !0 ? "check" : "lock", t - 30, n / 2, 11, a.earned === !0 ? R.highlight : R.mutedText);
+										color: a.earned === !0 ? z.mutedText : z.text
+									}), Te(e, a.earned === !0 ? "check" : "lock", t - 30, n / 2, 11, a.earned === !0 ? z.highlight : z.mutedText);
 								} else {
-									let r = a.locked ? Ee(t, n, b) : null, i = 25, s = t / 2, c = n / 2 + 1;
+									let r = a.locked ? De(t, n, b) : null, i = 25, o = t / 2, s = n / 2 + 1;
 									if (r) {
-										let e = o(0, b) / 2, a = Math.max(r.cx - r.left, r.right - r.cx, r.cy - r.top, r.bottom - r.cy), l = 0, u = Math.min(25, t / 2 - e, n / 2 - e);
+										let e = c(0, b) / 2, a = Math.max(r.cx - r.left, r.right - r.cx, r.cy - r.top, r.bottom - r.cy), l = 0, u = Math.min(25, t / 2 - e, n / 2 - e);
 										for (let t = 0; t < 16; t++) {
 											let t = (l + u) / 2, i = t + e;
 											Math.hypot(r.cx - i, r.cy - (n - i)) >= a + i ? l = t : u = t;
 										}
-										i = l, s = i + e, c = n - i - e;
+										i = l, o = i + e, s = n - i - e;
 									}
 									if (i <= 0) throw RangeError("Avatar icon has no drawable space outside actual locked badge bounds");
-									$e(e, a, s, c, i, b);
+									Et(e, a, o, s, i, b);
 								}
-							}, (e, t) => ae(u, r, e, t), { locked: !!u(i).locked }), u);
-							return p.iconId = u(i).id, z(p, () => ie(u(i), r), () => !!u(i).locked), {
+							}, (e, t) => ie(u, r, e, t), { locked: !!u(i).locked }), u);
+							return p.iconId = u(i).id, te(p, () => B(u(i), r), () => !!u(i).locked), {
 								it: p,
 								dx: f
 							};
@@ -2697,52 +3293,52 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 					});
 				}
 			});
-			oe(a, e, n, l);
+			ae(a, e, n, l);
 		}
-		function B(n) {
-			te("avatar-ghost", n, (e, t) => {
-				if (F(e, i.ghostTitle, 24, 69, b.H2, t - 48), Ce(e, i.ghostCaption ?? "", t - 48, {
+		function V(n) {
+			R("avatar-ghost", n, (e, t) => {
+				if (F(e, i.ghostTitle, 24, 69, b.H2, t - 48), we(e, i.ghostCaption ?? "", t - 48, {
 					size: b.TEXT_MIN,
 					weight: 400
 				}).slice(0, 2).forEach((n, r) => F(e, n, 24, 104 + r * 32, b.TEXT_MIN, t - 48, {
 					weight: 400,
-					color: R.mutedText
+					color: z.mutedText
 				})), !i.figure) return;
-				let n = i.figure.glow, r = Math.max(0, Math.min(1, (T - 24 - 145) / 481)), a = (e) => 145 + (e - 145) * r, s = e.createRadialGradient(t / 2, a(330), 10 * r, t / 2, a(330), 230 * r);
-				e.save(), e.fillStyle = n, e.globalAlpha = .53, s.addColorStop(0, n), s.addColorStop(1, "transparent"), e.fillStyle = s, e.fillRect(0, a(150), t, a(610) - a(150)), e.restore(), e.beginPath(), e.ellipse(t / 2, a(600), 150 * r, 26 * r, 0, 0, 7), e.save(), e.globalAlpha = .33, e.fillStyle = n, e.fill(), e.restore(), e.lineWidth = o(3, b), e.strokeStyle = n, e.stroke();
+				let n = i.figure.glow, r = Math.max(0, Math.min(1, (T - 24 - 145) / 481)), a = (e) => 145 + (e - 145) * r, o = e.createRadialGradient(t / 2, a(330), 10 * r, t / 2, a(330), 230 * r);
+				e.save(), e.fillStyle = n, e.globalAlpha = .53, o.addColorStop(0, n), o.addColorStop(1, "transparent"), e.fillStyle = o, e.fillRect(0, a(150), t, a(610) - a(150)), e.restore(), e.beginPath(), e.ellipse(t / 2, a(600), 150 * r, 26 * r, 0, 0, 7), e.save(), e.globalAlpha = .33, e.fillStyle = n, e.fill(), e.restore(), e.lineWidth = c(3, b), e.strokeStyle = n, e.stroke();
 			}, (e) => [
 				e.ghostTitle,
 				e.ghostCaption,
 				e.figure?.glow,
 				!!e.figure
-			]), v = at(e, t, n.x, S, T, () => i.figure, () => i.previewTime);
+			]), v = Mt(e, t, n.x, S, T, () => i.figure, () => i.previewTime);
 		}
-		function V(e) {
-			te("avatar-profile", e, (e, t) => {
+		function se(e) {
+			R("avatar-profile", e, (e, t) => {
 				let n = i.profile, r = t - 48;
-				F(e, n.title, 24, 69, b.H2, r), W(e, 24, 100, r, T - 100 - 24, 18), e.fillStyle = R.cardFill, e.fill(), e.beginPath(), e.arc(104, 180, 56, 0, 7), e.fillStyle = R.rowFill, e.fill(), n.glow && (e.lineWidth = o(4, b), e.strokeStyle = n.glow, e.stroke()), $e(e, n.icon, 104, 180, 40, b);
+				F(e, n.title, 24, 69, b.H2, r), G(e, 24, 100, r, T - 100 - 24, 18), e.fillStyle = z.cardFill, e.fill(), e.beginPath(), e.arc(104, 180, 56, 0, 7), e.fillStyle = z.rowFill, e.fill(), n.glow && (e.lineWidth = c(4, b), e.strokeStyle = n.glow, e.stroke()), Et(e, n.icon, 104, 180, 40, b);
 				let a = 24 + r - 24 - 184;
 				F(e, n.name, 184, 174, b.H3, a), F(e, n.tier, 184, 210, b.TEXT_MIN, a, {
 					weight: 400,
-					color: R.mutedText
-				}), W(e, 48, 260, r - 48, 64, 14), e.fillStyle = R.rowFill, e.fill();
-				let s = (r - 88) / Math.max(1, n.stats.length);
-				n.stats.forEach((t, n) => F(e, t.label, 68 + n * s, 305, n ? b.TEXT_MIN : b.BODY, s - 12, { color: n ? R.mutedText : R.highlight })), F(e, n.activityTitle, 48, 374, b.H3, r - 48);
-				let c = Math.max(66, b.TEXT_MIN * 2.5), l = Math.max(0, Math.floor((T - 24 - 374 - 20) / c));
+					color: z.mutedText
+				}), G(e, 48, 260, r - 48, 64, 14), e.fillStyle = z.rowFill, e.fill();
+				let o = (r - 88) / Math.max(1, n.stats.length);
+				n.stats.forEach((t, n) => F(e, t.label, 68 + n * o, 305, n ? b.TEXT_MIN : b.BODY, o - 12, { color: n ? z.mutedText : z.highlight })), F(e, n.activityTitle, 48, 374, b.H3, r - 48);
+				let s = Math.max(66, b.TEXT_MIN * 2.5), l = Math.max(0, Math.floor((T - 24 - 374 - 20) / s));
 				n.activity.slice(0, l).forEach((t, n) => {
-					let i = 420 + n * c;
+					let i = 420 + n * s;
 					F(e, t.title, 48, i, b.TEXT_MIN + 5, r - 48), F(e, t.detail, 48, i + 28, b.TEXT_MIN, r - 48, {
 						weight: 400,
-						color: R.mutedText
+						color: z.mutedText
 					});
 				}), n.status && F(e, n.status, 48, 420, b.TEXT_MIN, r - 48, {
 					weight: 400,
-					color: R.mutedText
+					color: z.mutedText
 				});
 			}, (e) => e.profile);
 		}
 		try {
-			Y(p, {
+			je(p, {
 				id: "avatar",
 				tabs: [
 					{
@@ -2760,11 +3356,11 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 				],
 				selected: d,
 				onSelect: (e) => {
-					!c && !s && _(e, !0);
+					!s && !o && _(e, !0);
 				}
-			}), (!x || d === "edit") && se(w[0]), (!x || d === "ghost") && B(w[1]), (!x || d === "profile") && V(w[2]);
+			}), (!x || d === "edit") && oe(w[0]), (!x || d === "ghost") && V(w[1]), (!x || d === "profile") && se(w[2]);
 			for (let t of e.items) !O.has(t) && !t.keep && k.push(t);
-			ne(), N.size && (l = ze(t, N, M));
+			ne(), N.size && (l = Be(t, N, M));
 		} catch (t) {
 			for (let t of e.items) !O.has(t) && !t.keep && !k.includes(t) && k.push(t);
 			throw re(), t;
@@ -2784,7 +3380,7 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 				m(t.figure) !== m(e.figure) && v?.redraw(), (t.previewTime !== e.previewTime || m(t.figure) !== m(e.figure)) && v?.place(), ne();
 			},
 			reveal(t) {
-				c || e.reveal(k, t);
+				s || e.reveal(k, t);
 			},
 			remove: re
 		};
@@ -2794,26 +3390,26 @@ function et({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 			return i.parts;
 		},
 		reveal(e) {
-			s || (i.reveal(e), c = !0, l = e);
+			o || (i.reveal(e), s = !0, l = e);
 		},
 		update(e) {
-			s || (i.matches(e) ? i.update(e) : g(e));
+			o || (i.matches(e) ? i.update(e) : g(e));
 		},
 		remove() {
-			s || (s = !0, i.remove());
+			o || (o = !0, i.remove());
 		}
 	};
 }
-function tt(e, t, n, r, i, a) {
-	e.save(), e.fillStyle = i, e.strokeStyle = i, e.lineCap = "round", e.lineWidth = o(6, a), e.beginPath(), e.arc(t, n - 16, 8, 0, 7), e.fill(), r && (e.beginPath(), e.arc(t + 9, n - 19, 4, 0, 7), e.fill()), e.beginPath(), e.moveTo(t - (r ? 9 : 12), n - 3), e.lineTo(t + (r ? 9 : 12), n - 3), e.moveTo(t, n - 3), e.lineTo(t, n + 10), e.moveTo(t, n + 10), e.lineTo(t - 7, n + 22), e.moveTo(t, n + 10), e.lineTo(t + 7, n + 22), e.stroke(), e.restore();
+function Ot(e, t, n, r, i, a) {
+	e.save(), e.fillStyle = i, e.strokeStyle = i, e.lineCap = "round", e.lineWidth = c(6, a), e.beginPath(), e.arc(t, n - 16, 8, 0, 7), e.fill(), r && (e.beginPath(), e.arc(t + 9, n - 19, 4, 0, 7), e.fill()), e.beginPath(), e.moveTo(t - (r ? 9 : 12), n - 3), e.lineTo(t + (r ? 9 : 12), n - 3), e.moveTo(t, n - 3), e.lineTo(t, n + 10), e.moveTo(t, n + 10), e.lineTo(t - 7, n + 22), e.moveTo(t, n + 10), e.lineTo(t + 7, n + 22), e.stroke(), e.restore();
 }
-var nt = {
+var kt = {
 	upper: [70, 28],
 	fore: [64, 24],
 	thigh: [110, 38],
 	shin: [104, 32]
 };
-function rt(e, t, n) {
+function At(e, t, n) {
 	let r = e ? 44 : 54, i = e ? 27 : 22, a = Math.sin(t * 1.6) * 6, o = Math.sin(t * 3.2) * 3, s = {
 		head: [n + a, 382 + o],
 		hair: [n + a + 30, 374 + o],
@@ -2836,11 +3432,11 @@ function rt(e, t, n) {
 	}
 	return s;
 }
-function it(e, t, n, r, i) {
+function jt(e, t, n, r, i) {
 	let a = Math.min(t, n) / 2;
-	W(e, 0, 0, t, n, a), e.fillStyle = r, e.fill(), i && (e.save(), W(e, 0, 0, t, n, a), e.clip(), e.fillStyle = i, e.fillRect(0, n * .3, t, n * .09), e.fillRect(t * .44, n * .3, t * .12, n * .55), e.restore()), e.save(), W(e, 0, 0, t, n, a), e.clip(), e.fillStyle = "rgba(255,255,255,0.22)", t >= n ? e.fillRect(0, 0, t, n * .32) : e.fillRect(0, 0, t * .3, n), e.restore();
+	G(e, 0, 0, t, n, a), e.fillStyle = r, e.fill(), i && (e.save(), G(e, 0, 0, t, n, a), e.clip(), e.fillStyle = i, e.fillRect(0, n * .3, t, n * .09), e.fillRect(t * .44, n * .3, t * .12, n * .55), e.restore()), e.save(), G(e, 0, 0, t, n, a), e.clip(), e.fillStyle = "rgba(255,255,255,0.22)", t >= n ? e.fillRect(0, 0, t, n * .32) : e.fillRect(0, 0, t * .3, n), e.restore();
 }
-function at(e, t, n, r, i, a, o) {
+function Mt(e, t, n, r, i, a, o) {
 	let s = a()?.style, c = s === "female", l = {}, u = Math.max(0, Math.min(1, (i - 24 - 145) / 481)), d = 1.7;
 	if (!s || u <= 0) return {
 		place() {},
@@ -2858,28 +3454,28 @@ function at(e, t, n, r, i, a, o) {
 			depth: c,
 			draw: s
 		});
-	}, p = (e, t, n) => it(e, t, n, a().suit);
+	}, p = (e, t, n) => jt(e, t, n, a().suit);
 	for (let e of ["l", "r"]) {
-		for (let t of Object.keys(nt)) f(`${t}-${e}`, nt[t][0] + nt[t][1] * .6, nt[t][1], p, d - (t === "upper" || t === "fore" ? .02 : 0));
+		for (let t of Object.keys(kt)) f(`${t}-${e}`, kt[t][0] + kt[t][1] * .6, kt[t][1], p, d - (t === "upper" || t === "fore" ? .02 : 0));
 		f(`hand-${e}`, 38, 38, (e, t) => {
 			e.beginPath(), e.arc(t / 2, t / 2, t / 2 - 2, 0, 7), e.fillStyle = a().accent, e.fill();
-		}, 1.67), f(`foot-${e}`, 58, 28, (e, t, n) => it(e, t, n, a().accent), 1.69);
+		}, 1.67), f(`foot-${e}`, 58, 28, (e, t, n) => jt(e, t, n, a().accent), 1.69);
 	}
-	f("torso", c ? 72 : 86, 168, (e, t, n) => it(e, t, n, a().suit, a().accent), 1.71), c && f("hair", 38, 38, (e, t) => {
+	f("torso", c ? 72 : 86, 168, (e, t, n) => jt(e, t, n, a().suit, a().accent), 1.71), c && f("hair", 38, 38, (e, t) => {
 		e.beginPath(), e.arc(t / 2, t / 2, t / 2 - 2, 0, 7), e.fillStyle = a().accent, e.fill();
 	}, 1.72), f("head", 78, 78, (e, t) => {
-		e.beginPath(), e.arc(t / 2, t / 2, t / 2 - 2, 0, 7), e.fillStyle = a().suit, e.fill(), W(e, t * .2, t * .36, t * .6, t * .2, t * .1), e.fillStyle = a().glow, e.fill();
+		e.beginPath(), e.arc(t / 2, t / 2, t / 2 - 2, 0, 7), e.fillStyle = a().suit, e.fill(), G(e, t * .2, t * .36, t * .6, t * .2, t * .1), e.fillStyle = a().glow, e.fill();
 	}, 1.69);
 	function m() {
 		let e = o(), i = Number.isFinite(e) && e !== null;
 		for (let e of Object.values(l)) e.hidden = !i, e.root && (e.root.enabled = i && e.show > .001);
 		if (!i) return;
-		let a = rt(c, e, n), s = t.context, d = (e, t, i, a = 0) => {
+		let a = At(c, e, n), s = t.context, d = (e, t, i, a = 0) => {
 			!e?.alive || e.removing || (e.x = n + (t - n) * u, e.y = r + 145 + (i - 343) * u, e.base.copy(s.worldAt(e.x, e.y, e.depth)), e.inner.setLocalEulerAngles(0, 0, a), e.show >= .99 && e.root.setPosition(e.base));
 		};
 		d(l.head, ...a.head), l.hair && d(l.hair, ...a.hair), d(l.torso, ...a.torso);
 		for (let e of ["l", "r"]) {
-			for (let t of Object.keys(nt)) {
+			for (let t of Object.keys(kt)) {
 				let [n, r] = a[`${t}-${e}`];
 				d(l[`${t}-${e}`], (n[0] + r[0]) / 2, (n[1] + r[1]) / 2, Math.atan2(-(r[1] - n[1]), r[0] - n[0]) * 180 / Math.PI);
 			}
@@ -2895,8 +3491,8 @@ function at(e, t, n, r, i, a, o) {
 }
 //#endregion
 //#region concepts/icons/panel.js
-var ot = () => {}, st = () => ({ incRefCount: ot });
-T({
+var Nt = () => {}, Pt = () => ({ incRefCount: Nt });
+D({
 	C: {
 		ink: "#0B4566",
 		cloud: "#F6F9FC",
@@ -2907,11 +3503,11 @@ T({
 	VS: "canvas",
 	FS_TEX: "canvas",
 	FS_GLASS_TINT: "canvas",
-	sphereMesh: st,
-	torusMesh: st,
-	roundedBox: () => ({ mesh: st() })
-}), z("light");
-var ct = class {
+	sphereMesh: Pt,
+	torusMesh: Pt,
+	roundedBox: () => ({ mesh: Pt() })
+}), re("light");
+var Ft = class {
 	addChild() {}
 	setPosition() {}
 	setRotation() {}
@@ -2921,7 +3517,7 @@ var ct = class {
 	setLocalEulerAngles(e, t, n) {
 		this.angle = -n * Math.PI / 180;
 	}
-}, lt = class {
+}, It = class {
 	constructor(e, t, n) {
 		this.set(e, t, n);
 	}
@@ -2938,9 +3534,9 @@ var ct = class {
 	copy(e) {
 		return Object.assign(this, e);
 	}
-}, ut = {
-	Entity: ct,
-	Vec3: lt,
+}, Lt = {
+	Entity: Ft,
+	Vec3: It,
 	Layer: class {},
 	ShaderMaterial: class {
 		setParameter() {}
@@ -2961,51 +3557,51 @@ var ct = class {
 			};
 		}
 	}
-}, dt = {}, ft = [], pt = /* @__PURE__ */ new Set(), mt = {
-	hands: { targets: ft },
+}, Rt = {}, zt = [], Bt = /* @__PURE__ */ new Set(), Vt = {
+	hands: { targets: zt },
 	addTarget(e, t, n) {
 		let r = {
 			name: e,
 			...n
 		};
-		return ft.push(r), r;
+		return zt.push(r), r;
 	},
 	app: {
-		on: (e, t) => pt.add(t),
-		off: (e, t) => pt.delete(t),
+		on: (e, t) => Bt.add(t),
+		off: (e, t) => Bt.delete(t),
 		scene: { layers: {
-			layerList: [dt],
-			insert: ot
+			layerList: [Rt],
+			insert: Nt
 		} },
 		root: {
-			addChild: ot,
-			findByName: () => ({ render: { meshInstances: [{ material: { getParameter: ot } }] } })
+			addChild: Nt,
+			findByName: () => ({ render: { meshInstances: [{ material: { getParameter: Nt } }] } })
 		}
 	},
 	context: {
-		worldLayer: dt,
+		worldLayer: Rt,
 		camera: { camera: { layers: [] } },
 		pxAt: (e) => e / 1e3,
-		worldAt: (e, t, n) => new lt(e, t, n),
-		mesh: st,
-		quad: st(),
-		texture: () => ({ destroy: ot }),
+		worldAt: (e, t, n) => new It(e, t, n),
+		mesh: Pt,
+		quad: Pt(),
+		texture: () => ({ destroy: Nt }),
 		addRender(e) {
 			e.render = { meshInstances: [{}] };
 		}
 	}
-}, ht = K(mt, ut, {
+}, Ht = ke(Vt, Lt, {
 	profile: "desktop",
 	isReducedMotion: () => !0
-}), gt = new URLSearchParams(location.search), _t = Object.keys(Qe).find((e) => gt.has(e)) ?? "tide", vt = Qe[_t], yt = 0, bt = _t === "female" ? "female" : "male";
-function xt() {
-	let e = vt.map((e, t) => ({
+}), Ut = new URLSearchParams(location.search), Wt = Object.keys(Tt).find((e) => Ut.has(e)) ?? "tide", Gt = Tt[Wt], Kt = 0, qt = Wt === "female" ? "female" : "male";
+function Jt() {
+	let e = Gt.map((e, t) => ({
 		id: String(t),
 		label: e,
 		art: e,
-		selected: t === yt
+		selected: t === Kt
 	})), t = {
-		style: bt,
+		style: qt,
 		suit: "#2074A3",
 		accent: "#FFBC45",
 		glow: "#33CFCC"
@@ -3015,7 +3611,7 @@ function xt() {
 			id: e,
 			style: e,
 			label: t ? "Female" : "Male",
-			selected: e === bt
+			selected: e === qt
 		})),
 		colours: [],
 		sections: [{
@@ -3037,7 +3633,7 @@ function xt() {
 			title: "Profile preview",
 			name: "Avery",
 			tier: "Premium",
-			icon: e[yt],
+			icon: e[Kt],
 			glow: t.glow,
 			stats: [{ label: "24 sessions" }, { label: "7 day streak" }],
 			activityTitle: "Recent activity",
@@ -3051,45 +3647,45 @@ function xt() {
 		}
 	};
 }
-var St = et({
-	kit: ht,
-	menu: mt
+var Yt = Dt({
+	kit: Ht,
+	menu: Vt
 }, {
-	model: xt(),
+	model: Jt(),
 	actions: {
 		chooseIcon(e) {
-			yt = Number(e), St.update(xt());
+			Kt = Number(e), Yt.update(Jt());
 		},
 		chooseModel(e) {
-			bt = e, St.update(xt());
+			qt = e, Yt.update(Jt());
 		}
 	}
-}), $ = document.querySelector("canvas"), Ct = $.getContext("2d");
-function wt() {
-	for (let e = 0; e < 12; e++) for (let e of pt) e(1 / 30);
+}), $ = document.querySelector("canvas"), Xt = $.getContext("2d");
+function Zt() {
+	for (let e = 0; e < 12; e++) for (let e of Bt) e(1 / 30);
 }
-St.reveal({ delay: 0 }), wt(), St.parts.find((e) => e.name === "avatar-tab-icon").target.onSelect("click");
-function Tt() {
-	wt();
-	let { width: e, height: t } = ht.layout;
-	$.width = innerWidth * devicePixelRatio, $.height = innerHeight * devicePixelRatio, Ct.scale($.width / e, $.height / t), Ct.translate(e / 2 - 800, t / 2 - 500);
-	for (let e of [...St.parts].sort((e, t) => t.depth - e.depth)) {
+Yt.reveal({ delay: 0 }), Zt(), Yt.parts.find((e) => e.name === "avatar-tab-icon").target.onSelect("click");
+function Qt() {
+	Zt();
+	let { width: e, height: t } = Ht.layout;
+	$.width = innerWidth * devicePixelRatio, $.height = innerHeight * devicePixelRatio, Xt.scale($.width / e, $.height / t), Xt.translate(e / 2 - 800, t / 2 - 500);
+	for (let e of [...Yt.parts].sort((e, t) => t.depth - e.depth)) {
 		if (e.hidden) continue;
-		Ct.save(), Ct.translate(e.x, e.y), Ct.rotate(e.inner.angle || 0);
+		Xt.save(), Xt.translate(e.x, e.y), Xt.rotate(e.inner.angle || 0);
 		let [t, n] = e.canvasSize;
-		Ct.drawImage(e.canvas, -t / 2, -n / 2, t, n), Ct.restore();
+		Xt.drawImage(e.canvas, -t / 2, -n / 2, t, n), Xt.restore();
 	}
 }
-function Et(e) {
-	let { width: t, height: n } = ht.layout, r = 800 + (e.clientX / innerWidth - .5) * t, i = 500 + (e.clientY / innerHeight - .5) * n;
-	return St.parts.find((e) => e.target && !e.target.disabled && Math.abs(e.x - r) <= e.w / 2 && Math.abs(e.y - i) <= e.h / 2);
+function $t(e) {
+	let { width: t, height: n } = Ht.layout, r = 800 + (e.clientX / innerWidth - .5) * t, i = 500 + (e.clientY / innerHeight - .5) * n;
+	return Yt.parts.find((e) => e.target && !e.target.disabled && Math.abs(e.x - r) <= e.w / 2 && Math.abs(e.y - i) <= e.h / 2);
 }
 $.onpointermove = (e) => {
-	$.style.cursor = Et(e) ? "pointer" : "default";
+	$.style.cursor = $t(e) ? "pointer" : "default";
 }, $.onclick = (e) => {
-	Et(e)?.target.onSelect("click"), Tt();
+	$t(e)?.target.onSelect("click"), Qt();
 }, window.onresize = () => {
-	St.update(xt()), Tt();
-}, Tt();
+	Yt.update(Jt()), Qt();
+}, Qt();
 //#endregion
 </script></html>

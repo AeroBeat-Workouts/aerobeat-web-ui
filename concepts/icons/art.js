@@ -1,7 +1,18 @@
 import { animals, animal } from './animals.js';
 import { workout, sport } from './workout.js';
 
+import * as breeds from './breeds.js';
+import * as friends from './friends.js';
+import * as entertainment from './entertainment.js';
+import * as food from './food.js';
+import * as flags from './flags.js';
+import * as winter from './winter.js';
+import * as newyear from './newyear.js';
+import * as aqua from './aqua.js';
+
+const roundThree = { breeds, friends, entertainment, food, flags, winter, newyear, aqua };
 export const collections = {
+  ...Object.fromEntries(Object.entries(roundThree).map(([key, set]) => [key, set.names])),
   male: ['Ace', 'Sprint', 'Bass', 'Afterburn', 'Titan', 'Champion'],
   female: ['Skye', 'Breeze', 'Melody', 'Neon', 'Vega', 'Reign'],
   workout, animals,
@@ -33,6 +44,13 @@ export function paintAvatarIcon(g, icon, cx, cy, r) {
   function star(x,y,s) {
     g.save(); g.translate(x,y); g.scale(s,s);
     shape('M0 -8 Q1 -1 7 0 Q1 1 0 8 Q-1 1 -7 0 Q-1 -1 0 -8',white); g.restore();
+  }
+  for (const set of Object.values(roundThree)) {
+    const index = set.names.indexOf(icon.art);
+    if (index < 0) continue;
+    g.clip(dot(0,0,40));
+    set.paint(g,index);
+    g.restore(); return;
   }
   const a = animals.indexOf(icon.art), w = workout.indexOf(icon.art);
   const female = collections.female.includes(icon.art);
