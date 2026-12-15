@@ -5196,7 +5196,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const tap = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
         const advance = () => { now += 50; for (const fn of updates) if (!before.has(fn)) fn(.05); };
         const settle = () => { for (let i = 0; i < 10; i++) advance(); show(); };
-        const whole = p => { const v = p.scrollViewports[0]; return !p.hidden && p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01 && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01; };
+        const editorBounds = () => {
+          const frame = get('preview-song-editor');
+          return { x: frame.x - frame.w / 2, y: frame.y - frame.h / 2, w: frame.w, h: frame.h };
+        };
+        const whole = (p, v = p.scrollViewports[0]) => !p.hidden && p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01 && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01;
+        const editorPreview = () => {
+          if (profile !== 'mobile') return seek('preview-song-preview', 'preview-editor');
+          const bounds = editorBounds();
+          for (const key of ['cover', 'editor-header', 'preview', 'share', 'report', 'play', 'skip', 'difficulty', 'charts', 'reset', 'close']) {
+            const part = get(`preview-song-${key}`);
+            assert.ok(!part.scrollViewports && whole(part, bounds), `Fixed mobile editor shows ${key} in bounds`);
+          }
+          for (const direction of ['up', 'down']) {
+            const arrow = get(`preview-editor-${direction}`);
+            assert.ok(arrow.disabled && whole(arrow, bounds), `Fixed editor ${direction} is visible and inactive`);
+          }
+          return get('preview-song-preview');
+        };
         const reset = list => { let steps = 0, up; while ((up = screen.parts.find(p => p.name === `${list}-up`)) && !up.disabled) { assert.ok(steps++ < 100); tap(up); settle(); } };
         const seek = (name, list = 'preview-songs') => { reset(list); const p = get(name); let steps = 0; while (!whole(p)) { const down = get(`${list}-down`); assert.ok(!down.disabled && steps++ < 100, `${profile}: reach native ${name}`); tap(down); settle(); } return p; };
         const pose = p => painted(p).shapes;
@@ -5227,7 +5244,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           publish({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map((r, i) => i ? r : { ...r, audioPreview: { playing: true, enabled: true } }) } });
           assert.equal(get(audioName(records[0].id)), button); assert.notEqual(button.tex, audioTexture); assert.equal(rowCopy(records[0].id).tex, editTexture, 'Acknowledged playback does not invent history/metadata'); assert.notDeepEqual(pose(button), playPose, 'Stop art follows host acknowledgement'); assert.equal(playInk(button), false);
           const stopStart = uploads.length, stopCount = calls.length; tap(button); assert.equal(calls.length, stopCount + 1); assert.ok(calls.at(-1).every((v, i) => v === [records[0].id, false, button, 'ray'][i])); assert.equal(uploads.length, stopStart);
-          tap(seek(rowName(records[0].id))); assert.equal(editorOpen(), true); const editorAudio = seek('preview-song-preview', 'preview-song-settings'); assert.equal(playInk(editorAudio), false, 'Editor reflects the same acknowledged stop fact');
+          tap(seek(rowName(records[0].id))); assert.equal(editorOpen(), true); const editorAudio = editorPreview(); assert.equal(playInk(editorAudio), false, 'Editor reflects the same acknowledged stop fact');
           const editorStart = uploads.length, editorCount = calls.length; tap(editorAudio); assert.equal(calls.length, editorCount + 1); assert.ok(calls.at(-1).every((v, i) => v === [records[0].id, false, editorAudio, 'ray'][i])); assert.equal(uploads.length, editorStart);
           publish({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(r => ({ ...r, audioPreview: { playing: false, enabled: true } })) } }); closeEditor();
           for (const [playedBefore, completed] of [[true, false], [false, true], [null, true], [null, null]]) {
@@ -5235,7 +5252,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             if (profile === 'mobile') { tap(get('preview-tab-playlist')); settle(); }
             const old = screen.parts.slice(), targets = old.map(p => p.target); publish({ ...facts, playlist: { ...facts.playlist, completed, songs: facts.playlist.songs.map((r, i) => i ? r : { ...r, playedBefore }) } }); assert.ok(old.every((p, i) => screen.parts[i] === p && p.target === targets[i]));
             seek(rowName(records[0].id)); history(rowCopy(records[0].id), playedBefore); history(get('preview-cover'), completed);
-            tap(get(rowName(records[0].id))); reset('preview-song-settings'); history(get('preview-song-cover'), playedBefore); closeEditor();
+            tap(get(rowName(records[0].id))); reset('preview-editor'); history(get('preview-song-cover'), playedBefore); closeEditor();
           }
           if (profile === 'mobile') { tap(get('preview-tab-playlist')); settle(); }
           button = seek(audioName(records[0].id));
@@ -5257,7 +5274,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const prior = facts;
             const audioFacts = audioPreview => ({ ...prior, playlist: { ...prior.playlist, songs: prior.playlist.songs.map((r, i) => i ? r : { ...r, audioPreview }) } });
             const hoverCopy = (p, expected) => {
-              assert.ok(whole(p) && !p.target.disabled);
+              const fixed = profile === 'mobile' && p.name === 'preview-song-preview';
+              assert.ok(whole(p, fixed ? editorBounds() : undefined) && !p.target.disabled);
               for (const target of menu.hands.targets) target.hover = false;
               p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1);
               const tip = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
@@ -5267,7 +5285,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             for (const editor of [false, true]) {
               publish(audioFacts({ playing: false, enabled: true }));
               if (editor) { tap(seek(rowName(records[0].id))); assert.equal(editorOpen(), true); }
-              const p = seek(editor ? 'preview-song-preview' : audioName(records[0].id), editor ? 'preview-song-settings' : 'preview-songs');
+              const p = editor ? editorPreview() : seek(audioName(records[0].id));
               const target = p.target;
               for (const [reason, playing, expected] of [['Preview unavailable', false, 'Preview unavailable'], ['Updated host reason', false, 'Updated host reason'], [null, false, 'Preview'], ['  ', true, 'Stop Preview']]) {
                 publish(audioFacts({ playing, enabled: false, reason }));

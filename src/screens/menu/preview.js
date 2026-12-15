@@ -57,7 +57,8 @@ const nextDifficulty = value => value === 'auto' ? 1 : value === 5 ? 'auto' : va
  */
 export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
-  const ui = { tab: model.initialPanel ?? 'workout', song: null, overlay: null, offsets: {} };
+  const initialSong = model.playlist.songs.find(s => s.id === model.initialSongId);
+  const ui = { tab: initialSong ? 'playlist' : model.initialPanel ?? 'workout', song: initialSong?.id ?? null, overlay: null, offsets: {} };
   const measure = document.createElement('canvas').getContext('2d');
   function wholeLines(value, width, size, weight = 700) {
     if (value == null || value === '') return [];
@@ -218,8 +219,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     function suspend(scope, hidden) {
       if (hidden === !!scope.hidden) return;
       if (hidden) {
-        scope.hidden = new Map(scope.parts.map(it => [it, { hidden: it.hidden, disabled: it.disabled }]));
-        for (const it of scope.parts) { it.hidden = true; disableTarget(menu, it, true); }
+        // The mobile switcher still owns navigation while the body shows a song.
+        const body = scope.parts.filter(it => !scope.switcher?.includes(it));
+        scope.hidden = new Map(body.map(it => [it, { hidden: it.hidden, disabled: it.disabled }]));
+        for (const it of body) { it.hidden = true; disableTarget(menu, it, true); }
       } else {
         for (const [it, state] of scope.hidden) { it.hidden = state.hidden; disableTarget(menu, it, state.disabled); }
         scope.hidden = null;
@@ -571,8 +574,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     function buildBase(scope) {
       inScope(scope, () => {
         const switcher = panelSwitcher(ctx, { id: 'preview', tabs: TABS, selected: ui.tab,
-          onSelect: key => { if (!scope.dead && !scope.hidden) selectPresentation({ tab: key }); } });
+          onSelect: key => { if (!scope.dead) selectPresentation({ tab: key }); } });
         if (narrow) {
+          scope.switcher = switcher;
           const section = switcher[0];
           modesTop = section.y + section.h / 2 + L.gap + 2 * PANEL_FRAME_OUTSET;
         }

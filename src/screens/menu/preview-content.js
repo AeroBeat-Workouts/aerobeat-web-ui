@@ -1,6 +1,6 @@
 // @ts-check
 // Private native content only. The owning Preview controls scope, state and lifetime.
-import { text, rr, glyph, coverRect, rowBackground, palette, hoverTip, strokeWidth } from '../../menu-kit/index.js';
+import { homeV2Chevron, text, rr, glyph, coverRect, rowBackground, palette, hoverTip, strokeWidth } from '../../menu-kit/index.js';
 
 export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, list, setting, simple, invoke, view, song,
   selectPresentation, closeSong, wholeLines, titleLayout, actions = {}, ui = {} }) {
@@ -241,11 +241,32 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   function previewControl() {
     return { height: target, make: (x, y, W, H) => [audioButton('preview-song-preview', song, x, y, W, H)] };
   }
+  const songDetail = r => [r.artist, r.length].filter(Boolean).join(' · ');
+  function compactHeaderFits(r, width) {
+    const beside = width - 2 * target - gap;
+    return m.id === 'mobile' && width >= 3 * target + 2 * gap && !r.unavailableReason &&
+      wholeLines(r.title, beside, 34).length <= 1 && wholeLines(songDetail(r), beside, 24, 400).length <= 1 &&
+      wholeLines(sourceText(r.source), beside - (r.source?.logo ? 56 : 20), size).length <= 1;
+  }
+  function compactHeader(x, y, width) {
+    const art = 2 * target, beside = width - art - gap;
+    plate('preview-song-cover', x - (width - art) / 2, y, art, art, (g, W, H) => {
+      coverRect(g, song().artwork, 0, 0, W, H, 12); historyCircle(g, W, 0, song().playedBefore);
+    }, undefined, () => [song().artwork, song().playedBefore]);
+    plate('preview-song-editor-header', x + (art + gap) / 2, y, beside, art, (g, W) => {
+      const r = song(), label = sourceText(r.source), logo = r.source?.logo;
+      text(g, r.title, 0, 34, { size: 34, max: W });
+      text(g, songDetail(r), 0, 72, { size: 24, weight: 400, max: W });
+      if (!label && !logo) return;
+      const inset = logo ? 48 : 12, badge = label === 'AeroBeat' ? 164 : W;
+      rr(g, 0, 91, badge, 44, 16); g.fillStyle = palette.text; g.fill();
+      if (logo) coverRect(g, logo, 10, 98, 30, 30, 0);
+      text(g, label, inset, 121, { size, color: palette.panelFill, max: badge - inset - 8 });
+    }, undefined, () => { const r = song(); return [r.title, r.artist, r.length, ...sourceValues(r.source)]; });
+  }
   function editor(x, w, top, bottom) {
     frame('preview-song-editor', x, w, top, bottom);
-    const width = w - 48, id = song().id, specs = [header('song', song, width),
-      { height: target, make: (x, y, W) => toolbar('song', song, x, y, W) }];
-    if (song().audioPreview != null) specs.push(previewControl());
+    const width = w - 48, id = song().id, specs = [];
     const description = descriptionSpec('song', song, width); if (description) specs.push(description);
     specs.push((x, y, W, H) => [false, true].map((skip, i) => {
       const half = (W - gap) / 2;
@@ -263,10 +284,30 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       plate('preview-song-reset', x, y, W, H, g => { rowBackground(g, W, H); paintLines(g, resetLines, 20, (H - resetLines.length * pitch) / 2, W - 40, 700); },
         (p, input) => { if (!p.disabled) invoke(actions.usePlaylistSettings, id, p, input); },
         () => [song().overridden], () => busy() || !callable('usePlaylistSettings')) ] });
-    const closeTop = bottom - 24 - target;
-    list('preview-editor', x, w, top + 24, specs, rowH, 'preview-song-editor', { bottom: bottom - target - gap });
-    // Parent list reserves its arrows; the close is independently reachable at the bottom.
-    plate('preview-song-close', x, closeTop + target / 2, width, target, (g, W, H) => {
+    const footer = bottom - 24 - target / 2, audio = song().audioPreview != null;
+    const heights = specs.map(spec => typeof spec === 'function' ? rowH : spec.height);
+    const space = (bottom - top - 48 - 4 * target - heights.reduce((a, b) => a + b, 0)) / (specs.length + 2);
+    const compact = space >= gap && compactHeaderFits(song(), width);
+    const wide = width - 2 * (target + gap), left = x - width / 2, right = x + width / 2;
+    if (compact) {
+      compactHeader(x, top + 24 + target, width);
+      const controls = top + 24 + 2.5 * target + space;
+      if (audio) audioButton('preview-song-preview', song, left + wide / 2, controls, wide, target);
+      toolbar('song', song, audio ? right - target - gap / 2 : x, controls, width);
+      let at = controls + target / 2 + space;
+      specs.forEach((spec, i) => {
+        const h = heights[i];
+        (typeof spec === 'function' ? spec : spec.make)(x, at + h / 2, width, h);
+        at += h + space;
+      });
+      homeV2Chevron({ kit, menu }, 'preview-editor-up', left + target / 2, footer, 'up', true, () => {});
+      homeV2Chevron({ kit, menu }, 'preview-editor-down', left + 1.5 * target + gap, footer, 'down', true, () => {});
+    } else {
+      if (audio) specs.unshift(previewControl());
+      specs.unshift(header('song', song, width), { height: target, make: (x, y, W) => toolbar('song', song, x, y, W) });
+      list('preview-editor', x, w, top + 24, specs, rowH, 'preview-song-editor', { bottom: bottom - target - gap });
+    }
+    plate('preview-song-close', compact ? right - wide / 2 : x, footer, compact ? wide : width, target, (g, W, H) => {
       rowBackground(g, W, H); text(g, 'Close', W / 2, H / 2 + size * .36, { size, align: 'center' });
     }, (p, input) => { if (!p.disabled) closeSong(p, input); }, () => [], busy);
   }
@@ -306,7 +347,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   function editorShape(snapshotSong, innerWidth) {
     if (!snapshotSong) return [];
-    return [headerLayout(snapshotSong, innerWidth, false).h, descriptionShape(snapshotSong, innerWidth), snapshotSong.audioPreview != null,
+    return [compactHeaderFits(snapshotSong, innerWidth), headerLayout(snapshotSong, innerWidth, false).h, descriptionShape(snapshotSong, innerWidth), snapshotSong.audioPreview != null,
       lines('Reset to playlist settings', innerWidth - 40, 700).length];
   }
   return { playlist, editor, description, report, playlistShape, editorShape };

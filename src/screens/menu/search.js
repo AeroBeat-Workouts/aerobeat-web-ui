@@ -50,7 +50,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
     const before = new Set(kit.items), owned = [], motions = new Set(), movers = new Set(), bindings = [], lists = [];
     const m = kit.metrics, L = kit.layout, narrow = m.id === 'mobile';
     const { TEXT_MIN, BODY, H2, H3, TARGET_MIN: HIT, TARGET_GAP: GAP, ICON } = m;
-    const PAD = 24, PITCH = HIT + GAP, TOP = L.centre.top + (narrow ? NARROW.sectionH + L.centre.top - (L.headerY + L.headerH / 2) : 0);
+    const PAD = 24, PITCH = HIT + GAP, TOP = L.centre.top + (narrow ? NARROW.sectionH + PAD : 0);
     const BOTTOM = L.centre.bottom, ROW0 = TOP + PAD, ctx = { kit, menu, ctx: menu.context }, mid = top => top + HIT / 2;
     const stroke = n => strokeWidth(n, m), titleSize = Math.max(TEXT_MIN, 30);
     const fit = (g, value, max, size, weight = 700) => {
@@ -110,10 +110,10 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
         row.scrollViewports = [viewport]; row.scrollList = name;
         rows.push(row); places.push(movingPart(ctx, row, viewport, movers));
       }
-      const y = top + viewport.h + GAP + HIT / 2, dx = Math.max(55, (HIT + GAP) / 2);
+      const y = narrow ? BOTTOM - PAD - HIT / 2 : top + viewport.h + GAP + HIT / 2, dx = Math.max(55, (HIT + GAP) / 2);
       motion.arrows = [homeV2Chevron(ctx, `search-${name === 'filters' ? 'filter' : name}-up`, x - dx, y, 'up', false, () => { if (!dead && !popup && !inactive() && !extraBusy()) motion.move(-1); }),
         homeV2Chevron(ctx, `search-${name === 'filters' ? 'filter' : name}-down`, x + dx, y, 'down', false, () => { if (!dead && !popup && !inactive() && !extraBusy()) motion.move(1); })];
-      motion.scrollName = name; lists.push(motion); motion.paint(); return { motion, rows, viewport };
+      motion.scrollName = name; lists.push(motion); motion.paint(); return { rows, arrowY: y };
     }
     function filters(x, width) {
       const inner = width - PAD * 2, left = x - inner / 2, n = FILTERS.length;
@@ -188,7 +188,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
       if (snapshot.paging) {
         // Leave scrolling's centred Up/Down pair intact; existing remote page actions
         // occupy its outer slots, as in the real host, without a second result engine.
-        const y = Math.min(BOTTOM - PAD - HIT / 2, rows.viewport.y + rows.viewport.h + GAP + HIT / 2);
+        const y = rows.arrowY;
         for (const [key, delta] of [['prev', -1], ['next', 1]]) {
           const action = delta < 0 ? actions.previousPage : actions.nextPage;
           bind(plate(`search-page-${key}`, x + delta * (inner / 2 - 60), y, 120, HIT, (g, W, H) => {
@@ -232,10 +232,13 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
       hoverTip(kit, desc, 'Read more', { width: 240, height: HIT });
       const records = () => selected()?.items ?? [];
       const rows = list('songs', owner, x, inner, songsTop, HIT, records, (g, W, H, s) => {
-        const lenW = 64, max = W - lenW - 12, size = Math.max(TEXT_MIN, Math.min(28, BODY)), [y1, y2] = twoLines(HIT, size, TEXT_MIN);
+        const lenW = 64, max = narrow ? W : W - lenW - 12, size = Math.max(TEXT_MIN, Math.min(28, BODY)), [y1, y2] = twoLines(HIT, size, TEXT_MIN);
         text(g, fit(g, s.title, max, size), 0, y1, { size, max, color: s.selected ? palette.highlight : palette.text });
-        text(g, fit(g, s.artist, max, TEXT_MIN, 400), 0, y2, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max });
-        text(g, s.length, W, y1, { size: TEXT_MIN, weight: 400, align: 'right', max: lenW });
+        const suffix = narrow && s.length ? ` · ${s.length}` : '';
+        g.font = `400 ${TEXT_MIN}px ${FONT}`;
+        const artist = fit(g, s.artist, max - g.measureText(suffix).width, TEXT_MIN, 400);
+        text(g, artist + suffix, 0, y2, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max });
+        if (!narrow) text(g, s.length, W, y1, { size: TEXT_MIN, weight: 400, align: 'right', max: lenW });
       }, actions.selectDetailItem ? (item, p, input) => invoke(actions.selectDetailItem, selected().id, item.id, p, input) : undefined,
       item => !item || item.disabled, item => [item?.title, item?.artist, item?.length, item?.selected, item?.disabled]);
       rows.rows.forEach((row, i) => hoverTip(kit, row, () => { const s = records()[i]; return s ? `${s.title} · ${s.artist}` : ''; }, { width: 420 }));

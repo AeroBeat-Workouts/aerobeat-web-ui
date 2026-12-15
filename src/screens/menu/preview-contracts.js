@@ -41,7 +41,7 @@
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
  * modifiers:ReadonlyArray<PreviewModifier>,settings:PreviewSettings,theme:PreviewTheme|null,
  * progress:PreviewProgress,start:PreviewStart,busy:boolean,message:string|null,
- * initialPanel?:'modifiers'|'workout'|'playlist'
+ * initialPanel?:'modifiers'|'workout'|'playlist',initialSongId?:string
  * }>} PreviewModel
  *
  * Difficulty is FREE and keeps Auto. Charts has only AeroBeat/BeatSaver choices;
