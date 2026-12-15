@@ -461,7 +461,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke();
             }
             const layout = modePresentation(view).records.find(record => record.i === i);
-            if (layout.art) drawPreviewModeIcon(g, kind, 12 + layout.art / 2, H / 2, layout.art, motion.phase);
+            if (layout.art) drawPreviewModeIcon(g, kind, 12 + layout.art / 2, H / 2, layout.art, motion.phase, m.STROKE_MIN);
             const textTop = (H - layout.copyH) / 2;
             layout.lines.forEach((line, j) => text(g, line, kind === 'mix' ? (W - layout.crown) / 2 : layout.textX, textTop + BODY * .95 + j * BODY * 1.3,
               { size: BODY, align: kind === 'mix' ? 'center' : 'left', color: '#FFFFFF', max: layout.textW }));

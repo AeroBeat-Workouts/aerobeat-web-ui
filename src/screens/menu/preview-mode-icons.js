@@ -3,10 +3,11 @@ import { createTransitionCueTimeline, paintTransitionSign } from '../../menu-kit
 
 // The Preview button supplies its own caption and background.
 export const modeDurations = createTransitionCueTimeline([]).durations;
-export function drawPreviewModeIcon(g, kind, cx, cy, size, phase) {
+export function drawPreviewModeIcon(g, kind, cx, cy, size, phase, strokeMin) {
   g.save();
   g.translate(cx, cy + size * .1);
   g.scale(size / 7, -size / 7);
-  paintTransitionSign(g, kind, phase, 'aqua', modeDurations.boxing, false);
+  // Convert the menu profile's pixel floor into the sign's local units.
+  paintTransitionSign(g, kind, phase, 'aqua', modeDurations.boxing, false, strokeMin * 7 / size);
   g.restore();
 }

@@ -2798,7 +2798,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const plainMix = mode.label === 'Mixed', icon = paint.artTransforms.find(t => typeof t[0] === 'number'), paths = paint.shapes.filter(s => s.svg);
           const right = mode.locked ? api.lockBadgeLayout(p.w, p.h, m).left : p.w;
           if (plainMix) { assert.equal(paint.artTransforms.length, 0); assert.equal(paths.length, 0, 'C4 plain smaller Mix has NO glyph'); assert.deepEqual([paint.text[0].align, paint.text[0].x], ['center', right / 2]); }
-          else { assert.ok(icon); checkSign(paint, mode.label === 'Flow'); }
+          else {
+            assert.ok(icon); checkSign(paint, mode.label === 'Flow');
+            if (mode.label === 'Flow') {
+              const outlines = paths.filter(s => s.op === 'stroke');
+              assert.equal(outlines.length, 2);
+              for (const outline of outlines) assert.ok(outline.stroke >= m.STROKE_MIN - .001, `${profile}: scaled Flow outline clears the profile floor`);
+            }
+          }
           for (const t of paint.text) {
             assert.equal(t.size, m.BODY);
             if (!plainMix) assert.ok(t.x >= icon[2] + icon[0] * 3.5 + 8 - .01, 'Flow/Boxing art stays LEFT of label');
