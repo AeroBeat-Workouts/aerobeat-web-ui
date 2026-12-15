@@ -64,8 +64,10 @@ function buildPlaying(kit, menu, model, actions) {
     if (media) {
       const sw = media.videoWidth || media.width, sh = media.videoHeight || media.height;
       if (sw && sh) {
-        const scale = Math.max(width / sw, artH / sh);
-        g.save(); rr(g, 24, 24, width, artH, 28); g.clip();
+        const aspect = media === frame ? 16 / 9 : 1;
+        const mediaW = Math.min(width, artH * aspect), mediaH = mediaW / aspect;
+        const scale = Math.max(mediaW / sw, mediaH / sh);
+        g.save(); rr(g, (W - mediaW) / 2, 24 + (artH - mediaH) / 2, mediaW, mediaH, 28); g.clip();
         g.drawImage(media, (W - sw * scale) / 2, 24 + (artH - sh * scale) / 2, sw * scale, sh * scale); g.restore();
       }
     }
@@ -77,11 +79,17 @@ function buildPlaying(kit, menu, model, actions) {
     const fill = width * opacity(state.progress);
     if (fill) { rr(g, 24, track, fill, 10, Math.min(5, fill / 2)); g.fillStyle = palette.highlight; g.fill(); }
     text(g, state.time, W / 2, track + meta + 23, vr ? 46 : meta, width);
-    const row = track + 2.4 * meta + 28, dots = state.difficulty?.dots ?? [], span = dots.length * 29;
-    text(g, state.difficulty?.label, (W - span) / 2, row, meta, width - span - 12);
+    const row = track + 2.4 * meta + 28, label = state.difficulty?.label;
+    const dots = (state.difficulty?.dots ?? []).filter(active => active != null);
+    const span = dots.length ? 20 + (dots.length - 1) * 29 : 0;
+    const spacing = label && span ? 16 : 0, available = width - span - spacing;
+    g.save(); g.font = `700 ${meta}px ${FONT}`;
+    const word = Math.min(available, g.measureText(label ?? '').width);
+    g.restore();
+    const start = (W - word - spacing - span) / 2;
+    text(g, label, start + word / 2, row, meta, available);
     dots.forEach((active, i) => {
-      if (active == null) return;
-      g.beginPath(); g.arc(W - 38 - span + (i + 1) * 29, row - meta * .35, 10, 0, Math.PI * 2);
+      g.beginPath(); g.arc(start + word + spacing + 10 + i * 29, row - meta * .35, 10, 0, Math.PI * 2);
       if (active) { g.fillStyle = palette.highlight; g.fill(); }
       g.lineWidth = strokeWidth(2, m); g.strokeStyle = palette.disabled; g.stroke();
     });
@@ -105,7 +113,7 @@ function buildPlaying(kit, menu, model, actions) {
     }, (it, input) => {
       if (removed || !it.alive || it.removing || it.hidden || it.disabled || blocked()) return;
       actions.pause?.(state.playlistId, state.songId, it, input);
-    }, { depth: 1.55, label: state.pause.label });
+    }, { depth: 1.55, frontFacing: true, label: state.pause.label });
     const feedbackY = () => vr && state.mode === 'boxing' ? 750 : 600;
     const feedback = part(kit, 'hud-feedback', 800, feedbackY(), 420, 130, (g, W, H) => {
       const f = state.feedback; if (!f?.label) return;

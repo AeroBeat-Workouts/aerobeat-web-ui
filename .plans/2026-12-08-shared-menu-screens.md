@@ -2,7 +2,19 @@
 
 **Date:** 2026-12-08
 
-## Active — December 14, six changes ready for 813
+## Active — December 14, shared SDK promotion and retired menus
+
+10h.9 · 813 gave `423676b4` a local GO after checking 24/24 links. Promote the four SDK files to main. Preserve 12px clearance for locked Mix by centering inside the area left of the crown. Worker a748f9e9 updated the canvas recorder and animation regressions, exposing the locked Mix collision. After correction, worker and parent both passed `npm run check:menu-kit` (source only). Next: 467 publishes and retests both Latest hosts. Review assets alone are not a release.
+
+10h.13 · Lead92 · aerobeat-web-ui-xqm.37.41.13. Quest 3 still reached Friends. Remove the Home Friends and Activity tabs and standalone Friends UI. Retain the daily cover, history roulette and progress. Leave backend data untouched. Coordinate all retired routes and imports with 467 before dropping the standalone export. Recheck both Latest hosts.
+
+## December 14, Settings review sample
+
+10h.11 · Lead92 · aerobeat-web-ui-xqm.37.41.11. Work in `.review/settings92` against `423676b` only. Theme and Weekly Goal source changes returned by workers b280b439 and 078e06a3; syntax checked, not visually verified. Next: Settings and More, Avatar (Style A / Style B, rotating 3D and stance loops), sign-in, code and provider. Achievements is design only. Check spacing and local refreshes, build both versions, test live links and collect independent review before sending to 813 and Coordinator.
+
+Latest mock `b113f725` + SDK `9020d548`: runner reports 280 pass, six repeat failures in Preview copy/hover and Home paint, peeks and movement. Pause text now fits. See run `20261214-185020-mock`. Game retest remains separate.
+
+## December 14, six changes delivered to 813 at `423676b`
 
 10h.9 · Lead92 · aerobeat-web-ui-xqm.37.41.9. `.plans/approved-baseline/six/review-index.html` compares the corrected `a9a84b3` sample with six isolated changes. Serve locally over HTTP. All 24 links opened in Playwright. VP9 failed decoding; the VP8 sample advanced in both versions. Flow and Boxing each produced eight distinct frames. Before and after patches verified by reconstruction. Fresh QA `2c4ac6f8-2b7d-4103-aae5-78a50050d3d3` verified running then finished inspecting the index, 16 linked captures and four live views. No actionable mismatch. The VR sample lacks a partial row; flat shows the fade. See the folder README for limits. Next: 813 review, then separate 10h.11 Settings round. No production adoption implied.
 

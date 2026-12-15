@@ -4,7 +4,7 @@ import { part, text, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palet
   panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
   homeV2Chevron, strokeWidth, lockBadgeLayout, crownBadge, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 import { createPreviewContent } from './preview-content.js';
-import { drawPreviewModeIcon, PREVIEW_MODE_ICON_DURATION_MS } from './preview-mode-icons.js';
+import { drawPreviewModeIcon, modeDurations } from './preview-mode-icons.js';
 
 const modeIcon = choice => {
   const kind = String(choice.icon ?? choice.label).toLowerCase();
@@ -443,13 +443,16 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         ...specs.filter((_, i) => accessibility(view.modifiers[i])),
         ...(hasTheme(view.theme) ? [{ make: theme, height: themeLayout(w - 48, m).h }] : []),
         ...specs.filter((_, i) => !accessibility(view.modifiers[i])),
-      ]);
+      ], rowH, 'preview-modifiers', { peek: true });
     }
     // One native builder/painter/intent path, always inside Settings.
     function modes(x, y, W, H) {
         return modeLayout(view.modes, W, m).map(({ i, w: width, h, x: dx, y: dy }) => {
           const read = () => view.modes[i];
-          const motion = { selected: presentedModeSelected(view.modes, read()), phase: 1, it: null, scope: activeScope };
+          const kind = modeIcon(read());
+          const duration = modeDurations[kind];
+          const selected = presentedModeSelected(view.modes, read());
+          const motion = { selected, duration, phase: selected && duration && !kit.reducedMotion ? 0 : 1, it: null, scope: activeScope };
           const it = plate(`preview-mode-${read().id}`, x - W / 2 + dx, y - H / 2 + dy, width, h, (g, W, H) => {
             const c = read(), kind = modeIcon(c);
             rr(g, 0, 0, W, H, Math.min(28, H / 2)); g.fillStyle = '#0B4566'; g.fill();
@@ -460,8 +463,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             const layout = modePresentation(view).records.find(record => record.i === i);
             if (layout.art) drawPreviewModeIcon(g, kind, 12 + layout.art / 2, H / 2, layout.art, motion.phase);
             const textTop = (H - layout.copyH) / 2;
-            layout.lines.forEach((line, j) => text(g, line, layout.textX, textTop + BODY * .95 + j * BODY * 1.3,
-              { size: BODY, color: '#FFFFFF', max: layout.textW }));
+            layout.lines.forEach((line, j) => text(g, line, kind === 'mix' ? (W - layout.crown) / 2 : layout.textX, textTop + BODY * .95 + j * BODY * 1.3,
+              { size: BODY, align: kind === 'mix' ? 'center' : 'left', color: '#FFFFFF', max: layout.textW }));
           }, (p, input) => {
             if (!p.disabled) {
               invoke(actions.selectMode, read().id, p, input);
@@ -605,7 +608,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       for (const motion of modeAnimations.values()) {
         if (motion.scope.dead || motion.scope.hidden || !motion.it.alive || motion.it.hidden || motion.phase === 1) continue;
         if (kit.motionPaused && !kit.reducedMotion) continue;
-        motion.phase = kit.reducedMotion || reducedMotion?.matches ? 1 : Math.min(1, motion.phase + elapsed / PREVIEW_MODE_ICON_DURATION_MS);
+        motion.phase = kit.reducedMotion || reducedMotion?.matches ? 1 : (motion.phase + elapsed / motion.duration) % 1;
         motion.it.redraw();
       }
       for (const scope of scopes) if (!scope.hidden && !scope.dead) {

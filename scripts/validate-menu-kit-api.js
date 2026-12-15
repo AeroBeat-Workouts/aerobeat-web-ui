@@ -2059,6 +2059,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
   const controls = await import('../src/menu-kit/controls.js');
   const originalDocument = globalThis.document, updates = new Set(), ink = [], uploads = [], fills = [], fillpayloadcache = new Map();
   const draw = Object.create(g); let nativeTextAscent = 24;
+  draw.transform = (...matrix) => assert.ok(matrix.length === 6 && matrix.every(Number.isFinite));
   draw.measureText = function (value) { return { width: String(value).length * Number(this.font?.match(/([\d.]+)px/)?.[1] ?? 25) * .5, actualBoundingBoxAscent: nativeTextAscent }; };
   draw.fillText = function (value, x, y) { ink.push({ value, x, y, font: this.font, color: this.fillStyle }); };
   draw.roundRect = function (...args) { this.lastRect = args; };
@@ -2723,8 +2724,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     }
     console.log('Shared Search/Preview public native model/staged-lifetime checks passed (source-only).');
     // Focused mxq/afd paint recording stays inside this existing synthetic native fixture.
+    const { saberPath, gloveSource } = await import('../src/menu-kit/transition-sign-art.js');
+    const checkSign = (paint, flow) => {
+      const paths = paint.shapes.filter(s => s.svg), fills = paths.filter(s => s.op === 'fill');
+      assert.deepEqual(fills.map(s => s.color).sort(), ['#39dcff', '#ff639c']);
+      assert.ok(paths.every(s => s.svg === (flow ? saberPath : gloveSource.paths.join(' '))));
+      assert.deepEqual(paths.filter(s => s.op === 'stroke').map(s => s.color), flow ? ['#101c2c', '#101c2c'] : []);
+      assert.deepEqual(paint.artTransforms.filter(t => t[0] === 'matrix').map(t => t.slice(1)), flow ? [] : [gloveSource.matrix, gloveSource.matrix]);
+    };
     const painted = it => {
-      const methods = ['save', 'restore', 'scale', 'translate', 'rotate', 'beginPath', 'arc', 'roundRect', 'moveTo', 'lineTo', 'fill', 'stroke', 'clip', 'fillText'], saved = Object.fromEntries(methods.map(key => [key, draw[key]]));
+      const methods = ['save', 'restore', 'scale', 'translate', 'rotate', 'transform', 'beginPath', 'arc', 'roundRect', 'moveTo', 'lineTo', 'fill', 'stroke', 'clip', 'fillText'], saved = Object.fromEntries(methods.map(key => [key, draw[key]]));
       const props = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'textAlign'], stack = [], shapes = [], clips = [], artTransforms = []; let transform = [1, 1, 0, 0], path = [], canvasScale = true;
       const point = (x, y) => [x * transform[0] + transform[2], y * transform[1] + transform[3]];
       draw.save = () => stack.push({ transform: transform.slice(), props: props.map(key => draw[key]) });
@@ -2732,6 +2741,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       draw.scale = (x, y) => { if (canvasScale) { canvasScale = false; return; } transform[0] *= x; transform[1] *= y; artTransforms.push(transform.slice()); };
       draw.translate = (x, y) => { transform[2] += x * transform[0]; transform[3] += y * transform[1]; };
       draw.rotate = angle => artTransforms.push(['rotate', angle]);
+      draw.transform = (...matrix) => artTransforms.push(['matrix', ...matrix]);
       draw.beginPath = () => { path = []; }; draw.arc = (x, y, r) => path.push({ kind: 'arc', p: point(x, y), r: r * transform[0] });
       draw.roundRect = (x, y, w, h) => path.push({ kind: 'rect', p: point(x, y), w: w * transform[0], h: h * transform[1] });
       draw.moveTo = (x, y) => path.push({ kind: 'move', p: point(x, y) }); draw.lineTo = (x, y) => path.push({ kind: 'line', p: point(x, y) });
@@ -2790,9 +2800,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.equal(paint.text[0].value, mode.label, 'Exact supplied Flow/Boxing/Mixed label remains intact');
           assert.equal(paint.text[0].size, m.BODY, 'Whole-word fit never shrinks BODY (VR38)');
           const plainMix = mode.label === 'Mixed', icon = paint.artTransforms.find(t => typeof t[0] === 'number'), paths = paint.shapes.filter(s => s.svg);
-          if (plainMix) { assert.equal(paint.artTransforms.length, 0); assert.equal(paths.length, 0, 'C4 plain smaller Mix has NO glyph'); assert.equal(paint.text[0].x, 12, 'Plain Mix reserves no phantom artwork/gap'); }
-          else { assert.ok(icon, 'Flow/Boxing actual native icon transform is recorded'); assert.ok(paths.length >= 2 && paths.every(s => s.op === 'fill' && s.color === '#FFFFFF'), 'Flow/Boxing actual Path2D art remains white'); }
-          for (const t of paint.text) { assert.equal(t.size, m.BODY); if (!plainMix) assert.ok(t.x >= icon[2] + icon[0] * 50 + 8 - .01, 'White Flow/Boxing art stays LEFT of label'); assert.ok(t.x + t.width <= (mode.locked ? api.lockBadgeLayout(p.w, p.h, m).left - 12 : p.w - 12) + .01); }
+          const right = mode.locked ? api.lockBadgeLayout(p.w, p.h, m).left : p.w;
+          if (plainMix) { assert.equal(paint.artTransforms.length, 0); assert.equal(paths.length, 0, 'C4 plain smaller Mix has NO glyph'); assert.deepEqual([paint.text[0].align, paint.text[0].x], ['center', right / 2]); }
+          else { assert.ok(icon); checkSign(paint, mode.label === 'Flow'); }
+          for (const t of paint.text) {
+            assert.equal(t.size, m.BODY);
+            if (!plainMix) assert.ok(t.x >= icon[2] + icon[0] * 3.5 + 8 - .01, 'Flow/Boxing art stays LEFT of label');
+            assert.ok(t.x + (plainMix ? t.width / 2 : t.width) <= right - 12 + .01, 'Mode label clears lock badge and padding');
+          }
           assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN, 'Art keeps full native target floors');
           p.target.onSelect('ray'); if (mode.locked) { assert.equal(calls.length, 1); upgrade(p); } else assert.deepEqual(calls.at(-1), ['mode', mode.id, p, 'ray']);
         }
@@ -2832,21 +2847,28 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         try {
           const get = name => { const p = art.parts.find(p => p.name === name && p.alive && !p.removing); assert.ok(p, name); return p; };
           const advance = ms => { previewNow += ms; for (const fn of updates) if (!previewBefore.has(fn)) fn(.1); };
-          const pose = p => { const ink = painted(p), label = facts.modes.find(mode => p.name === `preview-mode-${mode.id}`).label; assert.equal(ink.text.map(t => t.value).join('').replace(/\s/g, ''), label.replace(/\s/g, '')); assert.deepEqual(ink.text.flatMap(t => t.value.split(/\s+/)), label.split(/\s+/), 'Supplied multiword host labels wrap only BETWEEN whole words'); assert.ok(ink.text.every(t => t.size === previewKit.metrics.BODY)); const paths = ink.shapes.filter(s => s.svg); if (p.name === 'preview-mode-opaque:mix') { assert.equal(paths.length, 0); assert.equal(ink.artTransforms.length, 0, 'Mix stays plain before/during/after coupled art'); } else assert.ok(paths.length >= 2 && paths.every(s => s.color === '#FFFFFF')); return ink.artTransforms; };
+          const pose = p => { const ink = painted(p), label = facts.modes.find(mode => p.name === `preview-mode-${mode.id}`).label; assert.equal(ink.text.map(t => t.value).join('').replace(/\s/g, ''), label.replace(/\s/g, '')); assert.deepEqual(ink.text.flatMap(t => t.value.split(/\s+/)), label.split(/\s+/), 'Supplied multiword host labels wrap only BETWEEN whole words'); assert.ok(ink.text.every(t => t.size === previewKit.metrics.BODY)); const paths = ink.shapes.filter(s => s.svg); if (p.name === 'preview-mode-opaque:mix') { assert.equal(paths.length, 0); assert.equal(ink.artTransforms.length, 0, 'Mix stays plain before/during/after coupled art');   assert.ok(ink.text.every(t => t.align === 'center' && t.x === p.w / 2)); } else checkSign(ink, p === flow); return ink.artTransforms; };
           const flow = get('preview-mode-opaque:flow'), mix = get('preview-mode-opaque:mix'), boxing = get('preview-mode-opaque:boxing');
           modeRows(flow, mix, boxing, get('preview-workout'), previewKit.metrics);
           const rest = pose(flow), unselectedRest = pose(boxing), initialParts = art.parts.slice(), initialTargets = initialParts.map(p => p.target);
-          let start = uploads.length; art.update(facts); advance(500); assert.equal(uploads.length, start, 'Initial/unchanged selected snapshot has no entrance animation');
+          const frame = (ms, ...parts) => {
+            const index = uploads.length; advance(ms);
+            assert.deepEqual(uploads.slice(index).map(t => parts.find(p => p.tex === t)?.name).sort(), parts.map(p => p.name).sort(), 'Only selected signs repaint');
+          };
+          let start = uploads.length; art.update(facts); assert.equal(uploads.length, start); frame(500, flow); assert.notDeepEqual(pose(flow), rest);
           flow.show = flow.want = boxing.show = boxing.want = 1; const frozen = JSON.stringify(facts);
           start = uploads.length; boxing.target.onSelect('ray'); assert.equal(intents.length, 1); assert.equal(intents[0][0], 'opaque:boxing'); assert.equal(intents[0][1], boxing); assert.equal(intents[0][2], 'ray'); assert.equal(uploads.length, start, 'Unacknowledged choice never draws optimistic selection');
-          advance(190); assert.equal(uploads.length, start); assert.deepEqual(pose(boxing), unselectedRest); assert.equal(JSON.stringify(facts), frozen);
-          flow.target.onSelect('ray'); assert.equal(intents.at(-1)[0], 'opaque:flow'); advance(190); const middle = pose(flow); assert.notDeepEqual(middle, rest, 'Current selected reselect reaches nonrest midpoint');
-          start = uploads.length; art.update(facts); assert.equal(uploads.length, start, 'Identical publication does not reset active animation'); advance(190); assert.deepEqual(pose(flow), rest, 'Art returns exactly to rest after380ms');
-          start = uploads.length; advance(1000); art.update(facts); assert.equal(uploads.length, start, 'Finite art has no endless uploads');
+          frame(190, flow); assert.deepEqual(pose(boxing), unselectedRest); assert.equal(JSON.stringify(facts), frozen);
+          flow.target.onSelect('ray'); assert.equal(intents.at(-1)[0], 'opaque:flow'); assert.deepEqual(pose(flow), rest);
+          frame(600, flow); const middle = pose(flow); assert.notDeepEqual(middle, rest);
+          start = uploads.length; art.update(facts); assert.equal(uploads.length, start, 'Identical publication does not reset active animation');
+          const { modeDurations } = await import('../src/screens/menu/preview-mode-icons.js');
+          frame(modeDurations.flow, flow); assert.deepEqual(pose(flow), middle, 'Selected Flow repeats after one gameplay cycle');
+          frame(190, flow); assert.notDeepEqual(pose(flow), middle);
           facts = freezeHome({ ...facts, mode: 'opaque:boxing', modes: facts.modes.map(c => ({ ...c, selected: c.id === 'opaque:boxing' })) }); art.update(facts);
-          advance(190); assert.notDeepEqual(pose(boxing), unselectedRest, 'Host-selected transition starts art'); advance(190); assert.deepEqual(pose(boxing), unselectedRest);
-          previewPaused = true; boxing.target.onSelect('ray'); start = uploads.length; advance(190); assert.equal(uploads.length, start, 'Paused mode art produces no frame upload'); assert.deepEqual(pose(boxing), unselectedRest);
-          previewPaused = false; advance(190); assert.notDeepEqual(pose(boxing), unselectedRest, 'Resume advances finite art');
+          const flowRest = pose(flow); frame(600, boxing); assert.notDeepEqual(pose(boxing), unselectedRest); assert.deepEqual(pose(flow), flowRest);
+          previewPaused = true; boxing.target.onSelect('ray'); const paused = pose(boxing); frame(190); assert.deepEqual(pose(boxing), paused);
+          previewPaused = false; frame(600, boxing); assert.notDeepEqual(pose(boxing), paused, 'Resume advances selected art');
           previewReduced = true; advance(10); assert.deepEqual(pose(boxing), unselectedRest, 'Reduced motion settles active art');
           boxing.target.onSelect('ray'); start = uploads.length; advance(500); assert.equal(uploads.length, start, 'Reduced-motion reselect does not animate'); previewReduced = false;
           assert.ok(initialParts.every((p, i) => art.parts[i] === p && p.target === initialTargets[i]), 'Mode transitions/reselect retain every native part/target');
@@ -2858,12 +2880,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           advance(190); assert.equal(highlighted(flow), false); assert.equal(highlighted(mix), false); assert.equal(JSON.stringify(facts), truth, 'Unacknowledged Mix intent never couples presentation or changes host flags');
           facts = freezeHome({ ...facts, mode: 'opaque:mix', modes: facts.modes.map(c => ({ ...c, selected: c.id === 'opaque:mix' })) }); truth = JSON.stringify(facts); n = intents.length; art.update(facts);
           assert.ok(coupled.every(highlighted), 'Acknowledged Mix highlights Flow AND Boxing as well as Mix');
-          advance(190); animated.forEach((p, i) => assert.notDeepEqual(pose(p), rests[i], 'Acknowledged plain Mix starts BOTH finite Flow/Boxing arts, including previously highlighted Boxing')); assert.deepEqual(pose(mix), [], 'Mix remains glyph-free while both sibling arts animate');
-          advance(190); animated.forEach((p, i) => assert.deepEqual(pose(p), rests[i])); assert.equal(intents.length, n); assert.equal(JSON.stringify(facts), truth); assert.deepEqual(facts.modes.map(c => c.selected), [false, true, false], 'Only raw host Mix remains selected');
-          mix.target.onSelect('ray'); assert.equal(intents.length, n + 1); advance(190); animated.forEach((p, i) => assert.notDeepEqual(pose(p), rests[i], 'Current plain Mix reselect may replay Flow/Boxing once')); advance(190);
-          start = uploads.length; advance(1000); assert.equal(uploads.length, start, 'Coupled reselect cannot loop');
+          frame(600, boxing, flow); const moving = animated.map(pose);
+          moving.forEach((value, i) => assert.notDeepEqual(value, rests[i], 'Acknowledged Mix animates both signs')); assert.deepEqual(pose(mix), []);
+          frame(2400, boxing, flow); assert.deepEqual(animated.map(pose), moving, 'Both signs loop together'); assert.equal(intents.length, n); assert.equal(JSON.stringify(facts), truth); assert.deepEqual(facts.modes.map(c => c.selected), [false, true, false], 'Only raw host Mix remains selected');
+          mix.target.onSelect('ray'); assert.equal(intents.length, n + 1); frame(600, boxing, flow); assert.deepEqual(animated.map(pose), moving);
           for (const p of [flow, boxing]) { n = intents.length; p.target.onSelect('ray'); assert.equal(intents.length, n + 1); assert.ok(intents.at(-1).every((value, i) => value === [p === flow ? 'opaque:flow' : 'opaque:boxing', p, 'ray'][i])); assert.equal(JSON.stringify(facts), truth); }
-          advance(190); assert.ok(coupled.every(highlighted)); animated.forEach((p, i) => assert.deepEqual(pose(p), rests[i], 'Flow/Boxing intent while Mix waits for host acknowledgement'));
+          frame(2400, boxing, flow); assert.ok(coupled.every(highlighted)); assert.deepEqual(animated.map(pose), moving, 'Unacknowledged intents do not restart Mix');
           if (profile === 'mobile') { get('preview-tab-modifiers').show = 1; get('preview-tab-modifiers').target.onSelect('ray'); }
           const theme = get('preview-theme'); assert.equal(painted(theme).text.map(t => t.value).join(' '), 'Use Theme', 'Full Theme title wraps at the unchanged native font floor');
           assert.equal(theme.scrollViewports[0], get('preview-mod-host-modifier').scrollViewports[0], 'Theme belongs to actual Modifiers region');
@@ -2903,7 +2925,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { previewKit.dispose(); globalThis.performance = previousPerformance; }
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
-    console.log('Preview37 white mode-art/order/target floors, locked-OFF theme/common crown reserve and host/Premium/busy guards passed (source-only).');
+    console.log('Preview37 gameplay signs/selected loops/centered Mix/order/target floors, locked-OFF theme/common crown reserve and host/Premium/busy guards passed (source-only).');
     // Search913: measured switcher role and maximum complete rows with native targets.
     {
       const saved = { width: globalThis.innerWidth, height: globalThis.innerHeight, performance: globalThis.performance, xr: menu.xr.active }; let now = 1000;
@@ -3946,7 +3968,20 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             // Approved33: One-handed detail is ignored; real generic label height still stages atomically.
             { const observed = 'Choose Left, Right or both hands', id = model.modifiers[8].id, name = `preview-mod-${id}`; let modifierFacts = freezeHome({ ...model, initialPanel: 'modifiers', modifiers: model.modifiers.map((c, i) => i === 8 ? { ...c, kind: 'one-handed', hand: 'off', label: 'One-handed', detail: observed } : i < 8 ? { ...c, kind: undefined, label: 'Seated' } : c) }), attempted = modifierFacts;
               try {
-                edge.update(modifierFacts); if (profile === 'mobile') tap(get('preview-tab-modifiers')); let p = get(name), steps = 0, up = edge.parts.find(p => p.name === 'preview-modifiers-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); } steps = 0; while (!wholeTarget(p)) { const down = get('preview-modifiers-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); } assert.ok(steps > 0, 'Observed later modifier is reached through actual native paging AT REST');
+                edge.update(modifierFacts); if (profile === 'mobile') tap(get('preview-tab-modifiers')); let p = get(name), steps = 0, up = edge.parts.find(p => p.name === 'preview-modifiers-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); }
+                if (profile === 'desktop') {
+                  const peek = edge.parts.find(row => {
+                    if (!row.name.startsWith('preview-mod-') || !row.target || row.hidden) return false;
+                    const v = row.scrollViewports[0], bottom = v.y + v.h;
+                    return row.y - row.h / 2 < bottom && row.y + row.h / 2 > bottom;
+                  });
+                  assert.ok(peek?.disabled && peek.target.disabled, 'Partial modifier is visible but not selectable');
+                  const gradient = draw.createLinearGradient; let fades = 0;
+                  draw.createLinearGradient = (...args) => { fades++; return gradient.apply(draw, args); };
+                  try { peek.redraw(); } finally { draw.createLinearGradient = gradient; }
+                  assert.ok(fades > 0, 'Partial modifier uses native viewport fade');
+                }
+                steps = 0; while (!wholeTarget(p)) { const down = get('preview-modifiers-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); } assert.ok(steps > 0, 'Observed later modifier is reached through actual native paging AT REST');
                 // The single cycling hand row shows its current value, with no subtext height.
                 const paintedPart = edge.parts.find(q => q.name === `${name}-copy`) ?? p, art = painted(paintedPart), base = paintedPart.h, states = art.text.filter(t => ['Off', 'Left', 'Right'].includes(t.value)); assert.equal(art.text.filter(t => t.font.startsWith('400 ')).length, 0, 'One-handed has no visible detail'); assert.ok(!art.text.some(t => t.value.includes(observed))); assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.deepEqual(states.map(t => t.value), ['Off'], 'Single cycling row paints only its supplied current value'); assert.ok(states.every(t => t.size === m.TEXT_MIN && t.y + t.size * .2 <= paintedPart.h));
                 let old = edge.parts.slice(), targets = old.map(p => p.target), start = uploads.length; edge.update(freezeHome({ ...modifierFacts, modifiers: modifierFacts.modifiers.map(c => ({ ...c })) })); assert.equal(uploads.length, start, 'Identical complete modifier snapshot uploads ZERO'); assert.ok(old.every((p, i) => edge.parts[i] === p && p.target === targets[i])); const before = JSON.stringify(modifierFacts), n = calls.length; start = uploads.length; tap(p); assert.equal(calls.length, n + 1); assert.deepEqual(calls.at(-1), ['setOneHanded', id, 'left', p, 'ray']); assert.equal(uploads.length, start, 'Actual modifier intent never optimistically repaints'); assert.equal(JSON.stringify(modifierFacts), before);
@@ -4458,6 +4493,22 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(scoreInk.find(t => t.value === model.combo).size, 60);
                 assert.equal(painted(feedback).text[0].size, Math.max(84, m.BODY)); assert.ok(strokes.some(t => t.value === model.feedback.label)); assert.equal(feedback.fade, .6); assert.deepEqual(feedback.inner.scale, [1.2, 1.2, 1]); assert.equal(panel.fade, .7); assert.equal(pause.fade, .8); assert.equal(pause.w, panel.w); assert.equal(pause.h, Math.max(88, m.TARGET_MIN)); assert.ok(pause.y - pause.h / 2 >= panel.y + panel.h / 2 + 25 - .01);
                 const songInk = painted(song), dots = songInk.shapes.filter(shape => shape.path.some(p => p.kind === 'arc' && p.r === 10)); assert.equal(dots.filter(shape => shape.op === 'stroke').length, 3); assert.equal(dots.filter(shape => shape.op === 'fill').length, 2); assert.ok(songInk.text.every(t => t.size >= m.TEXT_MIN)); assert.ok(images.some(args => args[0] === model.artwork)); native(pause, 'pause');
+                assert.ok([pause, panel, songPanel].every(p => p.frontFacing === true), 'Pause faces the athlete like both HUD panels');
+                const level = songInk.text.find(t => t.value === model.difficulty.label);
+                dots.filter(d => d.op === 'stroke').forEach((d, i) => {
+                  const [x, y] = d.path[0].p;
+                  assert.ok(Math.abs(x - (level.x + level.width / 2 + 26 + i * 29)) < .01);
+                  assert.ok(Math.abs(y - (level.y - level.size * .35)) < .01);
+                });
+                const mediaClip = (ink, ratio) => {
+                  const box = ink.clips.flat().find(path => path.kind === 'rect');
+                  assert.ok(box.w > 0 && Math.abs(box.w / box.h - ratio) < .001);
+                  assert.ok(Math.abs(box.p[0] + box.w / 2 - song.w / 2) < .01);
+                };
+                mediaClip(songInk, 1);
+                const videoFrame = { videoWidth: 1280, videoHeight: 720, readyState: 2 };
+                targeted({ ...model, videoFrame }, ['hud-song']); mediaClip(painted(song), 16 / 9); assert.equal(images.at(-1)[0], videoFrame);
+                targeted(model, ['hud-song']); assert.equal(images.at(-1)[0], model.artwork);
                 identical({ ...model, glance: { ...model.glance }, feedback: { ...model.feedback }, pause: { ...model.pause }, difficulty: { ...model.difficulty, dots: [...model.difficulty.dots] } });
                 live = { ...live, score: '654' }; targeted(live, ['hud-score']); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, []); assert.equal(panel.fade, .4); assert.equal(pause.fade, .5); assert.equal(feedback.fade, .2); assert.deepEqual(feedback.inner.scale, [1.1, 1.1, 1]); live = { ...live, progress: .61 }; targeted(live, ['hud-song']); live = { ...live, pause: { ...live.pause, enabled: false } }; targeted(live, ['hud-pause']); const denied = calls.length; select(pause); assert.equal(calls.length, denied); identical({ ...live, glance: { ...live.glance }, feedback: { ...live.feedback } });
                 for (const patch of [{ scale: 0 }, { scale: NaN }, { scale: Infinity }, { visible: false }, { label: null }]) { s.update({ ...model, feedback: { ...model.feedback, ...patch } }); assert.ok(find('hud-feedback').hidden); assert.equal(find('hud-feedback').fade, 0); } for (const [opacity, expected] of [[0, 0], [-1, 0], [NaN, 0], [2, 1]]) { s.update({ ...model, feedback: { ...model.feedback, opacity }, glance: { panelOpacity: opacity, pauseOpacity: opacity } }); assert.equal(find('hud-feedback').fade, expected); assert.equal(find('hud-panel').fade, expected); assert.equal(find('hud-pause').fade, expected); }
@@ -5233,7 +5284,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           }
           const compact = value => value.replace(/\s+/g, ''), actual = [...seen].sort((a, b) => a[0] - b[0]).map(([, value]) => value).join(''), record = facts.playlist.songs[1];
           assert.equal(compact(actual), compact(record.title + record.artist + ' · ' + record.length + record.source.label + ' · ' + record.source.mapper), 'Full title/artist/length/mapper survives reserved audio width and native scrolling');
-          const retained = screen.parts.slice(), targets = retained.map(p => p.target), idle = uploads.length; screen.update(freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(r => ({ ...r })) } })); settle(); assert.equal(uploads.length, idle); assert.ok(retained.every((p, i) => screen.parts[i] === p && p.target === targets[i]));
+          const retained = screen.parts.slice(), targets = retained.map(p => p.target), idle = uploads.length; screen.update(freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(r => ({ ...r })) } })); assert.equal(uploads.length, idle);
+          const selectedSigns = retained.filter(p => facts.modes.some(c => c.selected && p.name === `preview-mode-${c.id}`));
+          for (let i = 0; i < 10; i++) {
+            const index = uploads.length; advance();
+            assert.deepEqual(uploads.slice(index).map(tex => retained.find(p => p.tex === tex)?.name), selectedSigns.filter(p => !p.hidden).map(p => p.name), 'Only visible selected mode art repaints during idle frames');
+          }
+          show(); assert.ok(retained.every((p, i) => screen.parts[i] === p && p.target === targets[i]));
           const add = scoped.add, reveal = scoped.reveal, old = screen.parts.slice(), ticks = updates.size;
           for (const failure of ['allocation', 'reveal']) {
             let at = 0, allocated = []; scoped.add = spec => { if (failure === 'allocation' && ++at === 4) throw new Error('Audio row allocation sentinel'); const p = add(spec); allocated.push(p); return p; };

@@ -33,12 +33,13 @@ export const arrowSource={matrix:[.61095,.61095,-.61095,.61095,260.18947,-39.752
 let paths;
 function nativePaths(){return paths??=( {saber:new Path2D(saberPath),glove:new Path2D(gloveSource.paths.join(' ')),foot:new Path2D(footPaths.join(' ')),arrow:new Path2D(arrowSource.path)} );}
 /** @param {CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D} ctx @param {string} kind @param {number} phase @param {'aqua'|'winter'|'newyear'} theme @param {number} boxingDurationMs */
-export function paintTransitionSign(ctx,kind,phase,theme,boxingDurationMs){
+export function paintTransitionSign(ctx,kind,phase,theme,boxingDurationMs,caption=true){
  const colors=transitionPalettes[theme],art=nativePaths();ctx.save();ctx.scale(transitionIconScale(theme),transitionIconScale(theme));ctx.lineJoin='round';ctx.lineCap='round';
  if(kind==='flow'){for(const h of flowPose(phase).hands){ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.angle);ctx.scale(h.scale,h.scale);ctx.translate(0,-h.pivotY);ctx.strokeStyle=colors[2];ctx.lineWidth=.085;ctx.stroke(art.saber);ctx.fillStyle=colors[h.sign<0?0:1];ctx.fill(art.saber,'evenodd');ctx.restore();}}
  else if(kind==='boxing'){for(const h of [...boxingPose(phase,theme,boxingDurationMs).hands].sort((a,b)=>b.depth-a.depth)){ctx.save();ctx.translate(h.x,h.y);ctx.scale(-h.sign*h.scale,h.scale);ctx.scale(.008,-.008);ctx.translate(-256,-256);ctx.transform(.../** @type {[number,number,number,number,number,number]} */(gloveSource.matrix));ctx.fillStyle=colors[h.sign<0?0:1];ctx.fill(art.glove,'evenodd');ctx.restore();}}
  else if(kind==='stance'){for(const sign of [-1,1]){const f=footPose(sign,phase);ctx.save();ctx.translate(f.x*.9,.55+f.y*.9);ctx.rotate(f.angle);ctx.scale(-sign*.9*.0064,-.9*.0064);ctx.translate(-88.298415,-188.026505);ctx.fillStyle=colors[sign<0?0:1];ctx.fill(art.foot,'evenodd');ctx.restore();}}
  else {const direction=kind==='left'?-1:1,travel=(1-Math.cos(phase*2*Math.PI))/2;ctx.save();ctx.translate(direction*travel*.65*.95,.55);ctx.scale(direction*.95,.95);ctx.transform(0,-.0064,-.0064,0,256*.0064,256*.0064);ctx.transform(.../** @type {[number,number,number,number,number,number]} */(arrowSource.matrix));ctx.fillStyle=colors[0];ctx.fill(art.arrow,'evenodd');ctx.restore();}
+ if(!caption){ctx.restore();return;}
  const text=transitionLabels[kind];let fontSize=.95;ctx.font=`700 ${fontSize}px Arial, sans-serif`;const width=ctx.measureText(text).width;if(width>4.9)fontSize*=4.9/width;
  ctx.save();ctx.scale(1,-1);ctx.font=`700 ${fontSize}px Arial, sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=.09;ctx.strokeStyle='#05080c';ctx.fillStyle='#ffffff';ctx.strokeText(text,0,2);ctx.fillText(text,0,2);ctx.restore();ctx.restore();
 }
