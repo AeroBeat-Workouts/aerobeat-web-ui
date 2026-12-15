@@ -2,7 +2,7 @@
 import { rr, palette, INNER, text, clipped, FONT, strokeWidth } from '../../menu-kit/index.js';
 
 // Reveal part with the screen, tick in seconds after tile motion, remove on teardown.
-export function createPlaylistHover({ kit, menu, hoverCards }) {
+export function createPlaylistHover({ kit, menu, hoverCards, inlineMinutes = false }) {
   const metrics = kit.metrics, { TEXT_MIN, BODY, H3, TARGET_GAP } = metrics;
   const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2);
   const card = { alpha: 0, source: null, lines: null, data: null, maxRows: 0 };
@@ -21,6 +21,13 @@ export function createPlaylistHover({ kit, menu, hoverCards }) {
     const rowY = k => m.pad + m.nameH + m.subH + k * m.rowH + LABEL_SM * 1.05;
     lines.rows.forEach(([title, length], k) => {
       g.font = `700 ${LABEL_SM}px ${FONT}`;
+      if (inlineMinutes) {
+        const value = length.trim();
+        const suffix = !value || value === '—' ? '' : ` ● ${value.replace(/\s*min$/i, '')} min`;
+        const name = clipped(g, title, inner - g.measureText(suffix).width, LABEL_SM);
+        text(g, name + suffix, m.pad, rowY(k), { size: LABEL_SM, color: ink, max: inner });
+        return;
+      }
       const lw = g.measureText(length).width;
       text(g, clipped(g, title, inner - lw - 16, LABEL_SM), m.pad, rowY(k), { size: LABEL_SM, color: ink });
       text(g, length, W - m.pad, rowY(k), { size: LABEL_SM, align: 'right', color: ink });

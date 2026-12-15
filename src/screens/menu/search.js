@@ -3,6 +3,7 @@
 import { rr, glyph, palette, hoverTip, panelSwitcher, NARROW, text, part, homeV2Chevron,
   disableTarget, movingPart, scrollMotion, attachScrollTicker, strokeWidth, clipped } from '../../menu-kit/index.js';
 import { createSearchGrid } from './search-grid.js';
+import { paintSearchFailed } from '../../menu-kit/search-failed-art.js';
 import { rouletteArrowY } from './roulette-layout.js';
 
 const FILTERS = [['genre', 'Genre', 'genre'], ['artist', 'Artist', 'artist'],
@@ -49,7 +50,8 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
       paint?.();
     }
     function filters() {
-      const listTop = top + pad + 2 * pitch;
+      const library = filter === 'library';
+      const listTop = top + pad + (library ? 1 : 2) * pitch;
       const owner = part(kit, 'search-filters', x, (top + bottom) / 2, w, bottom - top, (g, W) => {
         g.fillStyle = palette.divider; g.fillRect(pad, listTop - top - gap / 2 - 0.75, W - pad * 2, 1.5);
       });
@@ -64,7 +66,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
       }, startInput, () => snapshot.queryDisabled || !actions.requestQuery, () => [snapshot.query, snapshot.typing]);
       hoverTip(kit, field, 'Search playlists and songs', { width: 360, height: hit });
       const step = (width - hit) / (FILTERS.length - 1);
-      FILTERS.forEach(([key, label, icon], i) => {
+      if (!library) FILTERS.forEach(([key, label, icon], i) => {
         const tx = x + (i - (FILTERS.length - 1) / 2) * step;
         const tab = plate(`search-tab-${key}`, tx, first + pitch, Math.min(hit, step - 2), (g, W, H) => {
           const on = filter === key; rr(g, 1, 1, W - 2, H - 2, 16);
@@ -112,10 +114,14 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
       const owner = part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top);
       const hidden = () => Boolean(menu.xr.active && snapshot.typing);
       const busy = () => Boolean(snapshot.disabled || hidden() || snapshot.feed.status === 'loading');
-      const empty = part(kit, 'search-results-empty', x, first + 120, width, 130, (g, W) => {
-        const f = snapshot.feed, title = f.title ?? ({ ready: 'No workouts found', empty: 'No workouts found', loading: 'Searching…', error: 'Search unavailable', unavailable: 'Search unavailable' }[f.status]);
-        text(g, title, W / 2, 50, { size: H3, align: 'center', max: W });
-        text(g, f.detail ?? (f.status === 'ready' || f.status === 'empty' ? 'Try a different filter or search.' : ''), W / 2, 100, { size: TEXT_MIN, weight: 400, color: palette.mutedText, align: 'center', max: W });
+      const heading = H3 + 8, detail = Math.max(BODY, TEXT_MIN + 4), art = 2 * hit;
+      const empty = part(kit, 'search-results-empty', x, (top + arrowY) / 2, width, art + heading + detail + 64, (g, W) => {
+        const f = snapshot.feed, noMatches = f.status === 'ready' || f.status === 'empty';
+        const title = noMatches ? 'No workouts found' : f.title ?? (f.status === 'loading' ? 'Searching…' : 'Search unavailable');
+        if (noMatches) paintSearchFailed(g, W / 2, art / 2, art, palette.text, palette.highlight);
+        const y = (noMatches ? art : art / 2) + heading + 20;
+        text(g, title, W / 2, y, { size: heading, align: 'center', max: W });
+        text(g, f.detail ?? (noMatches ? 'Try a different filter or search.' : ''), W / 2, y + detail + 20, { size: detail, weight: 400, color: palette.mutedText, align: 'center', max: W });
       }, undefined, { kind: 'plate', noMat: true, depth: 1.7 });
       const grid = createSearchGrid({ kit, menu, owner, x, width, top: top + pad, bottom: arrowY - hit / 2 - gap, arrowY,
         records: () => snapshot.results, busy, hidden,
@@ -170,7 +176,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
     reveal(options) { if (!removed) { revealed = true; revealOptions = options; kit.reveal(parts(), options); } },
     update(next) {
       if (removed) return;
-      const prior = snapshot, reset = next.query !== prior.query || next.paging?.id !== prior.paging?.id;
+      const prior = snapshot, reset = next.libraryFilter !== prior.libraryFilter || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
       snapshot = next; if (reset) row = 0;
       const live = kit.layout;
       if (profile !== kit.metrics.id || live.width !== layout.width || live.height !== layout.height || live.centre.top !== layout.centre.top || live.centre.bottom !== layout.centre.bottom || live.centre.w !== layout.centre.w) return install();

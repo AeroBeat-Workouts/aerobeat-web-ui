@@ -18,16 +18,18 @@ function drawCover(g, W, H, record, metrics) {
   const inner = W - 24, line = size * 1.25;
   g.font = `700 ${size}px ${FONT}`;
   const wrap = suffix && g.measureText(record.name + suffix).width > inner;
-  const strip = (wrap ? 2 : 1) * line + 16;
+  const strip = 2 * line + 16;
   g.fillStyle = ink.strip; g.fillRect(0, H - strip, W, strip);
   const style = { size, color: ink.text, max: inner };
-  const y = H - strip + 8 + size;
+  const y = H - strip + 8 + size + (wrap ? 0 : line / 2);
   text(g, clipped(g, record.name, inner, size) + (wrap ? '' : suffix), 12, y, style);
   if (wrap) text(g, suffix.trimStart(), 12, y + line, style);
+  const x = W - 20, cy = 20;
+  g.beginPath(); g.arc(x, cy, 16, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
+  g.beginPath(); g.arc(x, cy, 11, 0, Math.PI * 2);
+  g.strokeStyle = record.completed ? palette.highlight : palette.mutedText;
+  g.lineWidth = strokeWidth(2.4, metrics); g.stroke();
   if (record.completed) {
-    const x = W - 22, cy = 22;
-    g.beginPath(); g.arc(x, cy, 15, 0, Math.PI * 2); g.fillStyle = ink.fill; g.globalAlpha = ink.alpha; g.fill(); g.globalAlpha = 1;
-    g.beginPath(); g.arc(x, cy, 11, 0, Math.PI * 2); g.strokeStyle = ink.check; g.lineWidth = strokeWidth(2.4, metrics); g.stroke();
     g.beginPath(); g.moveTo(x - 6, cy); g.lineTo(x - 1.5, cy + 5); g.lineTo(x + 7, cy - 6); g.stroke();
   }
   g.restore();
@@ -44,7 +46,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   const pitch = side + gap, visible = Math.max(1, Math.floor((height + gap) / pitch));
   const count = read().length, limit = Math.max(0, Math.ceil(count / columns) - visible);
   const start = Math.min(limit, Math.max(0, Math.round(initialRow)));
-  const viewport = { x: x - width / 2, y: top, w: width, h: visible * pitch - gap };
+  const viewport = { x: x - width / 2, y: top, w: width, h: height };
   const movers = new Set(), motions = new Set(), tiles = [];
   let removed = false, row = start;
   if (start !== initialRow) onRowChange?.(start);
@@ -91,7 +93,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   }
   motion.paint();
   const stop = attachScrollTicker(menu, motions, movers);
-  const hover = createPlaylistHover({ kit, menu, hoverCards });
+  const hover = createPlaylistHover({ kit, menu, hoverCards, inlineMinutes: true });
   const tick = (dt = 0) => hover.tick(dt);
   menu.app.on('update', tick);
   return {

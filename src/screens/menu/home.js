@@ -91,9 +91,9 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const left = item.x - W / 2, top = item.y - H / 2;
         const v = inputs.find(v => axis === 'x' ? top >= v.y - 0.01 && top + H <= v.y + v.h + 0.01 : left >= v.x - 0.01 && left + W <= v.x + v.w + 0.01);
         if (!v) return clipDraw(g, W, H, item);
-        const { offset, contentSize } = scroll();
+        const { offset, contentSize, edge = peek ? 18 : 0 } = scroll();
         // Use the same native viewport/crop; the decorated peeks never gain input.
-        scrollViewport(g, W, H, { x: v.x - left, y: v.y - top, w: v.w, h: v.h }, { axis, offset, contentSize, peek, edge: peek ? 18 : 0 },
+        scrollViewport(g, W, H, { x: v.x - left, y: v.y - top, w: v.w, h: v.h }, { axis, offset, contentSize, peek, edge },
           gc => { gc.translate(left - v.x + (axis === 'x' ? offset : 0), top - v.y + (axis === 'y' ? offset : 0)); raw(gc, W, H, item); });
       };
       return (x, y, busy = false, absent = false) => {
@@ -130,7 +130,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
       if (!thumbnail) {
         // Keep the entire Hero title at BODY, including a supplied unbroken name.
-        const lines = hero ? heroTitleLines(g, p.name, W - 2 * INNER, size) : [clipped(g, p.name, W - 24, size)];
+        const title = p.minutes == null ? p.name : `${p.name} ● ${p.minutes} min`;
+        const lines = hero ? heroTitleLines(g, title, W - 2 * INNER, size) : [clipped(g, p.name, W - 24, size)];
         const lineH = size * 1.25, strip = hero ? lines.length * lineH + 2 * INNER : Math.max(44, TEXT_MIN * 2 + 8);
         g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
         lines.forEach((line, i) => text(g, line, hero ? INNER : 12,
@@ -146,7 +147,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       if (focused) { const sw = stroke(3); rr(g, sw / 2, sw / 2, W - sw, H - sw, Math.min(16, W / 5)); g.strokeStyle = palette.highlight; g.lineWidth = sw; g.stroke(); }
       g.restore();
     }
-    const cardValues = p => [p.id, p.name, p.artwork, p.completed, p.disabled];
+    const cardValues = p => [p.id, p.name, p.minutes, p.artwork, p.completed, p.disabled];
     function tile(name, x, y, w, h, read, panel, options = {}) {
       const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7,
         // Keep clipped cards above Workouts, even when their centres fall on a side panel.
@@ -216,43 +217,45 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const heroH = portrait ? innerH : stripTop - TARGET_GAP - top;
       const heroX = portrait ? left + heroW / 2 : 800, heroY = top + heroH / 2;
       const endSpace = TARGET_MIN + TARGET_GAP;
-      const stripLength = (portrait ? innerH : innerW) - 2 * endSpace;
-      // Portrait width is limited by the unchanged Hero's existing side rail;
-      // landscape grows down from its old top to the existing inner bottom.
-      const side = Math.max(TARGET_MIN, Math.min(2 * baselineSide,
-        portrait ? stripW : bottom - stripTop, stripLength));
-      const stride = side + CARD_GAP;
-      const viewport = [{ x: portrait ? stripX - side / 2 : left + endSpace,
-        y: portrait ? top + endSpace : stripTop,
+      const available = (portrait ? innerH : innerW) - 2 * endSpace;
+      // Three whole targets plus two decorative half covers and four gaps.
+      const side = Math.max(TARGET_MIN, Math.min(portrait ? stripW : bottom - stripTop, available / 4 - CARD_GAP));
+      const stride = side + CARD_GAP, visible = Math.min(3, cards.length);
+      const stripLength = visible * stride - CARD_GAP;
+      const peek = Math.max(0, Math.min(CARD_GAP + side / 2, (available - stripLength) / 2));
+      const center = portrait ? bandMid() : 800;
+      const viewport = [{ x: portrait ? stripX - side / 2 : center - stripLength / 2,
+        y: portrait ? center - stripLength / 2 : stripTop,
         w: portrait ? side : stripLength, h: portrait ? stripLength : side }];
-      const v = viewport[0], center = portrait ? v.y + v.h / 2 : v.x + v.w / 2;
-      const visible = Math.max(1, Math.floor((stripLength + CARD_GAP) / stride));
+      const first = value => Math.max(0, Math.min(cards.length - visible, value - (visible - 1) / 2));
+      const distanceFromCenter = (index, value) => index - first(value) - (visible - 1) / 2;
       let selected = cards.findIndex((_, i) => readAt(i).id === ui.heroId);
       if (selected < 0) selected = ui.carouselIndex == null ? 0
         : Math.max(0, Math.min(cards.length - 1, Math.round(ui.carouselIndex)));
       const initial = selected;
       ui.heroId = readAt(selected).id; ui.carouselIndex = initial;
       panel.columns = visible; panel.carouselAxis = axis;
-      const readHero = () => snapshot.today ?? readAt(0);
+      const readHero = () => readAt(selected);
       const hero = tile('v2-hero', heroX, heroY, heroW, heroH, readHero, panel, { hero: true });
       const heroPlace = kitMovingPart(ctx, hero, [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
-      // A centred strip can leave less than one stride of spare room on each side.
-      const lastWhole = Math.floor(((stripLength - side) / 2 + 0.01) / stride);
       const moving = [];
       const promote = value => {
         if (dead || removed) return;
         const previous = selected;
         selected = Math.max(0, Math.min(cards.length - 1, Math.round(value)));
         ui.heroId = readAt(selected).id; ui.carouselIndex = selected;
+        if (previous !== selected) {
+          hero.playlist = readHero();
+          bindings.find(b => b.it === hero).previous = cardValues(hero.playlist);
+          hero.redraw();
+        }
         heroPlace(heroX, heroY);
         if (!actions.openPlaylist || readHero().disabled) disableTarget(menu, hero, true);
         moving[previous]?.it.redraw(); if (previous !== selected) moving[selected]?.it.redraw();
       };
       const motion = scrollMotion(initial, cards.length - 1, value => { ui.carouselIndex = value; }, (value, busy) => {
         moving.forEach(({ it, place }, index) => {
-          const distance = index - value;
-          const alpha = Math.max(0, Math.min(1, lastWhole + 1 - Math.abs(distance)));
-          it.baseFade = busy ? alpha * alpha * (3 - 2 * alpha) : 1;
+          const distance = distanceFromCenter(index, value);
           place(portrait ? stripX : center + distance * stride, portrait ? center + distance * stride : stripTop + side / 2, busy);
           // VR slides stay on the masked cockpit plane; flat keeps its roulette pose.
           it.inner.setLocalEulerAngles(0, m.id === 'vr' ? 0 : Math.max(-55, Math.min(55, -distance * 12)), 0);
@@ -262,13 +265,12 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       }, { axis, viewports: viewport, pixelsPerUnit: stride, owner: panel, depth: 1.7, snap: true, onSettled: promote });
       cards.forEach(({ r, i }, index) => {
         const read = () => snapshot.rows[r].cards[i];
-        const it = tile(`v2-card-${r}-${i}`, portrait ? stripX : center + (index - initial) * stride,
-          portrait ? center + (index - initial) * stride : stripTop + side / 2, side, side, read, panel,
+        const it = tile(`v2-card-${r}-${i}`, portrait ? stripX : center + distanceFromCenter(index, initial) * stride,
+          portrait ? center + distanceFromCenter(index, initial) * stride : stripTop + side / 2, side, side, read, panel,
           { thumbnail: true, focused: () => selected === index });
         it.scrollList = 0;
-        const padding = (stripLength - side) / 2;
-        const place = peekMover(it, viewport, 0, () => ({ axis, offset: motion.value * stride,
-          contentSize: 2 * padding + cards.length * stride - CARD_GAP }), () => read().disabled);
+        const place = peekMover(it, viewport, peek, () => ({ axis, offset: first(motion.value) * stride,
+          contentSize: cards.length * stride - CARD_GAP, edge: Math.max(0, peek - CARD_GAP) }), () => read().disabled);
         moving.push({ it, place });
       });
       const arrowsY = stripTop + side / 2;
@@ -482,11 +484,18 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       },
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
-  current = buildBody(model);
+  // Some hosts supply today's daily separately from the archive.
+  function withToday(next) {
+    const { today, rows } = next;
+    if (!today || rows.some(row => row.cards.some(card => card.id === today.id))) return next;
+    const [first, ...rest] = rows;
+    return { ...next, rows: [{ ...(first ?? { id: today.id }), cards: [today, ...(first?.cards ?? [])] }, ...rest] };
+  }
+  current = buildBody(withToday(model));
   return {
     get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); } },
+    update(input) { if (!removed) { const next = withToday(input); if (current.matches(next)) current.update(next); else install(next); } },
     remove() { if (!removed) { removed = true; current.remove(); } },
   };
 }

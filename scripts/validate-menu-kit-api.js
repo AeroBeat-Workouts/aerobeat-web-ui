@@ -2339,7 +2339,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         ink.length = 0; try { p.redraw(); return { ...record, ink: ink.slice() }; } finally { Object.assign(draw, original); }
       };
       try {
-        const nine = freezeHome({ ...overflowing, today: { ...cards[1], id: 'today' }, rows: ['Recommended', 'Popular', 'New to you'].map((label, r) => ({
+        const nine = freezeHome({ ...overflowing, today: { ...cards[1], id: 'today', name: 'Harbour Sprint', minutes: 22 }, rows: ['Recommended', 'Popular', 'New to you'].map((label, r) => ({
           id: `category-${r}`, label, cards: cards.slice(0, 3).map((card, i) => ({ ...card, id: `playlist:${r}/${i}`, name: `Host workout ${r}-${i}` })),
         })) });
         for (const profile of ['desktop', 'mobile', 'vr']) for (const feed of [nine, overflowing]) for (const view of [undefined, 'two-rows']) {
@@ -2347,9 +2347,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const homeKit = api.createKit(menu, pc, { profile });
           try {
             const persistent = homeKit.add({ kind: 'plate', name: 'overflow-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} }); api.hoverTip(homeKit, persistent, 'Host chrome');
-            const baseline = updates.size, before = new Set(updates), calls = [], model = freezeHome({ ...feed, view });
+            const baseline = updates.size, before = new Set(updates), calls = [], input = freezeHome({ ...feed, view });
+            const model = feed === nine ? freezeHome({ ...input, rows: input.rows.map((row, i) => i ? row : { ...row, cards: [input.today, ...row.cards] }) }) : input;
             const opened = new Set();
-            const s = createHomeScreen({ kit: homeKit, menu }, { model, actions: { openPlaylist: (...args) => calls.push(args), joinFriend() {} } });
+            const s = createHomeScreen({ kit: homeKit, menu }, { model: input, actions: { openPlaylist: (...args) => calls.push(args), joinFriend() {} } });
             const tick = () => { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); };
             const settle = () => { for (let i = 0; i < 8; i++) tick(); };
             const expose = () => { for (const p of s.parts) { p.show = p.want = 1; if (p.target) p.target.hover = false; } };
@@ -2374,13 +2375,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const panel = find(s, 'v2-workouts'), list = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
               assert.deepEqual(list.map(p => p.name), model.rows.flatMap((row, r) => row.cards.map((_, i) => `v2-card-${r}-${i}`)));
               assert.equal(api.getScrollRegions(menu).filter(r => r.owner === panel).length, 1);
-              const hero = find(s, 'v2-hero'), today = model.today ?? model.rows[0].cards[0];
-              assert.equal(hero.readPlaylist().id, today.id);
-              assert.equal(hero.playlist.id, today.id, 'Hover remains bound to displayed hero after scrolling');
+              const hero = find(s, 'v2-hero'), selected = list.find(p => paint(p).focused).readPlaylist();
+              assert.equal(hero.readPlaylist().id, selected.id);
+              assert.equal(hero.playlist.id, selected.id, 'Hover remains bound to displayed hero after scrolling');
               const title = paint(hero).ink;
-              assert.equal(title.map(t => t.value).join(' '), today.name);
+              assert.equal(title.map(t => t.value).join(' '), selected.minutes == null ? selected.name : `${selected.name} ● ${selected.minutes} min`);
               assert.ok(title.every(t => Number(t.font.match(/([\d.]+)px/)?.[1]) === homeKit.metrics.BODY));
-              select(hero); assert.deepEqual(calls.at(-1), [today.id, hero, 'pointer']);
+              select(hero); assert.deepEqual(calls.at(-1), [selected.id, hero, 'pointer']);
+              assert.equal(list.filter(p => !p.hidden && !p.peeking).length, 3, 'Three whole roulette covers');
               if (profile !== 'mobile') assert.equal(panel.w, homeKit.layout.columns([360, 760, 360])[1].w);
               assert.equal(panel.carouselAxis, profile === 'mobile' ? 'y' : 'x');
               for (const p of list) {
@@ -2389,7 +2391,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 if (p.hidden) continue;
                 const result = paint(p), n = calls.length;
                 assert.equal(result.images, 1); assert.equal(result.arcs, 2);
-                assert.ok(!p.peeking, 'Home roulette paints only whole cards');
+                if (p.peeking) {
+                  assert.ok(p.disabled && p.target.disabled, 'Partial covers are decorative');
+                  select(p); assert.equal(calls.length, n); continue;
+                }
                 const clip = p.inputViewports[0];
                 assert.ok(p.x - p.w / 2 >= clip.x - .01 && p.x + p.w / 2 <= clip.x + clip.w + .01 &&
                   p.y - p.h / 2 >= clip.y - .01 && p.y + p.h / 2 <= clip.y + clip.h + .01, `${p.name}: fully contained before opening`);
@@ -2429,13 +2434,18 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const at = indexAtCenter(), p = tiles[Math.round(at)];
               assert.ok(Math.abs(at - Math.round(at)) < .001, 'Finite throw/ease finishes at a real integer center within 60x50ms');
               assert.ok(!p.hidden && !p.disabled && !p.target.disabled, 'Settled center is a whole eligible native card');
-              assert.deepEqual(tiles.filter(t => paint(t).focused).map(t => t.name), [p.name], 'Only the snapped center is selected');
-              return p;
+              const focused = tiles.filter(t => paint(t).focused);
+              assert.equal(focused.length, 1, 'Exactly one card selected');
+              const selected = tiles.indexOf(focused[0]);
+              assert.equal(Math.round(at), Math.max(1, Math.min(tiles.length - 2, selected)), 'Keep three cards visible at either endpoint; center interior selections');
+              assert.equal(focused[0].readPlaylist().id, find(s, 'v2-hero').readPlaylist().id);
+              return focused[0];
             };
             assert.ok(stride > 0 && region.contains(viewport.x + viewport.w / 2, viewport.y + viewport.h / 2));
             const truth = JSON.stringify(model);
-            assert.ok(finishCarousel() === tiles[0], 'Start centered on the newest supplied playlist');
-            assert.ok(tiles.slice(1).every(p => coordinate(p) > center), 'Older playlists follow to the right or below');
+            assert.ok(finishCarousel() === tiles[0], 'Start on the newest supplied playlist');
+            assert.ok(tiles.slice(1).every(p => coordinate(p) > coordinate(tiles[0])), 'Older playlists follow to the right or below');
+            select(find(s, 'v2-carousel-next')); assert.equal(finishCarousel(), tiles[1]);
             if (profile === 'vr') for (const p of tiles) assert.ok(Math.abs(p.inner.node.getLocalEulerAngles().y) < .001, 'Actual VR inner meshes remain coplanar');
             // Build a deliberate HALF-CROPPED native card instead of relying on incidental endpoint peeks.
             const edge = tiles.find(p => !p.hidden && !p.disabled);
@@ -2446,11 +2456,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const cancelledAt = indexAtCenter();
             assert.ok(Math.abs(cancelledAt - Math.round(cancelledAt)) > .01, 'This is a REAL fractional content offset');
             assert.equal(region.cancelDrag(), true);
-            assert.ok(edge.hidden && !edge.root.enabled && !edge.peeking && edge.disabled && edge.target.disabled, 'Half-cropped native card stays unpainted and disabled after cancellation');
+            assert.ok(!edge.hidden && edge.root.enabled && edge.peeking && edge.disabled && edge.target.disabled, 'Half-cropped native card stays visible but disabled after cancellation');
             for (const p of tiles.filter(p => !p.hidden && !p.peeking)) assert.ok(!p.disabled && !p.target.disabled, 'Cancellation restores only whole cards');
             const cancelledCalls = calls.length; select(edge); for (let frame = 0; frame < 60; frame++) tick();
             assert.equal(calls.length, cancelledCalls); assert.ok(Math.abs(indexAtCenter() - cancelledAt) < .001, 'Partial callback is inert even after busyfalse');
-            select(find(s, 'v2-carousel-prev')); finishCarousel();
+            select(find(s, 'v2-carousel-prev'));
+            if (finishCarousel() === tiles[0]) { select(find(s, 'v2-carousel-next')); assert.equal(finishCarousel(), tiles[1]); }
             const throwStart = indexAtCenter(), throwCalls = calls.length;
             assert.equal(region.beginDrag(now), true); now += 20; assert.equal(region.dragBy(stride / 2, now), true); assert.equal(region.endDrag(now), true);
             const releasedAt = indexAtCenter(); assert.ok(releasedAt > throwStart && Math.abs(releasedAt - Math.round(releasedAt)) > .01);
@@ -2548,13 +2559,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     }
     console.log('Shared Home panel-bound hover/masked peek+busy overlays/BODY captions/whole Friends endpoints/profile-switch regressions passed (source-only).');
     // Library is a separate public body on that same native kit boundary, not a host/service clone.
-    const libraryModel = freezeHome({ rows: [{ id: 'saved', label: 'Host library', cards: [homeCard] }],
-      feed: { status: 'ready' }, view: 'three-rows' });
+    const libraryModel = freezeHome({ query: '', filter: 'recent', row: 0, results: [homeCard] });
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const libraryKit = api.createKit(menu, pc, { profile });
       try {
-        const calls = [], actions = { selectLibraryItem: (...args) => calls.push(['select', ...args]),
-          retry: (...args) => calls.push(['retry', ...args]) };
+        const calls = [], actions = { openResult: (...args) => calls.push(['select', ...args]),
+          rememberPosition: (...args) => calls.push(['position', ...args]),
+          setFilter: id => calls.push(['filter', id]) };
         const persistent = libraryKit.add({ kind: 'plate', name: 'host-library-chrome', x: 800, y: 40,
           w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
         api.hoverTip(libraryKit, persistent, 'Host chrome tooltip');
@@ -2569,11 +2580,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const originalParts = firstLibrary.parts.slice();
         firstLibrary.update(libraryModel);
         assert.deepEqual(firstLibrary.parts, originalParts, 'Unchanged Library snapshot retains native hold targets');
-        const card = firstLibrary.parts.find(part => part.name === 'v2-card-0-0');
+        const card = firstLibrary.parts.find(part => part.name === 'search-result-0');
         assert.ok(card?.target, 'Library retains the authored native card target');
         card.show = card.want = 1; card.target.onSelect('ray');
         assert.deepEqual(calls.at(-1), ['select', homeCard.id, card, 'ray'], 'Library intent forwards actual stable ID/part/input synchronously');
-        const disabledModel = freezeHome({ ...libraryModel, rows: [{ ...libraryModel.rows[0], cards: [{ ...homeCard, name: 'New Mix', disabled: true }] }] });
+        assert.deepEqual(calls.at(-2), ['position', 'recent', 0]);
+        const disabledModel = freezeHome({ ...libraryModel, results: [{ ...homeCard, name: 'New Mix', disabled: true }] });
         ink.length = 0; firstLibrary.update(disabledModel);
         assert.equal(firstLibrary.parts.find(part => part.name === card.name), card, 'Display/availability update does not replace a hold target');
         assert.ok(ink.some(row => row.value === 'New Mix'), 'Changed supplied caption repaints');
@@ -2581,24 +2593,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         card.show = card.want = 1; card.target.onSelect('ray');
         assert.equal(calls.length, disabledCalls, 'Disabled Library entry cannot call host services');
         firstLibrary.update(libraryModel);
-        firstLibrary.update({ ...libraryModel, rows: [], feed: { status: 'ready', title: 'No saved items', detail: 'Host empty data' } });
-        assert.ok(ink.some(row => row.value === 'No saved items'), 'An empty ready snapshot displays honest empty data');
-        assert.ok(!firstLibrary.parts.some(part => /^v2-card-/.test(part.name) && !part.removing));
         const beforeStatusCalls = calls.length;
-        for (const status of ['loading', 'empty', 'unavailable', 'error']) {
-          firstLibrary.update({ ...libraryModel, feed: { status, title: `Host ${status}`, detail: 'Host detail' } });
-          assert.ok(ink.some(row => row.value === `Host ${status}`), `${profile}: Library ${status} copy is supplied`);
-          assert.ok(!firstLibrary.parts.some(part => /^v2-card-/.test(part.name) && !part.removing), 'Non-ready Library has no active card targets');
+        for (const [state, title] of [[{}, 'No workouts found'], [{ loading: true }, 'Searching…'], [{ error: 'Host detail' }, 'Host detail']]) {
+          ink.length = 0;
+          firstLibrary.update({ ...libraryModel, results: [], ...state });
+          assert.ok(ink.some(row => row.value === title), `${profile}: Library ${title}`);
+          assert.ok(!firstLibrary.parts.some(part => /^search-result-/.test(part.name)), 'Empty Library has no card targets');
           assert.equal(calls.length, beforeStatusCalls, 'Library rendering does not execute an action');
         }
-        const retry = firstLibrary.parts.find(part => part.name === 'v2-retry');
-        assert.ok(retry?.target); retry.show = retry.want = 1; retry.target.onSelect('pointer');
-        assert.deepEqual(calls.at(-1), ['retry', retry, 'pointer']);
-        assert.ok(!firstLibrary.parts.some(part => /^v2-card-/.test(part.name) && !part.removing), 'Retry waits for authoritative host update');
+        if (profile !== 'mobile') {
+          const feeds = firstLibrary.parts.filter(p => /^search-radio-/.test(p.name));
+          assert.equal(feeds.length, 6);
+          feeds[3].show = feeds[3].want = 1; feeds[3].target.onSelect('pointer');
+          assert.deepEqual(calls.at(-1), ['filter', 'popular']);
+        }
         firstLibrary.update(libraryModel);
         const candidate = createLibraryScreen({ kit: libraryKit, menu }, { model: libraryModel, actions: {} });
         candidate.reveal({ delay: 0 });
-        const inactive = candidate.parts.find(part => part.name === 'v2-card-0-0');
+        const inactive = candidate.parts.find(part => part.name === 'search-result-0');
         assert.ok(inactive && (!inactive.target || inactive.disabled || inactive.target.disabled), 'Missing selection action gates the Library affordance');
         assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length, 'Staged Library targets remain unique on ONE kit');
         firstLibrary.remove(); firstLibrary.remove();
@@ -2698,7 +2710,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.equal(bookmarkIcon.w, screenKit.metrics.TARGET_MIN);
             assert.equal(bookmarkIcon.h, screenKit.metrics.TARGET_MIN);
             const cta = candidate.parts.find(part => part.name === 'preview-workout-cta');
-            assert.ok(bookmarkIcon.y - bookmarkIcon.h / 2 >= cta.y + cta.h / 2 + screenKit.metrics.TARGET_GAP - .01, 'Playlist actions follow the Workout row');
+            assert.ok(bookmarkIcon.y + bookmarkIcon.h / 2 <= cta.y - cta.h / 2 - screenKit.metrics.TARGET_GAP + .01, 'Playlist actions precede the Workout row');
             const start = choose('preview-workout-cta');
             assert.ok(start.y - start.h / 2 >= cover.y + cover.h / 2, 'Approved35 Workout occupies its own row below the enlarged cover');
             assert.deepEqual(calls.at(-1), ['start', 'host-playlist', start, 'ray'], 'Start is a real native intent, not playback success');
@@ -2732,7 +2744,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     const { saberPath, gloveSource } = await import('../src/menu-kit/transition-sign-art.js');
     const checkSign = (paint, flow) => {
       const paths = paint.shapes.filter(s => s.svg), fills = paths.filter(s => s.op === 'fill');
-      assert.deepEqual(fills.map(s => s.color).sort(), ['#39dcff', '#ff639c']);
+      assert.deepEqual(fills.map(s => s.color), ['#fff', '#fff'], 'Preview uses white ink on both hands');
       assert.ok(paths.every(s => s.svg === (flow ? saberPath : gloveSource.paths.join(' '))));
       assert.deepEqual(paths.filter(s => s.op === 'stroke').map(s => s.color), flow ? ['#101c2c', '#101c2c'] : []);
       assert.deepEqual(paint.artTransforms.filter(t => t[0] === 'matrix').map(t => t.slice(1)), flow ? [] : [gloveSource.matrix, gloveSource.matrix]);
@@ -2963,7 +2975,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               // Native input requires the parent viewport fully revealed too.
               for (const p of s.parts) p.show = p.want = 1;
               const m = searchKit.metrics, panel = find('search-results'), bottom = panel.y + panel.h / 2 - 24, arrowY = bottom - m.TARGET_MIN / 2;
-              const rows = s.parts.filter(p => p.scrollList === 'results'), visible = rows.filter(p => !p.hidden);
+              const rows = s.parts.filter(p => p.scrollList === 'results'), visible = rows.filter(p => !p.hidden && !p.disabled);
               assert.equal(rows.length, n); assert.ok(!n || visible.length);
               const columns = new Set(rows.map(p => p.x)).size;
               assert.ok(columns >= Math.min(n, 2) && columns <= 4);
@@ -2971,7 +2983,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(p.w, p.h); assert.ok(p.w >= m.TARGET_MIN);
                 const v = p.scrollViewports[0];
                 if (p.hidden) { assert.ok(p.target.disabled); continue; }
-                assert.ok(p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01 && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01, 'Only whole settled covers are interactive');
+                assert.ok(p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01);
+                if (p.y - p.h / 2 < v.y - .01 || p.y + p.h / 2 > v.y + v.h + .01) {
+                  assert.ok(p.disabled && p.target.disabled, 'Fading partial covers cannot be selected');
+                  continue;
+                }
                 if (paging || visible.length < n) assert.ok(p.y + p.h / 2 + m.TARGET_GAP <= bottom - m.TARGET_MIN + .01);
               }
               const arrows = s.parts.filter(p => /^search-results-(up|down)$/.test(p.name));
@@ -2988,7 +3004,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             };
             for (const n of [14, 3, 2, 1, 0]) { s.update(model(n)); capacity(n); if (!n) assert.equal(find('search-results-empty').hidden, false); }
             s.update(model(14)); const rows = s.parts.filter(p => p.scrollList === 'results'), expected = capacity(14), retained = s.parts.slice(), targets = retained.map(p => p.target);
-            const cover = painted(rows[0]), check = shape => shape.op === 'stroke' && shape.color === api.palette.cover.check;
+            const cover = painted(rows[0]), check = shape => shape.op === 'stroke' && shape.color === api.palette.highlight;
             assert.equal(cover.text.map(t => t.value).join(' '), 'Mix0 • 12 min');
             assert.ok(cover.shapes.some(shape => check(shape) && shape.path.some(p => p.kind === 'arc')));
             assert.ok(cover.shapes.some(shape => check(shape) && shape.path.filter(p => p.kind === 'line').length === 2));
@@ -2997,7 +3013,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const published = { ...model(14), results: records.map((r, i) => i ? r : { ...r, name: 'Published supplied name' }) }; s.update(published);
             retained.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, targets[i]); });
             for (const direction of ['down', 'up']) { const arrow = find(`search-results-${direction}`); let moves = 0; while (!arrow.disabled && moves++ < 14) { select(arrow); assert.ok(rows.filter(p => !p.hidden).every(p => p.disabled)); settle(); capacity(14); } assert.ok(arrow.disabled); }
-            assert.equal(rows.filter(p => !p.hidden).length, expected);
+            assert.equal(rows.filter(p => !p.hidden && !p.disabled).length, expected);
             select(rows[0]); assert.deepEqual(calls.at(-1), ['result', records[0].id, rows[0], 'ray']); if (profile === 'mobile') select(find('search-tab-results'));
             const paging = { ...model(14), paging: { id: 'native-page:arbitrary', canPrevious: true, canNext: true, previousLabel: 'Host previous', nextLabel: 'Host next' } }; s.update(paging); capacity(14, true);
             for (const [key, action] of [['prev', 'prev'], ['next', 'next']]) { const p = find(`search-page-${key}`); select(p); assert.deepEqual(calls.at(-1), [action, paging.paging.id, p, 'ray']); assert.ok(p.w >= searchKit.metrics.TARGET_MIN && p.h >= searchKit.metrics.TARGET_MIN); assert.ok(p.y + p.h / 2 <= find('search-results').y + find('search-results').h / 2 - 24 + .5); const near = find(`search-results-${key === 'prev' ? 'up' : 'down'}`); assert.ok(key === 'prev' ? p.x + p.w / 2 <= near.x - near.w / 2 : p.x - p.w / 2 >= near.x + near.w / 2, 'Remote page targets do not overlap local scroll arrows'); }
@@ -4056,27 +4072,25 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             // h1k/9xo/2m3: existing native tooltip/full-copy/scroll/fixed-header paths only.
             // Revealed edge reflows install SHOW0/want1 owners: tap settles CURRENT visibility only, never motion/guards.
             const edge = createPreviewScreen({ kit: scoped, menu }, { model: { ...previewModel, initialPanel: 'playlist' }, actions }); edge.reveal({ delay: 0 }); const get = name => { const p = edge.parts.find(p => p.name === name); assert.ok(p, `${profile}: ${name}`); return p; }, tap = p => { assert.ok(p.target); for (const part of edge.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, wholeTarget = p => !p.hidden && !p.disabled && !p.target?.disabled && (!p.scrollViewports || p.scrollViewports.some(v => p.x - p.w / 2 >= v.x - .001 && p.x + p.w / 2 <= v.x + v.w + .001 && p.y - p.h / 2 >= v.y - .001 && p.y + p.h / 2 <= v.y + v.h + .001));
-            const skippedCount = get('preview-unavailable-count'), countInk = () => painted(get('preview-unavailable-count')).text.map(t => t.value).join(' '), countCalls = calls.length;
-            assert.equal(countInk(), '3 songs unavailable / skipped', `${profile}: supplied positive count paints at list top`);
-            assert.ok(!skippedCount.target && skippedCount.scrollViewports[0] === get('preview-song-host-song').scrollViewports[0]);
-            assert.ok(skippedCount.y + skippedCount.h / 2 < get('preview-song-host-song').y - get('preview-song-host-song').h / 2, 'Count belongs above song rows, not creator/header metadata');
-            edge.update({ ...previewModel, initialPanel: 'playlist', playlist: { ...previewModel.playlist, unavailableSkippedCount: 2 } });
-            assert.ok(get('preview-unavailable-count') === skippedCount, 'Same-height supplied-count update retains its native part');
-            assert.equal(countInk(), '2 songs unavailable / skipped'); assert.equal(calls.length, countCalls, 'Count paints host facts without deriving state or dispatching an intent');
-            edge.update({ ...previewModel, initialPanel: 'playlist', playlist: { ...previewModel.playlist, unavailableSkippedCount: 0 } });
-            assert.equal(edge.parts.some(p => p.name === 'preview-unavailable-count'), false, 'Zero leaves no skipped count or blank row');
-            assert.equal(calls.length, countCalls);
+            const firstSong = get('preview-song-host-song'), songTop = firstSong.y, countCalls = calls.length;
+            for (const unavailableSkippedCount of [3, 2, 0]) {
+              edge.update({ ...previewModel, initialPanel: 'playlist', playlist: { ...previewModel.playlist, unavailableSkippedCount } });
+              assert.ok(!edge.parts.some(p => p.name === 'preview-unavailable-count'), `${profile}: no skipped-song banner`);
+              assert.equal(get('preview-song-host-song'), firstSong);
+              assert.equal(firstSong.y, songTop, 'Skipped count reserves no space');
+              assert.equal(calls.length, countCalls);
+            }
             edge.update({ ...previewModel, initialPanel: 'playlist' });
-            assert.equal(countInk(), '3 songs unavailable / skipped');
+            assert.equal(get('preview-song-host-song').y, songTop, 'Restoring the host model does not reintroduce banner space');
             const metadataSettings = get('preview-workout'), shortMetadataHeight = get('preview-song-host-song').h, metadataArtist = 'The Glass Kites '.repeat(4).trim(), metadataMapper = 'glassmapper '.repeat(4).trim();
             const metadataModel = artist => ({ ...previewModel, initialPanel: 'playlist', playlist: { ...previewModel.playlist, songs: [{ ...previewModel.playlist.songs[0], artist, length: '3:44', source: { kind: 'provider', label: 'BeatSaver', mapper: metadataMapper, logo: { width: 32, height: 32 } } }] } });
             const metadataRow = () => edge.parts.find(p => p.name === 'preview-song-host-song-copy') ?? get('preview-song-host-song');
             edge.update(metadataModel(metadataArtist)); const wrappedMetadata = metadataRow(), metadataInk = painted(wrappedMetadata).text;
-            const expectedMetadata = artist => `${previewModel.playlist.songs[0].overridden ? '• ' : ''}${previewModel.playlist.songs[0].title} ${artist} · 3:44 BeatSaver · ${metadataMapper}`;
+            const expectedMetadata = artist => `${previewModel.playlist.songs[0].overridden ? '• ' : ''}${previewModel.playlist.songs[0].title} ${artist} ● 3:44 ${metadataMapper}`;
             assert.equal(metadataInk.map(t => t.value).join(' '), expectedMetadata(metadataArtist), `${profile}: full supplied title/artist/duration/provider/mapper paint without ellipsis`);
             const metadataSize = profile === 'vr' ? m.BODY : m.TEXT_MIN;
             assert.ok(wrappedMetadata.h > shortMetadataHeight && metadataInk.every(t => t.size === metadataSize && t.x + t.width <= wrappedMetadata.w - 16 + .5 && t.y + t.size * .2 <= wrappedMetadata.h + .5), 'Both measured metadata roles determine height and stay inside the native row at its existing font floor');
-            assert.ok(metadataInk.find(t => t.value.includes('BeatSaver')).x === metadataInk[0].x + metadataSize + 8, 'Existing decoded provider logo reserves its full slot for wrapped copy');
+            assert.ok(metadataInk.find(t => t.value.includes('glassmapper')).x === metadataInk[0].x + metadataSize + 8, 'Existing decoded provider logo reserves its full slot for wrapped copy');
             const changedArtist = metadataArtist.replaceAll('Glass', 'Clear'); edge.update(metadataModel(changedArtist));
             assert.ok(metadataRow() === wrappedMetadata, 'Same-line-count metadata updates retain the native row');
             assert.equal(painted(metadataRow()).text.map(t => t.value).join(' '), expectedMetadata(changedArtist));
@@ -4093,7 +4107,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.deepEqual(metadataParts.map(p => [p.name, p.alive, !!p.removing]), metadataPartState, 'Failed reflow preserves existing native lifecycle flags, including hidden Settings');
             assert.equal(calls.length, countCalls, 'Metadata display updates dispatch no host intent');
             edge.update({ ...previewModel, initialPanel: 'playlist' });
-            const phoneGap = name => { if (profile === 'mobile') { const section = get('preview-tabs-bg'), body = get(name); assert.ok(Math.abs(body.y - body.h / 2 - (section.y + section.h / 2 + scoped.layout.gap + 2 * api.PANEL_FRAME_OUTSET)) < .001, 'Phone content starts after ACTUAL switcher bottom plus live gap and both frame outsets'); } }; phoneGap('preview-playlist'); const ordinaryPanel = get('preview-playlist'), ordinaryHeader = get('preview-playlist-header'), ordinaryCta = get('preview-workout-cta'), ordinaryRow = get('preview-song-host-song'), ordinaryFits = ordinaryPanel.y - ordinaryPanel.h / 2 + 24 + ordinaryHeader.h + m.TARGET_GAP + ordinaryCta.h + m.TARGET_GAP + get('preview-unavailable-count').h + m.TARGET_GAP + ordinaryRow.h <= ordinaryPanel.y + ordinaryPanel.h / 2 - 24 - m.TARGET_MIN - m.TARGET_GAP; for (const p of [ordinaryHeader, get('preview-bookmark'), ordinaryCta]) assert.equal(!!p.scrollViewports, !ordinaryFits, `35/${profile}: measured fitting header/own-row Workout/Bookmark remain fixed; oversized content scrolls`); const seekEdge = (name, list) => { const p = get(name); let steps = 0; while (!wholeTarget(p)) { const v = p.scrollViewports[0], direction = p.y - p.h / 2 < v.y ? 'up' : 'down', arrow = get(`${list}-${direction}`); assert.ok(!arrow.disabled && steps++ < 160, `${profile}/${name}: native paging reaches target`); tap(arrow); settle(); } return p; }; tap(seekEdge('preview-song-host-song', 'preview-songs')); assert.ok(get('preview-song-editor-header').scrollViewports, 'Approved35 editor heading uses the native scroll viewport'); phoneGap('preview-song-editor');
+            const phoneGap = name => { if (profile === 'mobile') { const section = get('preview-tabs-bg'), body = get(name); assert.ok(Math.abs(body.y - body.h / 2 - (section.y + section.h / 2 + scoped.layout.gap + 2 * api.PANEL_FRAME_OUTSET)) < .001, 'Phone content starts after ACTUAL switcher bottom plus live gap and both frame outsets'); } }; phoneGap('preview-playlist'); const ordinaryPanel = get('preview-playlist'), ordinaryHeader = get('preview-playlist-header'), ordinaryCta = get('preview-workout-cta'), ordinaryRow = get('preview-song-host-song'), ordinaryFits = ordinaryPanel.y - ordinaryPanel.h / 2 + 24 + ordinaryHeader.h + m.TARGET_GAP + ordinaryCta.h + m.TARGET_GAP + get('preview-bookmark').h + m.TARGET_GAP + ordinaryRow.h <= ordinaryPanel.y + ordinaryPanel.h / 2 - 24 - m.TARGET_MIN - m.TARGET_GAP; for (const p of [ordinaryHeader, get('preview-bookmark'), ordinaryCta]) assert.equal(!!p.scrollViewports, !ordinaryFits, `35/${profile}: measured fitting header/own-row Workout/Bookmark remain fixed; oversized content scrolls`); const seekEdge = (name, list) => { const p = get(name); let steps = 0; while (!wholeTarget(p)) { const v = p.scrollViewports[0], direction = p.y - p.h / 2 < v.y ? 'up' : 'down', arrow = get(`${list}-${direction}`); assert.ok(!arrow.disabled && steps++ < 160, `${profile}/${name}: native paging reaches target`); tap(arrow); settle(); } return p; }; tap(seekEdge('preview-song-host-song', 'preview-songs')); assert.ok(get('preview-song-editor-header').scrollViewports, 'Approved35 editor heading uses the native scroll viewport'); phoneGap('preview-song-editor');
             const title = 'HostPlaylist' + 'W'.repeat(900), songTitle = 'HostSong' + 'Q'.repeat(900), reason = 'HostTooltip' + 'Z'.repeat(110), song = { ...previewModel.playlist.songs[0], id: 'whole:song', title: songTitle }, full = freezeHome({ ...previewModel, initialPanel: 'playlist', modifiers: [{ ...previewModel.modifiers[0], reason }], playlist: { ...previewModel.playlist, name: title, songs: [song] } }); edge.update(full); if (profile === 'mobile') { assert.ok(!get('preview-workout').hidden, '35 removed selected song restores mobile Settings before navigation'); tap(get('preview-tab-playlist')); }
             const titleInk = (p, expected) => { const out = []; let supplied = ''; for (const t of painted(p).text) { out.push(t); supplied += t.value; if (supplied.length >= expected.length) break; } assert.equal(supplied, expected, `${p.name}: every supplied title character without ellipsis`); assert.ok(out.length > 2 && out.every(t => t.size === (p.name.endsWith('-header') ? m.TEXT_MIN : metadataSize) && t.x >= 0 && t.x + t.width <= p.w + .001), 'Full copy wraps at the live floor, never below or outside native width'); return out; };
             const walkCopy = (name, copies, targets = [], centres = []) => {
@@ -4300,8 +4314,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.ok(p.target && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN);
                   assert.ok(painted(p).shapes.some(s => s.op === 'fill'), 'Each action has its native backing');
                   assert.equal(p.y, headerActions[0].y);
-                  assert.ok(Math.abs(p.x - p.w / 2 - (header.x - header.w / 2 + i * (m.TARGET_MIN + m.TARGET_GAP))) < .01);
-                  assert.ok(p.x + p.w / 2 <= header.x + header.w / 2 + .01 && p.y - p.h / 2 >= header.y + header.h / 2);
+                  assert.ok(Math.abs(p.x + p.w / 2 - (header.x + header.w / 2 - (2 - i) * (m.TARGET_MIN + m.TARGET_GAP))) < .01);
+                  assert.ok(p.y + p.h / 2 + m.TARGET_GAP <= header.y - header.h / 2 + .01);
                 }
                 for (let i = 0; i < headerActions.length; i++) for (const q of headerActions.slice(i + 1)) { const p = headerActions[i]; assert.ok(p.target !== q.target && (Math.abs(p.x - q.x) - (p.w + q.w) / 2 >= m.TARGET_GAP - .01 || Math.abs(p.y - q.y) - (p.h + q.h) / 2 >= m.TARGET_GAP - .01), 'A2 header actions remain distinct native targets with the full gap'); }
                 const modifierPanel = profile !== 'mobile' && get35('preview-modifiers');
@@ -4441,15 +4455,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
               let button = lookup('preview-shuffle'); const panel = lookup('preview-playlist'), head = lookup('preview-playlist-header'), firstSong = lookup('preview-song-shuffle:song/0');
               assert.equal(button.label, 'Shuffle Playlist'); assert.deepEqual([button.w, button.h], [m.TARGET_MIN, m.TARGET_MIN]); assert.ok(wholeTarget(button));
-              assert.ok(button.x - button.w / 2 >= panel.x - panel.w / 2 + 24 - .001 && Math.abs(button.x + button.w / 2 - (panel.x + panel.w / 2 - 24)) < .001 && button.y - button.h / 2 >= panel.y - panel.h / 2 + 24 - .001 && button.y + button.h / 2 <= panel.y + panel.h / 2 - 24 + .001, 'Whole right-aligned Shuffle stays inside the actual safe panel');
+              assert.ok(Math.abs(button.x - button.w / 2 - (panel.x - panel.w / 2 + 24)) < .001 && Math.abs(button.y - button.h / 2 - (panel.y - panel.h / 2 + 24)) < .001, 'Shuffle stays at the top left inside the safe panel');
               const report = lookup('preview-report');
               assert.equal(button.y, report.y);
-              assert.ok(button.x - report.x >= m.TARGET_MIN + m.TARGET_GAP - .01, `${profile}: Shuffle clears the left group`);
-              const countRow = lookup('preview-unavailable-count');
-              assert.ok(Math.abs(countRow.y - countRow.h / 2 - (button.y + button.h / 2 + m.TARGET_GAP)) < .001, 'Compact supplied count follows the Shuffle band at the native list top');
-              assert.ok(Math.abs(firstSong.y - firstSong.h / 2 - (countRow.y + countRow.h / 2 + m.TARGET_GAP)) < .001 && countRow.scrollViewports[0] === firstSong.scrollViewports[0], 'Songs follow the count with the exact native gap and shared viewport');
+              assert.ok(lookup('preview-bookmark').x - button.x >= m.TARGET_MIN + m.TARGET_GAP - .01, `${profile}: Shuffle clears the right group`);
+              const workout = lookup('preview-workout-cta');
+              assert.ok(Math.abs(firstSong.y - firstSong.h / 2 - (workout.y + workout.h / 2 + m.TARGET_GAP)) < .001, 'Songs follow Workout with the exact native gap and no skipped banner');
               assert.deepEqual(fixed.map(([name]) => { const p = lookup(name); return [name, p.x, p.y, p.w, p.h]; }), fixed, 'New band does not move existing cover/CTA/bookmark');
-              const cta35 = lookup('preview-workout-cta'), fits35 = panel.y - panel.h / 2 + 24 + head.h + m.TARGET_GAP + cta35.h + m.TARGET_GAP + button.h + m.TARGET_GAP + lookup('preview-unavailable-count').h + m.TARGET_GAP + firstSong.h <= panel.y + panel.h / 2 - 24 - m.TARGET_MIN - m.TARGET_GAP;
+              const cta35 = lookup('preview-workout-cta'), fits35 = panel.y - panel.h / 2 + 24 + head.h + m.TARGET_GAP + cta35.h + m.TARGET_GAP + button.h + m.TARGET_GAP + firstSong.h <= panel.y + panel.h / 2 - 24 - m.TARGET_MIN - m.TARGET_GAP;
               for (const p of [head, cta35, lookup('preview-bookmark'), button]) { assert.equal(!!p.scrollViewports, !fits35, `35 actual enlarged header plus own-row Workout/Shuffle/first-song fit: ${profile}`); if (!fits35) assert.equal(p.scrollViewports[0], firstSong.scrollViewports[0]); }
               const startPaint = uploads.length, nativeIcon = painted(button), white = nativeIcon.shapes.filter(s => s.op === 'stroke' && s.color === '#fff'), paths = [[[-1, -.65], [-.5, -.65], [.5, .65], [1, .65]], [[-1, .65], [-.5, .65], [.5, -.65], [1, -.65]], [[.6, -1], [1, -.65], [.6, -.3]], [[.6, .3], [1, .65], [.6, 1]]];
               assert.equal(nativeIcon.text.length, 0, 'Actual icon-only paint has no embedded label'); assert.equal(white.length, 4, 'Actual uploaded glyph has four authored WHITE paths, not a fallback'); assert.ok(!nativeIcon.shapes.some(s => s.op === 'stroke' && s.color === api.palette.highlight), 'Callback plus unknown fact is unpressed');
@@ -4470,8 +4483,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const editorRetained = button.target.onSelect; tap(seekNative(`preview-song-${facts.playlist.songs[0].id}`)); assert.equal(lookup('preview-shuffle'), button, 'Approved35 retains the playlist native parts while the center changes'); count = calls.length; if (profile === 'mobile') { assert.ok(button.hidden && button.disabled); editorRetained('ray'); assert.equal(calls.length, count, 'Mobile retained playlist is input-inert behind center'); } else assert.ok(!lookup('preview-playlist').hidden, 'Wide playlist remains visible'); assert.ok(painted(lookup('preview-song-difficulty')).text.some(t => t.value === 'Easy') && painted(lookup('preview-song-charts')).text.some(t => t.value === 'BeatSaver'), 'Editor reads the supplied reordered song overrides, not a local shuffle'); tap(seekNative('preview-song-close', 'preview-editor')); if (profile === 'mobile') tap(lookup('preview-tab-playlist')); button = lookup('preview-shuffle'); ready();
               if (profile === 'mobile') { const hiddenSelect = button.target.onSelect; tap(lookup('preview-tab-workout')); assert.ok(!preview.parts.some(p => p.name === 'preview-shuffle')); count = calls.length; hiddenSelect('ray'); assert.equal(calls.length, count); tap(lookup('preview-tab-playlist')); button = lookup('preview-shuffle'); ready(); }
               // Oversized-header reflow replaces this Shuffle presenter's owner; settle it before native paging.
-              facts = freezeHome({ ...facts, playlist: { ...facts.playlist, name: title } }); preview.update(facts); preview.reveal({ delay: 0 }); for (const part of preview.parts) part.show = part.want; button = lookup('preview-shuffle'); const oversized = lookup('preview-playlist-header'), viewport = oversized.scrollViewports?.[0]; assert.ok(viewport && oversized.h > viewport.h, `Measured oversized header required, not assumed: ${profile}/${oversized.h}/${viewport?.h}`); let rewindSteps = 0; const up = lookup('preview-songs-up'); while (!up.disabled) { assert.ok(rewindSteps++ < 160); tap(up); settle(); } assert.ok(button.hidden && button.disabled && button.target.disabled, `Native top must genuinely hide and disable Shuffle: ${JSON.stringify({ profile, button: { x: button.x, y: button.y, w: button.w, h: button.h, hidden: button.hidden, disabled: button.disabled, targetDisabled: button.target.disabled }, viewport: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h } })}`); const hiddenSeen = button.hidden; count = calls.length; tap(button); assert.equal(calls.length, count, 'Actually hidden oversized-header Shuffle cannot dispatch'); let movingSeen = false, partialSeen = false, reached = false, steps = 0;
-              while (true) { if (wholeTarget(button)) { reached = true; break; } const down = lookup('preview-songs-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); assert.ok(button.disabled && button.target.disabled); movingSeen = true; count = calls.length; tap(button); assert.equal(calls.length, count, 'Native moving Shuffle cannot dispatch'); for (let frame = 0; frame < 25; frame++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); const v = button.scrollViewports[0], top = button.y - button.h / 2, bottom = button.y + button.h / 2; if (top < v.y && bottom > v.y || top < v.y + v.h && bottom > v.y + v.h) { partialSeen = true; assert.ok(button.disabled && button.target.disabled); const n = calls.length; tap(button); assert.equal(calls.length, n, 'Actual partial clip cannot dispatch Shuffle'); } } }
+              facts = freezeHome({ ...facts, playlist: { ...facts.playlist, name: title } }); preview.update(facts); preview.reveal({ delay: 0 }); for (const part of preview.parts) part.show = part.want; button = lookup('preview-shuffle'); const oversized = lookup('preview-playlist-header'), viewport = oversized.scrollViewports?.[0]; assert.ok(viewport && oversized.h > viewport.h, `Measured oversized header required, not assumed: ${profile}/${oversized.h}/${viewport?.h}`); let advanceSteps = 0; const advance = lookup('preview-songs-down'); while (!button.hidden && !advance.disabled) { assert.ok(advanceSteps++ < 160); tap(advance); settle(); } assert.ok(button.hidden && button.disabled && button.target.disabled, `Scrolling away from the top must genuinely hide and disable Shuffle: ${JSON.stringify({ profile, button: { x: button.x, y: button.y, w: button.w, h: button.h, hidden: button.hidden, disabled: button.disabled, targetDisabled: button.target.disabled }, viewport: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h } })}`); const hiddenSeen = button.hidden; count = calls.length; tap(button); assert.equal(calls.length, count, 'Actually hidden oversized-header Shuffle cannot dispatch'); let movingSeen = false, partialSeen = false, reached = false, steps = 0;
+              while (true) { if (wholeTarget(button)) { reached = true; break; } const up = lookup('preview-songs-up'); assert.ok(!up.disabled && steps++ < 160); tap(up); assert.ok(button.disabled && button.target.disabled); movingSeen = true; count = calls.length; tap(button); assert.equal(calls.length, count, 'Native moving Shuffle cannot dispatch'); for (let frame = 0; frame < 25; frame++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); const v = button.scrollViewports[0], top = button.y - button.h / 2, bottom = button.y + button.h / 2; if (top < v.y && bottom > v.y || top < v.y + v.h && bottom > v.y + v.h) { partialSeen = true; assert.ok(button.disabled && button.target.disabled); const n = calls.length; tap(button); assert.equal(calls.length, n, 'Actual partial clip cannot dispatch Shuffle'); } } }
               assert.ok(hiddenSeen && movingSeen && partialSeen && reached, `Actual oversized hidden/motion/partial/whole Shuffle states observed: ${profile}/${hiddenSeen}/${movingSeen}/${partialSeen}/${reached}`); const same = preview.parts.slice(), samePaint = uploads.length; preview.update(facts); assert.ok(same.every((p, i) => preview.parts[i] === p)); assert.equal(uploads.length, samePaint); const removedSelect = button.target.onSelect; preview.remove(); preview.remove(); count = calls.length; const afterRemoval = uploads.length; removedSelect('ray'); preview.update(facts); settle(); assert.equal(calls.length, count); assert.equal(uploads.length, afterRemoval); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
             }
           } finally { scoped.dispose(); }
@@ -5483,7 +5496,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const next = get('preview-songs-down'); if (next.disabled) break; assert.ok(steps++ < 100, 'Bounded full supplied song metadata remains reachable'); tap(next); settle();
           }
           const compact = value => value.replace(/\s+/g, ''), actual = [...seen].sort((a, b) => a[0] - b[0]).map(([, value]) => value).join(''), record = facts.playlist.songs[1];
-          assert.equal(compact(actual), compact(record.title + record.artist + ' · ' + record.length + record.source.label + ' · ' + record.source.mapper), 'Full title/artist/length/mapper survives reserved audio width and native scrolling');
+          assert.equal(compact(actual), compact(record.title + record.artist + ' ● ' + record.length + record.source.mapper), 'Full title/artist/length/mapper survives reserved audio width and native scrolling');
           const retained = screen.parts.slice(), targets = retained.map(p => p.target), idle = uploads.length; screen.update(freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(r => ({ ...r })) } })); assert.equal(uploads.length, idle);
           for (let i = 0; i < 10; i++) advance();
           assert.equal(uploads.length, idle, 'Settled mode signs do not repaint during idle frames');

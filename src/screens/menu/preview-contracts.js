@@ -82,7 +82,7 @@
  * Row Preview has its own native target, separated from the edit target by the
  * profile target gap. Very narrow rows put Preview below the metadata instead.
  * Header lengths accept bare minutes or m:ss (shown with min), or host display copy.
- * Playlist completion appears below the cover only for boolean completed. True uses
+ * Playlist completion appears below the description only for boolean completed. True uses
  * optional completedOn (host-formatted date); false uses optional completedSongCount
  * out of songs.length. Omit the count if the full list is not the denominator.
  * Missing details leave only the ring; never derive counts from playedBefore.

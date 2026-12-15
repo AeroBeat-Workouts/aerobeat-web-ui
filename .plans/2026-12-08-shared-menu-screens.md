@@ -2,6 +2,30 @@
 
 **Date:** 2026-12-08
 
+## Next acceptance checks — Dec 15, 3:04 PM ET
+
+Lead92: shared Library now uses Search’s field, filters and result grid. The full menu suite passed on source (`.review/lib92-suite1.log`). 467 will supply personal feeds, query entry and direct generated Preview. Finish demo wiring, illustrated empty state and retained-position tests. Real descriptions now live per e5a4; 839 notified to check Read More on RC.
+
+Mouse on Latest (`.review/mouse92-HwfxMp`): UI `d0ea8daa` remembered Home and build-number reset returned to setup through refresh. Game `cc3bb8bb+` showed the denial notice but returned to setup on reload before reset. Neither requested camera. 467 asked to check game persistence. Still verify notice text and both reset links before Search acceptance.
+
+## RC014 Preview (aerobeat-web-ui-xqm.37.41.21)
+
+Dec 15, 2:12 PM ET: Lead92 owns isolated A9/A18 fixes on SDK `f886ccaf` and game `d9f87cd4`. Check Bookmark, Share and Report at upper right above Workout, populated two-line description with Read More, white mode art and Mix label. Verify with the menu suite and game adapter, then hand commits to 467 for repin, RC cut and installed review. Confirm populated API data with e5a4. Port through normal Latest integration separately. Friends placement handed to 813; Home and Preview worker changes await integration and product checks.
+
+2:14 PM ET: 467 received detached SDK `3701d17` and game `d30268b2`. The menu suite passed, including action placement, white fills, scroll guards and description overflow. Adapter checks passed for long, absent, whitespace and invalid description values and the Mix label. Source only. For 0.1.5 the Coordinator confirmed that installed QA must verify upper-right actions and an absent description with no gap or Read More. Long copy expansion is local synthetic proof only. The public API has no description for today or any of 14 archive entries. No live writes. 467 and 839 notified. Latest SDK port applied; Home and Preview regression updates in progress.
+
+## Shared Library and Search (aerobeat-web-ui-xqm.37.41.20)
+
+Dec 15, 2:51 PM ET: Home and Preview passed the shared menu suite (source only). The fit check correctly counts one toolbar, one header and one Workout row. Both backend feeds are live. e5a4 is adding optional plain description strings; test real expansion after rollout. Verified finished coders .20.3 `fe4a33a0-1e68-489f-a8e9-89a1c4443159` (shared grid check, caption, fade and hover) and .20.4 `19f6589f-33a0-41c4-9171-8e6f0dddfc1e` (isolated game Library adapter). Syntax and whitespace passed. Next: integrate shared Library model and demo, connect personal feeds and direct generated Preview with 467, test Mouse before Search on both Latest hosts. No installed pass yet.
+
+Dec 15, 1:48 PM ET: R7 hold lifted. Lead92 owns the shared SDK and isolated Library adapters. First hand 813 the Friends VR placement (normal straight center, hinged left with outer edge forward); 813 owns camera detection, content fit and captures. Verify Mouse and both resets before Search. Retest C19 grip in isolation.
+
+- .20.1 Home: selected roulette name ● duration min, three full covers and fading partial neighbors toward arrows.
+- .20.2 Preview: completion below subtext with text beside circle, remove skipped banner, thumbnail spanning title, artist ● length and creator lines.
+- .20 Search and Library: newest first, top-right completion per Preview, vertically centered two-row captions, hover songs with minutes, fade aligned to Preview arrows. Larger No workouts found heading and detail under a shared SDK search-failed SVG. Library uses Search’s left input/filters and center results. Recent, Bookmarks, Daily (past dailies), Popular, For You and Your Workouts open Preview. Preserve each screen’s text, filters and row on return.
+- Replace the incorrect mine-based For You card. Use e5a4’s real popular playlists and for-you workout APIs, no samples. Generated workouts open directly from ordered songs without archive lookup. Empty feeds show the empty state. 467 owns host requests, navigation, retention and installation. Adapter bases game `4dd50c15`, demo `f70c797d`.
+- Update SDK docs and checks. Review actual artifacts independently, ship via 467, then exercise both Latest hosts as guest at 2–3× DPR and report Cookie paths. Require real Popular and For You results on both before closing.
+
 ## Priority — Mouse without a webcam (.37.41.19)
 
 **12:41 PM ET — next checks:** Verify Mouse and both Demo reset links on 467’s wired builds first. For Search, C19 owns the runtime fix; Lead92 owns retest `.37.41.18.5`. Local demo `index-CTvP6I7A.js` showed the checked square Activity cover and passed desktop drag, reverse flick, wheel and direct Preview (`.review/search92-grid3.log`). In emulated Quest 3, moving the right controller up 0.408 m from Artist result 5 with grip held left results 0–7 unchanged. The same movement holding trigger scrolled to 4–11. The host handles menu drags on select, not squeeze. Recheck both inputs and world grabs after C19’s change (`.review/search92-{grip,trigger}.log`). No physical or installed pass inferred.

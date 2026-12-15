@@ -15,11 +15,12 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     text(g, line, x, top + size * .95 + i * pitch, { size, weight, color, max: width }));
   const sourceText = source => source ? `${source.kind === 'aerobeat' ? 'AeroBeat' : source.label ?? ''}${source.mapper ? ` · ${source.mapper}` : ''}` : '';
   const sourceValues = source => [source?.kind, source?.label, source?.mapper, source?.logo];
-  function sourcePaint(g, source, x, top, width) {
-    const logo = source?.logo;
-    if (logo) coverRect(g, logo, x, top, size, size, 0);
-    const reserve = logo ? size + 8 : 0;
-    paintLines(g, lines(sourceText(source), width - reserve), x + reserve, top, width - reserve, 400, palette.mutedText);
+  function rowCopy(record, width) {
+    const title = lines(`${record.overridden ? '• ' : ''}${record.title ?? ''}`, width, 700);
+    const artist = lines([record.artist, record.length].filter(Boolean).join(' ● '), width);
+    const logo = record.source?.logo, reserve = logo ? size + 8 : 0;
+    const creator = lines(record.source?.mapper || sourceText(record.source), width - reserve);
+    return { title, artist, creator, logo, reserve };
   }
   function frame(name, x, w, top, bottom) {
     return nativeFrame(name, x, (top + bottom) / 2, w, bottom - top);
@@ -58,7 +59,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   function toolbar(kind, read, x, y, width) {
     const isPlaylist = kind === 'playlist', items = isPlaylist ? ['bookmark', 'share', 'report'] : ['share', 'report'];
-    const first = isPlaylist ? x - width / 2 + target / 2 : x - (items.length - 1) * (target + gap) / 2;
+    const first = isPlaylist ? x + width / 2 - target / 2 - (items.length - 1) * (target + gap) : x - (items.length - 1) * (target + gap) / 2;
     return items.map((type, i) => {
       const bx = first + i * (target + gap);
       const callback = `${type === 'share' ? 'share' : 'report'}${isPlaylist ? 'Playlist' : 'Song'}`;
@@ -158,14 +159,13 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   function rowLayout(record, width) {
     // Keep at least a native target-width copy column beside the cover. Narrow
     // hosts place Preview below the copy instead of squeezing text or hit floors.
-    const audio = record.audioPreview != null, stacked = audio && width < 3 * target + 2 * gap + 32;
+    const art = 3 * pitch;
+    const audio = record.audioPreview != null, stacked = audio && width < art + 2 * target + 2 * gap + 32;
     const editW = audio && !stacked ? width - target - gap : width;
-    const art = target, textW = Math.max(1, editW - art - gap - 32);
-    const title = lines(`${record.overridden ? '• ' : ''}${record.title ?? ''}`, textW, 700);
-    const detail = lines([record.artist, record.length].filter(value => value != null && value !== '').join(' · '), textW);
-    const source = lines(sourceText(record.source), textW - (record.source?.logo ? size + 8 : 0));
-    const copyH = Math.max(target + 24, 24 + (title.length + detail.length + source.length) * pitch);
-    return { art, textW, title, detail, audio, stacked, editW, copyH, h: copyH + (stacked ? target + gap : 0) };
+    const textW = Math.max(1, editW - art - gap - 32);
+    const { title, artist, creator } = rowCopy(record, textW);
+    const copyH = Math.max(target, 24 + (title.length + Math.max(1, artist.length) + Math.max(1, creator.length)) * pitch);
+    return { art, textW, audio, stacked, editW, copyH, h: copyH + (stacked ? target + gap : 0) };
   }
   function songRow(index, width) {
     const read = () => playlistRecord().songs[index], layout = rowLayout(read(), width);
@@ -178,12 +178,13 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         // The measured copy uses the reserved edit width, never the audio target.
         rowBackground(g, W, H); coverRect(g, r.artwork, 16, 12, layout.art, layout.art, 12);
         historyCircle(g, 16 + layout.art, 12, r.playedBefore);
-        const title = lines(`${r.overridden ? '• ' : ''}${r.title ?? ''}`, layout.textW, 700);
-        const detail = lines([r.artist, r.length].filter(value => value != null && value !== '').join(' · '), layout.textW);
+        const { title, artist, creator, logo, reserve } = rowCopy(r, layout.textW);
         paintLines(g, title, tx, 12, layout.textW, 700);
         const at = 12 + title.length * pitch;
-        paintLines(g, detail, tx, at, layout.textW, 400, palette.mutedText);
-        sourcePaint(g, r.source, tx, at + detail.length * pitch, layout.textW);
+        paintLines(g, artist, tx, at, layout.textW, 400, palette.mutedText);
+        const creatorTop = at + Math.max(1, artist.length) * pitch;
+        if (logo) coverRect(g, logo, tx, creatorTop, size, size, 0);
+        paintLines(g, creator, tx + reserve, creatorTop, layout.textW - reserve, 400, palette.mutedText);
       }, split ? undefined : select, () => { const r = read(); return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, ...sourceValues(r.source)]; },
       () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
       const parts = [it], control = split ? plate(`preview-song-${read().id}`, editX, editY, layout.editW, target, () => {}, select) : it;
@@ -195,17 +196,10 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       return parts;
     } };
   }
-  function skippedCountSpec(read, width) {
-    const copy = () => Number.isFinite(read().unavailableSkippedCount) && read().unavailableSkippedCount > 0 ? `${read().unavailableSkippedCount} songs unavailable / skipped` : null;
-    if (copy() === null) return null;
-    return { height: lines(copy(), width).length * pitch, make: (x, y, W, H) => [
-      plate('preview-unavailable-count', x, y, W, H,
-        g => paintLines(g, lines(copy(), W), 0, 0, W, 400, palette.mutedText), undefined, () => [copy()])
-    ] };
-  }
   function playlist(x, w, top, bottom) {
     frame('preview-playlist', x, w, top, bottom);
     const width = w - 48, specs = [header('playlist', playlistRecord, width)];
+    const description = descriptionSpec('playlist', playlistRecord, width); if (description) specs.push(description);
     const completion = completionHeight(playlistRecord(), width);
     if (completion) specs.push({ height: completion, make: (x, y, W, H) => [
       plate('preview-playlist-completion', x, y, W, H, g => {
@@ -214,7 +208,6 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         paintLines(g, completionLines(record, W), 40, (40 - pitch) / 2, W - 40);
       }, undefined, () => { const r = playlistRecord(); return [r.completed, r.completedOn, r.completedSongCount, r.songs.length]; })
     ] });
-    const description = descriptionSpec('playlist', playlistRecord, width); if (description) specs.push(description);
     specs.push({ height: rowH, make: (x, y, W, H) => {
       const it = plate('preview-workout-cta', x, y, W, H, (g, W, H) => {
         rr(g, 0, 0, W, H, H / 2); g.fillStyle = palette.cta; g.fill();
@@ -223,19 +216,18 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       () => [view().start.label], () => busy() || !view().start.enabled || !callable('start'));
       hoverTip(kit, it, () => view().start.reason ?? 'Start Workout'); return [it];
     } });
-    specs.push({ height: target, make: (x, y, W) => {
+    specs.unshift({ height: target, make: (x, y, W) => {
       const parts = toolbar('playlist', playlistRecord, x, y, W);
       if (callable('shuffle') || playlistRecord().shuffled != null) parts.push(
-        icon('preview-shuffle', 'shuffle', 'Shuffle Playlist', x + W / 2 - target / 2, y, playlistRecord,
+        icon('preview-shuffle', 'shuffle', 'Shuffle Playlist', x - W / 2 + target / 2, y, playlistRecord,
           (p, input) => invoke(actions.shuffle, playlistRecord().id, p, input), () => !callable('shuffle'),
           () => playlistRecord().shuffled === true));
       return parts;
     } });
-    const songs = playlistRecord().songs.map((_, i) => songRow(i, width));
-    const count = skippedCountSpec(playlistRecord, width), rows = count ? [count, ...songs] : songs;
+    const rows = playlistRecord().songs.map((_, i) => songRow(i, width));
     const fixedHeight = specs.reduce((height, spec) => height + spec.height, 0) + Math.max(0, specs.length - 1) * gap;
-    const start = top + 24 + fixedHeight + gap, firstSongTop = start + (count ? count.height + gap : 0);
-    if (firstSongTop + (songs[0]?.height ?? rowH) <= bottom - 24 - target - gap) {
+    const start = top + 24 + fixedHeight + gap;
+    if (start + (rows[0]?.height ?? rowH) <= bottom - 24 - target - gap) {
       let at = top + 24;
       for (const spec of specs) { spec.make(x, at + spec.height / 2, width, spec.height); at += spec.height + gap; }
       list('preview-songs', x, w, start, rows, rowH, 'preview-playlist', { peek: true });
@@ -369,7 +361,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   const descriptionShape = (record, width) => record?.description ? Math.min(3, lines(record.description, width).length) : 0;
   function playlistShape(snapshot, innerWidth) {
     const r = snapshot.playlist;
-    return [headerLayout(r, innerWidth, true).h, completionHeight(r, innerWidth), descriptionShape(r, innerWidth), skippedCountSpec(() => r, innerWidth)?.height ?? 0, callable('shuffle') || r.shuffled != null,
+    return [headerLayout(r, innerWidth, true).h, completionHeight(r, innerWidth), descriptionShape(r, innerWidth), callable('shuffle') || r.shuffled != null,
       ...r.songs.flatMap(record => [rowLayout(record, innerWidth).h, record.audioPreview != null])];
   }
   function editorShape(snapshotSong, innerWidth) {
