@@ -2616,9 +2616,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     // Search/Preview reuse this real native kit/canvas boundary; still not consumer acceptance.
     const searchModel = freezeHome({ query: 'Host query', typing: false, filters: Object.fromEntries(
       ['genre', 'artist', 'creator', 'tag', 'time', 'source'].map(key => [key, { options: [{ id: `${key}-all`, label: key === 'source' ? 'All providers' : 'Any', selected: true }] }])),
-      results: [{ id: 'host-result', name: 'Host Mix', subtitle: 'Host artist', summary: '3 songs', artwork: null, providerLogo: null }],
-      selectedId: 'host-result', detail: { id: 'host-result', name: 'Host Mix', artwork: null, summary: '3 songs', creator: 'Host mapper', provider: 'BeatSaver', description: 'Supplied description', bookmarked: false,
-        items: [{ id: 'host-version', title: 'Host song', artist: 'Host artist', length: '3:00', selected: true }] },
+      results: [{ id: 'host-result', name: 'Mix', subtitle: 'Host artist', summary: '3 songs', duration: '12', completed: true, artwork: null }],
       feed: { status: 'ready', summary: '1 supplied result' }, initialPanel: 'results',
       paging: { id: 'host-page', canPrevious: false, canNext: true } });
     const previewModel = freezeHome({ playlist: { id: 'host-playlist', name: 'Host Mix', summary: '1 song', artwork: null, saved: false, unavailableSkippedCount: 3,
@@ -2645,10 +2643,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.deepEqual(screen.parts, initial, `${label}: identical model retains native targets`);
           const calls = [], record = name => (...args) => calls.push([name, ...args]);
           let inputCleanups = 0;
-          const actions = label === 'Search' ? { selectResult: record('select'), selectFilter: record('filter'), openResult: record('open'), toggleBookmark: record('bookmark'), nextPage: record('next'),
+          const actions = label === 'Search' ? { selectFilter: record('filter'), openResult: record('open'), nextPage: record('next'),
             requestQuery: (...args) => { calls.push(['query', ...args]);
               // Text-entry services can synchronously publish typing/results before returning cleanup.
-              candidate.update({ ...candidateModel, typing: true, results: [], selectedId: null, detail: null });
+              candidate.update({ ...candidateModel, typing: true, results: [] });
               return () => { inputCleanups++; }; } }
             : { setDifficulty: record('difficulty'), setCharts: record('charts'), start: record('start'), setSongSkipped: record('skip'), setSongDifficulty: record('song-difficulty'), setSongCharts: record('song-charts'), usePlaylistSettings: record('reset') };
           const candidateModel = label === 'Preview' ? { ...model, initialPanel: 'playlist' } : model;
@@ -2678,27 +2676,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           };
           if (label === 'Search') {
             const result = choose('search-result-0');
-            assert.deepEqual(calls.at(-1), ['select', 'host-result', result, 'ray']);
-            // Narrow Search moves to Details after selection; real stable detail IDs still reach the host.
-            const bookmark = choose('search-bookmark');
-            assert.deepEqual(calls.at(-1), ['bookmark', 'host-result', bookmark, 'ray']);
-            assert.equal(searchModel.detail.bookmarked, false, 'Search never optimistically changes bookmark truth');
-            candidate.update({ ...candidateModel, detail: { ...searchModel.detail, bookmarkDisabled: true } });
-            const blocked = calls.length; choose('search-bookmark'); assert.equal(calls.length, blocked);
-            {
-              if (profile === 'mobile') choose('search-tab-results');
-              const originalImage = draw.drawImage, slots = [], logos = [{ width: 32, height: 32 }, { width: 32, height: 32 }];
-              try { for (const logo of logos) {
-                const images = []; draw.drawImage = (...args) => images.push(args);
-                const supplied = { ...candidateModel, results: candidateModel.results.map(r => ({ ...r, providerLogo: logo })) }; candidate.update(supplied);
-                const result = candidate.parts.find(p => p.name === 'search-result-0'); assert.ok(result?.target); result.redraw(); const image = images.find(args => args[0] === logo); assert.ok(image, '35 both decoded provider logo kinds use supplied Search result slot'); slots.push(image.slice(1));
-                const parts = candidate.parts.slice(), start = uploads.length; candidate.update(supplied); assert.equal(uploads.length, start); assert.ok(parts.every((p, i) => candidate.parts[i] === p));
-              } assert.deepEqual(slots[0], slots[1], '35 supplied AeroBeat/BeatSaver logos share identical Search geometry'); }
-              finally { draw.drawImage = originalImage; candidate.update(candidateModel); }
+            assert.deepEqual(calls, [['open', 'host-result', result, 'ray']]);
+            assert.equal(calls[0][2], result);
+            assert.ok(candidate.parts.includes(result) && !result.hidden && !result.removing);
+            assert.ok(!candidate.parts.some(p => /^search-(tab-detail|detail|bookmark|song|popup|desc)/.test(p.name)));
+            const parts = candidate.parts.slice(), start = uploads.length; candidate.update(candidateModel);
+            assert.equal(uploads.length, start); assert.ok(parts.every((p, i) => candidate.parts[i] === p));
+            if (profile !== 'mobile') {
+              const target = result.target; choose('search-tab-source');
+              assert.ok(candidate.parts.includes(result) && result.target === target && !result.removing, 'Switching filter groups retains the native grid');
             }
             if (profile !== 'mobile') {
               const field = choose('search-field'); assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']);
-              candidate.update({ ...candidateModel, query: 'New host query', typing: true, results: [], selectedId: null, detail: null });
+              candidate.update({ ...candidateModel, query: 'New host query', typing: true, results: [] });
               assert.equal(inputCleanups, 0, 'Live Search results/topology updates must not close the host keyboard');
               assert.ok(candidate.parts.find(part => part.name === 'search-tab-source'), 'Provider is an authored filter tab');
             }
@@ -2961,9 +2951,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const searchKit = api.createKit(menu, pc, { profile });
           try {
             const chrome = searchKit.add({ kind: 'plate', name: 'search-critic-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); api.hoverTip(searchKit, chrome, 'Host chrome'); const baseline = updates.size, before = new Set(updates), calls = []; let inputCleanups = 0;
-            const records = Array.from({ length: 14 }, (_, i) => ({ ...searchModel.results[0], id: `review-result:${i}`, name: `Supplied result ${i}` }));
-            const model = n => ({ ...searchModel, paging: null, results: records.slice(0, n), detail: null, selectedId: null, feed: { status: 'ready', summary: `${n} supplied results` } });
-            const actions = { selectResult: (...args) => calls.push(['result', ...args]), previousPage: (...args) => calls.push(['prev', ...args]), nextPage: (...args) => calls.push(['next', ...args]), requestQuery: (...args) => { calls.push(['query', ...args]); return () => { inputCleanups++; }; } };
+            const records = Array.from({ length: 14 }, (_, i) => ({ ...searchModel.results[0], id: `review-result:${i}`, name: `Mix${i}`, completed: i === 0 }));
+            const filters = { ...searchModel.filters, genre: { options: records.map(r => ({ id: r.id, label: r.name })) } };
+            const model = n => ({ ...searchModel, filters, paging: null, results: records.slice(0, n), feed: { status: 'ready', summary: `${n} supplied results` } });
+            const actions = { openResult: (...args) => calls.push(['result', ...args]), previousPage: (...args) => calls.push(['prev', ...args]), nextPage: (...args) => calls.push(['next', ...args]), requestQuery: (...args) => { calls.push(['query', ...args]); return () => { inputCleanups++; }; } };
             const s = createSearchScreen({ kit: searchKit, menu }, { model: model(14), actions });
             const find = name => { const p = s.parts.find(it => it.name === name); assert.ok(p, `${profile}/${width}x${height}: ${name}`); return p; };
             const select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
@@ -2971,23 +2962,38 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const capacity = (n, paging = false) => {
               // Native input requires the parent viewport fully revealed too.
               for (const p of s.parts) p.show = p.want = 1;
-              const m = searchKit.metrics, panel = find('search-results'), top = panel.y - panel.h / 2 + 24 + m.TARGET_MIN + m.TARGET_GAP, bottom = panel.y + panel.h / 2 - 24, room = bottom - top, pitch = 100 + m.TARGET_GAP;
-              const fits = n * pitch - m.TARGET_GAP + (paging ? m.TARGET_MIN + m.TARGET_GAP : 0) <= room + .5;
-              const expected = Math.max(1, fits ? n : Math.floor((room - m.TARGET_MIN + .5) / pitch));
-              const rows = s.parts.filter(p => p.scrollList === 'results'), visible = rows.filter(p => !p.hidden); assert.equal(rows.length, n); assert.equal(visible.length, Math.min(n, expected), `${profile}/${width}x${height}: maximum complete supplied result count`);
-              if (n) {
-                const v = rows[0].scrollViewports[0]; assert.ok(Math.abs(v.y - top) < .001); assert.equal(v.h, expected * pitch - m.TARGET_GAP);
-                for (const p of visible) assert.ok(p.y - 50 >= v.y - .01 && p.y + 50 <= v.y + v.h + .01, 'Only complete settled rows are interactive');
-                if (!fits) { assert.ok((expected + 1) * pitch - m.TARGET_GAP + m.TARGET_GAP + m.TARGET_MIN > room + .5, 'Another full row would violate arrow reservation'); assert.ok(v.y + v.h + m.TARGET_GAP + m.TARGET_MIN <= bottom + .5); }
+              const m = searchKit.metrics, panel = find('search-results'), bottom = panel.y + panel.h / 2 - 24, arrowY = bottom - m.TARGET_MIN / 2;
+              const rows = s.parts.filter(p => p.scrollList === 'results'), visible = rows.filter(p => !p.hidden);
+              assert.equal(rows.length, n); assert.ok(!n || visible.length);
+              const columns = new Set(rows.map(p => p.x)).size;
+              assert.ok(columns >= Math.min(n, 2) && columns <= 4);
+              for (const p of rows) {
+                assert.equal(p.w, p.h); assert.ok(p.w >= m.TARGET_MIN);
+                const v = p.scrollViewports[0];
+                if (p.hidden) { assert.ok(p.target.disabled); continue; }
+                assert.ok(p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01 && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01, 'Only whole settled covers are interactive');
+                if (paging || visible.length < n) assert.ok(p.y + p.h / 2 + m.TARGET_GAP <= bottom - m.TARGET_MIN + .01);
               }
-              const up = find('search-results-up'), down = find('search-results-down'); assert.equal(up.y, down.y);
-              for (const p of [up, down]) { assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); if (n > expected) { assert.ok(!p.hidden); assert.ok(p.y + p.h / 2 <= bottom + .5); } else assert.ok(p.hidden && p.target.disabled); }
-              assert.ok(up.x + up.w / 2 + m.TARGET_GAP <= down.x - down.w / 2 + .01, 'Full arrow targets retain their gap');
-              if (profile === 'mobile') for (const [key, label] of [['filters', 'Filters'], ['results', 'Results'], ['detail', 'Playlist']]) { const p = find(`search-tab-${key}`); ink.length = 0; p.redraw(); assert.equal(ink.length, 1); assert.equal(ink[0].value, label); assert.equal(Number(ink[0].font.match(/([\d.]+)px/)?.[1]), m.BODY); draw.font = ink[0].font; assert.ok(draw.measureText(label).width <= p.w - 18, 'BODY caption fits the actual public switcher'); }
+              const arrows = s.parts.filter(p => /^search-results-(up|down)$/.test(p.name));
+              if (visible.length < n) {
+                const up = find('search-results-up'), down = find('search-results-down');
+                for (const p of [up, down]) { assert.ok(!p.hidden && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.equal(p.y, arrowY); }
+                assert.ok(up.x + up.w / 2 + m.TARGET_GAP <= down.x - down.w / 2 + .01, 'Full arrow targets retain their gap');
+              } else assert.ok(arrows.every(p => p.hidden && p.target.disabled));
+              if (paging) for (const key of ['prev', 'next']) assert.equal(find(`search-page-${key}`).y, arrowY);
+              if (profile !== 'mobile') for (const dir of ['up', 'down']) assert.equal(find(`search-filter-${dir}`).y, arrowY);
+              const expected = visible.length;
+              if (profile === 'mobile') for (const [key, label] of [['filters', 'Filters'], ['results', 'Results']]) { const p = find(`search-tab-${key}`); ink.length = 0; p.redraw(); assert.equal(ink.length, 1); assert.equal(ink[0].value, label); assert.equal(Number(ink[0].font.match(/([\d.]+)px/)?.[1]), m.BODY); draw.font = ink[0].font; assert.ok(draw.measureText(label).width <= p.w - 18, 'BODY caption fits the actual public switcher'); }
               return expected;
             };
             for (const n of [14, 3, 2, 1, 0]) { s.update(model(n)); capacity(n); if (!n) assert.equal(find('search-results-empty').hidden, false); }
             s.update(model(14)); const rows = s.parts.filter(p => p.scrollList === 'results'), expected = capacity(14), retained = s.parts.slice(), targets = retained.map(p => p.target);
+            const cover = painted(rows[0]), check = shape => shape.op === 'stroke' && shape.color === api.palette.cover.check;
+            assert.equal(cover.text.map(t => t.value).join(' '), 'Mix0 • 12 min');
+            assert.ok(cover.shapes.some(shape => check(shape) && shape.path.some(p => p.kind === 'arc')));
+            assert.ok(cover.shapes.some(shape => check(shape) && shape.path.filter(p => p.kind === 'line').length === 2));
+            assert.ok(!painted(rows[1]).shapes.some(check));
+            assert.ok(!s.parts.some(p => !p.hidden && painted(p).text.some(t => t.value.includes('14 supplied results'))), 'No result count in Search header');
             const published = { ...model(14), results: records.map((r, i) => i ? r : { ...r, name: 'Published supplied name' }) }; s.update(published);
             retained.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, targets[i]); });
             for (const direction of ['down', 'up']) { const arrow = find(`search-results-${direction}`); let moves = 0; while (!arrow.disabled && moves++ < 14) { select(arrow); assert.ok(rows.filter(p => !p.hidden).every(p => p.disabled)); settle(); capacity(14); } assert.ok(arrow.disabled); }
@@ -3890,7 +3896,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           try {
             const chrome = scoped.add({ name: 'focused-search-host-chrome', kind: 'plate', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host'); const baseline = updates.size, before = new Set(updates), calls = []; let cleanups = 0;
             const model = freezeHome({ ...searchModel, typing: true, initialPanel: profile === 'mobile' ? 'filters' : 'results', results: Array.from({ length: 14 }, (_, i) => ({ ...searchModel.results[0], id: `focused:result/${i}` })), paging: { id: 'focused:page/host', canPrevious: true, canNext: true } });
-            const actions = { selectResult: (...args) => calls.push(['result', ...args]), previousPage: (...args) => calls.push(['prev', ...args]), nextPage: (...args) => calls.push(['next', ...args]), requestQuery: (...args) => { calls.push(['query', ...args]); return () => { cleanups++; }; } };
+            const actions = { openResult: (...args) => calls.push(['result', ...args]), previousPage: (...args) => calls.push(['prev', ...args]), nextPage: (...args) => calls.push(['next', ...args]), requestQuery: (...args) => { calls.push(['query', ...args]); return () => { cleanups++; }; } };
+            actions.rememberPosition = (filter, row) => calls.push(['position', row]);
             const s = createSearchScreen({ kit: scoped, menu }, { model, actions }), find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${profile}/XR=${xr}: ${name}`); return p; }, select = p => { p.show = p.want = 1; p.target.onSelect('ray'); }, narrow = key => { if (profile === 'mobile') select(find(`search-tab-${key}`)); s.reveal(); for (const part of s.parts) part.show = part.want; }, settle = () => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); } };
             // Tab/result actions replace scroll owners; narrow() reveals the current body BEFORE input, never mid-motion.
             const field = find('search-field'), focused = painted(field); assert.ok(focused.shapes.some(shape => shape.op === 'stroke' && shape.color === api.palette.highlight)); const rectangles = [], fillRect = draw.fillRect; draw.fillRect = (x, y, w, h) => rectangles.push([x, y, w, h, draw.fillStyle]); try { field.redraw(); } finally { draw.fillRect = fillRect; } assert.ok(rectangles.some(r => r[2] === 2 && r[3] === 32 && r[4] === api.palette.highlight), 'Host typing paints the native focus ring AND caret, including flat VR-metric mode');
@@ -3902,27 +3909,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               let p = find('search-result-0'); assert.ok(!p.disabled && !p.hidden); select(p); assert.deepEqual(calls.at(-1), ['result', model.results[0].id, p, 'ray']); narrow('results');
               const reached = new Set(); let steps = 0;
               while (true) { for (const p of s.parts.filter(p => p.scrollList === 'results' && !p.hidden && !p.disabled)) reached.add(p.name); const down = find('search-results-down'); if (down.disabled) break; assert.ok(steps++ < 14); select(down); const n = calls.length; for (const p of s.parts.filter(p => p.scrollList === 'results')) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); settle(); } assert.equal(reached.size, 14, 'Focused flat results remain natively scrollable');
+              s.update({ ...model, feed: { status: 'loading' }, results: [] });
+              s.update(model); narrow('results');
+              assert.ok(find('search-results-down').disabled && !find('search-results-up').disabled,
+                'A temporary empty loading snapshot preserves the scrolled row');
+              const song = { id: 'song', title: 'Sample', length: '3:42' };
+              s.update({ ...model, results: [{ ...model.results[0], songs: [song] }] }); narrow('results');
+              const only = find('search-result-0');
+              assert.deepEqual(only.readPlaylist().hover.songs, [song], 'Search preserves Home hover song times');
+              select(only);
+              assert.deepEqual(calls.at(-2), ['position', 0], 'Save the visible row after a facet shrinks the same page');
+              assert.deepEqual(calls.at(-1), ['result', model.results[0].id, only, 'ray']);
+              s.update(model); narrow('results');
               for (const [key, action] of [['prev', 'prev'], ['next', 'next']]) { const p = find(`search-page-${key}`); assert.ok(!p.disabled); select(p); assert.deepEqual(calls.at(-1), [action, model.paging.id, p, 'ray']); }
               for (const patch of [{ disabled: true }, { feed: { ...model.feed, status: 'loading' } }]) { s.update({ ...model, ...patch }); const n = calls.length; for (const p of s.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name) || /^search-results-(up|down)$/.test(p.name))) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); }
-              s.update(model); narrow('detail'); select(find('search-desc-more')); assert.ok(s.parts.filter(p => p.target && !p.name.startsWith('search-popup')).every(p => p.target.disabled), 'Native popup mutes existing body targets without dropping flat focus'); s.update(model); const n = calls.length; for (const p of s.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name))) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); select(find('search-popup-close'));
+              s.update(model); assert.ok(s.parts.some(p => p.scrollList === 'results' && !p.hidden && !p.disabled), 'Flat results recover after loading');
             }
             s.update({ ...model, typing: false }); narrow('filters'); const liveField = find('search-field'); select(liveField); assert.deepEqual(calls.at(-1), ['query', model.query, liveField, 'ray']); s.update({ ...model, typing: true }); assert.equal(cleanups, 0); s.remove(); s.remove(); assert.equal(cleanups, 1); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
             const candidate = createSearchScreen({ kit: scoped, menu }, { model: { ...model, initialPanel: 'results' }, actions: {} }); for (const p of candidate.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name))) { assert.ok(p.disabled); const n = calls.length; select(p); assert.equal(calls.length, n); } candidate.remove(); assert.equal(updates.size, baseline);
-            // rus: an absent selection service makes detail songs informational, not unavailable.
-            for (const interactive of [false, true]) {
-              const facts = freezeHome({ ...searchModel, typing: false, initialPanel: 'detail', selectedId: 'rus:detail', results: [{ ...searchModel.results[0], id: 'rus:detail' }], detail: { ...searchModel.detail, id: 'rus:detail', items: Array.from({ length: 12 }, (_, i) => ({ id: `rus:item/${i}`, title: `Host information ${i}`, artist: `Host artist ${i}`, length: '3:00', selected: false, disabled: false })) } }), trace = [];
-              const info = createSearchScreen({ kit: scoped, menu }, { model: facts, actions: interactive ? { selectDetailItem: (...args) => trace.push(args) } : {} }); info.reveal({ delay: 0 });
-              const get = name => { const p = info.parts.find(p => p.name === name); assert.ok(p, `rus/${profile}/XR=${xr}: ${name}`); return p; }, rows = () => info.parts.filter(p => p.scrollList === 'songs'), tap = p => { assert.ok(p.target); p.show = p.want = 1; p.target.arm = 0; p.target.onSelect('ray'); }, nativeFrame = () => { for (const fn of before) fn(.1); };
-              for (let frame = 0; frame < 8; frame++) nativeFrame();
-              const alpha = (p, expected) => { p.target.arm = 0; nativeFrame(); assert.ok(p.mats.length && p.mats.every(mat => mat.params.get('uAlpha') === expected), `Observe the actual native shader alpha, not a compensating opacity calculation: ${JSON.stringify({ profile, xr, actualXR: menu.xr.active, interactive, expected, part: { name: p.name, show: p.show, want: p.want, fade: p.fade, disabled: p.disabled, hidden: p.hidden }, owner: { key: p.revealPanel?.key ?? null, name: p.revealPanel?.name ?? null, show: p.revealPanel?.show ?? null, want: p.revealPanel?.want ?? null, revealAt: p.revealPanel?.revealAt ?? null, revealDelay: p.revealPanel?.revealDelay ?? null }, ownerAncestor: { key: p.revealPanel?.revealPanel?.key ?? null, name: p.revealPanel?.revealPanel?.name ?? null, show: p.revealPanel?.revealPanel?.show ?? null, want: p.revealPanel?.revealPanel?.want ?? null, revealAt: p.revealPanel?.revealPanel?.revealAt ?? null, revealDelay: p.revealPanel?.revealPanel?.revealDelay ?? null }, materials: p.mats.map((mat, index) => ({ index, uAlpha: mat.params.get('uAlpha') ?? null, type: typeof mat.params.get('uAlpha'), asText: String(mat.params.get('uAlpha')) })), target: { live: p.target?.live ?? null, disabled: p.target?.disabled ?? null } })}`); }, normal = p => { assert.ok(!p.hidden && !p.disabled && !p.target.disabled && p.fade === 1); assert.equal(typeof p.onSelect === 'function', interactive); alpha(p, 1); assert.equal(painted(p).text[0].color, api.palette.text); };
-              const hover = (p, visible) => { for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.arm = 0; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.equal(!tip.hidden, visible, 'Existing native informational hover follows actual guards'); if (visible) { const item = facts.detail.items[Number(p.name.split('-').at(-1))]; assert.equal(painted(tip).text.map(t => t.value).join(' '), `${item.title} · ${item.artist}`); } p.target.hover = false; api.updateV2Common(scoped, .1); };
-              const choose = p => { const n = trace.length, start = uploads.length; tap(p); assert.equal(trace.length, n + Number(interactive)); if (interactive) { const item = facts.detail.items[Number(p.name.split('-').at(-1))], expected = [facts.detail.id, item.id, p, 'ray'], actual = trace.at(-1); assert.ok(actual.length === expected.length && actual.every((value, i) => value === expected[i]), 'Exact supplied detail/item IDs and actual native part/input'); } assert.equal(uploads.length, start, 'Info/action never invents a host selection or optimistic paint'); };
-              const first = get('search-song-0'); normal(first); hover(first, true); choose(first); const retained = info.parts.slice(), target = first.target, start = uploads.length; info.update({ ...facts, detail: { ...facts.detail, items: facts.detail.items.map((item, i) => i ? item : { ...item, disabled: true }) } }); assert.ok(retained.every((p, i) => info.parts[i] === p) && first.target === target && first.disabled && first.target.disabled); assert.ok(uploads.slice(start).includes(first.tex), 'Actual item-disabled change repaints the retained row'); alpha(first, .45); hover(first, false); const disabledCount = trace.length; tap(first); assert.equal(trace.length, disabledCount);
-              info.update(facts); normal(first); info.update({ ...facts, disabled: true }); assert.ok(first.disabled && first.target.disabled); alpha(first, .45); hover(first, false); tap(first); assert.equal(trace.length, disabledCount); info.update(facts); normal(first);
-              const down = get('search-songs-down'); assert.ok(!down.disabled); const motionCount = trace.length; tap(down); assert.ok(rows().every(p => p.disabled && p.target.disabled)); now += 50; for (const fn of updates) if (!before.has(fn)) fn(); const partial = rows().find(p => { const v = p.scrollViewports[0]; return !p.hidden && (p.y - p.h / 2 < v.y - .01 || p.y + p.h / 2 > v.y + v.h + .01); }); assert.ok(partial && partial.disabled && partial.target.disabled, 'Actual in-flight partial row cannot become an INFO-role action/hover exception'); for (const p of rows()) tap(p); hover(partial, false); assert.equal(trace.length, motionCount); settle(); const settled = rows().find(p => !p.hidden && !p.disabled); assert.ok(settled); normal(settled); hover(settled, true); choose(settled);
-              tap(get('search-desc-more')); assert.ok(rows().every(p => p.target.disabled), 'Popup immediately mutes native song targets'); info.update(facts); assert.ok(rows().every(p => p.disabled && p.target.disabled)); const modalCount = trace.length; for (const p of rows()) tap(p); hover(settled, false); assert.equal(trace.length, modalCount); tap(get('search-popup-close')); normal(settled);
-              const stale = info.parts.slice(); info.remove(); info.remove(); for (const p of stale.filter(p => p.scrollList === 'songs')) tap(p); assert.equal(trace.length, modalCount); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
-            }
           } finally { scoped.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
         }

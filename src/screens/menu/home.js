@@ -6,6 +6,8 @@ import { rr, coverRect, palette, hoverTip, panelSwitcher, NARROW, INNER, text, c
   movingPart as kitMovingPart, scrollMotion as kitScrollMotion, scrollViewport, FONT, wrapLines, strokeWidth } from '../../menu-kit/index.js';
 
 import { drawGoalRing, goalMet } from './goal-ring.js';
+import { createPlaylistHover } from './playlist-hover.js';
+import { rouletteArrowY } from './roulette-layout.js';
 const unknown = n => n == null ? '—' : String(n);
 const KUDOS = { heart: { glyph: '♥', tip: 'Love this!' }, applause: { glyph: '👏', tip: 'Bravo!' }, fire: { glyph: '🔥', tip: "That's Fire!" } };
 function compactPoints(value) {
@@ -280,13 +282,13 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const build = (nameRow, tileH) => {
         const textH = Math.max(TARGET_MIN, Math.round(BODY * 1.25 * 2)), tileTop = nameRow ? 84 : 12;
         const textY = tileTop + tileH + TARGET_GAP + textH / 2, reactY = textY + textH / 2 + TARGET_GAP + TARGET_MIN / 2;
-        return { nameRow, tileTop, tileH, tileW: Math.round(120 * 1.55), textY, reactY, h: reactY + TARGET_MIN / 2 + (nameRow ? INNER : 12) };
+        return { nameRow, tileTop, tileH, textY, reactY, h: reactY + TARGET_MIN / 2 + (nameRow ? INNER : 12) };
       };
       const full = build(true, 120);
       return full.h <= room ? full : build(false, Math.max(64, Math.min(120, Math.floor(room - build(false, 0).h))));
     }
     function communityView(nf, na, narrow) {
-      const bottom = BAND_TOP + BAND_H, arrowsY = bottom - 52;
+      const bottom = BAND_TOP + BAND_H, arrowsY = rouletteArrowY(bottom, m);
       const peekAt = top => Math.max(0, Math.min(18, top - (262 + dy + TARGET_MIN / 2) - 1));
       const scrollRoom = (top, peek = peekAt(top)) => arrowsY - TARGET_MIN / 2 - TARGET_GAP - peek - top;
       const list = (top, n, rowH, pitch, peek = peekAt(top)) => {
@@ -308,6 +310,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           if (dead || removed || ui.community === tab) return;
           ui.community = tab; invoke(actions.selectCommunity, tab, part, input); refresh();
         }, ui.community === tab, true, { labelSize: fitSize('Activity', tabW - 18, H3) });
+      part(kit, 'v2-community-divider', x, 262 + dy, TARGET_GAP, H3, (g, W, H) => {
+        const width = stroke(2);
+        g.fillStyle = palette.mutedText;
+        g.fillRect((W - width) / 2, 0, width, H);
+      }, undefined, { kind: 'plate', noMat: true, depth: 1.75 });
       const source = () => ui.community === 'friends' ? snapshot.friends : snapshot.activity;
       if (source().status !== 'ready' || !source().items.length) {
         // The host supplies honest guest/privacy/offline/empty/unavailable copy.
@@ -355,7 +362,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             moving.push({ place: peekMover(join, viewport, peek, feed, () => !actions.joinFriend || !read().joinEnabled), i, dx: joinDX });
           }
         });
-        motion.arrows = [chevron('v2-friends-up', x - 50, view.arrowsY, 'up', false, () => motion.move(-1)), chevron('v2-friends-down', x + 50, view.arrowsY, 'down', false, () => motion.move(1))];
+        motion.arrows = [chevron('v2-friends-up', x - (TARGET_MIN + TARGET_GAP) / 2, view.arrowsY, 'up', false, () => motion.move(-1)), chevron('v2-friends-down', x + (TARGET_MIN + TARGET_GAP) / 2, view.arrowsY, 'down', false, () => motion.move(1))];
         motion.paint();
       } else {
         const activities = snapshot.activity.items, { top, h, visible, peek, entry: E } = view.activity, entryH = E.h, pitch = entryH + (wide ? 14 : 8);
@@ -364,7 +371,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const motion = scrollMotion(offset, limit, n => { ui.activityOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0, dy = 0 }) => place(x + dx, entryY(i, value) + dy, busy)),
           { axis: 'y', viewports: viewport, pixelsPerUnit: pitch, owner: panel, depth: 1.75 });
         const feed = () => ({ axis: 'y', offset: motion.value * pitch, contentSize: activities.length * pitch - (pitch - entryH) });
-        const tileW = Math.min(rowW - INNER * 2, E.tileW), tileDY = E.tileTop + E.tileH / 2 - entryH / 2;
+        const tileSide = Math.min(rowW - INNER * 2, E.tileH), tileDY = E.tileTop + E.tileH / 2 - entryH / 2;
         const reactY = E.reactY - entryH / 2, reactX = k => (k - 1) * Math.max(TARGET_MIN + TARGET_GAP, 100);
         activities.forEach((a, i) => {
           const read = () => snapshot.activity.items[i], y = entryY(i, offset), earned = Boolean(a.achievementId);
@@ -385,7 +392,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().event]);
           moving.push({ place: peekMover(entry, viewport, peek, feed), i });
           if (a.playlist) {
-            const it = tile(`v2-activity-cover-${i}`, x, y + tileDY, tileW, E.tileH, () => read().playlist, panel); it.activityTile = true;
+            const it = tile(`v2-activity-cover-${i}`, x, y + tileDY, tileSide, tileSide, () => read().playlist, panel); it.activityTile = true;
             moving.push({ place: peekMover(it, viewport, peek, feed, () => !actions.openPlaylist || read().playlist.disabled), i, dy: tileDY });
           }
           if (earned) {
@@ -407,74 +414,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             moving.push({ place: peekMover(reaction, viewport, peek, feed, () => !actions.react || !read().reactions[type].enabled), i, dx: reactX(k), dy: reactY });
           });
         });
-        motion.arrows = [chevron('v2-activity-up', x - 50, view.arrowsY, 'up', false, () => motion.move(-1)), chevron('v2-activity-down', x + 50, view.arrowsY, 'down', false, () => motion.move(1))];
+        motion.arrows = [chevron('v2-activity-up', x - (TARGET_MIN + TARGET_GAP) / 2, view.arrowsY, 'up', false, () => motion.move(-1)), chevron('v2-activity-down', x + (TARGET_MIN + TARGET_GAP) / 2, view.arrowsY, 'down', false, () => motion.move(1))];
         motion.paint();
       }
     }
-    const cardMetrics = () => ({ pad: INNER, nameH: Math.round(H3 * 1.3), subH: Math.round(LABEL_SM * 1.4) + 8, rowH: Math.round(LABEL_SM * 1.5) });
-    function hoverLines(p, maxRows) {
-      const songs = p.hover?.songs ?? [], fits = songs.length <= maxRows, shown = fits ? songs : songs.slice(0, Math.max(1, maxRows - 1));
-      return { name: p.name, length: p.hover?.summary ?? '—', rows: shown.map(s => [s.title, s.length ?? '—']), more: fits ? 0 : songs.length - shown.length };
-    }
-    function drawPlaylistCard(g, W, H) {
-      const lines = playlistCard?.lines; if (!lines) return;
-      rr(g, 0, 0, W, H, 16); g.fillStyle = palette.tooltipFill; g.fill();
-      const sw = stroke(2), m = cardMetrics(), inner = W - 2 * m.pad, ink = palette.tooltipText;
-      rr(g, sw / 2, sw / 2, W - sw, H - sw, 15); g.strokeStyle = palette.tooltipOutline; g.lineWidth = sw; g.stroke();
-      text(g, clipped(g, lines.name, inner, H3), m.pad, m.pad + H3, { size: H3, color: ink });
-      text(g, lines.length, m.pad, m.pad + m.nameH + LABEL_SM, { size: LABEL_SM, weight: 400, color: ink, max: inner });
-      const rowY = k => m.pad + m.nameH + m.subH + k * m.rowH + LABEL_SM * 1.05;
-      lines.rows.forEach(([title, length], k) => {
-        const lw = labelWidth(length, LABEL_SM);
-        text(g, clipped(g, title, inner - lw - 16, LABEL_SM), m.pad, rowY(k), { size: LABEL_SM, color: ink });
-        text(g, length, W - m.pad, rowY(k), { size: LABEL_SM, align: 'right', color: ink });
-      });
-      if (lines.more) text(g, `${lines.more} more songs`, m.pad, rowY(lines.rows.length), { size: LABEL_SM, weight: 400, color: ink });
-    }
-    function updatePlaylistCard(now) {
-      const card = playlistCard, it = card?.part; if (!it?.alive || it.removing) return;
-      const dt = card.at === null ? 0 : Math.min(0.1, (now - card.at) / 1000); card.at = now;
-      let src = null;
-      for (const c of hoverCards) if (c.alive && !c.removing && !c.hidden && !c.disabled && c.show >= 0.99 && c.want === 1 && c.target?.hover && c.target?.live) { src = c; break; }
-      if (src) {
-        const L = kit.layout;
-        let vx = Infinity, vy = Infinity;
-        if (!menu.xr.active) { vy = Math.tan(menu.context.camera.camera.fov * Math.PI / 360) / menu.context.pxAt(1); vx = vy * innerWidth / Math.max(1, innerHeight); }
-        const panel = src.hoverPanel;
-        const left = Math.max(L.left, 800 - vx, panel.x - panel.w / 2) + INNER;
-        const right = Math.min(L.right, 800 + vx, panel.x + panel.w / 2) - INNER;
-        const top = Math.max(L.top, 500 - vy, panel.y - panel.h / 2) + INNER;
-        const bottom = Math.min(L.bottom, 500 + vy, panel.y + panel.h / 2) - INNER;
-        const m = cardMetrics(), fixed = m.pad * 2 + m.nameH + m.subH, gap = TARGET_GAP;
-        const p = src.readPlaylist(), width = Math.min(right - left, Math.max(360, BODY * 16));
-        const side = src.x + src.w / 2 + gap + width <= right ? 1
-          : src.x - src.w / 2 - gap - width >= left ? -1 : 0;
-        const above = src.y - src.h / 2 - gap - top, below = bottom - src.y - src.h / 2 - gap;
-        // Fit detail rows to the chosen adjacent space, not the entire panel.
-        const room = side ? bottom - top : Math.max(above, below);
-        const minRows = Math.min(2, p.hover?.songs?.length ?? 0);
-        const maxRows = Math.max(0, Math.min(6, Math.floor((room - fixed) / m.rowH)));
-        if (room < fixed + minRows * m.rowH) src = null;
-        else {
-          if (card.source !== src || card.maxRows !== maxRows || card.data !== p || it.w !== width) {
-            card.source = src; card.maxRows = maxRows; card.data = p; card.lines = hoverLines(p, maxRows);
-            const w = width, h = fixed + (card.lines.rows.length + (card.lines.more ? 1 : 0)) * m.rowH;
-            it.w = w; it.h = h; it.plateSize = [w, h]; it.plate.setLocalScale(w, h, 1); it.redraw();
-          }
-          const w = it.w, h = it.h;
-          // Clamp only perpendicular to placement; never push the card over its source.
-          const x = side ? src.x + side * (src.w / 2 + gap + w / 2)
-            : Math.max(left + w / 2, Math.min(right - w / 2, src.x));
-          const y = side ? Math.max(top + h / 2, Math.min(bottom - h / 2, src.y))
-            : src.y + (below >= above ? 1 : -1) * (src.h / 2 + gap + h / 2);
-          it.x = x; it.y = y; it.base.copy(menu.context.worldAt(x, y, it.depth));
-        }
-      }
-      card.alpha = src ? Math.min(1, card.alpha + dt / 0.08) : Math.max(0, card.alpha - dt / 0.08);
-      if (src && !dt) card.alpha = Math.max(card.alpha, 0.01);
-      it.fade = card.alpha; it.hidden = card.alpha <= 0.001; it.root.enabled = !it.hidden && it.show > 0.001; it.root.setPosition(it.base);
-      for (const material of it.mats) material.setParameter('uAlpha', card.alpha * Math.min(1, it.show * 1.4));
-    }
+    let lastHoverAt = null;
     // Structural comparison uses only layout/content identities, never image serialization.
     function structure(s) {
       return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, ui.community, s.feed.status,
@@ -491,7 +435,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       if (statsPanel?.show >= .9 && now >= nextTwinkle && goalMet(snapshot.progress.completedDays, snapshot.progress.goalDays)) {
         nextTwinkle = now + 80; statsPanel.redraw();
       }
-      updatePlaylistCard(now);
+      playlistCard?.tick(lastHoverAt === null ? 0 : (now - lastHoverAt) / 1000);
+      lastHoverAt = now;
     };
     function remove() {
       if (dead) return; dead = true;
@@ -511,8 +456,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const slots = L.columns([360, m.id === 'vr' ? 760 : Math.max(760, L.width - 2 * L.inset - 2 * L.columnGutter - 720), 360]);
         stats(slots[0].x, slots[0].w); workouts(slots[1].w); community(slots[2].x, slots[2].w);
       }
-      if (hoverCards.size) playlistCard = { part: kit.add({ kind: 'plate', name: 'v2-playlist-card', x: 800, y: 500, w: 400, h: 200, depth: 1.55, order: 500,
-        noMat: true, hidden: true, panel: false, overlay: true, draw: drawPlaylistCard }), alpha: 0, source: null, at: null };
+      if (hoverCards.size) playlistCard = createPlaylistHover({ kit, menu, hoverCards });
       // hoverTip's keep:true singleton is kit-owned, shared with persistent bars.
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
       menu.app.on('update', tick);

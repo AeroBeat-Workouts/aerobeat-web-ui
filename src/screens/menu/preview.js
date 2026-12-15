@@ -1,4 +1,5 @@
 // @ts-check
+import { rouletteArrowY } from './roulette-layout.js';
 // Native Preview body; the supplied host kit, services and persistent bars outlive it.
 import { part, text, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palette, toggle,
   panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
@@ -284,7 +285,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     // existing uniform rows retain their normal paging stride.
     function list(name, x, w, start, specs, itemH = rowH, ownerName = name, { peek = false, bottom: listBottom = bottom } = {}) {
       if (!specs.length) return;
-      const inner = w - 48, arrowY = listBottom - 24 - TARGET_MIN / 2;
+      const inner = w - 48, arrowY = rouletteArrowY(listBottom, m);
       const heights = specs.map(spec => typeof spec === 'function' ? itemH : spec.height);
       let total = 0;
       const tops = heights.map((h, i) => { if (i) total += TARGET_GAP; const at = total; total += h; return at; });
