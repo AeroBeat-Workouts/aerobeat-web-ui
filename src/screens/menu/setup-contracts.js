@@ -4,7 +4,7 @@
  * All copy and capabilities are supplied. Null copy remains absent; unknown
  * facts do not imply selected input, permission, saved calibration or success.
  * @typedef {Readonly<{title:string|null,subtitle:string|null,busy:boolean|null,disabled:boolean|null}>} SetupBase
- * @typedef {Readonly<{id:string,kind:'webcam'|'vr',label:string|null,detail:string|null,selected:boolean|null,available:boolean|null,disabled:boolean|null}>} SetupInputChoice
+ * @typedef {Readonly<{id:string,kind:'webcam'|'vr'|'mouse',label:string|null,detail:string|null,selected:boolean|null,available:boolean|null,disabled:boolean|null}>} SetupInputChoice
  * @typedef {Readonly<{kind:'signIn'|'switchAccount',label:string|null,available:boolean|null,disabled:boolean|null}>} SetupAccountAction
  * @typedef {SetupBase & Readonly<{view:'input',choices:ReadonlyArray<SetupInputChoice>,account:SetupAccountAction|null}>} SetupInputModel
  *
@@ -27,9 +27,10 @@
  * @typedef {SetupBase & Readonly<{view:'camera',camera:SetupCamera}>} SetupCameraModel
  * @typedef {Readonly<{label:string|null,detail:string|null,available:boolean|null,disabled:boolean|null}>} SetupVrEntry
  * @typedef {SetupBase & Readonly<{view:'vr',entry:SetupVrEntry|null}>} SetupVrModel
- * @typedef {SetupInputModel|SetupCameraModel|SetupVrModel} SetupModel
+ * @typedef {SetupBase & Readonly<{view:'mouse'}>} SetupMouseModel
+ * @typedef {SetupInputModel|SetupCameraModel|SetupVrModel|SetupMouseModel} SetupModel
  *
- * Input choices are the current Webcam/VR records with unique actual stable IDs,
+ * Input choices are the current Webcam/VR/Mouse records with unique actual stable IDs,
  * not an input-provider registry. Selection is only each supplied selected fact.
  * Optional account action is explicitly offered by the host; no auth is inferred.
  * VR subtitle is the supplied native prompt; entry is only the offered body card.

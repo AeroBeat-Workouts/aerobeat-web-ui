@@ -2,7 +2,22 @@
 
 **Date:** 2026-12-08
 
-## Active — December 15, Playlist Preview and Settings pairing
+## Priority — Mouse without a webcam (.37.41.19)
+
+Derrick, 11:17 AM ET: Lead92 adds Mouse beside Webcam and VR and one shared notice instead of calibration and on attempted workout starts. 467 owns both host adapters, camera bypass and workout admission. Verify no permission request, normal browsing, blocked starts and return on both Latest hosts. Review a real build independently, document the contract and push this slice separately before Search.
+
+## December 15, Home and Search (.37.41.18), flat feedback (.2.1)
+
+**10:59 AM ET — resumed after a session summary error.** No product blocker. Derrick’s 10:53 AM ET revision supersedes Search paging and the right detail panel. Keep one implementation in the shared UI. Do not replace baseline images.
+
+1. In progress: .18.1 Home Activity completed covers match the daily roulette shape; separate Friends | Activity. .18.2 Search grid: 2–4 columns of large rounded squares, bottom name • duration min, top-right completed check, Home hover, vertical grip/flick, drag, wheel and arrows.
+2. In progress: Lead92 .18 owns Search screen, contracts and tests. Put filter buttons in one row, refresh only the filter panel when switching filters, remove count/sort copy, share Preview’s bottom chevron spacing throughout. Widen results into the right panel. Open playlist/song directly in Preview. Search returns to retained results without Back. Coordinate adapter intake with 467.
+3. In progress: .2.1 keep flat Great/Miss horizontal placement and panels fixed, lift only to clear water. Compare the same replay moment with c19 and 467.
+4. Pending: run shared menu tests, compare actual desktop, phone and emulated Quest builds with baseline and approved changes, get a fresh independent review, update README, commit/push and check both Latest routes after 467 installs. Track under Lead92 session 92c70166-d9d1-4bfd-bc39-71e66ccde096, home37-functional and home37-presentation plus Search rows. Existing Settings, Preview and input checks remain open below.
+
+Verified running at launch: Home coder `3dfee713-6575-4fd5-ac9a-e8365c58816c` (.18.1, covers and divider only), grid coder `9c795e0c-ee47-435a-bab9-f02f2598c0ff` (.18.2, search-grid.js and gestures only). Both check syntax/imports. Lead92 integrates and checks rendered results.
+
+## Playlist Preview and Settings pairing
 
 **10:39 AM ET — Latest Home and Theme interaction checks.** On both hosts, Settings → Theme → down advanced from Aqua/Winter to Winter/New Years and enabled Up (`.review/guest-daily92-mlgoXn`). On Home, Next brought in a disabled cover at 0.019 demo / 0.020 game fade, followed by three whole enabled covers at 1.0 (`.review/guest-daily92-PdyDvo`, `index-SjnS_d6v` and `integration-CKQfKV4U`). The runtime samples caught motion; the game screenshot caught the settled state. Not a visual fidelity verdict. Game bundle still lacks weekly-goal. Pending host updates: Settings, direct QR and guest completion.
 

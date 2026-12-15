@@ -3,6 +3,8 @@
 import { onboardingPanel, T, FONT, textFont, rr, glyph, palette, strokeWidth, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
+export const MOUSE_WORKOUT_NOTICE = 'You can’t start a workout with a mouse. Everything else in AeroBeat is available.';
+
 const same = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
 
 /**
@@ -46,7 +48,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         detail.length ? detailY + (detail.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3 : 0);
       return { type: 'card', name, action, id: value.id, index, label, detail, detailY, labelSize,
         w, h: Math.max(m.TARGET_MIN, baseH, (copyEnd + 8) / .62),
-        icon: action === 'selectInput' && value.kind === 'webcam' ? 'webcam' : 'headset' };
+        icon: value.kind === 'mouse' ? 'mouse' : value.kind === 'webcam' ? 'webcam' : 'headset' };
     }
     function button(name, action, value, w, baseH) {
       let size = m.BODY, icon = action === 'camera' && value.kind === 'allowCamera' ? 'webcam' : null;
@@ -64,14 +66,15 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     }
     let end = headerH;
     if (s.view === 'input') {
-      const narrow = m.id === 'mobile', w = narrow ? inner : (inner - gap) / 2;
+      const narrow = m.id === 'mobile', columns = narrow ? 1 : Math.max(2, s.choices.length);
+      const w = (inner - (columns - 1) * gap) / columns;
       const cards = s.choices.map((value, i) => card(`setup-${value.id}`, 'selectInput', value, w,
         narrow ? 230 : s.account ? 300 : 360, i));
       const baseTop = narrow ? 340 - top : (s.account ? 560 - top : c.h / 2 + 99) - Math.max(0, ...cards.map(n => n.h)) / 2;
       let y = Math.max(headerH + gap, baseTop);
-      for (let i = 0; i < cards.length; i += narrow ? 1 : 2) {
-        const group = cards.slice(i, i + (narrow ? 1 : 2)), h = Math.max(...group.map(n => n.h));
-        group.forEach((n, j) => { n.h = h; n.x = narrow ? c.x : c.x + (j - .5) * (w + gap); n.y = y + h / 2; nodes.push(n); });
+      for (let i = 0; i < cards.length; i += columns) {
+        const group = cards.slice(i, i + columns), h = Math.max(...group.map(n => n.h));
+        group.forEach((n, j) => { n.h = h; n.x = c.x + (j - (group.length - 1) / 2) * (w + gap); n.y = y + h / 2; nodes.push(n); });
         end = y + h; y = end + gap;
       }
       if (s.account) {
@@ -79,6 +82,11 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         n.x = c.x; n.y = Math.max(780 - top - n.h / 2, end + gap) + n.h / 2;
         nodes.push(n); end = n.y + n.h / 2;
       }
+    } else if (s.view === 'mouse') {
+      const lines = wrap(MOUSE_WORKOUT_NOTICE, inner - 48, m.BODY, 700);
+      const h = lines.length * m.BODY * 1.3 + 48, y = Math.max(headerH + gap, (c.h - h) / 2);
+      nodes.push({ type: 'notice', name: 'setup-mouse-notice', x: c.x, y: y + h / 2, w: inner, h, lines });
+      end = y + h;
     } else if (s.view === 'vr') {
       if (s.entry) {
         const n = card('enter-vr', 'enterVr', s.entry, Math.min(360, inner), 300);
@@ -189,7 +197,12 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         rr(g, 0, 0, W, H, 20); g.fillStyle = selected ? palette.selectedFill : palette.rowFill; g.fill();
         if (selected) { const stroke = strokeWidth(3, m); rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 19);
           g.strokeStyle = palette.highlight; g.lineWidth = stroke; g.stroke(); }
-        glyph(g, n.icon, W / 2, H * .38, 34, selected ? palette.highlight : palette.text);
+        const ink = selected ? palette.highlight : palette.text;
+        if (n.icon === 'mouse') {
+          const cx = W / 2, cy = H * .38;
+          rr(g, cx - 23, cy - 34, 46, 68, 23); g.strokeStyle = ink; g.lineWidth = strokeWidth(4, m); g.stroke();
+          rr(g, cx - 3, cy - 21, 6, 17, 3); g.fillStyle = ink; g.fill();
+        } else glyph(g, n.icon, W / 2, H * .38, 34, ink);
         lines(g, n.label, W / 2, H * .38 + 92, n.labelSize, 700, 'center', palette.text, n.labelSize * 1.25);
         lines(g, n.detail, W / 2, H * .38 + n.detailY, m.TEXT_MIN, 400, 'center', palette.mutedText);
       } else if (n.type === 'button') {
@@ -201,6 +214,8 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         if (n.icon) glyph(g, n.icon, 34, H / 2, 10, ink);
         lines(g, n.lines, W / 2 + (n.icon ? 14 : 0), (H - (n.lines.length - 1) * n.size * 1.3) / 2 + n.size * .36,
           n.size, 700, 'center', ink);
+      } else if (n.type === 'notice') {
+        lines(g, n.lines, W / 2, 24 + m.BODY, m.BODY, 700);
       } else if (n.type === 'ask') {
         glyph(g, 'webcam', W / 2, 62, 40, palette.text);
         lines(g, n.label, W / 2, 152, m.BODY, 700);
