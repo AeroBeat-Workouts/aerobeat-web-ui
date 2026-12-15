@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Active — December 15, Latest VR Song and isolated Settings review
+## Active — December 15, isolated flat Playing feedback and Latest journeys
+
+**8:35 AM ET — 7b / .2.1 (rimrq).** 467 requested isolated support for the latest committed grade on each side in flat Playing. Lead92 owns `aerobeat-web-ui-xqm.37.41.2.1`. Verify concurrent grades, independent updates and clearing, unchanged VR and layout. `npm run check:menu-kit` passed on the isolated SDK `f10b17f` plus `.review/rimrq92.patch`, including simultaneous grades, one-side clearing without fallback, independent redraws and VR suppression. 467 has the patch for pairing. Do not publish SDK changes until coordinated while Pro testing runs.
+
+**8:30 AM ET — .14 VR Close and reopen verified.** On Latest demo `index-DEQ8cbul` and game `integration-BF7t6oZ0`, emulated Quest 3 controller input closed Back in Black (4:01), scrolled the playlist one step to enable the partially visible row, then reopened the same song. The first run missed game Setup VR and waited on a disabled row. The corrected game flow measured XR calibration. Demo entered XR programmatically. Fresh QA `b6b87f1e-d6da-4806-bf11-78f67cec9d5b` verified running, then checked both journeys against `.review/vr92-YdmvYX`, `.review/vr92-calibrate.log` and `.review/vr92.cjs`. No product change requested. Images confirm song identity; the runner checks control readiness. This does not verify the no-scroll design, native OS sharing or physical hardware.
 
 **8:27 AM ET — .11 host differences resolved; .14 VR input underway.** 467 confirmed that More comes from demo Settings data, not footer overflow. Game has Account instead. Guest Safety intentionally has no synthetic athletes. No SDK data fix is needed. Keep explicit `menu.app` binding in the isolated overlay only. Both hosts recolor clothing, not limbs or batons. Derrick’s review is required before promotion or persistence checks. Lead92 is exercising shared Song → Close → reopen with emulated Quest controllers on both Latest hosts. Native OS sharing remains unverified.
 
