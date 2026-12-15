@@ -26,9 +26,6 @@ export { createInfoScreen } from './info.js';
 /** @typedef {import('./account-privacy-contracts.js').AccountPrivacyActions} AccountPrivacyActions */
 export { createAccountScreen } from './account.js';
 export { createAccountPrivacyScreen } from './account-privacy.js';
-/** @typedef {import('./friends-contracts.js').FriendsModel} FriendsModel */
-/** @typedef {import('./friends-contracts.js').FriendsActions} FriendsActions */
-export { createFriendsScreen } from './friends.js';
 /** @typedef {import('./audio-contracts.js').AudioModel} AudioModel */
 /** @typedef {import('./audio-contracts.js').AudioActions} AudioActions */
 export { createAudioScreen } from './audio.js';
