@@ -58,7 +58,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   function toolbar(kind, read, x, y, width) {
     const isPlaylist = kind === 'playlist', items = isPlaylist ? ['bookmark', 'share', 'report'] : ['share', 'report'];
-    const first = isPlaylist ? x - width / 2 + target / 2 : x - (items.length - 1) * (target + gap) / 2;
+    const first = isPlaylist ? x + width / 2 - target / 2 - (items.length - 1) * (target + gap) : x - (items.length - 1) * (target + gap) / 2;
     return items.map((type, i) => {
       const bx = first + i * (target + gap);
       const callback = `${type === 'share' ? 'share' : 'report'}${isPlaylist ? 'Playlist' : 'Song'}`;
@@ -200,10 +200,10 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       () => [view().start.label], () => busy() || !view().start.enabled || !callable('start'));
       hoverTip(kit, it, () => view().start.reason ?? view().start.label); return [it];
     } });
-    specs.push({ height: target, make: (x, y, W) => {
+    specs.unshift({ height: target, make: (x, y, W) => {
       const parts = toolbar('playlist', playlistRecord, x, y, W);
       if (callable('shuffle') || playlistRecord().shuffled != null) parts.push(
-        icon('preview-shuffle', 'shuffle', 'Shuffle Playlist', x + W / 2 - target / 2, y, playlistRecord,
+        icon('preview-shuffle', 'shuffle', 'Shuffle Playlist', x - W / 2 + target / 2, y, playlistRecord,
           (p, input) => invoke(actions.shuffle, playlistRecord().id, p, input), () => !callable('shuffle'),
           () => playlistRecord().shuffled === true));
       return parts;

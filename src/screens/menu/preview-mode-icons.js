@@ -8,6 +8,6 @@ export function drawPreviewModeIcon(g, kind, cx, cy, size, phase, strokeMin) {
   g.translate(cx, cy + size * .1);
   g.scale(size / 7, -size / 7);
   // Convert the menu profile's pixel floor into the sign's local units.
-  paintTransitionSign(g, kind, phase, 'aqua', modeDurations.boxing, false, strokeMin * 7 / size);
+  paintTransitionSign(g, kind, phase, 'aqua', modeDurations.boxing, false, strokeMin * 7 / size, '#fff');
   g.restore();
 }
