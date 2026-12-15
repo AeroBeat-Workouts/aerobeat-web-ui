@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-08
 
-## Active — December 15, Latest guest sharing and isolated Settings review
+## Active — December 15, Latest VR Song and isolated Settings review
+
+**8:27 AM ET — .11 host differences resolved; .14 VR input underway.** 467 confirmed that More comes from demo Settings data, not footer overflow. Game has Account instead. Guest Safety intentionally has no synthetic athletes. No SDK data fix is needed. Keep explicit `menu.app` binding in the isolated overlay only. Both hosts recolor clothing, not limbs or batons. Derrick’s review is required before promotion or persistence checks. Lead92 is exercising shared Song → Close → reopen with emulated Quest controllers on both Latest hosts. Native OS sharing remains unverified.
 
 **8:13 AM ET — .14.4 installed; .14 game Search paging exercised.** 467 installed shared SDK `7cb98c8` in demo `189a4bd3` (`index-DEQ8cbul`) and game `a8f88848` (`integration-B9s9G4O1`). Lead92 repeated the shared Song sequence on both Latest hosts at 390×844 with touch. Both retained the Settings controls under `preview-workout`. Demo changed Auto → Easy. Game changed 1 → 2 (Medium) after webcam setup. The earlier game check incorrectly awaited Charts, which the game locks; the corrected check compares the actual difficulty before and after the tap. See `.review/phone92-8zImrr`, `.review/phone92-confirm.log` and `.review/phone92.cjs`. Game Filters → “love” → Results showed 20 results per page; bottom Next and Previous moved 1/301 → 2/301 → 1/301 with the first songs restored (`.review/phone92-6miZih`, `.review/phone92-query.log`). Fresh QA `3d774233-390b-4bbe-bbe6-28308f3b9e5b` verified running, then confirmed both installed journeys from screenshots, logs and JSON. No product change requested. Game showed Auto → Medium while the read-only difficulty changed 1 → 2. Flow was available, not tapped. On future Search runs wait for disabled Previous on return, since Next is also enabled on page two. Separate .11 account Settings remains isolated: 467 reports missing More and empty Safety in game. Check adapter inputs with 467 before promotion. VR Song and native sharing remain open.
 
