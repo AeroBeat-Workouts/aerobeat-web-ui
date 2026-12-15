@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 6:35 PM ET
+## Next acceptance checks — Dec 15, 6:40 PM ET
+
+**Home .18.6 — paired local pass, not installed.** Freeze lifted at 6:36 PM ET. Shared commits `58e6bc6` and `d1de2c3` pushed. Corrected both fade endpoints and tested transparent gradient stops (`.review/home92-wrap3.log`). Demo and game at 2× each passed previous → next → drag to far end → drag back, exactly three active covers, no media or page errors. Browser closed. See `.review/wrap92-pair2.log`, SD `mouse92-R3bIl2`. Fresh QA .18.6.1 `99599818-a6de-461e-be1e-695800cd8e0b` verified running to inspect ten captures and navigation results. Owner 467 coordinating paired install after review. Next: repeat on both Latest hosts and inspect fades. Pre-shell A/B still pending; no pre-shell changes in SDK.
+
+### Earlier checks — Dec 15, 6:35 PM ET
 
 **Problem:** Home .18.6 requires two faded partials. **Observed symptom:** Mouse → Home → previous on local Demo `58e6bc6` shows the far-end hero with a hard left cut and fading right edge (`mouse92-K6QSWA/ui-prev.png`). **Root cause:** `home.js` peekMover passes offset = peek; `v2-common.js` scrollViewport sets before = min(peek, offset), so start = offset > before is always false. End depends on rounding when extent equals two peeks. **Evidence:** lines 175–192 and the rendered crop. Perspective could shift the edge, but cannot enable the missing gradient. **Failed approaches:** wrapping position and travel did not change that finite extent. **Verification test:** check both gradient ends on the actual tiles, then repeat both arrows and drags on both builds. **Corrective action:** describe one additional card on either side of the visible strip, without changing clip or hit regions. **Related files:** Home and shared viewport above. **Remaining uncertainty:** phone axis and game rendering after the change.
 
