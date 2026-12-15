@@ -2375,7 +2375,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const panel = find(s, 'v2-workouts'), list = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
               assert.deepEqual(list.map(p => p.name), model.rows.flatMap((row, r) => row.cards.map((_, i) => `v2-card-${r}-${i}`)));
               assert.equal(api.getScrollRegions(menu).filter(r => r.owner === panel).length, 1);
-              const hero = find(s, 'v2-hero'), selected = list.find(p => paint(p).focused).readPlaylist();
+              const hero = find(s, 'v2-hero'), focused = list.find(p => paint(p).focused), selected = focused.readPlaylist();
+              const strip = focused.inputViewports[0];
+              assert.ok(Math.hypot(focused.x - strip.x - strip.w / 2, focused.y - strip.y - strip.h / 2) < .01,
+                `${profile}: the selected cover stays centered, including the first and last stops`);
               assert.equal(hero.readPlaylist().id, selected.id);
               assert.equal(hero.playlist.id, selected.id, 'Hover remains bound to displayed hero after scrolling');
               const title = paint(hero).ink;
@@ -2428,7 +2431,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             for (const method of ['beginDrag', 'dragBy', 'endDrag', 'cancelDrag']) assert.equal(typeof region[method], 'function');
             const coordinate = p => region.axis === 'x' ? p.x : p.y, viewport = region.viewports[0];
             const leading = region.axis === 'x' ? viewport.x : viewport.y, center = leading + (region.axis === 'x' ? viewport.w : viewport.h) / 2;
-            const stride = coordinate(tiles[1]) - coordinate(tiles[0]), indexAtCenter = () => (center - coordinate(tiles[0])) / stride;
+            const stride = coordinate(tiles[1]) - coordinate(tiles[0]), indexAtCenter = () => {
+              const nearest = tiles.reduce((a, b) => Math.abs(coordinate(a) - center) < Math.abs(coordinate(b) - center) ? a : b);
+              return tiles.indexOf(nearest) + (center - coordinate(nearest)) / stride;
+            };
             const finishCarousel = () => {
               for (let frame = 0; frame < 60; frame++) tick();
               const at = indexAtCenter(), p = tiles[Math.round(at)];
@@ -2437,14 +2443,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const focused = tiles.filter(t => paint(t).focused);
               assert.equal(focused.length, 1, 'Exactly one card selected');
               const selected = tiles.indexOf(focused[0]);
-              assert.equal(Math.round(at), Math.max(1, Math.min(tiles.length - 2, selected)), 'Keep three cards visible at either endpoint; center interior selections');
+              assert.equal(Math.round(at), selected, 'Center every selection, including both endpoints');
+              assert.equal(tiles.filter(t => !t.hidden && !t.peeking).length, 3, 'Preserve three whole cards at both ends');
               assert.equal(focused[0].readPlaylist().id, find(s, 'v2-hero').readPlaylist().id);
               return focused[0];
             };
             assert.ok(stride > 0 && region.contains(viewport.x + viewport.w / 2, viewport.y + viewport.h / 2));
             const truth = JSON.stringify(model);
             assert.ok(finishCarousel() === tiles[0], 'Start on the newest supplied playlist');
-            assert.ok(tiles.slice(1).every(p => coordinate(p) > coordinate(tiles[0])), 'Older playlists follow to the right or below');
+            assert.equal(coordinate(tiles[1]), center + stride, 'Next older playlist follows to the right or below');
+            assert.ok(Math.abs(coordinate(tiles.at(-1)) - center + stride) < .01, 'Last playlist fills the opposite slot without a duplicate');
             select(find(s, 'v2-carousel-next')); assert.equal(finishCarousel(), tiles[1]);
             if (profile === 'vr') for (const p of tiles) assert.ok(Math.abs(p.inner.node.getLocalEulerAngles().y) < .001, 'Actual VR inner meshes remain coplanar');
             // Build a deliberate HALF-CROPPED native card instead of relying on incidental endpoint peeks.

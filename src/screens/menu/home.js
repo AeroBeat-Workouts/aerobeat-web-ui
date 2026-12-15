@@ -227,8 +227,12 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const viewport = [{ x: portrait ? stripX - side / 2 : center - stripLength / 2,
         y: portrait ? center - stripLength / 2 : stripTop,
         w: portrait ? side : stripLength, h: portrait ? stripLength : side }];
-      const first = value => Math.max(0, Math.min(cards.length - visible, value - (visible - 1) / 2));
-      const distanceFromCenter = (index, value) => index - first(value) - (visible - 1) / 2;
+      // Wrap neighbors around the selected cover without duplicating targets.
+      // Navigation itself still stops at the newest and oldest records.
+      const distanceFromCenter = (index, value) => {
+        const delta = index - value;
+        return cards.length < 3 ? index - (visible - 1) / 2 : delta - cards.length * Math.round(delta / cards.length);
+      };
       let selected = cards.findIndex((_, i) => readAt(i).id === ui.heroId);
       if (selected < 0) selected = ui.carouselIndex == null ? 0
         : Math.max(0, Math.min(cards.length - 1, Math.round(ui.carouselIndex)));
@@ -269,8 +273,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           portrait ? center + distanceFromCenter(index, initial) * stride : stripTop + side / 2, side, side, read, panel,
           { thumbnail: true, focused: () => selected === index });
         it.scrollList = 0;
-        const place = peekMover(it, viewport, peek, () => ({ axis, offset: first(motion.value) * stride,
-          contentSize: cards.length * stride - CARD_GAP, edge: Math.max(0, peek - CARD_GAP) }), () => read().disabled);
+        const place = peekMover(it, viewport, peek, () => ({ axis, offset: peek,
+          contentSize: stripLength + 2 * peek, edge: Math.max(0, peek - CARD_GAP) }), () => read().disabled);
         moving.push({ it, place });
       });
       const arrowsY = stripTop + side / 2;
