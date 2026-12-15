@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
+import { createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -3173,10 +3173,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const candidate = createAchievementsScreen({ kit: utilityKit, menu }, { model: achievementsModel, actions: {} }); candidate.reveal({ delay: 0 });
         assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length); achievements.remove(); achievements.remove(); assert.ok(candidate.parts.every(p => p.alive && !p.removing));
         candidate.remove(); candidate.remove(); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
+        const settingsRows = rows.map((row, i) => ({ ...row, category: i ? 'Time' : 'Distance', earned: !i }));
+        const settingsPage = createSettingsAchievementsScreen({ kit: utilityKit, menu }, { model: { achievements: settingsRows } });
+        settingsPage.reveal({ delay: 0 });
+        const getPart = name => settingsPage.parts.find(p => p.name === name);
+        assert.ok(getPart('settings-achievements-down')?.target);
+        if (profile !== 'mobile') {
+          assert.ok(getPart('settings-achievements').w > getPart('achievement-categories').w);
+          choose(settingsPage, 'achievement-categories-1').target.onSelect('ray');
+          assert.ok(getPart('settings-achievements-host-overflow-0'));
+          assert.ok(!getPart('settings-achievements-host-overflow-1') && !getPart('settings-achievements-down'));
+        }
+        settingsPage.update({ achievements: [] });
+        assert.ok(!getPart('settings-achievements-down'));
+        settingsPage.remove(); assert.equal(updates.size, kitUpdates);
       } finally { utilityKit.dispose(); }
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
-    console.log('Shared Audio authoritative-guard/native-ID and Achievements flash-transition/overflow/staged-lifetime checks passed (source-only).');
+    console.log('Shared Audio, Achievements flash and Settings category/overflow/lifetime checks passed (source-only).');
     // Achievementsibp: real native frame allocation and explicit earned display truth.
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const achievementKit = api.createKit(menu, pc, { profile });

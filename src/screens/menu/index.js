@@ -1,6 +1,7 @@
 // @ts-check
 // Native screen presenters only. No application boot, element registration or services.
 export { createIconSelectorScreen } from './icon-selector.js';
+export { createSettingsAchievementsScreen } from './settings-achievements.js';
 /** @typedef {import('./contracts.js').HomeModel} HomeModel */
 /** @typedef {import('./contracts.js').HomeActions} HomeActions */
 /** @typedef {import('./library-contracts.js').LibraryModel} LibraryModel */
