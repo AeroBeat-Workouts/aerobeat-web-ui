@@ -84,10 +84,25 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     g.lineWidth = strokeWidth(2.4, m); g.stroke();
     if (value) { g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx - 1.5, cy + 5); g.lineTo(cx + 7, cy - 6); g.stroke(); }
   }
+  function detail(name, length) {
+    const duration = length?.trim();
+    return [name, /^\d+(?::\d{2})?$/.test(duration) ? `${duration} min` : duration].filter(Boolean).join(' • ');
+  }
+  const songDetail = r => detail(r.artist, r.length);
+  function completionLines(record, width) {
+    const { completed, completedOn, completedSongCount: count, songs } = record;
+    if (completed === true && completedOn?.trim()) return lines(`• completed on ${completedOn.trim()}`, width - 40);
+    if (completed === false && Number.isInteger(count) && count >= 0 && count <= songs.length && songs.length)
+      return lines(`• ${count} of ${songs.length} completed`, width - 40);
+    return [];
+  }
+  function completionHeight(record, width) {
+    return typeof record.completed === 'boolean' ? Math.max(40, completionLines(record, width).length * pitch) : 0;
+  }
   function headerLayout(record, width, isPlaylist) {
     const art = 2 * target, textX = art + gap, beside = width - textX;
     const title = titleLayout(isPlaylist ? record.name : record.title, beside, m);
-    const metadata = isPlaylist ? [record.creator, record.length] : [record.artist, sourceText(record.source), record.length, record.unavailableReason];
+    const metadata = isPlaylist ? [detail(record.creator, record.length)] : [songDetail(record), sourceText(record.source), record.unavailableReason];
     const metadataLines = metadata.flatMap((value, index) => value == null || value === '' ? [] :
       lines(value, beside - (!isPlaylist && index === 1 && record.source?.logo ? size + 8 : 0)));
     const titleH = Math.max(title.size * 1.3, title.lines.length * title.size * 1.3);
@@ -106,7 +121,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         if (isPlaylist) paintLines(g, live.metadataLines, tx, live.metaTop, live.beside);
         else {
           let at = live.metaTop;
-          const metadata = [record.artist, sourceText(record.source), record.length, record.unavailableReason];
+          const metadata = [songDetail(record), sourceText(record.source), record.unavailableReason];
           for (const [index, value] of metadata.entries()) {
             if (value == null || value === '') continue;
             const logo = index === 1 && record.source?.logo;
@@ -120,8 +135,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const cover = plate(isPlaylist ? 'preview-cover' : 'preview-song-cover', left + layout.art / 2, top + layout.art / 2,
         layout.art, layout.art, (g, W, H) => {
           const r = read(); coverRect(g, r.artwork, 0, 0, W, H, 12);
-          historyCircle(g, W, 0, isPlaylist ? r.completed : r.playedBefore);
-        }, undefined, () => [read().artwork, isPlaylist ? read().completed : read().playedBefore]);
+          if (!isPlaylist) historyCircle(g, W, 0, r.playedBefore);
+        }, undefined, () => [read().artwork, read().playedBefore]);
       return [words, cover];
     } };
   }
@@ -191,6 +206,14 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   function playlist(x, w, top, bottom) {
     frame('preview-playlist', x, w, top, bottom);
     const width = w - 48, specs = [header('playlist', playlistRecord, width)];
+    const completion = completionHeight(playlistRecord(), width);
+    if (completion) specs.push({ height: completion, make: (x, y, W, H) => [
+      plate('preview-playlist-completion', x, y, W, H, g => {
+        const record = playlistRecord();
+        historyCircle(g, 40, 0, record.completed);
+        paintLines(g, completionLines(record, W), 40, (40 - pitch) / 2, W - 40);
+      }, undefined, () => { const r = playlistRecord(); return [r.completed, r.completedOn, r.completedSongCount, r.songs.length]; })
+    ] });
     const description = descriptionSpec('playlist', playlistRecord, width); if (description) specs.push(description);
     specs.push({ height: rowH, make: (x, y, W, H) => {
       const it = plate('preview-workout-cta', x, y, W, H, (g, W, H) => {
@@ -198,7 +221,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         text(g, view().start.label, W / 2, H / 2 + BODY * .36, { size: BODY, align: 'center', color: palette.ctaText, max: W - 32 });
       }, (p, input) => { if (!p.disabled) invoke(actions.start, playlistRecord().id, p, input); },
       () => [view().start.label], () => busy() || !view().start.enabled || !callable('start'));
-      hoverTip(kit, it, () => view().start.reason ?? view().start.label); return [it];
+      hoverTip(kit, it, () => view().start.reason ?? 'Start Workout'); return [it];
     } });
     specs.push({ height: target, make: (x, y, W) => {
       const parts = toolbar('playlist', playlistRecord, x, y, W);
@@ -238,10 +261,13 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         ? audio.reason : audio?.playing === true ? 'Stop Preview' : 'Preview';
     }); return it;
   }
-  function previewControl() {
-    return { height: target, make: (x, y, W, H) => [audioButton('preview-song-preview', song, x, y, W, H)] };
+  function editorControls(x, y, W) {
+    const parts = toolbar('song', song, x + W / 2 - target - gap / 2, y, W);
+    const wide = W - 2 * (target + gap);
+    if (song().audioPreview != null && wide >= target)
+      parts.unshift(audioButton('preview-song-preview', song, x - W / 2 + wide / 2, y, wide, target));
+    return parts;
   }
-  const songDetail = r => [r.artist, r.length].filter(Boolean).join(' · ');
   function compactHeaderFits(r, width) {
     const beside = width - 2 * target - gap;
     return m.id === 'mobile' && width >= 3 * target + 2 * gap && !r.unavailableReason &&
@@ -292,8 +318,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     if (compact) {
       compactHeader(x, top + 24 + target, width);
       const controls = top + 24 + 2.5 * target + space;
-      if (audio) audioButton('preview-song-preview', song, left + wide / 2, controls, wide, target);
-      toolbar('song', song, audio ? right - target - gap / 2 : x, controls, width);
+      editorControls(x, controls, width);
       let at = controls + target / 2 + space;
       specs.forEach((spec, i) => {
         const h = heights[i];
@@ -303,8 +328,10 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       homeV2Chevron({ kit, menu }, 'preview-editor-up', left + target / 2, footer, 'up', true, () => {});
       homeV2Chevron({ kit, menu }, 'preview-editor-down', left + 1.5 * target + gap, footer, 'down', true, () => {});
     } else {
-      if (audio) specs.unshift(previewControl());
-      specs.unshift(header('song', song, width), { height: target, make: (x, y, W) => toolbar('song', song, x, y, W) });
+      specs.unshift({ height: target, make: editorControls });
+      if (audio && wide < target) specs.unshift({ height: target, make: (x, y, W, H) => [
+        audioButton('preview-song-preview', song, x, y, W, H)] });
+      specs.unshift(header('song', song, width));
       list('preview-editor', x, w, top + 24, specs, rowH, 'preview-song-editor', { bottom: bottom - target - gap });
     }
     plate('preview-song-close', compact ? right - wide / 2 : x, footer, compact ? wide : width, target, (g, W, H) => {
@@ -342,7 +369,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   const descriptionShape = (record, width) => record?.description ? Math.min(3, lines(record.description, width).length) : 0;
   function playlistShape(snapshot, innerWidth) {
     const r = snapshot.playlist;
-    return [headerLayout(r, innerWidth, true).h, descriptionShape(r, innerWidth), skippedCountSpec(() => r, innerWidth)?.height ?? 0, callable('shuffle') || r.shuffled != null,
+    return [headerLayout(r, innerWidth, true).h, completionHeight(r, innerWidth), descriptionShape(r, innerWidth), skippedCountSpec(() => r, innerWidth)?.height ?? 0, callable('shuffle') || r.shuffled != null,
       ...r.songs.flatMap(record => [rowLayout(record, innerWidth).h, record.audioPreview != null])];
   }
   function editorShape(snapshotSong, innerWidth) {

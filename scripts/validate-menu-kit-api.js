@@ -2060,7 +2060,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
   const originalDocument = globalThis.document, updates = new Set(), ink = [], uploads = [], fills = [], fillpayloadcache = new Map();
   const draw = Object.create(g); let nativeTextAscent = 24;
   draw.transform = (...matrix) => assert.ok(matrix.length === 6 && matrix.every(Number.isFinite));
-  draw.measureText = function (value) { return { width: String(value).length * Number(this.font?.match(/([\d.]+)px/)?.[1] ?? 25) * .5, actualBoundingBoxAscent: nativeTextAscent }; };
+  draw.measureText = function (value) { return { width: String(value).length * Number(this.font?.match(/([\d.]+)px/)?.[1] ?? 25) * .5, actualBoundingBoxAscent: nativeTextAscent, actualBoundingBoxLeft: 10, actualBoundingBoxRight: 12 }; };
   draw.fillText = function (value, x, y) { ink.push({ value, x, y, font: this.font, color: this.fillStyle }); };
   draw.roundRect = function (...args) { this.lastRect = args; };
   draw.fill = function () {
@@ -2869,7 +2869,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         try {
           const get = name => { const p = art.parts.find(p => p.name === name && p.alive && !p.removing); assert.ok(p, name); return p; };
           const advance = ms => { previewNow += ms; for (const fn of updates) if (!previewBefore.has(fn)) fn(.1); };
-          const pose = p => { const ink = painted(p), label = facts.modes.find(mode => p.name === `preview-mode-${mode.id}`).label; assert.equal(ink.text.map(t => t.value).join('').replace(/\s/g, ''), label.replace(/\s/g, '')); assert.deepEqual(ink.text.flatMap(t => t.value.split(/\s+/)), label.split(/\s+/), 'Supplied multiword host labels wrap only BETWEEN whole words'); assert.ok(ink.text.every(t => t.size === previewKit.metrics.BODY)); const paths = ink.shapes.filter(s => s.svg); if (p.name === 'preview-mode-opaque:mix') { assert.equal(paths.length, 0); assert.equal(ink.artTransforms.length, 0, 'Mix stays plain before/during/after coupled art');   assert.ok(ink.text.every(t => t.align === 'center' && t.x === p.w / 2)); } else checkSign(ink, p === flow); return ink.artTransforms; };
+          const pose = p => { const ink = painted(p), label = facts.modes.find(mode => p.name === `preview-mode-${mode.id}`).label; assert.equal(ink.text.map(t => t.value).join('').replace(/\s/g, ''), label.replace(/\s/g, '')); assert.deepEqual(ink.text.flatMap(t => t.value.split(/\s+/)), label.split(/\s+/), 'Supplied multiword host labels wrap only BETWEEN whole words'); assert.ok(ink.text.every(t => t.size === previewKit.metrics.BODY)); const paths = ink.shapes.filter(s => s.svg); if (p.name === 'preview-mode-opaque:mix') { assert.equal(paths.length, 0); assert.equal(ink.artTransforms.length, 0, 'Mix stays plain before/during/after coupled art');   assert.ok(ink.text.every(t => t.align === 'center' && t.x + (12 - 10) / 2 === p.w / 2), 'Mix centers visible ink'); } else checkSign(ink, p === flow); return ink.artTransforms; };
           const flow = get('preview-mode-opaque:flow'), mix = get('preview-mode-opaque:mix'), boxing = get('preview-mode-opaque:boxing');
           modeRows(flow, mix, boxing, get('preview-workout'), previewKit.metrics);
           const rest = pose(flow), unselectedRest = pose(boxing), initialParts = art.parts.slice(), initialTargets = initialParts.map(p => p.target);
@@ -2885,8 +2885,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           frame(600, flow); const middle = pose(flow); assert.notDeepEqual(middle, rest);
           start = uploads.length; art.update(facts); assert.equal(uploads.length, start, 'Identical publication does not reset active animation');
           const { modeDurations } = await import('../src/screens/menu/preview-mode-icons.js');
-          frame(modeDurations.flow, flow); assert.deepEqual(pose(flow), middle, 'Selected Flow repeats after one gameplay cycle');
-          frame(190, flow); assert.notDeepEqual(pose(flow), middle);
+          frame(modeDurations.flow, flow); const settledFlow = pose(flow); assert.notDeepEqual(settledFlow, middle, 'Flow ends rather than repeating the same phase');
+          frame(190); assert.deepEqual(pose(flow), settledFlow);
           facts = freezeHome({ ...facts, mode: 'opaque:boxing', modes: facts.modes.map(c => ({ ...c, selected: c.id === 'opaque:boxing' })) }); art.update(facts);
           const flowRest = pose(flow); frame(600, boxing); assert.notDeepEqual(pose(boxing), unselectedRest); assert.deepEqual(pose(flow), flowRest);
           previewPaused = true; boxing.target.onSelect('ray'); const paused = pose(boxing); frame(190); assert.deepEqual(pose(boxing), paused);
@@ -2895,7 +2895,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           boxing.target.onSelect('ray'); start = uploads.length; advance(500); assert.equal(uploads.length, start, 'Reduced-motion reselect does not animate'); previewReduced = false;
           assert.ok(initialParts.every((p, i) => art.parts[i] === p && p.target === initialTargets[i]), 'Mode transitions/reselect retain every native part/target');
           // Preview37 A2 coupled Mix is derived presentation, never extra domain selection.
-          const coupled = [flow, mix, boxing], animated = [flow, boxing], rests = [rest, unselectedRest]; assert.deepEqual(pose(mix), []);
+          const coupled = [flow, mix, boxing], animated = [flow, boxing], rests = [settledFlow, unselectedRest]; assert.deepEqual(pose(mix), []);
           const highlighted = p => painted(p).shapes.some(s => s.op === 'stroke' && s.color === api.palette.highlight);
           let n = intents.length, truth = JSON.stringify(facts); mix.show = mix.want = 1; mix.target.onSelect('ray');
           assert.equal(intents.length, n + 1); assert.ok(intents.at(-1).every((value, i) => value === ['opaque:mix', mix, 'ray'][i]));
@@ -2904,10 +2904,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.ok(coupled.every(highlighted), 'Acknowledged Mix highlights Flow AND Boxing as well as Mix');
           frame(600, boxing, flow); const moving = animated.map(pose);
           moving.forEach((value, i) => assert.notDeepEqual(value, rests[i], 'Acknowledged Mix animates both signs')); assert.deepEqual(pose(mix), []);
-          frame(2400, boxing, flow); assert.deepEqual(animated.map(pose), moving, 'Both signs loop together'); assert.equal(intents.length, n); assert.equal(JSON.stringify(facts), truth); assert.deepEqual(facts.modes.map(c => c.selected), [false, true, false], 'Only raw host Mix remains selected');
+          frame(2400, boxing, flow); assert.deepEqual(animated.map(pose), rests, 'Both signs settle after one cycle'); frame(2400); assert.equal(intents.length, n); assert.equal(JSON.stringify(facts), truth); assert.deepEqual(facts.modes.map(c => c.selected), [false, true, false], 'Only raw host Mix remains selected');
           mix.target.onSelect('ray'); assert.equal(intents.length, n + 1); frame(600, boxing, flow); assert.deepEqual(animated.map(pose), moving);
           for (const p of [flow, boxing]) { n = intents.length; p.target.onSelect('ray'); assert.equal(intents.length, n + 1); assert.ok(intents.at(-1).every((value, i) => value === [p === flow ? 'opaque:flow' : 'opaque:boxing', p, 'ray'][i])); assert.equal(JSON.stringify(facts), truth); }
-          frame(2400, boxing, flow); assert.ok(coupled.every(highlighted)); assert.deepEqual(animated.map(pose), moving, 'Unacknowledged intents do not restart Mix');
+          frame(2400, boxing, flow); assert.ok(coupled.every(highlighted)); assert.deepEqual(animated.map(pose), rests, 'Unacknowledged intents do not restart Mix'); frame(2400);
+          facts = freezeHome({ ...facts, mode: 'opaque:boxing', modes: facts.modes.map(c => ({ ...c, selected: c.id === 'opaque:boxing' })) }); art.update(facts);
+          frame(600, boxing); assert.deepEqual(animated.map(pose), [settledFlow, moving[1]], 'Leaving Mix starts only the chosen sign');
+          frame(2400, boxing); assert.deepEqual(animated.map(pose), rests); frame(2400);
           if (profile === 'mobile') { get('preview-tab-modifiers').show = 1; get('preview-tab-modifiers').target.onSelect('ray'); }
           const theme = get('preview-theme'); assert.equal(painted(theme).text.map(t => t.value).join(' '), 'Use Theme', 'Full Theme title wraps at the unchanged native font floor');
           assert.equal(theme.scrollViewports[0], get('preview-mod-host-modifier').scrollViewports[0], 'Theme belongs to actual Modifiers region');
@@ -4281,7 +4284,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(screen.snapshot().modifiers[0].id, facts.modifiers[0].id);
                 expose35(); const cover = get35('preview-cover'), header = get35('preview-playlist-header');
                 assert.ok(cover.h > m.TARGET_MIN && cover.h <= 2 * m.TARGET_MIN && cover.w === cover.h, '35 enlarged square playlist art');
-                const completion = painted(cover).shapes.filter(s => s.path[0]?.kind === 'arc'); assert.ok(completion.some(s => s.path[0].p[0] === cover.w - 20 && s.path[0].p[1] === 20), '35 completion circle at art top-right');
+                const completion = get35('preview-playlist-completion');
+                assert.ok(!painted(cover).shapes.some(s => s.path[0]?.kind === 'arc' && s.path[0].r === 11));
+                assert.ok(completion.y - completion.h / 2 >= cover.y + cover.h / 2 && painted(completion).shapes.some(s => s.path[0]?.kind === 'arc' && s.path[0].p[0] === 20 && s.path[0].p[1] === 20), 'Completion appears below the cover');
                 const words = painted(header).text; for (const copy of [facts.playlist.creator, facts.playlist.length]) assert.ok(words.filter(t => t.font.startsWith('400 ')).map(t => t.value).join('').replace(/\s+/g, '').includes(copy.replace(/\s+/g, '')), '35 complete supplied formatted creator/length retain regular weight through native wrapping');
                 // Identity stays beside enlarged art, independent of the action row.
                 assert.equal(cover.h, 2 * m.TARGET_MIN, 'A2 preserves enlarged two-target artwork, never shrinks it to fit actions');
@@ -4295,11 +4300,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.ok(p.x + p.w / 2 <= header.x + header.w / 2 + .01 && p.y - p.h / 2 >= header.y + header.h / 2);
                 }
                 for (let i = 0; i < headerActions.length; i++) for (const q of headerActions.slice(i + 1)) { const p = headerActions[i]; assert.ok(p.target !== q.target && (Math.abs(p.x - q.x) - (p.w + q.w) / 2 >= m.TARGET_GAP - .01 || Math.abs(p.y - q.y) - (p.h + q.h) / 2 >= m.TARGET_GAP - .01), 'A2 header actions remain distinct native targets with the full gap'); }
+                const modifierPanel = profile !== 'mobile' && get35('preview-modifiers');
+                for (const [completed, copy] of [[false, '• 0 of 1 completed'], [true, '• completed on Dec 15']]) {
+                  screen.update(freezeHome({ ...facts, playlist: { ...facts.playlist, completed, completedSongCount: 0, completedOn: 'Dec 15', songs: facts.playlist.songs.map(s => ({ ...s, source: { ...s.source, mapper: 'Long mapper '.repeat(12) } })) } })); expose35();
+                  assert.equal(painted(get35('preview-playlist-completion')).text.map(t => t.value).join(' '), copy);
+                  if (modifierPanel) assert.equal(get35('preview-modifiers'), modifierPanel, 'Provider reflow retains Modifiers');
+                }
                 const longIdentity35 = facts; facts = freezeHome({ ...facts, playlist: { ...facts.playlist, name: 'Harbour Sprint', creator: 'AeroBeat', length: '22 min' } }); screen.update(facts); expose35();
                 const besideHeader35 = get35('preview-playlist-header'), besideCover35 = get35('preview-cover'), besideWords35 = painted(besideHeader35).text;
                 const title35 = besideWords35.filter(t => t.font.startsWith('700 ')); assert.equal(title35.map(t => t.value).join(' ').replace(/\s+/g, ''), 'HarbourSprint'); assert.ok(title35.every(t => t.color === api.palette.text && t.size >= m.TEXT_MIN));
                 if (profile === 'vr') {
-                  const starts = [title35[0], besideWords35.find(t => t.value === 'AeroBeat' && t.font.startsWith('400 ')), besideWords35.find(t => t.value === '22 min' && t.font.startsWith('400 '))];
+                  const starts = [title35[0], besideWords35.find(t => t.value === 'AeroBeat • 22 min' && t.font.startsWith('400 '))];
                   for (const t of starts) { assert.ok(t, 'A2 all three short supplied identity fields are complete'); assert.ok(t.x >= besideCover35.w + m.TARGET_GAP / 2 - .01 && besideHeader35.y - besideHeader35.h / 2 + t.y - t.size * .95 <= besideCover35.y + besideCover35.h / 2 + .01 && t.y + t.size * .2 <= besideHeader35.h + .01, 'A2 title, creator and duration all begin beside the actual VR cover'); }
                   for (const t of besideWords35) assert.ok(t.x + t.width <= besideHeader35.w + .01, 'Metadata stays inside the full header width');
                 }
@@ -4317,6 +4328,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 for (const t of menu.hands.targets) t.hover = false; desc.target.hover = desc.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip' && p.alive && !p.removing); assert.deepEqual(painted(tip).text.map(t => t.value), ['Read More']); desc.target.hover = false; api.updateV2Common(scoped, .1);
                 assert.ok(!screen.parts.some(p => /read-more/.test(p.name)), '35 no extra visible Read More button row');
                 const settings = get35('preview-workout'), settingsRoot = settings.root, settingsPart = get35('preview-difficulty'), settingsTarget = settingsPart.target, settingsSelect = registeredSelections.get(settingsTarget);
+                const dots = painted(settingsPart).shapes.filter(s => s.op === 'stroke' && s.path[0]?.kind === 'arc' && s.path[0].r === 9);
+                assert.deepEqual(dots.map(s => s.path[0].p[1]), Array(5).fill(settingsPart.h / 2));
                 const settingsRegion = api.getScrollRegions(menu).find(r => r.owner === settings); if (settingsRegion) { settingsRegion.scrollBy(75); for (let frame = 0; frame < 80; frame++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); } } const settingsY = settingsPart.y;
                 const retained = profile === 'mobile' ? [] : screen.parts.filter(p => p.name.startsWith('preview-mod') || p.name === 'preview-playlist' || p.name.startsWith('preview-song-song:35'));
                 let retainedFacts = retained.map(p => [p, p.root, p.target, registeredSelections.get(p.target), p.x, p.y]);
@@ -4331,10 +4344,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(get35('preview-song-cover').w, get35('preview-song-cover').h); assert.ok(get35('preview-song-cover').h > m.TARGET_MIN);
                 const songShare = get35('preview-song-share'), songReport = get35('preview-song-report'), editorHeader = get35('preview-song-editor-header');
                 assert.equal(songShare.y, songReport.y);
-                assert.ok(Math.abs((songShare.x + songReport.x) / 2 - editorHeader.x) < .01);
+                const previewAction = get35('preview-song-preview');
+                assert.equal(previewAction.y, songShare.y);
+                assert.ok(songShare.x - songShare.w / 2 - previewAction.x - previewAction.w / 2 >= m.TARGET_GAP - .01);
+                assert.ok(Math.abs(songReport.x + songReport.w / 2 - editorHeader.x - editorHeader.w / 2) < .01);
                 assert.ok(songReport.x - songShare.x >= m.TARGET_MIN + m.TARGET_GAP - .01);
                 assert.ok(songShare.y - songShare.h / 2 >= editorHeader.y + editorHeader.h / 2 + m.TARGET_GAP - .01);
-                const image = draw.drawImage, images = []; draw.drawImage = (...args) => images.push(args); try { get35('preview-song-editor-header').redraw(); } finally { draw.drawImage = image; } assert.ok(images.some(args => args[0] === logo), '35 supplied AeroBeat logo uses source header slot even artist copy equals BeatSaver'); const songHeaderInk = painted(get35('preview-song-editor-header')).text, artistInk = songHeaderInk.find(t => t.value === 'BeatSaver'); assert.ok(artistInk && images.find(args => args[0] === logo)[2] > artistInk.y, '35 provider logo is on explicit source row, never classified from artist copy'); assert.ok(songHeaderInk.map(t => t.value).join(' ').includes(facts.playlist.songs[0].length), '35 song duration stays host-formatted');
+                const image = draw.drawImage, images = []; draw.drawImage = (...args) => images.push(args); try { get35('preview-song-editor-header').redraw(); } finally { draw.drawImage = image; } assert.ok(images.some(args => args[0] === logo), '35 supplied AeroBeat logo uses source header slot even artist copy equals BeatSaver'); const songHeaderInk = painted(get35('preview-song-editor-header')).text, artistInk = songHeaderInk.find(t => t.value.startsWith('BeatSaver')); assert.ok(artistInk && images.find(args => args[0] === logo)[2] > artistInk.y, '35 provider logo is on explicit source row, never classified from artist copy'); assert.ok(songHeaderInk.map(t => t.value).join(' ').includes(facts.playlist.songs[0].length), '35 song duration stays host-formatted');
                 for (const kind of ['provider', 'aerobeat']) { facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, source: { ...s.source, kind } })) } }); screen.update(facts); const seen = []; draw.drawImage = (...args) => seen.push(args); try { get35('preview-song-editor-header').redraw(); (screen.parts.find(p => p.name === 'preview-song-song:35/?-copy') ?? get35('preview-song-song:35/?')).redraw(); } finally { draw.drawImage = image; } assert.ok(seen.filter(args => args[0] === logo).length >= 2, '35 both provider kinds paint same supplied header/row slots'); }
                 intent35('preview-song-share', 'shareSong', [facts.playlist.songs[0].id], 'preview-editor');
                 assert.ok(painted(seek35('preview-song-preview', 'preview-editor')).text.some(t => t.value === 'Preview'), '35 high-priority audio control retains visible Preview label, not tooltip only');
@@ -5377,8 +5393,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           for (const [playedBefore, completed] of [[true, false], [false, true], [null, true], [null, null]]) {
             // Native Close restores mobile Settings; history comparisons explicitly re-enter Playlist.
             if (profile === 'mobile') { tap(get('preview-tab-playlist')); settle(); }
-            const old = screen.parts.slice(), targets = old.map(p => p.target); publish({ ...facts, playlist: { ...facts.playlist, completed, songs: facts.playlist.songs.map((r, i) => i ? r : { ...r, playedBefore }) } }); assert.ok(old.every((p, i) => screen.parts[i] === p && p.target === targets[i]));
-            seek(rowName(records[0].id)); history(rowCopy(records[0].id), playedBefore); history(get('preview-cover'), completed);
+            const old = screen.parts.slice(), targets = old.map(p => p.target), sameLayout = typeof facts.playlist.completed === typeof completed;
+            publish({ ...facts, playlist: { ...facts.playlist, completed, songs: facts.playlist.songs.map((r, i) => i ? r : { ...r, playedBefore }) } });
+            if (sameLayout) assert.ok(old.every((p, i) => screen.parts[i] === p && p.target === targets[i]));
+            seek(rowName(records[0].id)); history(rowCopy(records[0].id), playedBefore); history(get('preview-cover'), null);
+            if (completed == null) assert.ok(!screen.parts.some(p => p.name === 'preview-playlist-completion'));
+            else history(get('preview-playlist-completion'), completed);
             tap(get(rowName(records[0].id))); reset('preview-editor'); history(get('preview-song-cover'), playedBefore); closeEditor();
           }
           if (profile === 'mobile') { tap(get('preview-tab-playlist')); settle(); }
@@ -5444,11 +5464,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const compact = value => value.replace(/\s+/g, ''), actual = [...seen].sort((a, b) => a[0] - b[0]).map(([, value]) => value).join(''), record = facts.playlist.songs[1];
           assert.equal(compact(actual), compact(record.title + record.artist + ' · ' + record.length + record.source.label + ' · ' + record.source.mapper), 'Full title/artist/length/mapper survives reserved audio width and native scrolling');
           const retained = screen.parts.slice(), targets = retained.map(p => p.target), idle = uploads.length; screen.update(freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(r => ({ ...r })) } })); assert.equal(uploads.length, idle);
-          const selectedSigns = retained.filter(p => facts.modes.some(c => c.selected && p.name === `preview-mode-${c.id}`));
-          for (let i = 0; i < 10; i++) {
-            const index = uploads.length; advance();
-            assert.deepEqual(uploads.slice(index).map(tex => retained.find(p => p.tex === tex)?.name), selectedSigns.filter(p => !p.hidden).map(p => p.name), 'Only visible selected mode art repaints during idle frames');
-          }
+          for (let i = 0; i < 10; i++) advance();
+          assert.equal(uploads.length, idle, 'Settled mode signs do not repaint during idle frames');
           show(); assert.ok(retained.every((p, i) => screen.parts[i] === p && p.target === targets[i]));
           const add = scoped.add, reveal = scoped.reveal, old = screen.parts.slice(), ticks = updates.size;
           for (const failure of ['allocation', 'reveal']) {

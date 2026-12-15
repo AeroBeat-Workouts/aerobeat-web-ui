@@ -30,7 +30,7 @@
  * @typedef {Readonly<{id:string,label:string,disabled?:boolean}>} PreviewReportOption
  * @typedef {Readonly<{playing:boolean,enabled:boolean,reason?:string|null}>} PreviewAudio
  * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:CanvasImageSource|null,description?:string|null,audioPreview?:PreviewAudio|null,playedBefore?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
- * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean|null,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
+ * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean|null,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,completedSongCount?:number|null,completedOn?:string|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
  * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
@@ -81,6 +81,11 @@
  * guards still mute input. No audio availability or network failure is inferred.
  * Row Preview has its own native target, separated from the edit target by the
  * profile target gap. Very narrow rows put Preview below the metadata instead.
+ * Header lengths accept bare minutes or m:ss (shown with min), or host display copy.
+ * Playlist completion appears below the cover only for boolean completed. True uses
+ * optional completedOn (host-formatted date); false uses optional completedSongCount
+ * out of songs.length. Omit the count if the full list is not the denominator.
+ * Missing details leave only the ring; never derive counts from playedBefore.
  * Optional song.playedBefore is host history, independent of playlist.completed,
  * skipped, overrides and current audio. True paints a checked completion-style
  * circle on the song row/editor cover, false an empty ring; null/missing omits it.

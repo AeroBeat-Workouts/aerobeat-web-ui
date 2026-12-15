@@ -12,6 +12,9 @@ const modeIcon = choice => {
 };
 const hasTheme = theme => Boolean(theme && theme.available !== false && theme.name?.trim());
 const selectedMix = choices => choices.some(choice => choice.selected && modeIcon(choice) === 'mix');
+// Mix highlights both signs, but leaving Mix for either individual mode is a new selection too.
+const modeStarted = (choices, prior, choice) => selectedMix(choices) ? !selectedMix(prior)
+  : choice.selected && !prior.some(c => c.id === choice.id && c.selected);
 // Coupled highlights/art are presentation only; supplied host selected flags stay untouched.
 const presentedModeSelected = (choices, choice) => Boolean(choice.selected ||
   (selectedMix(choices) && ['flow', 'boxing'].includes(modeIcon(choice))));
@@ -341,7 +344,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           const value = charts ? chartLabel(settings.charts) ?? '—' : DIFFICULTIES[settings.difficulty === 'auto' ? 0 : settings.difficulty];
           text(g, value, W - 20, labelY, { size: TEXT_MIN, align: 'right', max: W / 2 - 24 });
           if (!charts) for (let k = 0; k < 5; k++) {
-            g.beginPath(); g.arc(W / 2 + (k - 2) * 26, H - 21, 9, 0, Math.PI * 2);
+            g.beginPath(); g.arc(W / 2 + (k - 2) * 26, H / 2, 9, 0, Math.PI * 2);
             g.strokeStyle = palette.disabled; g.lineWidth = strokeWidth(2, m); g.stroke();
             if (settings.difficulty !== 'auto' && k < settings.difficulty) { g.fillStyle = palette.highlight; g.fill(); }
           }
@@ -453,9 +456,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         return modeLayout(view.modes, W, m).map(({ i, w: width, h, x: dx, y: dy }) => {
           const read = () => view.modes[i];
           const kind = modeIcon(read());
-          const duration = modeDurations[kind];
-          const selected = presentedModeSelected(view.modes, read());
-          const motion = { selected, duration, phase: selected && duration && !kit.reducedMotion ? 0 : 1, it: null, scope: activeScope };
+          const duration = kind === 'flow' || kind === 'boxing' ? modeDurations[kind] : 0;
+          const priorModes = current?.snapshot().modes ?? [];
+          const play = duration && modeStarted(view.modes, priorModes, read());
+          const motion = { duration, phase: play && !kit.reducedMotion && !reducedMotion?.matches ? 0 : 1, it: null, scope: activeScope };
           const it = plate(`preview-mode-${read().id}`, x - W / 2 + dx, y - H / 2 + dy, width, h, (g, W, H) => {
             const c = read(), kind = modeIcon(c);
             rr(g, 0, 0, W, H, Math.min(28, H / 2)); g.fillStyle = '#0B4566'; g.fill();
@@ -467,18 +471,19 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             if (layout.art) drawPreviewModeIcon(g, kind, 12 + layout.art / 2, H / 2, layout.art, motion.phase, m.STROKE_MIN);
             const textTop = (H - layout.copyH) / 2;
             layout.lines.forEach((line, j) => text(g, line, kind === 'mix' ? (W - layout.crown) / 2 : layout.textX, textTop + BODY * .95 + j * BODY * 1.3,
-              { size: BODY, align: kind === 'mix' ? 'center' : 'left', color: '#FFFFFF', max: layout.textW }));
+              { size: BODY, align: kind === 'mix' ? 'center' : 'left', inkCenter: kind === 'mix' && !c.locked, color: '#FFFFFF', max: layout.textW }));
           }, (p, input) => {
             if (!p.disabled) {
+              const reselect = read().selected;
               invoke(actions.selectMode, read().id, p, input);
-              // Re-selecting the CURRENT host mode may replay art, never domain state.
-              if (!dead && !removed && it.alive && !it.removing && read().selected && !read().locked && !kit.reducedMotion) {
+              // New selections already start on host publication, even when synchronous.
+              if (reselect && !dead && !removed && it.alive && !it.removing && read().selected && !read().locked && !kit.reducedMotion && !reducedMotion?.matches) {
                 const coupled = modeIcon(read()) === 'mix';
                 for (const choice of view.modes) {
                   if (modeIcon(choice) === 'mix') continue; // Plain Mix has no decorative artwork to replay.
                   if (choice.id !== read().id && !(coupled && ['flow', 'boxing'].includes(modeIcon(choice)))) continue;
                   const replay = modeAnimations.get(choice.id);
-                  if (replay?.it.alive && !replay.it.removing) { replay.phase = 0; replay.it.redraw(); }
+                  if (replay?.duration && replay.it.alive && !replay.it.removing) { replay.phase = 0; replay.it.redraw(); }
                 }
               }
             }
@@ -581,7 +586,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           modesTop = section.y + section.h / 2 + L.gap + 2 * PANEL_FRAME_OUTSET;
         }
         top = modesTop; height = bottom - top;
-        if (!narrow || ui.tab === 'modifiers') modifiers(slots[0].x, slots[0].w);
+        if (narrow && ui.tab === 'modifiers') modifiers(slots[0].x, slots[0].w);
         if (!narrow || ui.tab === 'playlist') content.playlist(narrow ? slots[0].x : slots[2].x, narrow ? slots[0].w : slots[2].w, top, bottom);
       });
     }
@@ -612,7 +617,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       for (const motion of modeAnimations.values()) {
         if (motion.scope.dead || motion.scope.hidden || !motion.it.alive || motion.it.hidden || motion.phase === 1) continue;
         if (kit.motionPaused && !kit.reducedMotion) continue;
-        motion.phase = kit.reducedMotion || reducedMotion?.matches ? 1 : (motion.phase + elapsed / motion.duration) % 1;
+        motion.phase = kit.reducedMotion || reducedMotion?.matches ? 1 : Math.min(1, motion.phase + elapsed / motion.duration);
         motion.it.redraw();
       }
       for (const scope of scopes) if (!scope.hidden && !scope.dead) {
@@ -628,6 +633,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     try {
       buildBase(baseScope);
+      // Charts can reflow playlist source badges. Keep the wide Modifiers panel
+      // and its scroll position alive across playlist-only replacement.
+      if (!narrow) inScope(makeScope(), () => modifiers(slots[0].x, slots[0].w));
       inScope(settingsScope, () => workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w));
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) { owned.push(it); baseScope.parts.push(it); }
       renderOverlay();
@@ -659,15 +667,12 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       update(next) {
         const prior = view; view = next;
         try {
-          const enteredMix = selectedMix(next.modes) && !selectedMix(prior.modes);
           for (const choice of next.modes) {
             const motion = modeAnimations.get(choice.id);
-            if (!motion) continue;
-            const selected = presentedModeSelected(next.modes, choice);
-            if (!selected || modeIcon(choice) === 'mix') motion.phase = 1;
-            else if (!motion.selected || (enteredMix && ['flow', 'boxing'].includes(modeIcon(choice))))
+            if (!motion?.duration) continue;
+            if (!presentedModeSelected(next.modes, choice)) motion.phase = 1;
+            else if (modeStarted(next.modes, prior.modes, choice))
               motion.phase = kit.reducedMotion || reducedMotion?.matches ? 1 : 0;
-            motion.selected = selected;
           }
           const nextPlaylistShape = content.playlistShape(next, playlistInner);
           if (!same(playlistShape, nextPlaylistShape)) { present({}, true); playlistShape = nextPlaylistShape; }
