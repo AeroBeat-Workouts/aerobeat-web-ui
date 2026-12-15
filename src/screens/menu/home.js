@@ -96,8 +96,9 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       return (x, y, busy = false, absent = false) => {
         const l = x - it.w / 2, t = y - it.h / 2;
         const inside = inputs.some(v => l >= v.x - 0.01 && l + it.w <= v.x + v.w + 0.01 && t >= v.y - 0.01 && t + it.h <= v.y + v.h + 0.01);
-        // A zero margin alone still crops intersecting cards. Omit them entirely.
-        place(x, y, busy, absent || (peek === 0 && !inside)); it.scrollAbsent = absent;
+        // Only moving workout covers may cross a zero-peek boundary.
+        const fading = busy && it.scrollList === 0;
+        place(x, y, busy, absent || (peek === 0 && !inside && !fading)); it.scrollAbsent = absent;
         if ((!inside && !it.hidden) || unavailable()) {
           disableTarget(menu, it, true); it.fade = (1 / 0.45) * (it.baseFade ?? 1);
         }
@@ -236,6 +237,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const readHero = () => snapshot.today ?? readAt(0);
       const hero = tile('v2-hero', heroX, heroY, heroW, heroH, readHero, panel, { hero: true });
       const heroPlace = kitMovingPart(ctx, hero, [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
+      // A centred strip can leave less than one stride of spare room on each side.
+      const lastWhole = Math.floor(((stripLength - side) / 2 + 0.01) / stride);
       const moving = [];
       const promote = value => {
         if (dead || removed) return;
@@ -249,6 +252,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const motion = scrollMotion(initial, cards.length - 1, value => { ui.carouselIndex = value; }, (value, busy) => {
         moving.forEach(({ it, place }, index) => {
           const distance = index - value;
+          const alpha = Math.max(0, Math.min(1, lastWhole + 1 - Math.abs(distance)));
+          it.baseFade = busy ? alpha * alpha * (3 - 2 * alpha) : 1;
           place(portrait ? stripX : center + distance * stride, portrait ? center + distance * stride : stripTop + side / 2, busy);
           // VR slides stay on the masked cockpit plane; flat keeps its roulette pose.
           it.inner.setLocalEulerAngles(0, m.id === 'vr' ? 0 : Math.max(-55, Math.min(55, -distance * 12)), 0);
