@@ -1,5 +1,5 @@
 // @ts-check
-import { part, fitText, FONT, rr, glyph, palette, strokeWidth, disableTarget } from '../../menu-kit/index.js';
+import { part, fitText, wrapLines, FONT, rr, glyph, palette, strokeWidth, disableTarget } from '../../menu-kit/index.js';
 
 const opacity = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
 
@@ -58,21 +58,31 @@ function buildPlaying(kit, menu, model, actions) {
     stat(W / 4, state.comboLabel, state.combo);
     if (state.multiplier != null) stat(3 * W / 4, state.multiplierLabel ?? 'Multiplier', state.multiplier);
   }
+  let measuredTitle, lines = [];
   function drawSong(g, W) {
     const frame = state.videoFrame, media = frame && (frame.readyState == null || frame.readyState >= 2) ? frame : state.artwork;
     const width = W - 48;
+    // The plate width is fixed for this screen. Don't rewrap on every video frame.
+    if (measuredTitle !== state.title) {
+      measuredTitle = state.title;
+      lines = wrapLines(g, state.title ?? '', width, { size: m.TEXT_MIN, weight: 700 });
+      if (lines.length > 3) lines = [lines[0], lines[1], lines.slice(2).join(' ')];
+    }
+    const pitch = Math.ceil(m.TEXT_MIN * 1.25);
+    const mediaRoom = artH - Math.max(0, (lines.length - 1) * pitch + m.TEXT_MIN - title);
     if (media) {
       const sw = media.videoWidth || media.width, sh = media.videoHeight || media.height;
       if (sw && sh) {
         const aspect = media === frame ? 16 / 9 : 1;
-        const mediaW = Math.min(width, artH * aspect), mediaH = mediaW / aspect;
+        const mediaW = Math.min(width, mediaRoom * aspect), mediaH = mediaW / aspect;
         const scale = Math.max(mediaW / sw, mediaH / sh);
-        g.save(); rr(g, (W - mediaW) / 2, 24 + (artH - mediaH) / 2, mediaW, mediaH, 28); g.clip();
-        g.drawImage(media, (W - sw * scale) / 2, 24 + (artH - sh * scale) / 2, sw * scale, sh * scale); g.restore();
+        g.save(); rr(g, (W - mediaW) / 2, 24 + (mediaRoom - mediaH) / 2, mediaW, mediaH, 28); g.clip();
+        g.drawImage(media, (W - sw * scale) / 2, 24 + (mediaRoom - sh * scale) / 2, sw * scale, sh * scale); g.restore();
       }
     }
     const y = artH + 46 + title;
-    text(g, state.title, W / 2, y, title, width, palette.text);
+    if (lines.length <= 1) text(g, state.title, W / 2, y, title, width, palette.text);
+    else lines.forEach((line, i) => text(g, line, W / 2, y - (lines.length - 1 - i) * pitch, m.TEXT_MIN, width, palette.text));
     text(g, state.artist, W / 2, y + meta * 1.25, meta, width);
     const track = y + meta * 1.25 + 23;
     rr(g, 24, track, width, 10, 5); g.fillStyle = palette.progressTrack; g.fill();

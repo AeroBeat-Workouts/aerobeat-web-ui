@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 16, 1:30 AM ET
+## Next acceptance checks — Dec 16, 1:37 AM ET
+
+**92 · 9xf Gameplay source only:** The Daily title was cut after “Sep…” in the new regression. It now wraps at the profile font floor when one line cannot fit. Reserve only the missing height from the media area, preserving square cover and widescreen video proportions. Artist, controls and panel bounds stay fixed. Up to three lines; extreme copy still goes through the normal cut check. `check:menu-kit` passed after this change and Pause `57f57c8`. Next: paired Latest desktop, phone and emulated VR after install and browser handoff, then fresh screenshot review. Separately, 467 confirmed corrected runner tip aiming restores Pause hover and trigger on `9ac030b3`; no SDK hit-target change.
 
 **92 · 9xf Pause source only:** The full Green Day title now wraps within the same song row without moving the artist, controls, or artwork. Short titles keep their original size. `check:menu-kit` failed on the ellipsis before the change and passed on all three profiles afterward, including the targeted song-only update. Check actual desktop, phone and VR rendering on both Latest hosts after browser handoff. Playing still needs separate work. The game VR Pause hover failure on `9ac030b3` is distinct: both monitor attempts reached playing but missed hover. Asked 467 to check ray and target transforms before changing geometry.
 

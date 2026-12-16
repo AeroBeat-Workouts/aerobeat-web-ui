@@ -4729,6 +4729,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.ok(Math.abs(box.p[0] + box.w / 2 - song.w / 2) < .01);
                 };
                 mediaClip(songInk, 1);
+                const dailyTitle = 'Green Day - Wake Me Up When September Ends';
+                targeted({ ...model, title: dailyTitle }, ['hud-song']);
+                const wrapped = painted(song), artistIndex = wrapped.text.findIndex(t => t.value === model.artist);
+                const titleLines = wrapped.text.slice(0, artistIndex);
+                assert.equal(titleLines.map(t => t.value).join(' '), dailyTitle);
+                assert.ok(titleLines.every(t => t.size >= m.TEXT_MIN));
+                assert.equal(wrapped.text[artistIndex].y, songInk.text.find(t => t.value === model.artist).y);
+                mediaClip(wrapped, 1);
+                targeted(model, ['hud-song']);
                 const rightGrade = { ...model.feedback, side: 'right', label: 'Miss', tone: 'muted', opacity: .3, scale: .8 };
                 const pair = { ...model, feedbackBySide: { left: model.feedback, right: rightGrade } };
                 if (profile === 'vr') {
