@@ -111,7 +111,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
       dispose = () => { stop(); motion.cancelDrag(true); };
     }
     function results() {
-      const owner = part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top);
+      const owner = part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top, undefined, undefined, { frontFacing: m.id === 'vr' });
       const hidden = () => Boolean(menu.xr.active && snapshot.typing);
       const busy = () => Boolean(snapshot.disabled || hidden() || snapshot.feed.status === 'loading');
       const heading = H3 + 8, detail = Math.max(BODY, TEXT_MIN + 4), art = 2 * hit;

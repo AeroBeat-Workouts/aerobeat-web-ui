@@ -3005,6 +3005,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               // Native input requires the parent viewport fully revealed too.
               for (const p of s.parts) p.show = p.want = 1;
               const m = searchKit.metrics, panel = find('search-results'), bottom = panel.y + panel.h / 2 - 24, arrowY = bottom - m.TARGET_MIN / 2;
+              if (m.id === 'vr') assert.equal(panel.frontFacing, true, 'The shared Search and Library results face forward');
               const rows = s.parts.filter(p => p.scrollList === 'results'), visible = rows.filter(p => !p.hidden && !p.disabled);
               assert.equal(rows.length, n); assert.ok(!n || visible.length);
               const columns = new Set(rows.map(p => p.x)).size;
@@ -3363,6 +3364,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             let control = find('theme-reactive'); const face = find('theme-preview'), cta = find('theme-switch');
             if (profile === 'mobile') assert.ok(!screen.parts.some(p => p.name === 'theme-list'));
             else assert.ok(list.x + list.w / 2 <= face.x - face.w / 2);
+            if (profile === 'vr') { assert.equal(face.frontFacing, true); assert.ok(!list.frontFacing); }
             assert.equal(control.panel, face);
             assert.ok(control.target && control.w >= m.TARGET_MIN && control.h === Math.max(m.TARGET_MIN, m.BODY + m.TEXT_MIN + 24));
             assert.ok(Math.abs(control.x - face.x) < .001 && Math.abs(control.w - (face.w - 48)) < .001 && Math.abs(control.y + control.h / 2 + m.TARGET_GAP - (cta.y - cta.h / 2)) < .001 && Math.abs(cta.y + cta.h / 2 - (face.y + face.h / 2 - 24)) < .001, 'Reactive sits above Switch within the preview inset');

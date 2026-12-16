@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 7:15 PM ET
+## Next acceptance checks — Dec 15, 7:19 PM ET
+
+**.29 — Derrick’s 7:16 PM ET correction.** On two-panel screens the right panel acts as the center. The shared kit currently turns any off-center panel inward unless marked front-facing. Mark only Search/Library results (including Archive and For You) and Theme preview as front-facing. Verify 0° right, +16° left and unchanged bar pitch on both Latest hosts in emulated VR with fresh review. .22 keyboard fix `ba0b7e0` passed `check:menu-kit`; verify alongside .29. Both .28 isolated Preview variants passed syntax checks, pending actual captures.
+
+### Earlier checks — Dec 15, 7:15 PM ET
 
 **Search .22 diagnostic.** Problem: Quest Search returns blank instead of the entered query. Observed symptom: `createTextEntry` with XR active and DOM value `dance` submits `''` on blur without an intermediate input event; with that event it submits `dance`. Root cause of this reproduction: `text-entry.js` 118–138 caches only input events and removes the field before reading its final value. Prior focus checks verified opening and cancellation, not commit. Alternative: host `search-v2.js` 46 resets draft to the prior query on close; 467 owns host persistence and tag-only filters. Verification: repeat blur and Enter with final text and clearing, retain Escape and world keyboard behavior, then test Latest IWER. Corrective action: read the bounded field value before cleanup. Remaining uncertainty: only Derrick can confirm the physical keyboard event sequence.
 

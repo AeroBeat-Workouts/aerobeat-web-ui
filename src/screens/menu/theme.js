@@ -68,7 +68,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         g.fillStyle = gradient; g.fillRect(x, y, w, h); g.restore();
       } else coverRect(g, null, x, y, w, h, 16);
     }
-    function panel(name, slot, draw) { return part(kit, name, slot.x, (top + bottom) / 2, slot.w, bottom - top, draw, undefined, { v2Centre: true }); }
+    function panel(name, slot, draw) { return part(kit, name, slot.x, (top + bottom) / 2, slot.w, bottom - top, draw, undefined, { v2Centre: true, frontFacing: m.id === 'vr' && slot === preview }); }
     function paintRows(value, busy = false) {
       bindings.forEach(({ it, place, index }) => {
         place(list.x, rowTop + rowH / 2 + (index - value) * pitch, busy);
