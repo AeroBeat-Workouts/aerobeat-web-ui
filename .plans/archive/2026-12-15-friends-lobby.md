@@ -1,5 +1,11 @@
 # Friends and Lobby — isolated Settings review
 
+R9c • Lead813 • .17.9–11 • December 15, 2026
+
+Derrick approved R9b at 7:50 PM ET. Add a generic gold border and subtle looping sparkle to premium icons, respect reduced motion, and reuse the kit crown before Pro. Lead813 checks all three isolated profiles and the phone gallery. Capture helper coder `d1c54db9-5f32-4852-8a6b-242d019ed809` (verified running) prepares a short loop and motion comparison. Latest remains with 467 after approval.
+
+`index-JXz7TFSB.js` passed 8/8 local-built checks (same session and R9b rows below plus `fl-sparkle`). The shared kit’s existing vector crown is drawn on canvas; no separate crown SVG was found. A premium-only shader animates the border glints without extra draw calls or animated texture uploads. No physical Quest performance claim. Phone, desktop and IWER Quest 3 social journeys passed; 68 screenshots checked. `motion.cjs` sampled 60 frames per mode: peak changed pixels versus frame one were 666 premium, zero free, and zero on either reduced-motion card. Fresh QA .17.11 checked Friends and Lobby across profiles and all GIF frames; no actionable issue. Chromium at 360px selected the 77,976-byte three-second loop normally and the still under reduced motion. Review: `/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui/review/friends-lobby-r9c/index.html`.
+
 R9b • Lead813 • aerobeat-web-ui-xqm.37.41.17.7 and .17.8 • December 15, 2026
 
 Derrick’s 7:19 PM ET request: show approved December 14 athlete icons on the R9 cards before final approval. Use the R3 painter (including R2 sets), verify centered free and premium art across phone, desktop and emulated VR, then deliver a phone-first Explorer gallery after one independent review. No live changes. Session `session-81394790-6fbe-47f5-96ee-ccb07274e792` owns `fl-friends`, `fl-code`, `fl-requests`, `fl-lobby`, `fl-report`, `fl-vr`, `fl-review`.
