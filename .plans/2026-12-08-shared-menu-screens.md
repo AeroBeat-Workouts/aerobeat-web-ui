@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 11:56 PM ET
+## Next acceptance checks — Dec 16, 12:58 AM ET
+
+**92 · xm6:** 467 installed Demo `46b3bec8` with SDK `29839ccd`. Sam’s Activity card now opens Morning Mix with all 20 song titles in order. The sample ID no longer matches the live Daily route in `main.js:175`. The route check failed before the fix and passed after. Demo `data.js`, `screens.js` and `screens-home-v2.js` separate sample identity, index by ID and retain the history exclusion. The first run reached Lee but timed out waiting for another Down after the last entry (`.review/xm6-live1.log`, SD `mouse92-IA6n59`). The runner now waits for each successive cover. Recheck Lee and the live hero at the next assigned slot, then independently review the captures.
+
+**92 · gtf:** At 12:35 AM ET the published date matched the UTC date. Demo `index-B5rqu49l` and game `integration-DcKgTfCo` both excluded Alt Rock Rush and showed the same eight visible titles, Indie Energy through Anime Power-Up. No completion boolean was returned for any of 15 public records. See `.review/feeds92-live2.log`, SD `mouse92-k4TDtE`. The evening case below remains open.
 
 **92 · aerobeat-web-ui-gtf (.18):** Guest Library → Daily starts with Arena Anthems in Demo but Indie Energy, then Arena Anthems in game (SD `mouse92-YL08w9/{ui,game}-daily.png`). Equal card counts hid the difference. Demo uses the published date; game `app.js:1294–1307,1366–69` omits `today`, so `library-v2.js:78` falls back to the UTC date. That could include today’s playlist in the archive when UTC is a day ahead of Eastern time. After explicit Pico clearance, Lead92 will compare published and UTC dates, playlist IDs and visible order on both Latest hosts. If confirmed, the game host owner can pass the date already retained by `api-content.js:169`. Verify identical prior playlists in order and today’s playlist on Home. No host change yet.
 
