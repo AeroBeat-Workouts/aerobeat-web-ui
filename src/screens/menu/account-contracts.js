@@ -6,7 +6,8 @@
  * @typedef {Readonly<{handle:string|null,initial:string|null,tierLabel:string|null,friendCode:string|null,scoreLabel:string|null,avatar:object|null}>} AccountDisplay
  * avatar is an already-decoded CanvasImageSource, never a URL; initial is the
  * truthful no-avatar fallback. scoreLabel includes any host age restriction copy.
- * @typedef {Readonly<{dayStreak:number|null,weekStreak:number|null,totalHours:number|null,weekMinutes:number|null,trendPoints:ReadonlyArray<number|null>|null,trendsLocked:boolean,disabled:boolean}>} AccountProgress
+ * @typedef {Readonly<{dayStreak:number|null,weekStreak:number|null,totalHours:number|null,totalCalories?:number|null,weekMinutes:number|null,trendPoints:ReadonlyArray<number|null>|null,trendsLocked:boolean,disabled:boolean}>} AccountProgress
+ * totalCalories is the estimated total in whole kcal on this browser. Omit or pass null to hide it; zero is known.
  * trendPoints are ordered normalized 0..1 display heights, with null gaps. Null
  * facts stay unknown (em dash); no fixture curve, default zeros or fake progress.
  * @typedef {Readonly<{signedIn:boolean,account:AccountDisplay,progress:AccountProgress,rows:ReadonlyArray<AccountRow>,signInDisabled:boolean,showBack?:boolean,backDisabled?:boolean}>} AccountModel

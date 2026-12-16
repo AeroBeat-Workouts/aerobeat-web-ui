@@ -120,8 +120,10 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       const it = card('account-progress', x, y, w, h, (g, W) => {
         const p = snapshot.progress;
         tx(g, 'Your progress', PAD, 46, { size: BODY, max: W - PAD * 2 });
-        [`${known(p.dayStreak)}-day streak · ${known(p.weekStreak)}-week streak`, `${known(p.totalHours)} total hours`, `${known(p.weekMinutes)} min this week`]
-          .forEach((line, i) => tx(g, line, PAD, 88 + i * 34, { weight: 400, max: W - PAD * 2 }));
+        const lines = [`${known(p.dayStreak)}-day streak · ${known(p.weekStreak)}-week streak`, `${known(p.totalHours)} total hours`, `${known(p.weekMinutes)} min this week`];
+        const calories = p.totalCalories;
+        if (calories != null) lines.push(`${calories.toLocaleString('en-US')} kcal estimated on this browser`);
+        lines.forEach((line, i) => tx(g, line, PAD, calories == null ? 88 + i * 34 : 80 + i * 32, { weight: 400, max: W - PAD * 2 }));
         tx(g, 'Athlete score trend', PAD, 210, { max: W - PAD * 2 });
         rr(g, PAD, 226, W - PAD * 2, 84, 12); g.fillStyle = palette.cardFill; g.fill();
         if (p.trendsLocked) { crown(g, PAD + 34, 268, 14); tx(g, 'Premium trends', PAD + 62, 277, { max: W - PAD * 2 - 62 }); }
@@ -136,7 +138,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
         } else tx(g, '—', W / 2, 277, { align: 'center', color: palette.mutedText });
       }, (p, input) => { if (!snapshot.progress.disabled) invoke(actions.openProgress, p, input); });
       gate(it, () => snapshot.progress.disabled || !actions.openProgress);
-      return bind(it, () => { const p = snapshot.progress; return [p.dayStreak, p.weekStreak, p.totalHours, p.weekMinutes, p.disabled, p.trendsLocked, ...(p.trendPoints ?? [])]; });
+      return bind(it, () => { const p = snapshot.progress; return [p.dayStreak, p.weekStreak, p.totalHours, p.weekMinutes, p.totalCalories, p.disabled, p.trendsLocked, ...(p.trendPoints ?? [])]; });
     } };
     const rows = snapshot.rows.map((_, i) => rowItem(i));
     const columns = narrow ? [[accountCard, ...rows, progress]] : [[accountCard, progress], rows.slice(0, 4), rows.slice(4)];

@@ -3136,6 +3136,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)));
         assert.equal(screen.parts.find(part => part.name === 'account-panel').w, profile === 'desktop' ? 1300 : accountKit.layout.centre.w, 'Account retains authored wide page, not Home centre-column cap');
         assert.ok(!ink.some(item => /NaN|0-day streak|0 total hours|0 min this week/.test(item.value)), 'Unknown Account facts are not fabricated zero values');
+        assert.ok(!ink.some(item => /kcal/.test(item.value)), 'Missing calories are hidden');
+        for (const totalCalories of [0, 12480, null]) {
+          ink.length = 0;
+          screen.update({ ...accountModel, progress: { ...accountModel.progress, totalCalories } });
+          const estimates = ink.filter(item => /kcal/.test(item.value)).map(item => item.value);
+          assert.deepEqual(estimates, totalCalories == null ? [] : [`${totalCalories === 0 ? '0' : '12,480'} kcal estimated on this browser`]);
+        }
         const row = screen.parts.find(part => part.name === 'account-host-item-0');
         assert.ok(row?.target); row.show = row.want = 1; row.target.onSelect('ray');
         assert.deepEqual(calls.at(-1), ['item', 'host-item-0', row, 'ray']);
