@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 8:56 PM ET
+## Next acceptance checks — Dec 15, 9:05 PM ET
+
+**92 · .26 VR hover and Daily.** Both installed hosts use full fit scale but minimum text for the Daily tooltip (`.review/vr92-Eeay4i`). Shared VR text now uses body size 38 instead of 25 with proportional wrapping width. Local Demo IWER Library → Daily shows larger text at full scale (`vr92-WDcidR`, `tipscale92-local1.log`). `check:menu-kit` passed including long text, stereo fit and fade. QA .26.1 `54403e47-752e-44a3-8a8a-d6e59abfa533` verified running to compare clipping and readability. Next repeat on both Latest hosts after integration and check physical headset comfort. No install action by 92.
+
+Desktop Daily Preview (`mouse92-IaT0uM`): Indie Energy header and first Bon Jovi row show covers on both. Game changes Play to Stop with HTTP 206 and Chromium playback event. Demo stays dim with no media activity. Audible playback unverified. Integration hold remains.
+
+### Earlier checks — Dec 15, 8:56 PM ET
 
 **92 · .30 design delivered for approval.** `review/preshell-v3/index.html` (15,726 bytes) links 69 images for 23 steps including the full parent notice. Isolated captures `cap-lEling`, `cap-svxEEW`, `cap-ep4PW7` and `.review/ceremony92-{10,11,12}.log`. QA .30.4 checked links and 13 images. Camera recovery, calibration and rights instructions are now bright. The reviewer flagged faint Multiplayer and parent descriptions. After raising contrast, fresh .30.5 QA checked the three affected VR captures: all four descriptions fit and two emulated controller presses reveal all five sentences without footer overlap. Sent to Coordinator for Derrick’s decision. No canonical edits, physical Quest claim or rollout. Next inspect paired .26 Daily art and audio screenshots, then address side hover readability independently of the integration hold.
 

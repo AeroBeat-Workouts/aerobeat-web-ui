@@ -91,7 +91,9 @@ export function hoverTip(kit, part, textOrFunction, opts = {}) {
 
 /** Automatically called once per frame after the first hoverTip registration. */
 export function updateV2Common(kit, dt) {
-  const { TEXT_MIN, TARGET_GAP } = kit.metrics ?? menuMetrics(kit.menu);
+  const metrics = kit.metrics ?? menuMetrics(kit.menu);
+  const { TEXT_MIN, TARGET_GAP } = metrics;
+  const size = metrics.id === 'vr' ? metrics.BODY : TEXT_MIN;
   const tips = tooltips.get(kit);
   if (!tips) return;
   let source = null, registration = null;
@@ -113,13 +115,15 @@ export function updateV2Common(kit, dt) {
   if (source) {
     const { opts } = registration;
     const value = String(typeof registration.text === 'function' ? registration.text(source) : registration.text);
-    const width = opts.width ?? 360;
-    if (value !== tips.text || it.w !== width || tips.size !== TEXT_MIN) {
-      tips.lines = tooltipLines(tips.measure, value, width - 48, TEXT_MIN);
+    // Preserve the wrap budget when VR uses body text on the floating plate.
+    const baseWidth = opts.width ?? 360;
+    const width = metrics.id === 'vr' ? 48 + Math.ceil((baseWidth - 48) * size / TEXT_MIN) : baseWidth;
+    if (value !== tips.text || it.w !== width || tips.size !== size) {
+      tips.lines = tooltipLines(tips.measure, value, width - 48, size);
     }
-    const height = Math.max(opts.height ?? (2 * TEXT_MIN * 1.3 + 24), tips.lines.length * TEXT_MIN * 1.3 + 24);
-    if (value !== tips.text || it.w !== width || it.h !== height || tips.size !== TEXT_MIN) {
-      tips.text = value; tips.size = TEXT_MIN; it.w = width; it.h = height;
+    const height = Math.max(opts.height ?? (2 * size * 1.3 + 24), tips.lines.length * size * 1.3 + 24);
+    if (value !== tips.text || it.w !== width || it.h !== height || tips.size !== size) {
+      tips.text = value; tips.size = size; it.w = width; it.h = height;
       it.plateSize = [width, height]; it.plate.setLocalScale(width, height, 1); it.redraw();
     }
     const depth = Math.min(opts.depth ?? 1.1, (source.depth ?? 1.75) - 0.1);
