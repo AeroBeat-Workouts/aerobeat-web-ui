@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 9:44 PM ET
+## Next acceptance checks — Dec 15, 9:54 PM ET
+
+**92 · .19 guest Mouse passed.** Latest Demo `index-De5KhHIn` and game `integration-B-kMRZb_` reached Preview without camera requests, denied Workout and remembered setup through reload. Both build-number and emulator menus returned immediately to setup and stayed there after reload. No page errors. Fresh foreground QA .19.2 checked both notices and four reset captures. Demo shows Cancel and OK; game shows OK only. These checks did not dismiss the notice or exercise signed-in account data. Game reset removes only mouse and device input keys (`app.js:1049–50`). Evidence: `.review/mouse92-current{8,9}.log`, SD `mouse92-L3SBM4`, `mouse92-yVh2wR`.
+
+**jk9 · integration follow-up.** Popular provides a playlist cover but no cover for song `a83b`. Game Library calls `toMenuPlaylist` without the BeatSaver details Home supplies. The selected maps pass straight to Preview, where `imageFor(null)` makes no request. Recheck song artwork and permitted controls after host integration. Do not substitute playlist art for song art.
+
+### Earlier checks — Dec 15, 9:44 PM ET
 
 **92 · .18.7 closed on both Latest hosts.** SDK `143af63`. Guest Mouse → Library → Popular → Heavy Metal Friday → one Down → click song two opened RichaadEB - BAD APPLE!! (5:01) on Demo `index-De5KhHIn` and game `integration-BZwqdql6`. No page errors. `.review/row92-live5.log`, SD `mouse92-dKj0a5/{ui,game}-{first-stop,second-editor}.png`. Fresh foreground QA .18.7.2 reviewed all four screenshots and the click log. No scrolling changes requested. Follow-up `aerobeat-web-ui-jk9`: after five more seconds, the game still showed placeholder artwork. Play Song, Skip Song, Difficulty and Charts remained disabled. Close was enabled but not pressed in this run (`row92-settled.log`, `mouse92-feK0S4/game-settled-editor.png`). Verify host metadata and callbacks separately from scrolling.
 
