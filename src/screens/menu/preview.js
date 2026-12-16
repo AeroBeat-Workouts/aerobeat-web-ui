@@ -300,6 +300,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         // whenever enabled by movingPart's actual viewport/full-target guard.
         for (let at = tops[i]; at < tops[i] + h; at += Math.max(TARGET_MIN, viewport.h - Math.max(TARGET_GAP, H2 * 1.3, BODY * 1.3))) {
           const next = Math.min(limit, at); if (next > stops[stops.length - 1]) stops.push(next);
+          if (h <= viewport.h) break; // A fitting row needs no intermediate stop between selectable songs.
         }
       });
       if (limit > stops[stops.length - 1]) stops.push(limit);

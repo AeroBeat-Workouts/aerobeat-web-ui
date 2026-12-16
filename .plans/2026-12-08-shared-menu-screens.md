@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 9:19 PM ET
+## Next acceptance checks — Dec 15, 9:34 PM ET
+
+**92 · .18.7 Preview arrows.** Both Latest hosts stopped between two clipped songs on the first Down in Heavy Metal Friday. A second Down exposed song two. The shared Preview now skips interior stops when a row already fits. Long copy still pages. `check:menu-kit` passed. Local Demo used a captured public Popular response after localhost could not fetch it. First Down enabled song two. Last and restored first songs opened. Foreground QA .18.7.1 reviewed both first-stop captures and the two editors with no requested changes. Local artwork was unavailable. Evidence: `.review/row92-{live4,local2}.log`, SD `mouse92-oemwCg` and `mouse92-QKO7M9`. After integration, press the second song after one Down on each Latest host and verify the correct editor opens.
+
+### Earlier checks — Dec 15, 9:19 PM ET
 
 **92 · .26** Both changed Latest bundles now show the enlarged Daily hover in Quest 3 emulation (width 523, fit 1, `.review/tipscale92-3.log`, `vr92-e3yy5F`). Physical comfort and Demo audio remain open.
 
