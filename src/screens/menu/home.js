@@ -327,7 +327,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         // The host supplies honest guest/privacy/offline/empty/unavailable copy.
         const f = source();
         const read = () => ({ ...source(), status: source().status === 'ready' ? 'empty' : source().status,
-          title: source().title || (ui.community === 'friends' ? 'Find your workout crew' : 'No activity yet'),
+          title: source().title || (ui.community === 'friends' ? 'Find your workout crew' : source().status === 'unavailable' ? '' : 'No activity yet'),
           detail: source().detail || (ui.community === 'friends' ? 'Add friends to get started.' : '') });
         if (ui.community === 'friends' && (f.status === 'empty' || f.status === 'ready')) {
           bind(part(kit, 'v2-friends-empty', x, 450 + dy, rowW, 240, (g, PW) => {

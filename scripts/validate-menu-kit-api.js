@@ -2318,6 +2318,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length,
           'Staged screens use unique native target IDs on ONE host kit');
         firstHome.remove(); firstHome.remove();
+        for (const [status, title, expected] of [['unavailable', '', 'Unavailable'], ['empty', '', 'No activity yet'], ['unavailable', 'Private feed', 'Private feed']]) {
+          candidate.update({ ...homeModel, activity: { status, title, detail: '', items: [] } });
+          const message = candidate.parts.find(p => p.name === 'v2-activity-empty' && !p.removing);
+          assert.ok(message); ink.length = 0; message.redraw();
+          assert.ok(ink.map(i => i.value).join(' ').includes(expected), `Activity ${status} should show ${expected}`);
+        }
         assert.ok(candidate.parts.every(part => part.alive && !part.removing), 'Removing previous screen leaves staged candidate alive');
         const candidateParts = candidate.parts.slice();
         candidate.remove(); candidate.remove();

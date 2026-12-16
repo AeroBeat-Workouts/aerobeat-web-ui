@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 10:06 PM ET
+## Next acceptance checks — Dec 15, 10:15 PM ET
+
+**92 · yj0 Activity status.** Latest Demo opened Preview from a checked 120 × 120 Activity cover. Game `integration-BiJVLbn8` supplied unavailable history but the shared screen said “No activity yet.” The SDK now uses the existing Unavailable title in this case. `check:menu-kit` failed before the correction and passed after it, including empty history and supplied copy. This does not connect the game feed. After integration verify both states and independently review the captures. Pre-fix `.review/activity92-live1.log`, SD `mouse92-W7IFLs`; source `.review/activity92-sdk.log`.
+
+**.22 Search:** Demo searches sample titles, not genre labels. Harbour Sprint matched one playlist, Electronic hid it, and All genres restored it. In game, Genre, Artist, Creator, Time and all three Provider choices were disabled. Host work remains. See `.review/filter92-live{1,2}.log`.
+
+### Earlier checks — Dec 15, 10:06 PM ET
 
 **92 · .18.5 installed grip check passed in IWER Quest 3.** On Demo `index-De5KhHIn` Artist and game `integration-DKjt9m9u` Search “dance”, right squeeze on result 5 moved results 0–7 to 4–11 without activation. Trigger Up restored 0–7. Trigger result 0 opened Preview. Off-menu squeeze grabbed and released the same theme object on both. Fresh QA .18.5.1 inspected both pairs and the control traces. The log omits the button name; the recorded launch commands used `SEARCHGRIP=1 LIVEGRIP=1 GRIP=squeeze` with `node .review/angle92.cjs ui game`, adding `ARTISTGRIP=1` for Demo only because “dance” returned no workouts there. Evidence: `.review/grip92-{search1,artist1,world2}.log`, `vr92-{JcVD4m,Tznt1k,PmizlI}`. First world probe held a stale snapshot; the second read fresh grab and release states. No physical Quest or angular velocity claim. Demo Search content remains separate under .22.
 
