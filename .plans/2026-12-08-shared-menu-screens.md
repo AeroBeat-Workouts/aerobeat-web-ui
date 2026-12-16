@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 9:54 PM ET
+## Next acceptance checks — Dec 15, 10:06 PM ET
+
+**92 · .18.5 installed grip check passed in IWER Quest 3.** On Demo `index-De5KhHIn` Artist and game `integration-DKjt9m9u` Search “dance”, right squeeze on result 5 moved results 0–7 to 4–11 without activation. Trigger Up restored 0–7. Trigger result 0 opened Preview. Off-menu squeeze grabbed and released the same theme object on both. Fresh QA .18.5.1 inspected both pairs and the control traces. The log omits the button name; the recorded launch commands used `SEARCHGRIP=1 LIVEGRIP=1 GRIP=squeeze` with `node .review/angle92.cjs ui game`, adding `ARTISTGRIP=1` for Demo only because “dance” returned no workouts there. Evidence: `.review/grip92-{search1,artist1,world2}.log`, `vr92-{JcVD4m,Tznt1k,PmizlI}`. First world probe held a stale snapshot; the second read fresh grab and release states. No physical Quest or angular velocity claim. Demo Search content remains separate under .22.
+
+### Earlier checks — Dec 15, 9:54 PM ET
 
 **92 · .19 guest Mouse passed.** Latest Demo `index-De5KhHIn` and game `integration-B-kMRZb_` reached Preview without camera requests, denied Workout and remembered setup through reload. Both build-number and emulator menus returned immediately to setup and stayed there after reload. No page errors. Fresh foreground QA .19.2 checked both notices and four reset captures. Demo shows Cancel and OK; game shows OK only. These checks did not dismiss the notice or exercise signed-in account data. Game reset removes only mouse and device input keys (`app.js:1049–50`). Evidence: `.review/mouse92-current{8,9}.log`, SD `mouse92-L3SBM4`, `mouse92-yVh2wR`.
 
