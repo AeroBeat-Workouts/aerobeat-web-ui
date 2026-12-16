@@ -475,6 +475,14 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     panelRendering(it);
   }
 
+  // Register geometry and targets now, but let a hidden panel paint on a later update.
+  let paintGroup = null;
+  function deferInitialPaint(build) {
+    const previous = paintGroup;
+    paintGroup = Symbol();
+    try { return build(); } finally { paintGroup = previous; }
+  }
+
   /**
    * Add one part on the design frame. Custom draw callbacks receive its canvas dimensions.
    * @param {object} o
@@ -596,6 +604,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       }
       const old = it.tex;
       it.canvas = c; it.tex = ctx.texture(c, { mips: true });
+      it.pendingPaint = null;
       it.nativePlateMat.setParameter('uTex', it.tex);
       it.framedPlateMat?.setParameter('uTex', it.tex);
       it.frameMat?.setParameter('uFace', it.tex);
@@ -621,7 +630,8 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       panelRendering(it); it.redraw(); sortParts();
     };
     reskinPart(it);
-    it.redraw();
+    if (paintGroup) it.pendingPaint = paintGroup;
+    else it.redraw();
     root.enabled = false;
     if (o.onSelect) {
       it.target = menu.addTarget(it.id, root, {
@@ -825,11 +835,17 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       }
       it.show = it.want > it.show ? Math.min(it.want, it.show + step / 0.375) : Math.max(it.want, it.show - dt / 0.32);
     }
+    let painting;
     for (const it of [...items]) {
       const owner = it.revealPanel;
       if (owner && it !== owner) it.show = it.removing && !owner.removing ? 0 : owner.show;
       else if (!owner) it.show = it.want;
       if (it.removing && it.show <= 0) { destroy(it); continue; }
+      // Paint one hidden group per update, but never delay a visible part.
+      if (it.pendingPaint && !it.removing) {
+        painting ??= it.pendingPaint;
+        if (painting === it.pendingPaint || it.show > 0.001) it.redraw();
+      }
       setRendered(it, it.show > 0.001);
       if (!it.root.enabled) continue;
       const t = it.target;
@@ -904,7 +920,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   globalThis.__mlTextBounds = textBounds;
 
   return {
-    ctx, pc, menu, uiLayer, add, remove, items, hideTip, showTip, textBounds,
+    ctx, pc, menu, uiLayer, add, deferInitialPaint, remove, items, hideTip, showTip, textBounds,
     get profile() { return metrics().id; },
     /** Shared presenters use the same host motion policy as native kit art. */
     get motionPaused() { return Boolean(isMotionPaused()); },

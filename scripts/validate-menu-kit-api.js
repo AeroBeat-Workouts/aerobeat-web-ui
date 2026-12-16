@@ -2674,6 +2674,35 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       modifiers: [{ id: 'host-modifier', label: 'Host option', selected: false, locked: false, disabled: false }],
       settings: { difficulty: 'auto', charts: 'aerobeat', chartsLocked: true }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
       progress: { label: 'Host progress', detail: 'Unknown score' }, start: { label: 'Start', enabled: true, reason: null }, busy: false, message: null, initialPanel: 'workout' });
+    // qr76l: exercise the real wide VR reveal without forcing show/want.
+    for (const scenario of ['cancel', 'stagger', 'long-frame']) {
+      const cancel = scenario === 'cancel';
+      const before = new Set(updates), kit = api.createKit(menu, pc, { profile: 'vr' });
+      try {
+        const screen = createPreviewScreen({ kit, menu }, { model: previewModel, actions: {} });
+        const parts = screen.parts.slice();
+        const later = ['preview-modifiers', 'preview-workout'].map(name => parts.find(p => p.name === name));
+        assert.ok(parts.find(p => p.name === 'preview-playlist')?.tex, 'First VR Preview panel paints immediately');
+        for (const panel of later) assert.ok(panel && !panel.tex, 'Later VR Preview panels defer initial paint');
+        screen.reveal(scenario === 'long-frame' ? { delay: 0, stagger: 0 } : undefined);
+        assert.ok(later.every(p => !p.tex), 'Reveal keeps later panels pending until update');
+        const start = uploads.length;
+        if (cancel) screen.remove();
+        for (let frame = 0; frame < 30; frame++) {
+          const longFrame = scenario === 'long-frame' && frame === 0;
+          for (const tick of [...updates]) if (!before.has(tick)) tick(longFrame ? .3 : .02);
+          if (longFrame) assert.ok(later.every(p => p.root.enabled && p.tex), 'Overdue panels paint without delaying visibility');
+          if (scenario === 'stagger' && frame === 0) assert.ok(later[0].tex && !later[1].tex, 'Only modifiers paint on first update');
+          if (!cancel && frame === 1) assert.ok(later[1].tex, 'Workout paints on second update');
+          for (const p of parts) if (p.root.enabled) assert.ok(p.tex, `${p.name} visible before first paint`);
+        }
+        if (cancel) assert.equal(uploads.length, start, 'Removing Preview before first update cancels pending paints');
+        else {
+          assert.ok(later.every(p => p.root.enabled && p.tex), 'Both deferred VR panels become visible with textures');
+          screen.remove();
+        }
+      } finally { kit.dispose(); }
+    }
     for (const [label, create, model] of [['Search', createSearchScreen, searchModel], ['Preview', createPreviewScreen, previewModel]]) {
       for (const profile of ['desktop', 'mobile', 'vr']) {
         const screenKit = api.createKit(menu, pc, { profile });

@@ -612,6 +612,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         }
       } catch (error) { removeScope(candidate); Object.assign(ui, saved); throw error; }
     }
+    function buildLaterPanel(scope, build) {
+      if (m.id !== 'vr' || kit.reducedMotion || reducedMotion?.matches) return inScope(scope, build);
+      kit.deferInitialPaint(() => inScope(scope, build));
+    }
     let priorTick = performance.now();
     const tick = () => {
       if (dead) return;
@@ -637,8 +641,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       buildBase(baseScope);
       // Charts can reflow playlist source badges. Keep the wide Modifiers panel
       // and its scroll position alive across playlist-only replacement.
-      if (!narrow) inScope(makeScope(), () => modifiers(slots[0].x, slots[0].w));
-      inScope(settingsScope, () => workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w));
+      if (!narrow) buildLaterPanel(makeScope(), () => modifiers(slots[0].x, slots[0].w));
+      buildLaterPanel(settingsScope, () => workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w));
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) { owned.push(it); baseScope.parts.push(it); }
       renderOverlay();
       menu.app.on('update', tick);
