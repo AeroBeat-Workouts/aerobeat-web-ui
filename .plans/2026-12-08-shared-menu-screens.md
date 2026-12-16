@@ -2,7 +2,23 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 8:15 PM ET
+## Next acceptance checks — Dec 15, 8:31 PM ET
+
+**92 · .30 QA corrections.** .30.2 verified all 68 references and visually inspected 30 images across the 23 steps. Desktop Demo was outside the visible frame, the framing timer advanced into calibration, and Multiplayer showed its birthday prerequisite. The isolated desktop picker now sits further inside the viewport. Framing labels use dark text. The sample keeps the green state visible until captured and supplies an adult birthday for Multiplayer settings only. Regenerate all profiles and obtain fresh review, including VR small print and the scrolling parent step. No rollout.
+
+### Earlier checks — Dec 15, 8:23 PM ET
+
+**.25/.26 installed recheck.** `.review/audio92-live2.log`, SD `mouse92-IaT0uM`: after selecting the first Daily song preview the game fetched audio and Chromium reported `kPlay`. Demo reported neither. This checks playback start only, not audibility or physical Quest. Both hosts had no selectable My Goal stats surface. The points target is separate. Game `8a8254fa` supplies null goal, completed days, level, points and all seven days in `src/integration/home-v2.js:49`. No invented progress. Next coordinate host data and selection with the integrator.
+
+**.30 review.** `review/preshell-v3/index.html` generated from `ceremony92/cap-js0bXG` (15,610 bytes of HTML). QA .30.2 `fead934a-8525-4df8-aafe-62b51d3f85e0` verified running to inspect the 68-image gallery for coverage, clipping and incorrect samples. Await feedback before handoff.
+
+### Earlier checks — Dec 15, 8:19 PM ET
+
+**92 · .30 compact ceremony.** The missing 69th view was a capture error. Enter VR belongs before immersion. The Demo routes already-immersed users straight to calibration. The corrected check confirmed this transition and found the entry control on flat layouts. The isolated build now uses the picker’s own bottom-left Demo button instead of relying on the absent Latest banner. Phone and VR samples checked in `ceremony92/cap-FhxhsN`. Regenerate all 68 applicable views and send for fresh review. No shared release edits.
+
+**.26 Daily.** Both first-row previews were enabled. The game returned HTTP 206 audio/mpeg; Demo had no matching media response (`.review/audio92-live1.log`). Check browser playback events before claiming playback.
+
+### Earlier checks — Dec 15, 8:15 PM ET
 
 **92 · .28 design decision ready.** Pico `review/preview-progress-design/index.html` (8,322 bytes, 29 sibling WebPs) compares A and B on phone, desktop and emulated VR. A keeps Modifiers within reach. B gives rankings more space but adds scrolling. First review .28.3 found inconsistent global rank. Corrected A and recaptured all three profiles (`progress92/cap-4IPa1d`). Fresh QA .28.4 `f2f6c10a-63f3-48fb-a4d5-c896defd6ee3` verified running, then finished: inspected 21 images and checked all 29 links. All six Global samples agree. If B is selected, label Dec 12 as the last completion. Coordinator has the gallery. No live scores, approved baseline change or rollout.
 
