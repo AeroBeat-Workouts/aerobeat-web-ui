@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 7:44 PM ET
+## Next acceptance checks — Dec 15, 8:15 PM ET
+
+**92 · .28 design decision ready.** Pico `review/preview-progress-design/index.html` (8,322 bytes, 29 sibling WebPs) compares A and B on phone, desktop and emulated VR. A keeps Modifiers within reach. B gives rankings more space but adds scrolling. First review .28.3 found inconsistent global rank. Corrected A and recaptured all three profiles (`progress92/cap-4IPa1d`). Fresh QA .28.4 `f2f6c10a-63f3-48fb-a4d5-c896defd6ee3` verified running, then finished: inspected 21 images and checked all 29 links. All six Global samples agree. If B is selected, label Dec 12 as the last completion. Coordinator has the gallery. No live scores, approved baseline change or rollout.
+
+**92 · .30 and .26 next.** Local ceremony `ceremony92/cap-JrN9Td` captured 68 of 69 requested views. Investigate VR entry while already immersed and missing desktop Demo control before review. Browser contention cleared. Paired Latest audio check started. Preview monitor retry first expected a completed playlist but got uncompleted Indie Energy. Song description was absent; check the selected data before attributing downstream failures to layout. Separate mobile editor and Search logo failures remain unverified. Host changes for .22/.24/.27 depend on 467; do not disturb the hold.
+
+### Earlier checks — Dec 15, 7:44 PM ET
 
 **.22 and .29 installed check.** On shared SDK `bcf6d2d5`, Demo `1e7dbea9` and game `8a8254fa`, a Quest 3 emulated controller selected Search. Typing `dance` and pressing Enter retained the text on both; the game returned songs. Genre, Artist, Creator and Time remain disabled in game, reported to 467. No physical keyboard claim. Evidence: workspace `.review/vr92-ukiS7Y/{ui,game}-typed.png`. The first orientation run reached Search, Library, For You and Daily but the runner looked for Themes in the footer rather than under Settings. Repeat through Settings passed on both hosts: `.review/angle92-2.log`, `.review/vr92-rKwNjU`. Ten measured states showed +16° left, 0° right and +45°/−45° bars within 0.001°. Daily was reached via Library, not a separate Archive deep link. Fresh .29.1 QA `dbee482b-757e-4ea0-afa7-8a9472342db5` reviewed 12 screenshots and all ten angle records. No actionable yaw or text-retention mismatch. .29 and .29.1 closed. Game For You was still searching; no settled content claim. .26 will check small hover text and Daily tooltip overlap with Bookmarks.
 
