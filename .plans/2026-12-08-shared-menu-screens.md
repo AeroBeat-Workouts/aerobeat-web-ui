@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 6:56 PM ET
+## Next acceptance checks — Dec 15, 7:01 PM ET
+
+**Quest 3 playtest takes priority.** Lead 92 owns shared UI, 467 host wiring and installs. .41.22 first: reproduce missing Search text and inactive filters, check the native input contract and test on both Latest hosts in emulated VR (IWER). Only Derrick confirms the system keyboard physically. .23 report every center panel orientation by 7:35 PM ET, no rotation changes. .24 restore Shuffle, Bookmark, Share and switching Search songs to BeatSaver Flow without modifiers. .25 diagnose My Goal. The proposed Preview progress area awaits Derrick’s answer; do not build yet. .26 check Daily art and audio after the cover install, then side-panel hover readability at distance. Verify fixes on Latest VR before closing.
+
+Read-only workers verified running: .23 orientation inventory `41910571-70ea-4919-9726-101a87f31eef`; .24 Preview action trace `f6f1b8a9-dbcc-42bf-af11-076e601948cd`. Resume Library after these checks; `.review/art92-live1.log` exited 1 after paging songs.
+
+### Earlier checks — Dec 15, 6:56 PM ET
 
 **Home .18.6 complete for desktop on both Latest hosts.** Lead 92 tested SDK `f6c11d5`, Demo `d9e2cc3f` and game `d9f3406d` at 2×. Previous moved 659 → 800 and next 941 → 800 through monotonic intermediate positions. Both drags settled on the expected hero. Independent review .18.6.2 found three whole covers, two fading partials and no actionable mismatch in ten captures. Game showed Dec 6 / Dec 15 / Dec 14. Demo’s undated neighbor does not prove chronology. Drag evidence covers settled states only. Evidence: `.review/wrap92-installed1.log`, SD `mouse92-IqcklU`. Lead 92 tracker `home37-functional` and `home37-presentation` retain outstanding XR, guard and formal fidelity checks.
 
