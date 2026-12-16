@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 8:31 PM ET
+## Next acceptance checks — Dec 15, 8:39 PM ET
+
+**92 · .30/.30.3 — review before approval.** The session resumed after a summary failure. The isolated build and 68-image gallery completed (`cap-fDVLk4`, `.review/ceremony92-7.log`). Desktop Demo and the green framing label are visible. Fresh reviewer `a016bec7-5fdb-48f5-9121-7ce0eb3e1177` verified running to check step coverage, contrast and clipping. Multiplayer still showed a birthday prompt on VR. All three profiles lacked option controls. Guest signup needs the first-run route flag as well as a valid date. Review covered 30 images across 23 steps and confirmed the missing options on all profiles. With the first-run flag alone added, `cap-z7WA7v` (`.review/ceremony92-8.log`) now shows all four option controls and separate parent controls on all profiles. VR image checked. Next brighten faint VR instructions, check parent scroll and regenerate the gallery. Review corrected images before handoff. No product guard changes or rollout; integration remains on hold.
+
+### Earlier checks — Dec 15, 8:31 PM ET
 
 **92 · .30 QA corrections.** .30.2 verified all 68 references and visually inspected 30 images across the 23 steps. Desktop Demo was outside the visible frame, the framing timer advanced into calibration, and Multiplayer showed its birthday prerequisite. The isolated desktop picker now sits further inside the viewport. Framing labels use dark text. The sample keeps the green state visible until captured and supplies an adult birthday for Multiplayer settings only. Regenerate all profiles and obtain fresh review, including VR small print and the scrolling parent step. No rollout.
 
