@@ -123,7 +123,7 @@ function buildPlaying(kit, menu, model, actions) {
     }, (it, input) => {
       if (removed || !it.alive || it.removing || it.hidden || it.disabled || blocked()) return;
       actions.pause?.(state.playlistId, state.songId, it, input);
-    }, { depth: 1.55, frontFacing: true, label: state.pause.label });
+    }, { depth: vr ? score.panel.depth : 1.55, panel: vr ? score.panel : undefined, frontFacing: true, label: state.pause.label });
     const feedbackY = () => !vr ? 400 : state.mode === 'boxing' ? 750 : 600;
     // A supplied pair is authoritative: an expired side must not revive the single grade.
     const grade = (snapshot, side) => {

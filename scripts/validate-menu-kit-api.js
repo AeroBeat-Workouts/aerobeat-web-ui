@@ -4693,6 +4693,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 }
                 const songPanel = find('hud-song-panel'), gap = Math.max(28, m.TARGET_GAP);
                 assert.ok(score.panel === panel && song.panel === songPanel && panel !== songPanel);
+                if (profile === 'vr') {
+                  assert.equal(pause.depth, panel.depth, 'VR Pause shares score depth');
+                  assert.ok(pause.panel === panel, 'Pause inherits score rotation');
+                  assert.equal(pause.x, panel.x);
+                  assert.equal(pause.y - pause.h / 2, panel.y + panel.h / 2 + gap);
+                } else assert.equal(pause.depth, 1.55);
                 for (const [plate, owner] of [[score, panel], [song, songPanel]]) {
                   assert.equal(plate.noMat, true); assert.equal(plate.hudPlate, true);
                   assert.deepEqual([plate.x, plate.w, plate.depth], [owner.x, owner.w, owner.depth]);
