@@ -123,6 +123,8 @@ export function createTextEntry(kit, menu) {
     }
     function submit() {
       if (ended) return;
+      // A system keyboard can commit its final value without an intermediate input event.
+      if (input) current = input.value.slice(0, maxLength);
       cleanup();
       onSubmit?.(current);
     }

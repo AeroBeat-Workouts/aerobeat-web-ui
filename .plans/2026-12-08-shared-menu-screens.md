@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 7:01 PM ET
+## Next acceptance checks — Dec 15, 7:15 PM ET
+
+**Search .22 diagnostic.** Problem: Quest Search returns blank instead of the entered query. Observed symptom: `createTextEntry` with XR active and DOM value `dance` submits `''` on blur without an intermediate input event; with that event it submits `dance`. Root cause of this reproduction: `text-entry.js` 118–138 caches only input events and removes the field before reading its final value. Prior focus checks verified opening and cancellation, not commit. Alternative: host `search-v2.js` 46 resets draft to the prior query on close; 467 owns host persistence and tag-only filters. Verification: repeat blur and Enter with final text and clearing, retain Escape and world keyboard behavior, then test Latest IWER. Corrective action: read the bounded field value before cleanup. Remaining uncertainty: only Derrick can confirm the physical keyboard event sequence.
+
+**Review delivery.** .23 source inventory delivered, no rotations changed: centered bodies 0° relative to the menu camera, header/footer ±45° pitch, side panels ±16° yaw. .24 source trace found unset host actions and locked Charts; 467 owns host fixes and Demo’s obsolete Preview sign-in link .27. Pico `review/preshell-v2/index.html` delivered, six PNGs verified. .28 design only: isolated shared SDK compact section A (`622db776-4904-4ac5-83ab-54f9465cf33d`) and tabbed leaderboard B (`78eb6af2-4c1f-4c6b-a41d-2b70ba9b04a0`), both verified running. Lead 92 to capture desktop/phone/VR at 2×, include sample states and data needs, freshly review and deliver `review/preview-progress-design/index.html`. No backend or canonical progress edits before selection.
+
+### Earlier checks — Dec 15, 7:01 PM ET
 
 **Quest 3 playtest takes priority.** Lead 92 owns shared UI, 467 host wiring and installs. .41.22 first: reproduce missing Search text and inactive filters, check the native input contract and test on both Latest hosts in emulated VR (IWER). Only Derrick confirms the system keyboard physically. .23 report every center panel orientation by 7:35 PM ET, no rotation changes. .24 restore Shuffle, Bookmark, Share and switching Search songs to BeatSaver Flow without modifiers. .25 diagnose My Goal. The proposed Preview progress area awaits Derrick’s answer; do not build yet. .26 check Daily art and audio after the cover install, then side-panel hover readability at distance. Verify fixes on Latest VR before closing.
 
