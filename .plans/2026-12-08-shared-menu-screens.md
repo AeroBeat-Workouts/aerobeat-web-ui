@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 16, 12:58 AM ET
+## Next acceptance checks — Dec 16, 1:09 AM ET
+
+**92 · 9xf:** QA Fit92 `107782f6-dbd1-446c-bc83-eae6901fe465` (verified ready after settlement) inspected the saved play/pause retry and Pause screenshots for the long Green Day title. Desktop and phone Pause deliberately shorten it with an ellipsis. The play trace also reports a cut but lacks a matching image. Check the full title at readable size without moving short titles or weakening the fit check. Confirm artwork and scroll tradeoffs before changing layout. Evidence: `20261216-000535-mock/mock-exit-camera-only-retry.log:27,33,112,118`.
+
+**xm6 complete — 1:20 AM ET:** Latest Demo `46b3bec8` with SDK `348e0450` (`index-CrxjnFDx`) passed all three Guest routes. Sam and Lee each opened Morning Mix with the same 20 titles in order. Home opened published `daily-2026-12-16` Alt Rock Rush with four songs. No page errors or media requests. Fresh QA MixReview92 (xm6.1, foreground) reviewed all six screenshots and the interaction log, with no actionable findings. Evidence: `.review/xm6-live2.log`, SD `mouse92-EGbFbN`. Routing only, not playback or real game history. Supersedes the first run below.
 
 **92 · xm6:** 467 installed Demo `46b3bec8` with SDK `29839ccd`. Sam’s Activity card now opens Morning Mix with all 20 song titles in order. The sample ID no longer matches the live Daily route in `main.js:175`. The route check failed before the fix and passed after. Demo `data.js`, `screens.js` and `screens-home-v2.js` separate sample identity, index by ID and retain the history exclusion. The first run reached Lee but timed out waiting for another Down after the last entry (`.review/xm6-live1.log`, SD `mouse92-IA6n59`). The runner now waits for each successive cover. Recheck Lee and the live hero at the next assigned slot, then independently review the captures.
 
