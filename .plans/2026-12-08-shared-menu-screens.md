@@ -2,7 +2,11 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 9:34 PM ET
+## Next acceptance checks — Dec 15, 9:44 PM ET
+
+**92 · .18.7 closed on both Latest hosts.** SDK `143af63`. Guest Mouse → Library → Popular → Heavy Metal Friday → one Down → click song two opened RichaadEB - BAD APPLE!! (5:01) on Demo `index-De5KhHIn` and game `integration-BZwqdql6`. No page errors. `.review/row92-live5.log`, SD `mouse92-dKj0a5/{ui,game}-{first-stop,second-editor}.png`. Fresh foreground QA .18.7.2 reviewed all four screenshots and the click log. No scrolling changes requested. Follow-up `aerobeat-web-ui-jk9`: after five more seconds, the game still showed placeholder artwork. Play Song, Skip Song, Difficulty and Charts remained disabled. Close was enabled but not pressed in this run (`row92-settled.log`, `mouse92-feK0S4/game-settled-editor.png`). Verify host metadata and callbacks separately from scrolling.
+
+### Earlier checks — Dec 15, 9:34 PM ET
 
 **92 · .18.7 Preview arrows.** Both Latest hosts stopped between two clipped songs on the first Down in Heavy Metal Friday. A second Down exposed song two. The shared Preview now skips interior stops when a row already fits. Long copy still pages. `check:menu-kit` passed. Local Demo used a captured public Popular response after localhost could not fetch it. First Down enabled song two. Last and restored first songs opened. Foreground QA .18.7.1 reviewed both first-stop captures and the two editors with no requested changes. Local artwork was unavailable. Evidence: `.review/row92-{live4,local2}.log`, SD `mouse92-oemwCg` and `mouse92-QKO7M9`. After integration, press the second song after one Down on each Latest host and verify the correct editor opens.
 
