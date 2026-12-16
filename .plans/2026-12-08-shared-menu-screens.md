@@ -2,7 +2,15 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 10:15 PM ET
+## Next acceptance checks — Dec 15, 10:27 PM ET
+
+**92 · yj0:** Latest game `integration-DkLzgRRR` now shows “Unavailable / Please try again.” for Guest Activity, not an empty history. The installed run supersedes the incomplete local build. Demo `index-B5rqu49l` still opens Preview from Sam’s checked card, but shows **Indie Energy instead of Morning Mix**. Fresh QA yj0.1 `942eafd3-6bb1-491a-a885-ed0ce2120fb0` (verified running, then finished) checked the paired screenshots and destination and flagged this mismatch. Evidence: `.review/activity92-live2.log`, SD `mouse92-TxmMCg`. Demo `data.js:56` gives Morning Mix the `daily` ID; `screens-home-v2.js:96–100` builds Activity from that sample catalog while Home uses the live daily. The host passes the card ID unchanged. In the inspected Demo source, `screens-preview-v2.js:31` falls through to `screens.js:20`, where `dailyById` takes precedence over samples. `daily.js:18–20,84` resolves `daily` to today’s live record on Latest. This explains why offline review can look correct. Verify the selected ID at runtime, then use a distinct stable sample ID for Morning Mix in the host. Recheck Sam and Lee against their Preview songs and confirm the Home hero still opens the live daily. No real game history verified.
+
+**.18 Guest Library:** On the same two Latest builds, Your Workouts and Bookmarks returned no cards. Selecting Daily then produced eight enabled results and four disabled entries on both hosts, without page errors. The trace did not expose completion state, so it does not verify completion marks or imports. Source check: the SDK forwards `current.results` unchanged (`library.js:12`). Game `library-v2.js:17,39` preserves boolean completion. Demo `daily.js:65–73` drops completion when building each record and returns an empty list for all three personal feeds. Check one known completed and one incomplete playlist against the actual host data before judging the marks. Do not infer completion from a public playlist date. See `.review/feeds92-live1.log` and SD `mouse92-YL08w9`.
+
+**11:24 PM ET:** Closed yj0 and yj0.1 for the status fix only. Lead92 queued `aerobeat-web-ui-xm6` for the Demo host owner. After explicit Pico clearance, inspect the saved Library images, check Daily completion values against the response, and verify Sam, Lee and the live hero after the host fix. No browser or build during the install hold.
+
+### Earlier checks — Dec 15, 10:15 PM ET
 
 **92 · yj0 Activity status.** Latest Demo opened Preview from a checked 120 × 120 Activity cover. Game `integration-BiJVLbn8` supplied unavailable history but the shared screen said “No activity yet.” The SDK now uses the existing Unavailable title in this case. `check:menu-kit` failed before the correction and passed after it, including empty history and supplied copy. This does not connect the game feed. After integration verify both states and independently review the captures. Pre-fix `.review/activity92-live1.log`, SD `mouse92-W7IFLs`; source `.review/activity92-sdk.log`.
 
