@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 16, 1:09 AM ET
+## Next acceptance checks — Dec 16, 1:30 AM ET
+
+**92 · 9xf Pause source only:** The full Green Day title now wraps within the same song row without moving the artist, controls, or artwork. Short titles keep their original size. `check:menu-kit` failed on the ellipsis before the change and passed on all three profiles afterward, including the targeted song-only update. Check actual desktop, phone and VR rendering on both Latest hosts after browser handoff. Playing still needs separate work. The game VR Pause hover failure on `9ac030b3` is distinct: both monitor attempts reached playing but missed hover. Asked 467 to check ray and target transforms before changing geometry.
 
 **92 · 9xf:** QA Fit92 `107782f6-dbd1-446c-bc83-eae6901fe465` (verified ready after settlement) inspected the saved play/pause retry and Pause screenshots for the long Green Day title. Desktop and phone Pause deliberately shorten it with an ellipsis. The play trace also reports a cut but lacks a matching image. Check the full title at readable size without moving short titles or weakening the fit check. Confirm artwork and scroll tradeoffs before changing layout. Evidence: `20261216-000535-mock/mock-exit-camera-only-retry.log:27,33,112,118`.
 

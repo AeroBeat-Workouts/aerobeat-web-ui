@@ -1,6 +1,6 @@
 // @ts-check
 // Source-authored Pause body. Hosts retain the run, audio services and outcomes.
-import { part, text, T, FONT, rr, glyph, fitText, coverDisc, palette, disableTarget,
+import { part, text, T, FONT, rr, glyph, fitText, wrapLines, coverDisc, palette, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const INNER = 25, PAD = 45;
@@ -122,7 +122,22 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
         const s = snapshot.song, rightW = geo.stackedSong ? 0 : 230;
         rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
         coverDisc(g, s.artwork, 54, 52, 34);
-        text(g, s.title, 108, 54, { size: m.H2, max: W - 128 - rightW });
+        // Fit two title lines above the existing artist baseline without moving controls.
+        const max = W - 128 - rightW;
+        if (widthOf(s.title, m.H2) <= max) text(g, s.title, 108, 54, { size: m.H2, max });
+        else {
+          let size = Math.max(min, 26), lines;
+          do {
+            lines = wrapLines(g, s.title, max, { size, weight: 700 });
+            if (lines.length <= 2 || size === min) break;
+            size--;
+          } while (true);
+          if (lines.length < 2) fitText(g, s.title, 108, 54, { size: m.H2, max });
+          else {
+            text(g, lines[0], 108, 29, { size, max });
+            text(g, lines.slice(1).join(' '), 108, 59, { size, max });
+          }
+        }
         if (s.artist != null) text(g, s.artist, 108, 94, { size: geo.secondary, weight: 400, color: palette.mutedText, max: W - 128 - rightW });
         [s.time, s.position].forEach((line, i) => {
           if (line != null) text(g, line, W - 20, geo.stackedSong ? 94 + (i + 1) * geo.secondary * 1.3 : 50 + i * 41,
