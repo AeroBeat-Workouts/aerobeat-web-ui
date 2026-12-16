@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 10:27 PM ET
+## Next acceptance checks — Dec 15, 11:56 PM ET
+
+**92 · aerobeat-web-ui-gtf (.18):** Guest Library → Daily starts with Arena Anthems in Demo but Indie Energy, then Arena Anthems in game (SD `mouse92-YL08w9/{ui,game}-daily.png`). Equal card counts hid the difference. Demo uses the published date; game `app.js:1294–1307,1366–69` omits `today`, so `library-v2.js:78` falls back to the UTC date. That could include today’s playlist in the archive when UTC is a day ahead of Eastern time. After explicit Pico clearance, Lead92 will compare published and UTC dates, playlist IDs and visible order on both Latest hosts. If confirmed, the game host owner can pass the date already retained by `api-content.js:169`. Verify identical prior playlists in order and today’s playlist on Home. No host change yet.
 
 **92 · yj0:** Latest game `integration-DkLzgRRR` now shows “Unavailable / Please try again.” for Guest Activity, not an empty history. The installed run supersedes the incomplete local build. Demo `index-B5rqu49l` still opens Preview from Sam’s checked card, but shows **Indie Energy instead of Morning Mix**. Fresh QA yj0.1 `942eafd3-6bb1-491a-a885-ed0ce2120fb0` (verified running, then finished) checked the paired screenshots and destination and flagged this mismatch. Evidence: `.review/activity92-live2.log`, SD `mouse92-TxmMCg`. Demo `data.js:56` gives Morning Mix the `daily` ID; `screens-home-v2.js:96–100` builds Activity from that sample catalog while Home uses the live daily. The host passes the card ID unchanged. In the inspected Demo source, `screens-preview-v2.js:31` falls through to `screens.js:20`, where `dailyById` takes precedence over samples. `daily.js:18–20,84` resolves `daily` to today’s live record on Latest. This explains why offline review can look correct. Verify the selected ID at runtime, then use a distinct stable sample ID for Morning Mix in the host. Recheck Sam and Lee against their Preview songs and confirm the Home hero still opens the live daily. No real game history verified.
 
