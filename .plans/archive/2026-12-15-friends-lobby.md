@@ -1,5 +1,11 @@
 # Friends and Lobby — isolated Settings review
 
+R9b • Lead813 • aerobeat-web-ui-xqm.37.41.17.7 and .17.8 • December 15, 2026
+
+Derrick’s 7:19 PM ET request: show approved December 14 athlete icons on the R9 cards before final approval. Use the R3 painter (including R2 sets), verify centered free and premium art across phone, desktop and emulated VR, then deliver a phone-first Explorer gallery after one independent review. No live changes. Session `session-81394790-6fbe-47f5-96ee-ccb07274e792` owns `fl-friends`, `fl-code`, `fl-requests`, `fl-lobby`, `fl-report`, `fl-vr`, `fl-review`.
+
+Isolated build `index-xbkSumdY.js` uses `paintAvatarIcon` from `.tmp/icons-r3/concepts/icons` instead of card initials. Friends opens with Orbit’s Tempo (premium), Tide’s Breakwater (free) and Husky (premium). All three `review2x.cjs audit social` journeys passed. `check-gallery.py r9b` verified 68 captures with no clipped labels. Chromium at 360 × 780 decoded all 68 WebPs and navigated all three profile links without horizontal overflow. Fresh reviewer `39e4f4e0-4352-4aa1-bf4e-dbdd15c2f6e5` (verified running) inspected six delivered Friends and Lobby images across three profiles, painter and logs. Icons were centered and distinct without clipping or collisions. Emulated controller rays crossed lower icons without obscuring recognition. No actionable feedback. Passed 7/7 local-built checks. Ready for Derrick at `/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui/review/friends-lobby-r9b/index.html`. Local review only, not physical devices or Latest.
+
 R9 • Lead813 • aerobeat-web-ui-xqm.37.41.17 • December 15, 2026
 
 Derrick’s 5:03 PM ET revision replaces busy rows throughout Friends and Lobby with two reusable SDK athlete cards per row. Large circular icon, handle, tier and optional Friend badges, level. Open actions in a popup. Preserve requests, mute, Block confirmation and report toast. Lead813 integrates isolated source and validates all profiles. Component .17.4, browser journey .17.5, fresh review .17.6. Refresh Cookie and record results here. No live SDK or Latest edits.
