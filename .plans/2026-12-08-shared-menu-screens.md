@@ -2,7 +2,13 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 9:05 PM ET
+## Next acceptance checks — Dec 15, 9:19 PM ET
+
+**92 · .26** Both changed Latest bundles now show the enlarged Daily hover in Quest 3 emulation (width 523, fit 1, `.review/tipscale92-3.log`, `vr92-e3yy5F`). Physical comfort and Demo audio remain open.
+
+**92 · .18** Both Latest hosts restored Popular at row one after Heavy Metal Friday Preview. Only Demo left Rock Arena blank. Its optional BeatSaver request for 33ad returned HTTP 429 twice. Demo `daily.js` ignored the valid playlist cover and supplied no artwork to the shared grid. Game showed the correct black and white cover. Evidence: `.review/rock92-live1.log`, `rock92-debug.md`, SD `mouse92-xmaWF2/{ui,game}-returned-settled.png`. Coordinator informed. Demo owner should use the supplied cover independently of metadata, then repeat scroll and return. Integration hold respected. Next distinguish masked Preview rows from actual lost selection.
+
+### Earlier checks — Dec 15, 9:05 PM ET
 
 **92 · .26 VR hover and Daily.** Both installed hosts use full fit scale but minimum text for the Daily tooltip (`.review/vr92-Eeay4i`). Shared VR text now uses body size 38 instead of 25 with proportional wrapping width. Local Demo IWER Library → Daily shows larger text at full scale (`vr92-WDcidR`, `tipscale92-local1.log`). `check:menu-kit` passed including long text, stereo fit and fade. QA .26.1 `54403e47-752e-44a3-8a8a-d6e59abfa533` verified running, then closed after comparing the rendered captures. Daily text grew from about 16×6 to 26×10 pixels. The source remains unobscured; the tip still overlaps part of Bookmarks. SDK `6ba97f7` pushed. The 9:07 PM ET paired Latest recheck (`tipscale92-2.log`, `vr92-oEWwkh`) still measured the old 360 width, not 523. Repeat after integration and check physical headset comfort. No install action by 92. Meanwhile trace missing Library artwork at the host-to-grid boundary.
 
