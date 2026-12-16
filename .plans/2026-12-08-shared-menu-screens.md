@@ -2,7 +2,19 @@
 
 **Date:** 2026-12-08
 
-## Next acceptance checks — Dec 15, 7:19 PM ET
+## Next acceptance checks — Dec 15, 7:44 PM ET
+
+**.22 and .29 installed check.** On shared SDK `bcf6d2d5`, Demo `1e7dbea9` and game `8a8254fa`, a Quest 3 emulated controller selected Search. Typing `dance` and pressing Enter retained the text on both; the game returned songs. Genre, Artist, Creator and Time remain disabled in game, reported to 467. No physical keyboard claim. Evidence: workspace `.review/vr92-ukiS7Y/{ui,game}-typed.png`. The first orientation run reached Search, Library, For You and Daily but the runner looked for Themes in the footer rather than under Settings. Repeat through Settings passed on both hosts: `.review/angle92-2.log`, `.review/vr92-rKwNjU`. Ten measured states showed +16° left, 0° right and +45°/−45° bars within 0.001°. Daily was reached via Library, not a separate Archive deep link. Fresh .29.1 QA `dbee482b-757e-4ea0-afa7-8a9472342db5` reviewed 12 screenshots and all ten angle records. No actionable yaw or text-retention mismatch. .29 and .29.1 closed. Game For You was still searching; no settled content claim. .26 will check small hover text and Daily tooltip overlap with Bookmarks.
+
+**.28/.30 local builds.** Both progress variants built. The compact ceremony coder returned seven isolated SDK files with syntax and geometry checks. Added a sample music rights route using game wording and disabled the global bars for this isolated proposal only. Build passed. Next capture all three formats, check fit and review each gallery.
+
+### Earlier checks — Dec 15, 7:30 PM ET
+
+**92 owns .22/.29 verification.** Both Latest manifests show SDK `50fd35e` (Demo `d9e2cc3f`, game `65bc72fe`), including the final-value keyboard fix. Menu-kit checks passed. Exercise five two-panel states and entered Search text in emulated VR before fresh review. 467 owns host persistence, filters and Preview wiring. .23 inventory closed. Physical Quest confirmation stays with Derrick.
+
+**Design only: .28 and .30.** Capture both isolated Preview progress options. Derrick prefers compact A but has not approved rollout. .30.1 coder `24e00206-bdd8-4946-adb0-f0fe8e850fbd` (verified running) extends A in a separate SDK copy to every onboarding step, including Webcam, calibration and repeat calibration, VR, Mouse, birthday, age notice, handle and music rights. 92 builds and checks desktop, phone and VR sequences, documents branches in the phone-friendly preshell-v3 Explorer gallery and obtains a fresh review. No canonical design changes or deployment before approval.
+
+### Earlier checks — Dec 15, 7:19 PM ET
 
 **.29 — Derrick’s 7:16 PM ET correction.** On two-panel screens the right panel acts as the center. The shared kit currently turns any off-center panel inward unless marked front-facing. Mark only Search/Library results (including Archive and For You) and Theme preview as front-facing. Verify 0° right, +16° left and unchanged bar pitch on both Latest hosts in emulated VR with fresh review. .22 keyboard fix `ba0b7e0` passed `check:menu-kit`; verify alongside .29. Both .28 isolated Preview variants passed syntax checks, pending actual captures.
 
