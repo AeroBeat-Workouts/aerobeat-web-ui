@@ -1,8 +1,8 @@
 # Replace the old AeroBeat swish
 
-Active · aerobeat-web-ui-5vep · GitHub #426 · session-28e9355b-48f4-48bc-aee9-b7527c358fa6 · Maximum safe integer
+Local work complete · aerobeat-web-ui-5vep · GitHub #426 · session-28e9355b-48f4-48bc-aee9-b7527c358fa6
 
-Derrick requested replacement on December 17. Next: browser slot requested from 467 for desktop and phone checks. Inventory sent to bb75 before changes. Use isolated SD topic branches only. No rollout until Derrick approves.
+December 17: the approved wrist trace replaces the swish on the branding and assembly topics. Inventory sent to bb75 before changes. Next: Coordinator integrates the two topics and verifies the served favicon after an approved rollout. No rollout until Derrick approves.
 
 1. Linked and claimed the tickets.
 2. Inventory game, Demo, SDK, website, email and app icons. Website/email research ad8b2e88-a72b-4fa5-8348-f1f447ce70ee confirmed running. Preview Chart belongs to 06f3.
@@ -16,4 +16,8 @@ References: web-ui src/brand/README.md, assembly verification standard and relea
 
 The site root and Latest game both served the same old favicon (SHA-256 prefix 5e8ac126). Website research finished: ops/deploy.sh takes this file directly from the game. Email already has the approved yellow trace. No independent app manifest or legacy loading/XR mark found. Correction to the initial inventory: Demo 6cc437ca explicitly suppresses the tab icon with data:, rather than inheriting the root. Its provider file already matches SDK 90147e31. No Demo or selector change needed. Historical releases and original art remain unchanged.
 
-Branding f64ff8d on branding/replace-swish-5vep renders the existing provider SVG without changing geometry or color. All four sizes decode. npm run check passed. Assembly 1573dde9 on branding/5vep-game replaces the served copy and keeps all hash/length checks. Provenance check passed. Integration and menu-layouts builds passed and their local HTTP responses matched the approved files. Initial game build failed because shallow SDK history lacked 93b14df; fetched that object and rebuilt with private snapshots. Notified 467 of incomplete generated cache from the initial shared link. Local browser evidence and review pending. No deployment.
+Branding f64ff8d on branding/replace-swish-5vep renders the existing provider SVG without changing geometry or color. All four sizes decode. npm run check passed. Assembly 1573dde9 on branding/5vep-game replaces the served copy and keeps all hash/length checks. Provenance check passed. Integration and menu-layouts builds passed and their local HTTP responses matched the approved files. Initial game build failed because shallow SDK history lacked 93b14df; fetched that object and rebuilt with private snapshots. Notified 467 of incomplete generated cache from the initial shared link. No deployment.
+
+After 467 cleared the slot, Chromium opened the local Welcome screens in fresh unauthenticated contexts at 1280×720 and 390×844 (emulated phone). Opening the game’s linked icon returned the approved ICO in both cases. All four sizes matched the resized approved art pixel for pixel. Demo requested the approved SVG on both loads. No page exceptions. The local game showed a daily playlist fetch warning unrelated to the icon. These checks cover the served files, not browser tab chrome or installed devices.
+
+Cookie: /home/derrick/aerobeat-review/logo-replacement/ contains game-desktop, game-phone, demo-desktop and demo-phone as PNG and WebM, plus each direct asset view as -asset.png. All twelve remote copies matched local checksums. Local originals: /media/derrick/gambit-sdxc/aerobeat-logo/captures/. Independent reviewer a6fb451d-08ff-4bbf-a139-ba461eba3174 launched, confirmed running and finished. The reviewer inspected all PNGs and sampled all recordings. Independent regeneration from the approved SVG matched the built ICO byte for byte. No branding changes requested.
