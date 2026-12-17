@@ -330,25 +330,26 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const blocked = provider => view.busy || typeof (track ? actions.setSongChoice : actions.setChoice) !== 'function'
         || (provider === 'beatsaver' && settings().beatsaverAvailable !== true);
       panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
-      const W=w-48, gap=TARGET_GAP, cell=(W-gap)/2;
-      const h=Math.floor((bottom-top-108-2*H2*1.6-7*gap)/7);
-      let y=top+78;
+      const W=w-48, gap=TARGET_GAP, cell=(W-gap)/2, h=TARGET_MIN;
+      const specs=[];
       for(const provider of ['aerobeat','beatsaver']) {
         const logo=()=>view.playlist.providerIcons?.[provider];
-        const label=plate('provider-'+provider,x,y+H2*.8,W,H2*1.6,g=>{
-          g.save(); if(provider==='aerobeat')g.filter='invert(1)';
-          coverRect(g,logo(),0,H2*.24,H2*1.12,H2*1.12,0);g.restore();
-          const coming = provider === 'beatsaver' && settings().beatsaverAvailable !== true;
-          text(g,chartLabel(provider),H2*1.5,H2*1.15,{size:H2,max:W-H2*1.5-(coming?TEXT_MIN*4:0)});
-          if (coming) text(g,'Coming',W,H2*1.15,{size:TEXT_MIN,align:'right',color:palette.mutedText});
-        },undefined,()=>[logo(),settings().beatsaverAvailable]);
-        hoverTip(kit,label,provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level":"Charts hand curated by the BeatSaver community",{width:440});
-        y+=H2*1.6;
+        specs.push({height:Math.max(TARGET_MIN,Math.ceil(H2*1.6)),make:(x,y,W,H)=>{
+          const label=plate('provider-'+provider,x,y,W,H,g=>{
+            g.save(); if(provider==='aerobeat')g.filter='invert(1)';
+            coverRect(g,logo(),0,(H-H2*1.12)/2,H2*1.12,H2*1.12,0);g.restore();
+            const coming = provider === 'beatsaver' && settings().beatsaverAvailable !== true;
+            text(g,chartLabel(provider),H2*1.5,H/2+H2*.35,{size:H2,max:W-H2*1.5-(coming?TEXT_MIN*4:0)});
+            if (coming) text(g,'Coming',W,H/2+TEXT_MIN*.35,{size:TEXT_MIN,align:'right',color:palette.mutedText});
+          },undefined,()=>[logo(),settings().beatsaverAvailable]);
+          hoverTip(kit,label,provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level":"Charts hand curated by the BeatSaver community",{width:440});
+          return [label];
+        }});
         const levels=provider==='aerobeat'?[0,1,2,3,4,5]:[2,3,4,5];
-        levels.forEach((level,j)=>{
+        for(let row=0;row<levels.length;row+=2) specs.push({height:h,make:(x,y)=>levels.slice(row,row+2).map((level,j)=>{
           const value=level||'auto';
           const selected=()=>settings().charts===provider&&settings().difficulty===value;
-          plate(`${provider}-${level}`,x+(j%2-.5)*(cell+gap),y+Math.floor(j/2)*(h+gap)+h/2,cell,h,(g,W,H)=>{
+          return plate(`${provider}-${level}`,x+(j-.5)*(cell+gap),y,cell,h,(g,W,H)=>{
             rowBackground(g,W,H);text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider)?palette.disabled:selected()?palette.highlight:palette.text});
           },(p,input)=>{
             if (p.disabled || blocked(provider)) return;
@@ -356,9 +357,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             if (track) invoke(actions.setSongChoice, track.id, value, provider, p, input);
             else invoke(actions.setChoice, value, provider, p, input);
           }, () => [blocked(provider),selected()], () => blocked(provider));
-        });
-        y+=Math.ceil(levels.length/2)*(h+gap);
+        })});
       }
+      // Native floors and gaps take priority over squeezing all rows into a short panel.
+      list('preview-difficulty-options',x,w,top+78,specs,h,'difficulty',{bottom:bottom-h-gap});
       plate('difficulty-back',x,bottom-24-h/2,W,h,(g,W,H)=>{rowBackground(g,W,H);text(g,'Back',W/2,H/2+BODY*.36,{size:BODY,align:'center'});},(p,input)=>selectPresentation({overlay:null},p,input));
     }
     function theme(x, y, W, H) {
@@ -404,8 +406,14 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           rowBackground(g, W, h);
           const center = (label, y, size, color) => text(g, label, W / 2, y * h, { size, color, align: 'center', max: W - 24 });
           if (progress.kind !== 'scores' && !progress.empty) {
-            center(progress.label, .44, BODY, palette.text);
-            center(progress.detail, .64, TEXT_MIN, palette.mutedText);
+            const title = wholeLines(progress.label, W - 24, BODY);
+            const detail = wholeLines(progress.detail, W - 24, TEXT_MIN);
+            const titleH = title.length * BODY * 1.3, detailH = detail.length * TEXT_MIN * 1.3;
+            const copyTop = Math.max(12, (h - titleH - TARGET_GAP - detailH) / 2);
+            title.forEach((line, i) => text(g, line, W / 2, copyTop + BODY + i * BODY * 1.3,
+              { size: BODY, color: palette.text, align: 'center' }));
+            detail.forEach((line, i) => text(g, line, W / 2, copyTop + titleH + TARGET_GAP + TEXT_MIN + i * TEXT_MIN * 1.3,
+              { size: TEXT_MIN, color: palette.mutedText, align: 'center' }));
           } else if (audience !== 'personal') {
             center('No results yet', .5, BODY, palette.text);
           } else {

@@ -2764,7 +2764,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const settle = () => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) fn(.05); } };
               const whole = () => !part.hidden && part.scrollViewports.some(v => part.x - part.w / 2 >= v.x - .01 && part.x + part.w / 2 <= v.x + v.w + .01 && part.y - part.h / 2 >= v.y - .01 && part.y + part.h / 2 <= v.y + v.h + .01);
               try {
-                const list = name.startsWith('preview-song-') && name !== 'preview-song-host-song' ? 'preview-editor' : 'preview-songs';
+                const list = /^(?:provider-|aerobeat-|beatsaver-)/.test(name) ? 'preview-difficulty-options'
+                  : name.startsWith('preview-song-') && name !== 'preview-song-host-song' ? 'preview-editor' : 'preview-songs';
                 for (let step = 0; !whole() && step < 40; step++) {
                   const v = part.scrollViewports[0], direction = part.y - part.h / 2 < v.y ? 'up' : 'down';
                   const arrow = candidate.parts.find(p => p.name === `${list}-${direction}`); assert.ok(arrow?.target && !arrow.disabled, `${name}: native paging reaches whole target`);
@@ -4261,6 +4262,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             let uploaded = uploads.length; const fade = boardParts.map(p => [p.disabled, p.fade]); s.update(live); assert.equal(uploads.length, uploaded); boardParts.forEach((p, i) => assert.deepEqual([p.disabled, p.fade], fade[i]));
             s.update({ ...model, mode: 'host:unknown-mode', progress: { kind: 'scores', last: null, best: null } }); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail')); assert.deepEqual(painted(board).text.map(t => t.value), emptyScore, 'Unknown mode and null cells invent no score');
             for (const progress of [{ label: 'Guest progress', detail: 'Sign in to view scores' }, { kind: 'copy', label: 'Not played yet', detail: 'Start a workout' }]) { s.update({ ...model, progress }); assert.deepEqual(painted(board).text.map(t => t.value), [progress.label, progress.detail]); }
+            {
+              const progress = { kind: 'copy', label: 'Not played yet', detail: 'Your last and best scores will appear here.' };
+              s.update({ ...model, progress });
+              const ink = painted(board).text, detail = ink.filter(t => t.size === m.TEXT_MIN);
+              assert.equal(detail.map(t => t.value).join(' '), progress.detail, 'Personal empty detail paints every supplied word without truncation');
+              assert.ok(ink.every(t => t.x - t.width / 2 >= 12 - .01 && t.x + t.width / 2 <= board.w - 12 + .01 && t.y - t.size >= 0 && t.y + t.size * .2 <= board.h), 'Wrapped empty Scoreboard copy stays inside the actual board at native font sizes');
+            }
             narrow('workout');
             // Read all merged Settings ink through the real tween/window.
             const long = { ...model, modes: model.modes.map((c, i) => i === 1 ? { ...c, detail: 'Supplied movement description '.repeat(18) } : c), progress: { kind: 'scores', last: { label: 'Last', value: 'Host score', detail: 'Supplied last detail '.repeat(12) }, best: { label: 'Best', value: null, detail: 'Supplied best detail '.repeat(12) } } }; s.update(long);
@@ -4462,7 +4470,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const chartScreen = createPreviewScreen({ kit: scoped, menu }, { model: facts, actions }); chartScreen.reveal({ delay: 0 }); settle();
               const find = name => { const p = chartScreen.parts.find(q => q.name === name); assert.ok(p, `PreviewPicker/${profile}: ${name}`); return p; };
               // settle() advances owned scroll tickers, not kit reveal; current Charts owners still need show=want before input.
-              const seek = (name, list) => { for (const part of chartScreen.parts) part.show = part.want; let p = find(name), n = 0; while (!wholeTarget(p)) { const down = find(`${list}-down`); assert.ok(!down.disabled && n++ < 160, `PreviewPicker/${profile}: seek ${name}`); tap(down); settle(); p = find(name); } return p; };
+              const seek = (name, list) => { for (const part of chartScreen.parts) part.show = part.want; let p = find(name), n = 0; while (!wholeTarget(p)) { const viewport = p.scrollViewports?.[0]; const arrow = find(`${list}-${viewport && p.y - p.h / 2 < viewport.y ? 'up' : 'down'}`); assert.ok(!arrow.disabled && n++ < 160, `PreviewPicker/${profile}: seek ${name}`); tap(arrow); settle(); p = find(name); } return p; };
+              const checkPickerGeometry = () => {
+                const names = ['provider-aerobeat', 'aerobeat-0', 'aerobeat-2', 'aerobeat-4', 'provider-beatsaver', 'beatsaver-2', 'beatsaver-4'];
+                const rows = names.map(find);
+                for (const p of rows) assert.ok(p.target && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN, `${profile}/${p.name}: real provider hover and option targets meet native floors`);
+                for (let i = 1; i < rows.length; i++) assert.ok(rows[i].y - rows[i].h / 2 - rows[i - 1].y - rows[i - 1].h / 2 >= m.TARGET_GAP - .01, `${profile}: adjacent picker rows preserve native gaps`);
+                for (const provider of ['aerobeat', 'beatsaver']) for (const level of provider === 'aerobeat' ? [0, 2, 4] : [2, 4]) {
+                  const left = find(`${provider}-${level}`), right = find(`${provider}-${level + 1}`);
+                  assert.ok(right.x - right.w / 2 - left.x - left.w / 2 >= m.TARGET_GAP - .01);
+                }
+                for (const name of names) assert.ok(wholeTarget(seek(name, 'preview-difficulty-options')), `${profile}/${name}: whole native target reachable by existing paging`);
+                assert.ok(wholeTarget(find('difficulty-back')), 'Back remains fixed and reachable');
+              };
               const publish = (settings, mode = facts.mode) => { facts = freezeHome({ ...facts, mode, settings, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(song => ({ ...song, settings })) } }); chartScreen.update(facts); };
               try {
                 for (const editor of [false, true]) {
@@ -4487,9 +4507,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                       assert.equal(calls.length, count); assert.equal(option.flash, 0);
                       assert.deepEqual(option.inner.getLocalScale(), scale); assert.equal(JSON.stringify(facts), snapshot);
                     }
-                    assert.ok(!find('aerobeat-0').disabled && !find('aerobeat-1').disabled, 'AeroBeat Auto and Easy stay selectable');
+                    seek('aerobeat-0', 'preview-difficulty-options');
+                    assert.ok(!find('aerobeat-0').disabled && !find('aerobeat-1').disabled, 'Wholly visible AeroBeat Auto and Easy stay selectable');
                     publish({ ...plain, beatsaverAvailable: true });
-                    assert.ok(!find('beatsaver-3').disabled && !find('beatsaver-3').target.disabled, 'A later host capability enables pre-baked BeatSaver');
+                    checkPickerGeometry();
+                    const enabledBeatSaver = seek('beatsaver-3', 'preview-difficulty-options');
+                    assert.ok(!enabledBeatSaver.disabled && !enabledBeatSaver.target.disabled, 'A later host capability enables wholly visible pre-baked BeatSaver');
                     assert.ok(!painted(find('provider-beatsaver')).text.some(t => t.value === 'Coming'));
                     publish({ ...plain, difficulty: 3, charts: 'beatsaver', beatsaverAvailable: true });
                     assert.ok(painted(find('beatsaver-3')).text.some(t => t.color === api.palette.highlight), 'Open picker paints the latest host choice');
@@ -4509,7 +4532,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     p.show = p.want = 1; p.target.arm = 0; registeredSelections.get(p.target)('ray');
                     assert.equal(calls.length, count);
                     const next = provider === 'aerobeat' ? 'beatsaver' : 'aerobeat';
-                    const option = find(`${next}-3`); assert.ok(wholeTarget(option));
+                    const option = seek(`${next}-3`, 'preview-difficulty-options'); assert.ok(wholeTarget(option));
                     option.show = option.want = 1; option.target.arm = 0;
                     const captured = registeredSelections.get(option.target); captured('ray'); captured('ray');
                     assert.equal(calls.length, count + 1, `Picker/${profile}/${mode}: only one intent, retired option inert`);
@@ -4642,7 +4665,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   const beforeChoice = events.length;
                   tap(seek35('preview-song-difficulty', 'preview-editor')); expose35();
                   assert.equal(events.length, beforeChoice);
-                  const option = get35(`${provider}-4`); tap(option); expose35();
+                  const option = seek35(`${provider}-4`, 'preview-difficulty-options'); tap(option); expose35();
                   assert.equal(events.length, beforeChoice + 1);
                   event35('setSongChoice', [facts.playlist.songs[0].id, 4, provider], option);
                   assert.ok(get35('preview-song-editor'));
@@ -4744,7 +4767,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const difficulty = seekNative('preview-difficulty', 'preview-workout');
                 const before = JSON.stringify(facts), n = calls.length;
                 tap(difficulty); assert.equal(calls.length, n);
-                const option = lookup(`${provider}-${level}`); tap(option);
+                const option = seekNative(`${provider}-${level}`, 'preview-difficulty-options'); tap(option);
                 assert.equal(calls.length, n + 1);
                 assert.deepEqual(calls.at(-1), ['setChoice', level || 'auto', provider, option, 'ray']);
                 assert.equal(JSON.stringify(facts), before);
