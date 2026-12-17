@@ -128,6 +128,17 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     let snapshot = initial, geo = initialGeo, dead = false, stopTick, motion;
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set(), m = geo.m;
     const viewport = { x: geo.x - geo.w / 2 + PAD, y: geo.top + geo.start, w: geo.w - PAD * 2, h: geo.viewH };
+    let fill = initial.status.progress, from = fill, started = performance.now();
+    function retarget(next) {
+      const target = next.status.progress;
+      if (next.phase !== 'loading' || target == null || target < snapshot.status.progress || kit.reducedMotion) {
+        from = fill = target;
+      } else {
+        if (target === snapshot.status.progress && next.status.progressLimit === snapshot.status.progressLimit) return;
+        from = next.status.progressLimit == null ? Math.min(fill ?? 0, target) : fill ?? 0;
+      }
+      started = performance.now();
+    }
     const blocked = key => {
       const control = snapshot.controls[key];
       return snapshot.busy !== false || snapshot.disabled !== false || !['loading', 'ready', 'error'].includes(snapshot.phase)
@@ -156,14 +167,37 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
             if (node.error) glyph(g, 'warning', 38, 30, 18, palette.ctaText);
             if (node.track) {
               const track = node.track; rr(g, track.x, track.y, track.w, 16, 8); g.fillStyle = palette.progressTrack; g.fill();
-              if (track.value != null) {
+              if (fill > 0) {
                 g.save(); rr(g, track.x, track.y, track.w, 16, 8); g.clip();
-                rr(g, track.x, track.y, track.w * track.value, 16, 8); g.fillStyle = node.error ? palette.disabled : palette.highlight; g.fill(); g.restore();
+                rr(g, track.x, track.y, track.w * fill, 16, 8); g.fillStyle = node.error ? palette.disabled : palette.highlight; g.fill(); g.restore();
               }
             }
             if (node.divider) { g.fillStyle = palette.divider; g.fillRect(INK, H - 1.5, W - INK * 2, 1.5); }
             paintLines(g, node.lines);
           } });
+        if (initialNode.track) motions.add({ owner: it, tick(now) {
+          const { progress: target, progressLimit: limit, percent } = snapshot.status;
+          if (snapshot.phase !== 'loading' || target == null) return;
+          const elapsed = Math.max(0, now - started);
+          // Several host stages can finish together. Cap catch-up at half a bar per second.
+          const duration = Math.max(240, (target - from) * 4000);
+          const t = Math.min(1, elapsed / duration);
+          let value = target;
+          if (!kit.reducedMotion) {
+            // Catch up to observations, then approach (never reach) the next checkpoint.
+            if (t < 1) value = from + (Math.max(from, target) - from) * t * (2 - t);
+            else if (percent == null && limit > target && limit <= 1) {
+              const base = Math.max(from, target), wait = elapsed - duration;
+              value = base + (limit - base) * (wait / (45000 + wait));
+              if (Math.abs(value - fill) * initialNode.track.w < 0.25) return;
+            }
+            // Import can block rendering for hundreds of milliseconds. Don't spend
+            // that whole interval on the first frame back.
+            if (limit != null) value = Math.min(value, (fill ?? 0) + 0.04);
+          }
+          if (value === fill) return;
+          fill = value; it.redraw();
+        } });
         it.scrollViewports = [viewport]; it.betweenPhase = snapshot.phase;
         bindings.push({ it, read: signature, previous: signature(), node: index, move: movingPart({ kit, menu }, it, viewport, moving) });
       });
@@ -207,6 +241,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     }
     return { parts: owned, matches(nextGeo) { return geo.shape === nextGeo.shape; },
       update(next, nextGeo) {
+        retarget(next);
         const disabled = bindings.map(b => b.it.disabled); snapshot = next; geo = nextGeo; motion.paint();
         bindings.forEach((b, i) => {
           b.it.betweenPhase = snapshot.phase;

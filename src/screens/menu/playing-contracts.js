@@ -13,7 +13,7 @@
  * multiplier?:string|null,multiplierLabel?:string|null,beatPhase?:number|null,feverIntensity?:number|null,
  * feedback?:PlayingFeedback|null,feedbackBySide?:Readonly<{left:PlayingFeedback|null,right:PlayingFeedback|null}>,
  * glance:Readonly<{panelOpacity:number,pauseOpacity:number}>,
- * pause:Readonly<{label:string,enabled:boolean|null,disabled:boolean|null}>,
+ * pause:Readonly<{label:string,enabled:boolean|null,disabled:boolean|null,holdProgress?:number}>,
  * busy:boolean|null,disabled:boolean|null
  * }>} PlayingModel
  *

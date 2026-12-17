@@ -60,7 +60,7 @@ export function createAudioScreen({ kit, menu = kit.menu }, { model, actions }) 
         const number = kit.add({ kind: 'plate', noMat: true, name: `v2-audio-${key}-value`, x: valueX, y, w: 100, h: m.TARGET_MIN, depth: 1.7,
           draw: (g, W, H) => T(g, valueLabel(snapshot[key]), W / 2, H / 2 + m.H2 * 0.36, { size: m.H2, color: palette.text, align: 'center', max: W - 12 }) });
         number.panel = panel;
-        const arrows = [-2, 2].map(delta => {
+        const arrows = [-1, 1].map(delta => {
           const it = homeV2Chevron(ctx, `v2-audio-${key}-${delta < 0 ? 'prev' : 'next'}`, delta < 0 ? prevX : nextX, y, delta < 0 ? 'left' : 'right', Boolean(blocked(key, delta)), (nativePart, input) => {
             if (!dead && !removed && !nativePart.disabled && !blocked(key, delta)) actions.adjustVolume?.(key, delta, nativePart, input);
           });

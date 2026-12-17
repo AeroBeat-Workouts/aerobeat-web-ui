@@ -5,7 +5,7 @@
  *
  * @typedef {'loading'|'ready'|'error'} BetweenPhase
  * @typedef {Readonly<{id:string,title:string|null,subtitle:string|null,artwork:CanvasImageSource|null}>} BetweenSong
- * @typedef {Readonly<{label:string|null,percent:string|null,hint:string|null,progress:number|null}>} BetweenStatus
+ * @typedef {Readonly<{label:string|null,percent:string|null,hint:string|null,progress:number|null,progressLimit?:number|null}>} BetweenStatus
  * @typedef {Readonly<{id:string,label:string|null,value:string|null,emphasis?:boolean}>} BetweenStat
  * @typedef {Readonly<{heading:string|null,group:string|null,stats:ReadonlyArray<BetweenStat>}>} BetweenLastSong
  * @typedef {Readonly<{label:string|null,enabled:boolean,disabled:boolean}>} BetweenControl
