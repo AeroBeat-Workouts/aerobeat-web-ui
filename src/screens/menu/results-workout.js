@@ -39,8 +39,9 @@ function drawSummary(g, W, H, m, workout, fraction) {
     g.strokeStyle = spectrum; g.stroke();
   }
   g.restore();
-  T(g, grade, x, y + H * .16, { size: H * .46, align: 'center', color: palette.text });
-  const seconds = Math.round(workout.seconds);
+  fitText(g, 'WORKOUT', x, y - H * .13, { size: m.TEXT_MIN, align: 'center', max: H * .69, color: palette.text });
+  T(g, grade, x, y + H * .24, { size: H * .42, align: 'center', color: palette.highlight });
+  const seconds = Math.round(workout.seconds * fraction);
   const facts = [['Score', scoreFormat.format(Math.round(workout.score * fraction))],
     ['Accuracy', percent(accuracy)], ['Time', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`]];
   const left = H + 18, size = m.TEXT_MIN, valueSize = m.BODY;
