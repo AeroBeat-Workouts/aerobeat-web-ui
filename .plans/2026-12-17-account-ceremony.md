@@ -24,4 +24,9 @@ Verification test: rerun npm run check:menu-kit across all three profiles, then 
 Related files/components: age-notice.js, metrics.js and validate-menu-kit-api.js.
 Result: the full menu-kit check passed with the corrected age notice sizes and a new desktop, mobile and VR regression for three full-width Handle choices. It checks spacing, IDs, hidden fourth target and return to entry mode. This is source-only evidence.
 
-Next: run the synthetic journey on 92097829 plus 90147e31 and c98d368 once 467 clears browser use. Inspect line breaks, target visibility and consent in the game.
+## Local game runs, 11:24 AM ET
+Desktop 1366×768 and touch 390×844 completed both builds, including More and return to Home. The local API recorded exactly one successful save per step. Age was not saved before Yes. Continue became selectable only after checking the statement. Local captures: review/account-ceremony/{before,after}. No real email, accounts or deployment.
+
+Desktop used Account → Sign in with a synthetic provider. The Opening sign-in notice stayed over the tracker because the fixture does not navigate away. On phone, Setup needed multiple down taps. The profile tap did not leave Home, so the successful phone runs used the verified-token hook at Home and do not prove explicit sign-in or tracker appearance. Some captures show the reveal animation. These are not approved goldens.
+
+Next: Guest IWER with 467 clearance, settled captures, comparison and independent review. Keep the browser free noon–12:30 PM ET during Pico restart.
