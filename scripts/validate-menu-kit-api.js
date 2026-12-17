@@ -682,7 +682,7 @@ for (const world of worlds) {
 }
 assert.deepEqual(Object.fromEntries(worlds.map(row => [row.id, row.border])), {
   'frutiger-aqua': null, 'winter-holidays': 'christmas-lights',
-  'new-years': 'gold-sparkle', 'frutiger-aero': null,
+  'new-years': 'gold-sparkle', 'frutiger-aero': 'white-lacquer',
 }, 'The four selectable worlds use their approved panel frames without selecting a study');
 const rows = api.themeList();
 assert.deepEqual(rows.filter(row => !row.adminOnly).map(row => row.id), baseIds);
