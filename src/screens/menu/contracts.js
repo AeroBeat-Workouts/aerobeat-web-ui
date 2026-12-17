@@ -46,6 +46,7 @@
  * openPlaylist?:HomeOpen,
  * openAchievement?:HomeOpen,
  * openFriends?:(part:object,input:unknown)=>void,
+ * openProgress?:(part:object,input:unknown)=>void,
  * joinFriend?:HomeOpen,
  * react?:(eventId:string,reaction:HomeReaction,part:object,input:unknown)=>void,
  * retry?:(part:object,input:unknown)=>void,

@@ -141,6 +141,7 @@
  * setDifficulty?:(value:PreviewDifficulty,part:object,input:unknown)=>void,
  * setCharts?:(value:PreviewCharts,part:object,input:unknown)=>void,
  * setUseTheme?:(enabled:boolean,part:object,input:unknown)=>void,
+ * signIn?:(part:object,input:unknown)=>void,
  * setSaved?:(playlistId:string,saved:boolean,part:object,input:unknown)=>void,
  * start?:(playlistId:string,part:object,input:unknown)=>void,
  * shuffle?:(playlistId:string,part:object,input:unknown)=>void,

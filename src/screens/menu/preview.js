@@ -515,7 +515,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         setting('preview-difficulty', () => view.settings, actions.setDifficulty),
         setting('preview-charts', () => view.settings, actions.setCharts, true),
         view.progress.kind === 'scores' ? { make: scores, height: scoreLayout(view.progress, inner, m).h }
-          : simple('preview-progress', () => view.progress.label, () => view.progress.detail, null, () => progressValues(view.progress))]);
+          : simple('preview-progress', () => view.progress.label, () => view.progress.detail, actions.signIn, () => progressValues(view.progress))]);
     }
     function closeSong(p, input) {
       selectPresentation({ song: null, overlay: null }, p, input);

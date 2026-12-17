@@ -176,7 +176,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           if (p.days[i] == null) text(g, '—', dx, 562, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
           else check(g, dx, 555, p.days[i], 16, m);
         });
-      }), () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, p.level, ...p.days]; });
+      }, actions.openProgress ? (part, input) => invoke(actions.openProgress, part, input) : undefined),
+      () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, p.level, ...p.days]; });
       const points = bind(part(kit, 'v2-points', x + col, 610 + dy, 150, 80,
         (g, PW) => text(g, compactPoints(snapshot.progress.points), PW / 2, 58, { size: H2, align: 'center', max: PW - 12 }),
         undefined, { kind: 'plate', noMat: true, depth: 1.7 }), () => [snapshot.progress.points]);

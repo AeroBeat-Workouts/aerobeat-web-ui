@@ -2282,7 +2282,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         for (const tick of updates) tick(.1);
         assert.ok(!homeKit.items.has(panel) && homeKit.items.has(persistent));
         ink.length = 0;
-        const firstHome = createHomeScreen({ kit: homeKit, menu }, { model: homeModel, actions });
+        const goalCalls = [];
+        const firstHome = createHomeScreen({ kit: homeKit, menu }, { model: homeModel,
+          actions: { ...actions, openProgress: (...args) => goalCalls.push(args) } });
+        if (profile !== 'mobile') {
+          const stats = firstHome.parts.find(part => part.name === 'v2-stats');
+          assert.ok(stats?.target, 'My Goal has a native progress target');
+          stats.show = stats.want = 1; stats.target.onSelect('ray');
+          assert.deepEqual(goalCalls, [[stats, 'ray']]);
+          assert.ok(firstHome.parts.find(part => part.name === 'v2-points')?.target, 'Points retains its hover target');
+        }
         assert.ok(firstHome.parts.length > 0);
         for (const method of ['reveal', 'update', 'remove']) assert.equal(typeof firstHome[method], 'function');
         assert.ok(!firstHome.parts.some(part => /top-bar|bottom-bar/.test(part.name)), 'Host owns persistent chrome');
