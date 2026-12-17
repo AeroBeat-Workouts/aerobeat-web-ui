@@ -35,16 +35,25 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
   const ui = { panel: model.initialPanel ?? 'workouts', community: model.initialCommunity ?? 'friends',
     heroId: model.initialPlaylistId ?? null, carouselIndex: null, friendsOffset: 0, activityOffset: 0 };
-  function install(next) {
+  // Give Community its own parts, scroll motions and bindings. A tab change
+  // must not replay the reveal animation or replace the carousel's targets.
+  let social;
+  function install(next, communityOnly = false) {
     const previousUI = { ...ui };
-    let candidate;
-    try { candidate = buildBody(next); if (revealed) candidate.reveal(revealOptions); }
-    catch (error) { candidate?.remove(); Object.assign(ui, previousUI); throw error; }
-    const old = current; current = candidate; old?.remove();
+    let body, panel;
+    try {
+      if (!communityOnly) body = buildBody(next, false);
+      if (kit.metrics.id !== 'mobile' || ui.panel === 'community') panel = buildBody(next, true);
+      if (revealed) kit.reveal([...(body?.parts ?? []), ...(panel?.parts ?? [])], revealOptions);
+    } catch (error) {
+      body?.remove(); panel?.remove(); Object.assign(ui, previousUI); throw error;
+    }
+    if (body) { current?.remove(); current = body; }
+    social?.remove(); social = panel;
   }
   function refresh() { if (!removed) install(current.model); }
 
-  function buildBody(initial) {
+  function buildBody(initial, communityOnly) {
     let snapshot = initial, dead = false, playlistCard = null;
     const before = new Set(kit.items), owned = [], motions = new Set(), scrollParts = new Set(), hoverCards = new Set(), bindings = [];
     const m = kit.metrics, L = kit.layout, narrow = m.id === 'mobile';
@@ -316,7 +325,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       for (const [i, tab] of ['friends', 'activity'].entries()) button(kit, `v2-community-${tab}`, x + (i ? 1 : -1) * (tabW + TARGET_GAP) / 2, 262 + dy, tabW, TARGET_MIN,
         tab === 'friends' ? 'Friends' : 'Activity', (part, input) => {
           if (dead || removed || ui.community === tab) return;
-          ui.community = tab; invoke(actions.selectCommunity, tab, part, input); refresh();
+          ui.community = tab; invoke(actions.selectCommunity, tab, part, input);
+          if (!dead && !removed) install(current.model, true);
         }, ui.community === tab, true, { labelSize: fitSize('Activity', tabW - 18, H3) });
       part(kit, 'v2-community-divider', x, 262 + dy, TARGET_GAP, H3, (g, W, H) => {
         const width = stroke(2);
@@ -429,7 +439,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     let lastHoverAt = null;
     // Structural comparison uses only layout/content identities, never image serialization.
     function structure(s) {
-      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, ui.community, s.feed.status,
+      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status,
         ...s.rows.flatMap(r => [r.id, r.cards.length, ...r.cards.map(p => p.id)]), s.friends.status,
         ...s.friends.items.flatMap(p => [p.id, p.online]), s.activity.status,
         ...s.activity.items.flatMap(a => [a.id, a.playlist?.id, a.achievementId, a.achievementId ? a.event : null, a.achievementId ? a.name : null])];
@@ -453,16 +463,18 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       motions.clear(); scrollParts.clear(); hoverCards.clear(); bindings.length = 0;
     }
     try {
-      if (narrow) {
+      const slots = narrow ? null : L.columns([360, m.id === 'vr' ? 760 : Math.max(760, L.width - 2 * L.inset - 2 * L.columnGutter - 720), 360]);
+      if (communityOnly) {
+        const slot = slots ? slots[2] : L.centre;
+        community(slot.x, slot.w);
+      } else if (!slots) {
         panelSwitcher(ctx, { id: 'v2', selected: ui.panel,
           tabs: [{ key: 'stats', label: 'Progress' }, { key: 'workouts', label: 'Workouts' }, { key: 'community', label: 'Community' }],
           onSelect: tab => { if (!dead && !removed && ui.panel !== tab) { ui.panel = tab; invoke(actions.selectPanel, tab); refresh(); } } });
         if (ui.panel === 'stats') stats(L.centre.x, L.centre.w);
-        else if (ui.panel === 'community') community(L.centre.x, L.centre.w);
-        else workouts(L.centre.w);
+        else if (ui.panel !== 'community') workouts(L.centre.w);
       } else {
-        const slots = L.columns([360, m.id === 'vr' ? 760 : Math.max(760, L.width - 2 * L.inset - 2 * L.columnGutter - 720), 360]);
-        stats(slots[0].x, slots[0].w); workouts(slots[1].w); community(slots[2].x, slots[2].w);
+        stats(slots[0].x, slots[0].w); workouts(slots[1].w);
       }
       if (hoverCards.size) playlistCard = createPlaylistHover({ kit, menu, hoverCards });
       // hoverTip's keep:true singleton is kit-owned, shared with persistent bars.
@@ -488,7 +500,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         // Reapply clipping and authoritative disabled transitions, preserving native targets.
         for (const motion of motions) motion.paint();
       },
-      reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
+      remove };
   }
   // Some hosts supply today's daily separately from the archive.
   function withToday(next) {
@@ -497,11 +509,16 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const [first, ...rest] = rows;
     return { ...next, rows: [{ ...(first ?? { id: today.id }), cards: [today, ...(first?.cards ?? [])] }, ...rest] };
   }
-  current = buildBody(withToday(model));
+  install(withToday(model));
   return {
-    get parts() { return current.parts; },
-    reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(input) { if (!removed) { const next = withToday(input); if (current.matches(next)) current.update(next); else install(next); } },
-    remove() { if (!removed) { removed = true; current.remove(); } },
+    get parts() { return social ? current.parts.concat(social.parts) : current.parts; },
+    reveal(options) { if (!removed) { kit.reveal(this.parts, options); revealed = true; revealOptions = options; } },
+    update(input) {
+      if (removed) return;
+      const next = withToday(input);
+      if (!current.matches(next)) install(next);
+      else { current.update(next); social?.update(next); }
+    },
+    remove() { if (!removed) { removed = true; current.remove(); social?.remove(); } },
   };
 }
