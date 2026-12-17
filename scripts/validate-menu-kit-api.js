@@ -4231,7 +4231,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             narrow('results');
             const score = find('preview-results-board'), scoreInk = painted(score).text;
-            const boardText = () => painted(score).text.map(t => t.value).filter(Boolean);
+            const boardText = () => painted(find('preview-results-board')).text.map(t => t.value).filter(Boolean);
             assert.deepEqual(boardText(), ['Personal Best', model.progress.best.value, model.progress.best.detail]);
             const [heading, value, detail] = scoreInk;
             assert.deepEqual([heading.size, value.size, detail.size], [m.BODY, m.H1, m.TEXT_MIN]);
