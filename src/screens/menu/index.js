@@ -181,6 +181,7 @@ export { createCameraMenuControlsScreen } from './camera-menu-controls.js';
 /** @typedef {import('./create-contracts.js').CreateModel} CreateModel */
 /** @typedef {import('./create-contracts.js').CreateActions} CreateActions */
 export { createCreateScreen } from './create.js';
+export { createAuthoringScreen } from './authoring.js';
 /** @typedef {import('./recordings-contracts.js').RecordingSlot} RecordingSlot */
 /** @typedef {import('./recordings-contracts.js').RecordingFeedback} RecordingFeedback */
 /** @typedef {import('./recordings-contracts.js').RecordingMoment} RecordingMoment */
