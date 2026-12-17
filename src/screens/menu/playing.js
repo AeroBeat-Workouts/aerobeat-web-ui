@@ -155,9 +155,20 @@ function buildPlaying(kit, menu, model, actions) {
     // At 20 m the flat song card crosses the water at Level. Keep world depth for hands.
     const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong, vr ? 20 : 12);
     const pause = part(kit, 'hud-pause', left(), top + scoreH + gap + pauseH / 2, w, pauseH, (g, W, H) => {
-      glyph(g, 'pause', 32, H / 2, 13, palette.text);
-      text(g, state.pause.label, W / 2 + 14, H / 2 + meta * .35, meta, W - 96, palette.text);
-    }, (it, input) => {
+      if (vr) {
+        g.save(); g.translate(44, H / 2);
+        g.lineWidth = 5; g.lineCap = 'round'; g.strokeStyle = palette.text;
+        g.beginPath(); g.moveTo(0, -31); g.lineTo(0, -13);
+        g.moveTo(-9, -22); g.lineTo(0, -13); g.lineTo(9, -22); g.stroke();
+        g.beginPath(); g.moveTo(-16, 0); g.lineTo(16, 0);
+        g.moveTo(0, 0); g.lineTo(0, 16); g.moveTo(-21, 23);
+        g.quadraticCurveTo(0, 9, 21, 23); g.stroke(); g.restore();
+        const fill = opacity(state.pause.holdProgress);
+        g.fillStyle = palette.mutedText; g.fillRect(26, H - 14, W - 52, 6);
+        g.fillStyle = palette.highlight; g.fillRect(26, H - 14, (W - 52) * fill, 6);
+      } else glyph(g, 'pause', 32, H / 2, 13, palette.text);
+      text(g, state.pause.label, W / 2 + (vr ? 32 : 14), H / 2 + meta * .35, meta, W - 96, palette.text);
+    }, vr ? undefined : (it, input) => {
       if (removed || !it.alive || it.removing || it.hidden || it.disabled || blocked()) return;
       actions.pause?.(state.playlistId, state.songId, it, input);
     }, { depth: vr ? score.panel.depth : 1.55, panel: vr ? score.panel : undefined, frontFacing: true, label: state.pause.label });
@@ -210,7 +221,7 @@ function buildPlaying(kit, menu, model, actions) {
       for (const item of [score.panel, score.plate, song.panel, song.plate, pause]) {
         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));
       }
-      if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
+      if ((vr && old.pause.holdProgress !== state.pause.holdProgress) || old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
       if (changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier']) || pulse(old) !== pulse(state)) score.plate.redraw();
       if (state.videoFrame || fever(old) !== fever(state) || pulse(old) !== pulse(state) || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
