@@ -39,15 +39,16 @@ function drawSummary(g, W, H, m, workout, fraction) {
     g.strokeStyle = spectrum; g.stroke();
   }
   g.restore();
-  fitText(g, 'WORKOUT', x, y - H * .13, { size: m.TEXT_MIN, align: 'center', max: H * .69, color: palette.text });
+  const size = m.id === 'mobile' ? m.TEXT_MIN : Math.max(m.TEXT_MIN, Math.round(m.BODY * .86));
+  fitText(g, 'WORKOUT', x, y - H * .13, { size, align: 'center', max: H * .69, color: palette.text });
   T(g, grade, x, y + H * .24, { size: H * .42, align: 'center', color: palette.highlight });
   const seconds = Math.round(workout.seconds * fraction);
   const facts = [['Score', scoreFormat.format(Math.round(workout.score * fraction))],
     ['Accuracy', percent(accuracy)], ['Time', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`]];
-  const left = H + 18, size = m.TEXT_MIN, valueSize = m.BODY;
+  const left = H + 18, valueSize = m.BODY;
   facts.forEach(([label, value], i) => {
     const baseline = (i + .5) * H / 3;
-    const labelWidth = T(g, label, left, baseline + size * .35, { size, color: palette.mutedText });
+    const labelWidth = T(g, label, left, baseline + size * .35, { size, color: palette.text });
     fitText(g, value, W - 4, baseline + valueSize * .35, { size: valueSize, align: 'right',
       max: W - left - labelWidth - 16, color: i ? palette.text : palette.highlight });
     if (i < 2) { g.fillStyle = palette.divider; g.fillRect(left, (i + 1) * H / 3, W - left, m.STROKE_MIN); }
@@ -83,20 +84,21 @@ export function workoutRows(model, m, centre, inner, lines) {
   top += gap;
   const facts = [['Best combo', maxCombo], ['Hits', hits], ['Misses', misses], ['Est. kcal', calories]]
     .filter(([, value]) => Number.isFinite(value));
+  const caption = m.id === 'mobile' ? m.TEXT_MIN : Math.max(m.TEXT_MIN, Math.round(m.BODY * .86));
   if (facts.length) {
-    row('results-workout-stats', main, (m.TEXT_MIN + m.BODY) * 1.45, facts, (g, W, H) => {
+    row('results-workout-stats', main, (caption + m.BODY) * 1.45, facts, (g, W, H) => {
       const width = W / facts.length;
       rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
       facts.forEach(([name, value], i) => {
         const x = (i + .5) * width;
-        T(g, name, x, m.TEXT_MIN * 1.2, { size: m.TEXT_MIN, align: 'center', color: palette.mutedText });
+        fitText(g, name, x, caption * 1.2, { size: caption, align: 'center', color: palette.text, max: width - 12 });
         fitText(g, scoreFormat.format(value), x, H - m.BODY * .45,
           { size: m.BODY, align: 'center', color: palette.text, max: width - 12 });
       });
     });
     top += gap;
   }
-  label('results-status', model.status, main, m.TEXT_MIN, 'mutedText');
+  label('results-status', model.status, main, caption, 'text');
   const summaryBottom = top;
   top = stacked ? top + gap : 0;
   if (songs.length) label('results-song-grades', 'Song grades', side, m.H2, 'text');

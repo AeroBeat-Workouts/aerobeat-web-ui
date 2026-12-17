@@ -163,19 +163,20 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
   }
   function scoreLayout(progress, width, m) {
     const cellW = (width - 40 - m.TARGET_GAP) / 2;
+    const caption = m.id === 'mobile' ? m.TEXT_MIN : Math.max(m.TEXT_MIN, Math.round(m.BODY * .86));
     const cells = [progress.last, progress.best].map(cell => {
       if (!cell) return null;
       let size = m.BODY;
       measure.font = `700 ${size}px ${FONT}`;
       while (size > m.TEXT_MIN && measure.measureText(cell.value ?? '').width > cellW) { size--; measure.font = `700 ${size}px ${FONT}`; }
-      return { label: wrapLines(measure, cell.label, cellW, { size: m.TEXT_MIN, weight: 700 }),
-        detail: cell.detail ? wrapLines(measure, cell.detail, cellW, { size: m.TEXT_MIN, weight: 400 }) : [], size };
+      return { label: wrapLines(measure, cell.label, cellW, { size: caption, weight: 700 }),
+        detail: cell.detail ? wrapLines(measure, cell.detail, cellW, { size: caption, weight: 700 }) : [], size };
     });
-    const labelH = Math.max(0, ...cells.map(cell => cell?.label.length ?? 0)) * m.TEXT_MIN * 1.3;
+    const labelH = Math.max(0, ...cells.map(cell => cell?.label.length ?? 0)) * caption * 1.3;
     const hasValue = [progress.last, progress.best].some(cell => cell?.value != null);
     const valueTop = 20 + labelH + (hasValue ? 8 : 0), detailTop = valueTop + (hasValue ? m.BODY * 1.2 : 0) + 6;
-    const detailH = Math.max(0, ...cells.map(cell => cell?.detail.length ?? 0)) * m.TEXT_MIN * 1.3;
-    return { cells, cellW, valueTop, detailTop, h: Math.max(m.TARGET_MIN, detailTop + detailH + 20) };
+    const detailH = Math.max(0, ...cells.map(cell => cell?.detail.length ?? 0)) * caption * 1.3;
+    return { cells, cellW, caption, valueTop, detailTop, h: Math.max(m.TARGET_MIN, detailTop + detailH + 20) };
   }
   const progressValues = p => p.kind === 'scores' ? ['scores', ...[p.last, p.best].flatMap(cell => [cell?.label, cell?.value, cell?.detail])]
     : [p.kind, p.label, p.detail];
@@ -507,11 +508,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         [p.last, p.best].forEach((cell, i) => {
           if (!cell) return;
           const sx = 20 + i * (layout.cellW + TARGET_GAP), lines = layout.cells[i];
-          lines.label.forEach((line, j) => text(g, line, sx, 20 + TEXT_MIN * (.95 + j * 1.3),
-            { size: TEXT_MIN, color: palette.mutedText, max: layout.cellW }));
+          const style = { size: layout.caption, weight: 700, color: palette.text, max: layout.cellW };
+          lines.label.forEach((line, j) => text(g, line, sx, 20 + layout.caption * (.95 + j * 1.3), style));
           if (cell.value != null) text(g, cell.value, sx, layout.valueTop + lines.size * .95, { size: lines.size, max: layout.cellW });
-          lines.detail.forEach((line, j) => text(g, line, sx, layout.detailTop + TEXT_MIN * (.95 + j * 1.3),
-            { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: layout.cellW }));
+          lines.detail.forEach((line, j) => text(g, line, sx, layout.detailTop + layout.caption * (.95 + j * 1.3), style));
         });
       }, undefined, () => progressValues(view.sessionBoard ?? view.progress))];
       const inner = w - 48;
