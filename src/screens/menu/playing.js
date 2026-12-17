@@ -58,9 +58,15 @@ function buildPlaying(kit, menu, model, actions) {
     stat(W / 4, state.comboLabel, state.combo);
     if (state.multiplier != null) stat(3 * W / 4, state.multiplierLabel ?? 'Multiplier', state.multiplier);
   }
+  // Local comparison only. Keep the real song card beside the player.
+  const review = vr && ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname)
+    ? new URLSearchParams(globalThis.location.search).get('centerVideo') : null;
+  const screen = review === 'A' ? { width: 864, y: top - 100 }
+    : review === 'B' ? { width: 704, y: top + 198 }
+    : review === 'C' ? { width: 1088, y: top - 206 } : null;
   let measuredTitle, lines = [];
   function drawSong(g, W) {
-    const frame = state.videoFrame, media = frame && (frame.readyState == null || frame.readyState >= 2) ? frame : state.artwork;
+    const frame = screen ? null : state.videoFrame, media = frame && (frame.readyState == null || frame.readyState >= 2) ? frame : state.artwork;
     const width = W - 48;
     // The plate width is fixed for this screen. Don't rewrap on every video frame.
     if (measuredTitle !== state.title) {
@@ -115,6 +121,15 @@ function buildPlaying(kit, menu, model, actions) {
       const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, hudPlate: true });
       return { panel, plate };
     }
+    const player = screen && part(kit, 'hud-center-video', 800, screen.y, screen.width, screen.width * 9 / 16, (g, W, H) => {
+      const frame = state.videoFrame;
+      if (!frame?.videoWidth || !frame.videoHeight) return;
+      const scale = Math.min(W / frame.videoWidth, H / frame.videoHeight);
+      const width = frame.videoWidth * scale, height = frame.videoHeight * scale;
+      g.save(); rr(g, 0, 0, W, H, 24); g.clip();
+      g.drawImage(frame, (W - width) / 2, (H - height) / 2, width, height);
+      g.restore();
+    }, undefined, { kind: 'plate', noMat: true, panel: false, frontFacing: true, hudPlate: true, depth: depth(800, screen.y) });
     const score = group('hud-panel', 'hud-score', left(), scoreH, drawScore);
     // At 20 m the flat song card crosses the water at Level. Keep world depth for hands.
     const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong, vr ? 20 : 12);
@@ -174,7 +189,8 @@ function buildPlaying(kit, menu, model, actions) {
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
       if (changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
-      if (state.videoFrame || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
+      if (player && (state.videoFrame || old.videoFrame)) player.redraw();
+      if ((!player && state.videoFrame) || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
     }
     update(model);
     return { profile: m.id, parts, update, reveal(options) { if (!removed) kit.reveal(parts, options); }, remove };
