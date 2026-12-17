@@ -191,7 +191,7 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
       g.strokeStyle = i < index ? palette.highlight : palette.divider; g.stroke();
     }
     if (geo.narrow && index >= 0) T(g, `Step ${index + 1} of ${n} · ${steps[index].label}`, w / 2, 86,
-      { size: TEXT_MIN, align: 'center', color: palette.highlight, max: w - 48 });
+      { size: TEXT_MIN, align: 'center', color: palette.highlightText, max: w - 48 });
   }, { pitchDegrees: 45 });
   const stepParts = steps.map((s, i) => {
     const stepState = i < index ? 'done' : i === index ? 'current' : 'todo';
@@ -205,10 +205,10 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
           g.beginPath(); g.moveTo(cx - 5, cy); g.lineTo(cx - 1, cy + 4); g.lineTo(cx + 6, cy - 5); g.stroke();
         } else {
           g.lineWidth = strokeWidth(2.5, metrics); g.strokeStyle = stepState === 'current' ? palette.highlight : palette.disabled; g.stroke();
-          T(g, String(i + 1), cx, cy + 8, { size: TEXT_MIN, align: 'center', color: stepState === 'current' ? palette.highlight : palette.mutedText });
+          T(g, String(i + 1), cx, cy + 8, { size: TEXT_MIN, align: 'center', color: stepState === 'current' ? palette.highlightText : palette.mutedText });
         }
         if (!geo.narrow) T(g, s.label, cx, cy + 44, { size: TEXT_MIN, align: 'center', max: W - 8,
-          color: stepState === 'current' ? palette.highlight : stepState === 'done' ? palette.text : palette.mutedText });
+          color: stepState === 'current' ? palette.highlightText : stepState === 'done' ? palette.text : palette.mutedText });
       } });
   });
   return [bar, ...stepParts];

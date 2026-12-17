@@ -34,7 +34,7 @@ export function panelSwitcher({ kit, menu = kit.menu }, { id, tabs, selected, on
     depth: 1.8, draw: (g, W, H) => fillPanel(g, W, H) });
   return [section, ...tabs.map(({ key, label }, i) => kit.add({ kind: 'plate', noMat: true, name: `${id}-tab-${key}`,
     x: layout.centre.x + (i - (n - 1) / 2) * step, y: sectionY, w, h: TARGET_MIN, depth: 1.8, switcherTab: key,
-    draw: (g, W, H) => T(g, label, W / 2, H / 2 + labelSize * 0.36, { size: labelSize, align: 'center', color: key === selected ? palette.highlight : palette.text, max: W - 18 }),
+    draw: (g, W, H) => T(g, label, W / 2, H / 2 + labelSize * 0.36, { size: labelSize, align: 'center', color: key === selected ? palette.highlightText : palette.text, max: W - 18 }),
     onSelect: () => onSelect?.(key) }))];
 }
 

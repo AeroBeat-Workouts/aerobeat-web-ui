@@ -30,7 +30,7 @@ function rowPaint(g, W, H, { label, icon, selected, primary, labelSize = BODY },
   const ink = primary ? palette.ctaText : selected ? palette.highlight : palette.text;
   const size = fontSize(labelSize, metrics), left = icon ? 76 : PAD;
   if (icon) glyph(g, icon, 38, H / 2, 11, ink);
-  T(g, label, left, H / 2 + size * .36, { size, max: W - left - PAD, color: ink });
+  T(g, label, left, H / 2 + size * .36, { size, max: W - left - PAD, color: selected && !primary ? palette.highlightText : ink });
 }
 
 /** Native modal rows. x/y are the panel centre; w includes 24px padding.
@@ -152,7 +152,7 @@ export function progressBar({ kit }, { name = 'progress', x = 800, y = 500, w = 
     draw: (g, W) => {
       const size = fontSize(labelSize, metrics);
       T(g, state.label, 20, 43, { size, max: W - 190, color: state.error ? palette.error : palette.text });
-      T(g, `${Math.round(state.value * 100)}%`, W - 20, 43, { size, align: 'right', max: 120, color: state.error ? palette.mutedText : palette.highlight });
+      T(g, `${Math.round(state.value * 100)}%`, W - 20, 43, { size, align: 'right', max: 120, color: state.error ? palette.mutedText : palette.highlightText });
       rr(g, 20, 64, W - 40, 16, 8); g.fillStyle = palette.progressTrack; g.fill();
       if (state.value > 0) { rr(g, 20, 64, Math.max(16, (W - 40) * state.value), 16, 8); g.fillStyle = state.error ? palette.disabled : palette.highlight; g.fill(); }
       T(g, state.hint, 20, 118, { size: TEXT_MIN, weight: 400, max: W - 40, color: palette.mutedText });

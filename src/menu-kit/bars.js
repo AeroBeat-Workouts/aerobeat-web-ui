@@ -43,7 +43,7 @@ export function button(kit, name, x, y, w, h, label, onSelect, selected = false,
   return part(kit, name, x, y, Math.max(m.TARGET_MIN, w), Math.max(m.TARGET_MIN, h), (g, W, H) => {
     if (!tab) rowBackground(g, W, H);
     if (selected && !tab) { const line = strokeWidth(2, m); rr(g, line / 2, line / 2, W - line, H - line, 13); g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke(); }
-    text(g, label, W / 2, H / 2 + size * .36, { size, align: 'center', color: selected ? palette.highlight : palette.text, max: W - 18 });
+    text(g, label, W / 2, H / 2 + size * .36, { size, align: 'center', color: selected ? palette.highlightText : palette.text, max: W - 18 });
   }, onSelect, { kind: 'plate', noMat: true, depth: 1.8 });
 }
 export function disableTarget(menu, it, disabled) {
@@ -99,7 +99,7 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
       // The first utility already has a full target gap outside the account plate.
       const max = width - left - (compact ? 0 : INNER);
       text(g, account.label ?? '', left, nameY, { size: nameSize, max });
-      text(g, account.subLabel ?? '', left, subY, { size: subSize, color: palette.highlight, max });
+      text(g, account.subLabel ?? '', left, subY, { size: subSize, color: palette.highlightText, max });
     }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.8 })];
   hoverTip(kit, out[1], 'Personal Settings');
   const utilityParts = headerUtilities({ kit }, utilities);
@@ -235,7 +235,7 @@ export function bottom(ctx, narrow, options = {}) {
       const contentH = icon + 8 + layout.size;
       const top = (H - contentH) / 2;
       navIcon(g, item.icon, W / 2, top + icon / 2, ink, m);
-      text(g, item.label, W / 2, top + icon + 8 + layout.size * .8, { size: layout.size, align: 'center', color: ink, max: W - 8 });
+      text(g, item.label, W / 2, top + icon + 8 + layout.size * .8, { size: layout.size, align: 'center', color: selected ? palette.highlightText : palette.text, max: W - 8 });
     }, () => {
       if (disposed) return;
       if (item.key !== 'more' || !rows.length) { closeMore(); options.onSelect?.(item.key); return; }
