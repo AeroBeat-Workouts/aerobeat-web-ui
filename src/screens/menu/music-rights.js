@@ -33,18 +33,18 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
   }
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.centre, w = c.w - 80;
-    function heading(key, value, top, size, weight, muted, role = undefined) {
-      const copy = wrap(value, w, size, weight, role), first = Math.max(size, key === 'rights-title' ? 38 : 0, ascent(value, size, weight, role));
+    function heading(key, value, top, size, weight) {
+      const copy = wrap(value, w, size, weight), first = Math.max(size, key === 'rights-title' ? 38 : 0, ascent(value, size, weight));
       const pitch = Math.ceil(size * 1.32), h = copy.length ? first + (copy.length - 1) * pitch + size * .3 : 0;
-      return { key, top, w, h, copy, first, pitch, size, weight, muted, role };
+      return { key, top, w, h, copy, first, pitch, size, weight };
     }
-    const title = heading('rights-title', s.title, 24, m.H1, 700, false);
-    const subtitle = heading('rights-subtitle', s.subtitle, title.top + title.h + 12, m.BODY, 400, true, 'subtitle');
-    const statement = wrap(s.statement, w - 108, m.BODY, 700), guidance = wrap(s.guidance, w - 48, m.TEXT_MIN, 400);
+    const title = heading('rights-title', s.title, 24, m.H1, 700);
+    const subtitle = heading('rights-subtitle', s.subtitle, title.top + title.h + 12, m.BODY, 400);
+    const statement = wrap(s.statement, w - 108, m.BODY, 700), guidance = wrap(s.guidance, w - 48, m.BODY, 400);
     const first = Math.max(50, 24 + ascent(s.statement, m.BODY, 700)), pitch = Math.ceil(m.BODY * 1.32);
     const last = statement.length ? first + (statement.length - 1) * pitch : 0;
-    const noteFirst = Math.max(120, last + m.BODY * .3 + 16 + ascent(s.guidance, m.TEXT_MIN, 400)), notePitch = Math.ceil(m.TEXT_MIN * 1.32);
-    const end = guidance.length ? noteFirst + (guidance.length - 1) * notePitch + m.TEXT_MIN * .3 : Math.max(60, last + m.BODY * .3);
+    const noteFirst = Math.max(120, last + m.BODY * .3 + 16 + ascent(s.guidance, m.BODY, 400)), notePitch = Math.ceil(m.BODY * 1.32);
+    const end = guidance.length ? noteFirst + (guidance.length - 1) * notePitch + m.BODY * .3 : Math.max(60, last + m.BODY * .3);
     const row = { key: 'rights-checkbox', checkbox: true, top: Math.max(185, subtitle.top + subtitle.h + 32, title.top + title.h + 32), w,
       h: Math.max(190, m.TARGET_MIN, end + 24), statement, guidance, first, pitch, noteFirst, notePitch };
     const nodes = [title, subtitle, row], start = 24, contentEnd = row.top + row.h;
@@ -87,8 +87,8 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
               if (snapshot.checked === true) { g.beginPath(); g.moveTo(30, 44); g.lineTo(39, 53); g.lineTo(52, 35); g.stroke(); }
               else if (snapshot.checked === null) { g.beginPath(); g.moveTo(31, 44); g.lineTo(49, 44); g.stroke(); }
               node.statement.forEach((line, i) => T(g, line, 80, node.first + i * node.pitch, { size: m.BODY, color: palette.text }));
-              node.guidance.forEach((line, i) => T(g, line, 24, node.noteFirst + i * node.notePitch, { size: m.TEXT_MIN, weight: 400, color: palette.text }));
-            } else node.copy.forEach((line, i) => T(g, line, 0, node.first + i * node.pitch, { size: node.size, weight: node.weight, role: node.role, color: node.muted ? palette.mutedText : palette.text }));
+              node.guidance.forEach((line, i) => T(g, line, 24, node.noteFirst + i * node.notePitch, { size: m.BODY, weight: 400, color: palette.text }));
+            } else node.copy.forEach((line, i) => T(g, line, 0, node.first + i * node.pitch, { size: node.size, weight: node.weight, color: palette.text }));
           }, onSelect: n.checkbox && !split ? select : undefined });
         it.scrollViewports = [viewport]; bindings.push({ it, get, previous: signature(n) });
         places.push({ it, index, copy: !!split, move: movingPart(ctx, it, viewport, movers) });
