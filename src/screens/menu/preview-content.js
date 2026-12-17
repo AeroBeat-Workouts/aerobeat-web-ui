@@ -276,11 +276,6 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       () => [song().skipped, song().playEnabled], () => busy() || !callable('setSongSkipped') || (!skip && !song().playEnabled));
     }), setting('preview-song-difficulty', () => song().settings,
       actions.setSongChoice));
-    const resetLines = lines('Reset to playlist settings', width - 40, 700);
-    specs.push({ height: Math.max(rowH, 32 + resetLines.length * pitch), make: (x, y, W, H) => [
-      plate('preview-song-reset', x, y, W, H, g => { rowBackground(g, W, H); paintLines(g, resetLines, 20, (H - resetLines.length * pitch) / 2, W - 40, 700); },
-        (p, input) => { if (!p.disabled) invoke(actions.usePlaylistSettings, id, p, input); },
-        () => [song().overridden], () => busy() || !callable('usePlaylistSettings')) ] });
     const footer = bottom - 24 - target / 2, audio = song().audioPreview != null;
     const heights = specs.map(spec => typeof spec === 'function' ? rowH : spec.height);
     const space = (bottom - top - 48 - 4 * target - heights.reduce((a, b) => a + b, 0)) / (specs.length + 2);
@@ -345,8 +340,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   function editorShape(snapshotSong, innerWidth) {
     if (!snapshotSong) return [];
-    return [compactHeaderFits(snapshotSong, innerWidth), headerLayout(snapshotSong, innerWidth, false).h, descriptionShape(snapshotSong, innerWidth), snapshotSong.audioPreview != null,
-      lines('Reset to playlist settings', innerWidth - 40, 700).length];
+    return [compactHeaderFits(snapshotSong, innerWidth), headerLayout(snapshotSong, innerWidth, false).h, descriptionShape(snapshotSong, innerWidth), snapshotSong.audioPreview != null];
   }
   return { playlist, editor, description, report, playlistShape, editorShape };
 }

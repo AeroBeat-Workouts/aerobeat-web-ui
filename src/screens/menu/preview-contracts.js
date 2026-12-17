@@ -46,7 +46,7 @@
  * }>} PreviewModel
  *
  * The free playlist and song pickers send difficulty and provider together.
- * Auto and Easy use AeroBeat. BeatSaver is Coming and native-disabled unless
+ * Auto and Easy use AeroBeat. BeatSaver has no Coming label; it is native-disabled unless
  * the relevant playlist/song settings explicitly set beatsaverAvailable:true.
  * That capability enables Medium(2) through Expert+(5) for host-owned pre-baked maps.
  * Optional beatsaverDifficulties limits those levels to the supplied numbers:
@@ -103,6 +103,8 @@
  * carries current order/overrides into gameplay. Settings/order/shuffled updates
  * never invent loading, a timeout, readiness changes or Workout disablement.
  *
+ * The song editor has no Reset to playlist settings control. The optional
+ * usePlaylistSettings callback is retained for compatibility but is not invoked.
  * Every callback is optional, synchronous and receives the real native part/input.
  * Missing callbacks disable their domain affordance. No optimistic domain edits;
  * a host action must return state through update(). Song editor and tab/scroll

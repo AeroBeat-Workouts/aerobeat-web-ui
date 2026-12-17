@@ -263,6 +263,8 @@ assert.equal(api.clipped(canvas, 'abcdef', 40, 18), 'abc…');
 {
   const brand = await import('@aerobeat/web-ui/brand');
   assert.equal(brand.BRAND_TYPOGRAPHY, api.BRAND_TYPOGRAPHY);
+  assert.equal(brand.BRAND_PROVIDER_LOGO_URL, api.BRAND_PROVIDER_LOGO_URL);
+  assert.match(readFileSync(new URL(brand.BRAND_PROVIDER_LOGO_URL), 'utf8'), /<rect x="0" y="0" width="256" height="256" rx="48" fill="#0B4566"\/>/, 'Shared AeroBeat provider backing retains existing dark ink (C.ink), not an inverted tan');
   assert.ok(Object.isFrozen(brand.BRAND_TYPOGRAPHY));
   for (const role of Object.values(brand.BRAND_TYPOGRAPHY)) assert.ok(Object.isFrozen(role));
   assert.equal(api.textFont({ size: 38, role: 'title' }), '400 38px "AeroBeat Michroma"');
@@ -4336,7 +4338,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               while (!up.disabled) { assert.ok(rewind++ < 160); tap(up); settle(); }
               const rows = copies.flatMap(([p, text]) => titleInk(p, text).map(t => ({ p, t }))), seen = new Set(), reached = new Set(), centred = new Set(); const sample = () => { rows.forEach(({ p, t }, i) => { const v = p.scrollViewports[0], top = p.y - p.h / 2 + t.y - t.size * .95, bottom = p.y - p.h / 2 + t.y + t.size * .2; if (top >= v.y - .001 && bottom <= v.y + v.h + .001) seen.add(i); }); for (const p of targets) if (wholeTarget(p)) { reached.add(p); const v = p.scrollViewports[0]; if (Math.abs(p.y - (v.y + v.h / 2)) < .001) centred.add(p); } }; sample(); let steps = 0; while (true) { const down = edge.parts.find(p => p.name === `${name}-down`); if (!down || down.disabled) break; assert.ok(steps++ < 160); tap(down); for (const p of targets) { assert.ok(p.disabled && p.target.disabled); const n = calls.length; tap(p); assert.equal(calls.length, n); } settle(sample); sample(); } assert.equal(seen.size, rows.length, 'Every full-ink title line is actually reachable through native paging'); for (const p of targets) assert.ok(reached.has(p), `${p.name}: whole native target reached at rest`); for (const p of centres) assert.ok(centred.has(p), `${p.name}: exact native centre stop reached at rest`); };
             const header = get('preview-playlist-header'), copy = get('preview-song-whole:song-copy'), songTarget = get('preview-song-whole:song'), cta = get('preview-workout-cta'), bookmark = get('preview-bookmark'); assert.ok(header.scrollViewports && copy.scrollViewports && !copy.target); walkCopy('preview-songs', [[header, title], [copy, songTitle]], [cta, bookmark, songTarget], [songTarget]);
-            let steps = 0; while (!wholeTarget(songTarget)) { const up = get('preview-songs-up'); assert.ok(!up.disabled && steps++ < 160); tap(up); settle(); } tap(songTarget); const editor = get('preview-song-editor-header'); phoneGap('preview-song-editor'); assert.ok(editor.scrollViewports); walkCopy('preview-editor', [[editor, songTitle]], [get('preview-song-play'), get('preview-song-skip'), get('preview-song-difficulty'), get('preview-song-reset')]);
+            let steps = 0; while (!wholeTarget(songTarget)) { const up = get('preview-songs-up'); assert.ok(!up.disabled && steps++ < 160); tap(up); settle(); } tap(songTarget); const editor = get('preview-song-editor-header'); phoneGap('preview-song-editor'); assert.ok(editor.scrollViewports); walkCopy('preview-editor', [[editor, songTitle]], [get('preview-song-play'), get('preview-song-skip'), get('preview-song-difficulty')]);
             const retained = edge.parts.slice(), start = uploads.length; edge.update(full); assert.ok(retained.every((p, i) => edge.parts[i] === p)); assert.equal(uploads.length, start, 'Identical oversized native copy retains targets and zero uploads'); tap(get('preview-song-close'));
             const modifier = get('preview-mod-host-modifier'); if (modifier.scrollViewports) { let steps = 0; while (!wholeTarget(modifier)) { const down = get('preview-workout-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); } } for (const t of menu.hands.targets) t.hover = false; modifier.show = modifier.want = 1; modifier.target.hover = modifier.target.live = true; api.updateV2Common(scoped, .1); const tooltip = [...scoped.items].find(p => p.name === 'v2-tooltip'), tooltipInk = painted(tooltip).text; assert.ok(!tooltip.hidden && tooltipInk.length > 2); assert.equal(tooltipInk.map(t => t.value).join(''), reason); assert.ok(tooltipInk.every(t => t.size === (m.id === 'vr' ? m.BODY : m.TEXT_MIN) && t.width <= tooltip.w - 48 + .001)); modifier.target.hover = false; api.updateV2Common(scoped, .1); assert.ok(tooltip.hidden);
             // Approved33: One-handed detail is ignored; real generic label height still stages atomically.
@@ -4466,7 +4468,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             // Preview v3: atomic provider and difficulty, host-effective snapshots and native guards.
             {
               const plain = { difficulty: 1, charts: 'aerobeat', chartsLocked: false };
-              let facts = freezeHome({ ...model, initialPanel: 'workout', settings: plain, playlist: { ...model.playlist, songs: [{ ...model.playlist.songs[0], title: 'Charts guard song', settings: plain }] } });
+              let facts = freezeHome({ ...model, initialPanel: 'workout', settings: plain, playlist: { ...model.playlist, providerIcons: { aerobeat: { width: 256, height: 256 }, beatsaver: { width: 128, height: 128 } }, songs: [{ ...model.playlist.songs[0], title: 'Charts guard song', settings: plain }] } });
               const chartScreen = createPreviewScreen({ kit: scoped, menu }, { model: facts, actions }); chartScreen.reveal({ delay: 0 }); settle();
               const find = name => { const p = chartScreen.parts.find(q => q.name === name); assert.ok(p, `PreviewPicker/${profile}: ${name}`); return p; };
               // settle() advances owned scroll tickers, not kit reveal; current Charts owners still need show=want before input.
@@ -4494,9 +4496,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   for (const available of [undefined, false]) {
                     publish({ ...plain, beatsaverAvailable: available });
                     tap(seek(row, list));
+                    for (const provider of ['aerobeat', 'beatsaver']) {
+                      const image = draw.drawImage, filter = draw.filter, images = [];
+                      draw.filter = 'none';
+                      draw.drawImage = function (...args) { images.push({ source: args[0], filter: this.filter }); };
+                      try { find(`provider-${provider}`).redraw(); }
+                      finally { draw.drawImage = image; draw.filter = filter; }
+                      assert.deepEqual(images, [{ source: facts.playlist.providerIcons[provider], filter: 'none' }], 'Picker preserves supplied shared provider artwork without color inversion');
+                    }
                     const providerLabel = find('provider-beatsaver'), providerInk = painted(providerLabel).text;
-                    assert.ok(providerInk.some(t => t.value === 'Coming'), 'Unavailable BeatSaver visibly says Coming');
-                    assert.ok(providerInk.every(t => { const left = t.x - (t.align === 'right' ? t.width : 0); return left >= 0 && left + t.width <= providerLabel.w + .01; }), 'Provider and Coming ink stay inside the native header');
+                    assert.deepEqual(providerInk.map(t => t.value), ['BeatSaver'], 'BeatSaver has no Coming label even without capability');
+                    assert.ok(providerInk.every(t => { const left = t.x - (t.align === 'right' ? t.width : 0); return left >= 0 && left + t.width <= providerLabel.w + .01; }), 'Provider ink stays inside the native header');
                     assert.ok(!chartScreen.parts.some(p => /^beatsaver-[01]$/.test(p.name)), 'Auto and Easy remain AeroBeat-only');
                     for (const level of [2, 3, 4, 5]) {
                       const option = find(`beatsaver-${level}`), count = calls.length;
@@ -4531,7 +4541,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     const other = { ...plain, beatsaverAvailable: true, beatsaverDifficulties: mask?.length ? [] : [4] };
                     facts = freezeHome({ ...facts, settings: editor ? other : own, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(song => ({ ...song, settings: editor ? own : other })) } });
                     chartScreen.update(facts); tap(seek(row, list));
-                    assert.equal(painted(find('provider-beatsaver')).text.some(t => t.value === 'Coming'), !available, 'Only capability controls Coming, not the level mask');
+                    assert.deepEqual(painted(find('provider-beatsaver')).text.map(t => t.value), ['BeatSaver'], 'Capability and mask never add a Coming label');
                     for (const level of [2, 3, 4, 5]) {
                       const option = seek(`beatsaver-${level}`, 'preview-difficulty-options', true);
                       const disabled = !available || (mask !== undefined && !mask.includes(level));
@@ -4700,7 +4710,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   event35('setSongChoice', [facts.playlist.songs[0].id, 4, provider], option);
                   assert.ok(get35('preview-song-editor'));
                 }
-                const reset = seek35('preview-song-reset', 'preview-editor'); assert.equal(painted(reset).text.map(t => t.value).join(' '), 'Reset to playlist settings'); intent35('preview-song-reset', 'usePlaylistSettings', [facts.playlist.songs[0].id], 'preview-editor');
+                assert.ok(!screen.parts.some(p => p.name === 'preview-song-reset'), 'Song editor has no Reset target even with the legacy callback supplied');
+                assert.ok(!screen.parts.some(p => painted(p).text.some(t => t.value === 'Reset to playlist settings')), 'Song editor paints no Reset action');
+                assert.ok(!events.some(event => event[0] === 'usePlaylistSettings'), 'Retained legacy callback is never invoked by the editor');
                 const songDescription = seek35('preview-song-description', 'preview-editor'); checkDescription(songDescription); checkModal('song', 'song:35/?'); tap(songDescription); expose35(); checkModal('song-description', 'song:35/?'); assert.equal(get35('preview-description').x, settings.x); closeOverlay35(); checkModal('song', 'song:35/?'); assert.ok(get35('preview-song-editor'));
                 tap(seek35('preview-song-report', 'preview-editor')); expose35(); // Song options are optional: absent options keep Report inert.
                 assert.ok(!screen.parts.some(p => p.name === 'preview-report' && !p.target), '35 missing song report options inert');
@@ -5744,7 +5756,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const editorPreview = () => {
           if (profile !== 'mobile') return seek('preview-song-preview', 'preview-editor');
           const bounds = editorBounds();
-          for (const key of ['cover', 'editor-header', 'preview', 'share', 'report', 'play', 'skip', 'difficulty', 'reset', 'close']) {
+          assert.ok(!screen.parts.some(p => p.name === 'preview-song-reset'), 'Fixed mobile editor has no retired Reset action');
+          for (const key of ['cover', 'editor-header', 'preview', 'share', 'report', 'play', 'skip', 'difficulty', 'close']) {
             const part = get(`preview-song-${key}`);
             assert.ok(!part.scrollViewports && whole(part, bounds), `Fixed mobile editor shows ${key} in bounds`);
           }

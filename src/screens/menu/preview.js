@@ -337,12 +337,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         const logo=()=>view.playlist.providerIcons?.[provider];
         specs.push({height:Math.max(TARGET_MIN,Math.ceil(H2*1.6)),make:(x,y,W,H)=>{
           const label=plate('provider-'+provider,x,y,W,H,g=>{
-            g.save(); if(provider==='aerobeat')g.filter='invert(1)';
-            coverRect(g,logo(),0,(H-H2*1.12)/2,H2*1.12,H2*1.12,0);g.restore();
-            const coming = provider === 'beatsaver' && settings().beatsaverAvailable !== true;
-            text(g,chartLabel(provider),H2*1.5,H/2+H2*.35,{size:H2,max:W-H2*1.5-(coming?TEXT_MIN*4:0)});
-            if (coming) text(g,'Coming',W,H/2+TEXT_MIN*.35,{size:TEXT_MIN,align:'right',color:palette.mutedText});
-          },undefined,()=>[logo(),settings().beatsaverAvailable]);
+            // Preserve the shared provider asset's dark-ink backing and white mark.
+            coverRect(g,logo(),0,(H-H2*1.12)/2,H2*1.12,H2*1.12,0);
+            text(g,chartLabel(provider),H2*1.5,H/2+H2*.35,{size:H2,max:W-H2*1.5});
+          },undefined,()=>[logo()]);
           hoverTip(kit,label,provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level":"Charts hand curated by the BeatSaver community",{width:440});
           return [label];
         }});
