@@ -8,9 +8,11 @@ R2 built Dec 17 at 11:55 AM ET: UI 966f23e including fb24e1a, Assembly ab5ea182,
 
 Dec 17 at 12:39 PM ET: Guest phone 390×844 passed post-Miss layout at 3.338 s. See private `review/fever-gameplay/r2/phone.png`. Guest XR run 1797528981930 peaked at seven hits with 279 ms median frame spacing. It did not demonstrate Fever. Both browsers closed and 467 received RELEASE.
 
-Dec 17 1:22 PM ET: Derrick approved Latest via bb75. Supplier ranges sent to 467 for integration. No local retry. Run the usual Guest check only after publication and clearance from 467. No RC/Live.
+Dec 17 1:22 PM ET: Derrick approved Latest via bb75. 467 published Game 7b195811 and Demo 70440b9f. No RC/Live.
 
-Setup bug UI qdtw: at 960×540 the VR card extends past the scroll viewport and is disabled until fully visible. The test waited without scrolling. The Guest runner now uses Down as needed. Native UI regression 50cf45c proved selection at both 960×540 and 1280×720. No game change. Browser verification remains pending.
+Installed Game 7b195811, Dec 17 1:56 PM ET: Guest IWER run 1797533774893 at 960×540 entered VR after two Down clicks and played Flow for 62 seconds. Closed qdtw (tracker setup-vr-scroll). Reviewer 95d31d99 confirmed ordinary cyan/gold notes, red Miss and peak combo 2 across 211 samples. No ×8 or Fever footage. Browser released to 467; no more runs. bb75 has the result. Await Derrick’s Latest feedback before closing Fever. Earlier phone layout passed on the local build only (reviewer dd4d5b39).
+
+Setup bug UI qdtw: at 960×540 the VR card extends past the scroll viewport and is disabled until fully visible. The test waited without scrolling. The Guest runner now uses Down as needed. Native UI regression 50cf45c proved selection at both 960×540 and 1280×720. No game change. Installed browser selection passed as described above.
 
 Earlier local result: Derrick’s single 960×540 headset retry was used at 1:18 PM ET on Dec 17. Guest run 1797531505276 timed out after 35 seconds waiting for an actionable VR choice on Setup. There were no gameplay samples, video or new stills. Released to 467; bb75 received the result and earlier ordinary stills on Cookie. Only phone layout is verified. Resume with authorized evidence only. Verify tracker rows fever-cycle, fever-notes, fever-phone, fever-track, fever-shapes, fever-feedback and fever-timeline. Fresh independent review and private review/fever-gameplay/ handoff to bb75. 467 owns Latest publication. Document and push review changes only.
 
