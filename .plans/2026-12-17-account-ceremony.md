@@ -2,7 +2,7 @@
 
 In progress · aerobeat-web-ui-agyb · session-ca2d209b-d492-4504-a922-a6e7b474f997 · goal cap: Maximum safe integer
 
-Decision: prepare a local candidate only. All six local journeys passed. Fresh review of the desktop, phone and emulated VR captures is underway. No real accounts, changes to age or consent policy, RC or Live. Derrick decides before 467 integrates.
+Decision: prepare a local candidate only. All six previous journeys passed. Review found faint guidance. Rebuilt 92097829 + abfe59b; all 19 onboarding tests passed. Repeat the three candidate journeys and baseline VR after 467 CLEAR. No real accounts, changes to age or consent policy, RC or Live. Derrick decides before 467 integrates.
 
 ## Work and references
 1. Confirm shared type and approved pre-shell style. Research worker ee3d8ea4-1ee6-46a1-94f3-56f726285e84 verified running: compare plans, Beads and code. Steward 839 linked UI #420. The worker found no post-code golden. Use the Setup hierarchy from xqm.37.41.12 (#259), metrics.js and setup.js: desktop/phone/VR H1 40/44/55, H2 32/34/45, BODY 24/28/38. Keep secondary detail at least 18/22/25. Hide the empty field and disabled voice/keyboard when the host offers only suggestions. Present each name as a full-width choice.
@@ -42,4 +42,4 @@ With 467 clearance, ran `bash scripts/ceremony-run-local.sh <before|after> <iwer
 
 `node scripts/ceremony-compare-local.cjs desktop phone iwer` compares 90147e31 to 86abd9f on assembly 92097829. Full-frame changed percentages for Birthday, confirmation, Handle, rights and checked rights respectively: desktop 0.54/2.53/18.41/15.29/15.56; phone 1.69/1.98/10.90/1.75/1.55; IWER 7.65/10.30/13.73/11.65/12.40. Changes include animated water, moving objects, random names and intended redesign. Values above 5% require inspection, not automatic acceptance. No approved post-code golden exists.
 
-Fresh QA c0ebc4fc-b382-4a6d-9352-776cab8943e0 verified running: inspect real before/after images, Setup references and logs for contrast, distortion, usable actions and consent. Next: address actionable findings before Derrick’s review.
+Fresh QA c0ebc4fc-b382-4a6d-9352-776cab8943e0 verified running: inspect real before/after images, Setup references and logs for contrast, distortion, usable actions and consent. Reviewed all 30 states and Setup references. No clipping or distortion. The helper text was faint, especially in VR. UI abfe59b uses white body text for suggestion help, the rights caption and required guidance. The menu suite passed. The local harness now points the controller away before screenshots and checks for no rights save between checking and continuing. The optional day and phone arrow observations concern unchanged controls. The synthetic tracker limitations above remain; these runs do not prove the provider redirect. Next: rerun the corrected build and obtain a new independent review.
