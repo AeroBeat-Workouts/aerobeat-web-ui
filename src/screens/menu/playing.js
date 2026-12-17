@@ -1,5 +1,5 @@
 // @ts-check
-import { part, fitText, wrapLines, FONT, rr, glyph, palette, strokeWidth, disableTarget } from '../../menu-kit/index.js';
+import { part, fillPanel, fitText, wrapLines, FONT, rr, glyph, palette, strokeWidth, disableTarget } from '../../menu-kit/index.js';
 
 const opacity = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
 
@@ -61,9 +61,7 @@ function buildPlaying(kit, menu, model, actions) {
   // Local comparison only. Keep the real song card beside the player.
   const review = vr && ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname)
     ? new URLSearchParams(globalThis.location.search).get('centerVideo') : null;
-  const screen = review === 'A' ? { width: 864, y: top - 100 }
-    : review === 'B' ? { width: 704, y: top + 198 }
-    : review === 'C' ? { width: 1088, y: top - 206 } : null;
+  const screen = review === 'B' ? { width: 704, height: 396, y: top + 198 } : null;
   let measuredTitle, lines = [];
   function drawSong(g, W) {
     const frame = screen ? null : state.videoFrame, media = frame && (frame.readyState == null || frame.readyState >= 2) ? frame : state.artwork;
@@ -121,13 +119,17 @@ function buildPlaying(kit, menu, model, actions) {
       const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, hudPlate: true });
       return { panel, plate };
     }
-    const player = screen && part(kit, 'hud-center-video', 800, screen.y, screen.width, screen.width * 9 / 16, (g, W, H) => {
+    const player = screen && part(kit, 'hud-center-video', 800, screen.y, screen.width, screen.height, (g, W, H) => {
       const frame = state.videoFrame;
-      if (!frame?.videoWidth || !frame.videoHeight) return;
-      const scale = Math.min(W / frame.videoWidth, H / frame.videoHeight);
+      if (!frame?.videoWidth || !frame.videoHeight || frame.readyState < 2) return;
+      const pad = 24;
+      const scale = Math.min((W - 2 * pad) / frame.videoWidth, (H - 2 * pad) / frame.videoHeight);
       const width = frame.videoWidth * scale, height = frame.videoHeight * scale;
-      g.save(); rr(g, 0, 0, W, H, 24); g.clip();
-      g.drawImage(frame, (W - width) / 2, (H - height) / 2, width, height);
+      g.save();
+      g.translate((W - width) / 2 - pad, (H - height) / 2 - pad);
+      fillPanel(g, width + 2 * pad, height + 2 * pad);
+      rr(g, pad, pad, width, height, 28); g.clip();
+      g.drawImage(frame, pad, pad, width, height);
       g.restore();
     }, undefined, { kind: 'plate', noMat: true, panel: false, frontFacing: true, hudPlate: true, depth: depth(800, screen.y) });
     const score = group('hud-panel', 'hud-score', left(), scoreH, drawScore);
