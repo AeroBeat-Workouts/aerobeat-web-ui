@@ -164,8 +164,8 @@ function buildPlaying(kit, menu, model, actions) {
         g.moveTo(0, 0); g.lineTo(0, 16); g.moveTo(-21, 23);
         g.quadraticCurveTo(0, 9, 21, 23); g.stroke(); g.restore();
         const fill = opacity(state.pause.holdProgress);
-        g.fillStyle = palette.mutedText; g.fillRect(26, H - 14, W - 52, 6);
-        g.fillStyle = palette.highlight; g.fillRect(26, H - 14, (W - 52) * fill, 6);
+        g.fillStyle = 'rgba(0, 0, 0, .65)'; g.fillRect(26, H - 17, W - 52, 13);
+        g.fillStyle = palette.highlight; g.fillRect(26, H - 17, (W - 52) * fill, 13);
       } else glyph(g, 'pause', 32, H / 2, 13, palette.text);
       text(g, state.pause.label, W / 2 + (vr ? 32 : 14), H / 2 + meta * .35, meta, W - 96, palette.text);
     }, vr ? undefined : (it, input) => {
