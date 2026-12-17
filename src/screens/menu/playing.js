@@ -163,9 +163,6 @@ function buildPlaying(kit, menu, model, actions) {
         g.beginPath(); g.moveTo(-16, 0); g.lineTo(16, 0);
         g.moveTo(0, 0); g.lineTo(0, 16); g.moveTo(-21, 23);
         g.quadraticCurveTo(0, 9, 21, 23); g.stroke(); g.restore();
-        const fill = opacity(state.pause.holdProgress);
-        g.fillStyle = 'rgba(0, 0, 0, .65)'; g.fillRect(26, H - 17, W - 52, 13);
-        g.fillStyle = palette.highlight; g.fillRect(26, H - 17, (W - 52) * fill, 13);
       } else glyph(g, 'pause', 32, H / 2, 13, palette.text);
       text(g, state.pause.label, W / 2 + (vr ? 32 : 14), H / 2 + meta * .35, meta, W - 96, palette.text);
     }, vr ? undefined : (it, input) => {
@@ -221,7 +218,8 @@ function buildPlaying(kit, menu, model, actions) {
       for (const item of [score.panel, score.plate, song.panel, song.plate, pause]) {
         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));
       }
-      if ((vr && old.pause.holdProgress !== state.pause.holdProgress) || old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
+      pause.gestureHold = opacity(state.pause.holdProgress);
+      if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
       if (changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier']) || pulse(old) !== pulse(state)) score.plate.redraw();
       if (state.videoFrame || fever(old) !== fever(state) || pulse(old) !== pulse(state) || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
