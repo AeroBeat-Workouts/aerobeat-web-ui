@@ -1,12 +1,26 @@
 # Fever — gameplay round 3
 
-Dec 17, 3:02 PM ET via bb75. Derrick’s Quest 3 playtest found lost Fever on Mix switches and abrupt entry/exit. Lead ca010869 owns gameplay f67 plus the R2 tickets below. Next: reproduce both directions and Miss in gameplay, then share the streak without merging points. Assembly supplies one 320 ms eased intensity to the HUD, renderer and Aqua. Update affected docs and tests. Tracker adds fever-mix and fever-ease. Build locally from Game 7b195811, capture Guest seeded Mix on Spark-D CPU only under shared capture lock, review independently and copy WebM to Cookie fever-gameplay/r3. Clean scratch. Await Derrick before Latest. No RC or Live.
+**Dec 17, 5:20 PM ET — ready for Derrick’s Latest decision through bb75.** The context-size interruption cleared. R3 fixes the lost Mix streak and abrupt Fever changes reported on Quest 3 at 3:02 PM ET. Local tests, docs, build, independent reviews, Cookie delivery and Spark-D cleanup are complete. No R3 publication. Only after approval may 467 integrate to Latest. Then ca010869 checks Latest UI and Game as Guest, including phone and Setup, and Derrick checks real Pro Mix and timing on Quest. Close only verified tickets. No RC or Live.
+
+Owner session-ca010869-8681-4c6d-8e62-e388edf20df5: UI 5bvm #294, Assembly cuck7 #1822, gameplay f67 #19, renderer pyw #42. Tracker adds fever-mix and fever-ease. Local XWLQ7jOo: 8/10 current; phone and Setup evidence predates R3. No installed R3 pass. Goal cap: Maximum safe integer.
+
+## Round 3 history
 
 Verified running R3 coders: 0cf3fb90-e5b6-4fc8-94a6-b92b7abaa67e Mix scoring regression, a5226aa1-bf5b-4261-9c75-a948d22c8c34 UI fade, 0419d6f9-8aba-429c-9435-c840fe379424 renderer and Aqua blend.
 
 Diagnosis (Assembly cuck7): “Entering and exiting Fever mode in gameplay happens suddenly with no tween to quickly ease the change.” Reproduce by hitting ×8 then missing. Expected quick fades. Game 7b195811 app.js showFlatGameplay passes only a boolean to the renderer and theme. gameplay-v2.js passes multiplier and beat phase but no transition to the HUD. Mapped beat drives pulses, not a transition. This explains abrupt changes even with perfect frame timing. R2 did not attempt easing. Test for intermediate values on both edges and reversal before checking the shared signal in Guest. Use a single 320 ms smoothstep, clearing outside play. Remaining uncertainty: frame cadence during software capture and Mix streak ownership.
 
 Dec 17, 3:20 PM ET: all three coders finished. Built local XWLQ7jOo with Assembly 7f92d35f, UI 3d9b373, gameplay 2746016, renderer 48928d5, Aqua 3df398e on review/fever-294-r3. Temporary local build pins restored. Gameplay previously recorded [8,1] at the first Boxing hit after eight Flow hits; the incoming partition was also absent before that hit. Now the incoming mode has ×8 at the cut, and hits reach 9 then 10 after switching back. Miss resets both; separate point totals preserved. Authored plan, gameplay unit suite with sibling resolver, UI menu-kit, targeted feedback, Aqua checks and two envelope tests passed. Broader music check still lacks 6b55.json. Spark-D Guest capture underway using a private local response override to force successful tiers until shortly after the cut; no product cheat, combo override or publication.
+
+Dec 17, 3:44 PM ET: Guest correctly opens Premium on Mix. As directed by bb75, keep that lock and use no Pro account on the fleet. The generation service needs login, so supply a local authored plan to gameplay over a Guest Flow song instead. Browser-only substitutions live outside all release repos. Derrick checks real Pro Mix on Latest after approval.
+
+Guest Flow run 1797539846705 on CPU Spark-D: forced successful judgments, not combo. Combo 8 showed intensity .28 → .93 → 1. A real Miss after combo 13 reduced it to .71 → .06 → 0. A preliminary scoring-only capture showed incorrect Miss labels from the fixture and was superseded. Corrected Cookie recording local-guest-flow-forced-hits.webm verified 7a8bd89d. Software capture cannot confirm headset smoothness or sync. Fresh QA 8e13ab8c inspected Flow frames and trace. Cyan and gold notes remained readable. The rainbow track, pulsing digits, timeline heartbeat and Great changed with Fever, while Miss stayed red. Polygons stayed visible and static outside Fever. A right-hand Great can clip behind the song panel even before Fever. Follow-up renderer c7a #43: safe to defer; confirm on Quest before moving feedback.
+
+Dec 17, 4:17 PM ET: fresh QA c540069a reviewed local Mix run 1797541747785. Both Assembly and gameplay used the same synthetic song segments. All 97 samples from 5.954 to 16.388 s retained ×8 at full intensity. Boxing began at combo 13 before a punch, with its own zero points. Three punches earned 2400. Flow resumed at combo 16 with its prior 6900 points. A real Miss at 16.504 s reset combo to zero and kept 8500 points. Intensity reached zero by 16.870 s. The post-Miss cut is covered by regression, not the clip. Both reviewers found no Fever-specific blocker. No Pro account, entitlement change or test hook shipped.
+
+Cookie copies verified against Pico SHA-256 in `/home/derrick/aerobeat-review/fever-gameplay/r3/`:
+- `local-guest-flow-forced-hits.webm`: `7a8bd89db214cded6a0fb24bb6ba81df1f21180aa7863ba967986f5e69323b63`
+- `local-mix-fixture-forced-hits.webm`: `3772882faad1bc0a9625f1d38747ccd1b3b51d710ef4bb4c8b13805d119abc48`
 
 ## Round 2 history
 
