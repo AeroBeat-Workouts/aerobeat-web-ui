@@ -5,6 +5,11 @@ Owner: session-06f3d9d1-7928-4bf7-9598-040351850733.
 Bead: aerobeat-web-ui-hqvv (GitHub #207). Design: aerobeat-web-ui-s1d (closed history).
 
 ## Current decision
+### Current delivery checkpoint, December17 at1:03 PM ET
+SDK a06eca0edec11beb19e2e5c3c456f3c4adde64b3 and Demo78a5d085b28e7f54de6757f58b2f05f144159508 are pushed. The SDK removes Coming, removes whole-logo inversion to restore the existing brand ink #0B4566 (C.ink), and removes the visible song Reset action. Optional difficulty masks, disabled native eligibility and atomic host publication remain intact. Full SDK validator passes (preview-v3-feedback-validator.log). Parent rebuilt the latest pair successfully as index-CejsbcnI.js (preview-v3-feedback-build.log); six existing Demo source suites pass24/24. These are source/local-build results, not current browser or installed acceptance.
+
+Next acceptance check: existing desktop/phone native runner after467 explicitly grants browser CLEAR; the slot is requested, not owned. Then fresh independent review of current actual captures, replacement SD/Cookie side-by-side, and real BeatSaver package playback through467/backend.467 has both exact source pins. Backend readiness/package work is not installed yet. Conditional Latest authorization is in force only after all three fixes and real playback;467 owns publication. Demo capability remains truthfully disabled rather than fabricating backend availability. Generated Demo output is local and intentionally unstaged.
+
 ### Human eyes-on approval, December17 at12:53 PM ET
 bb75 relayed Derrick: "Besides that feedback on the playlist preview screen, those UI updates are approved." His eyes-on approval replaces the unavailable exact-fidelity artifact gate. The Preview v3 first release (panels plus combined control) is authorized for Latest only after all three fixes below, including actual BeatSaver playback. Share/Report is left out of this first release; preserve unrelated existing behavior and coordinate exact release inclusion with467. Then hand to467 for publication and verify Latest Guest desktop/phone, send fresh captures and actual results. If a fix grows beyond the bounded slice, report before shipping without it. This supersedes historical no-replacement/no-publication statements below; no approval to omit any fix.
 
