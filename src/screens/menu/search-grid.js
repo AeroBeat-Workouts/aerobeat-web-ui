@@ -62,8 +62,9 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   }, motions, owner, { axis: 'y', viewports: () => busy() ? [] : [viewport], pixelsPerUnit: pitch, owner, depth: 1.7, snap: true });
   const paint = motion.paint;
   motion.paint = mute => {
-    paint(mute || busy());
+    // Motion syncs native hit targets using the current visibility on XR submit.
     for (const arrow of motion.arrows) arrow.hidden = hidden();
+    paint(mute || busy());
     const down = motion.arrows[1];
     if (down && onContinue && !mute && !motion.busy && row === limit && canContinue()) {
       if (disableTarget(menu, down, false)) down.redraw();

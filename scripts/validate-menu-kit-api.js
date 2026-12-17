@@ -3106,6 +3106,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               if (!n) assert.equal(find('search-results-empty').hidden, false);
             }
             s.update(model(14)); const rows = s.parts.filter(p => p.scrollList === 'results'), expected = capacity(14), retained = s.parts.slice(), targets = retained.map(p => p.target);
+            if (profile === 'vr') {
+              const down = find('search-results-down');
+              s.update({ ...model(14), typing: true }); settle();
+              assert.ok(down.hidden && down.target.disabled);
+              s.update(model(14)); settle();
+              assert.ok(!down.hidden && !down.target.disabled, 'Submitting an XR query restores the native Down target');
+            }
             const cover = painted(rows[0]), check = shape => shape.op === 'stroke' && shape.color === api.palette.highlight;
             assert.equal(cover.text.map(t => t.value).join(' '), 'Mix0 • 12 min');
             assert.ok(cover.shapes.some(shape => check(shape) && shape.path.some(p => p.kind === 'arc')));
