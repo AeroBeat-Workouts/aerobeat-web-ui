@@ -128,12 +128,16 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     let snapshot = initial, geo = initialGeo, dead = false, stopTick, motion;
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set(), m = geo.m;
     const viewport = { x: geo.x - geo.w / 2 + PAD, y: geo.top + geo.start, w: geo.w - PAD * 2, h: geo.viewH };
-    // Ease only toward reported work. Never extrapolate while the host waits.
-    let fill = initial.status.progress, from = fill, started = 0;
+    let fill = initial.status.progress, from = fill, started = performance.now();
     function retarget(next) {
       const target = next.status.progress;
-      if (next.phase !== 'loading' || target == null || target <= fill || kit.reducedMotion) fill = target;
-      else if (target !== snapshot.status.progress) { from = fill ?? 0; started = performance.now(); }
+      if (next.phase !== 'loading' || target == null || target < snapshot.status.progress || kit.reducedMotion) {
+        from = fill = target;
+      } else {
+        if (target === snapshot.status.progress && next.status.progressLimit === snapshot.status.progressLimit) return;
+        from = next.status.progressLimit == null ? Math.min(fill ?? 0, target) : fill ?? 0;
+      }
+      started = performance.now();
     }
     const blocked = key => {
       const control = snapshot.controls[key];
@@ -172,11 +176,22 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
             paintLines(g, node.lines);
           } });
         if (initialNode.track) motions.add({ owner: it, tick(now) {
-          const target = snapshot.status.progress;
-          if (fill === target) return;
-          const t = kit.reducedMotion ? 1 : Math.min(1, Math.max(0, now - started) / 240);
-          fill = t === 1 ? target : from + (target - from) * t * (2 - t);
-          it.redraw();
+          const { progress: target, progressLimit: limit, percent } = snapshot.status;
+          if (snapshot.phase !== 'loading' || target == null) return;
+          const elapsed = Math.max(0, now - started);
+          const t = Math.min(1, elapsed / 240);
+          let value = target;
+          if (!kit.reducedMotion) {
+            // Catch up to observations, then approach (never reach) the next checkpoint.
+            if (t < 1) value = from + (Math.max(from, target) - from) * t * (2 - t);
+            else if (percent == null && limit > target && limit <= 1) {
+              const base = Math.max(from, target), wait = elapsed - 240;
+              value = base + (limit - base) * (wait / (45000 + wait));
+              if (Math.abs(value - fill) * initialNode.track.w < 0.25) return;
+            }
+          }
+          if (value === fill) return;
+          fill = value; it.redraw();
         } });
         it.scrollViewports = [viewport]; it.betweenPhase = snapshot.phase;
         bindings.push({ it, read: signature, previous: signature(), node: index, move: movingPart({ kit, menu }, it, viewport, moving) });
