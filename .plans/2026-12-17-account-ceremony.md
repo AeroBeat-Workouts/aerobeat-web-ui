@@ -29,4 +29,7 @@ Desktop 1366×768 and touch 390×844 completed both builds, including More and r
 
 Desktop used Account → Sign in with a synthetic provider. The Opening sign-in notice stayed over the tracker because the fixture does not navigate away. On phone, Setup needed multiple down taps. The profile tap did not leave Home, so the successful phone runs used the verified-token hook at Home and do not prove explicit sign-in or tracker appearance. Some captures show the reveal animation. These are not approved goldens.
 
-Next: Guest IWER with 467 clearance, settled captures, comparison and independent review. Keep the browser free noon–12:30 PM ET during Pico restart.
+## Contrast review and restart point
+Reviewer 95470290-5794-48dc-9a55-6c46090eeeaf inspected 20 flat captures and both Setup references. No clipping or lost controls. The date and consent guidance looked faint on phone. UI 86abd9f uses bright bold BODY for the notice detail and primary ink for consent guidance. Menu validation first expected muted #BFE3FF rather than the new #FFFFFF at the same size. Corrected that color assertion; full menu checks and assembly onboarding tests passed. Rebuilt 92097829 + 86abd9f. Prior captures and functional pass apply to c98d368 only.
+
+Next: Guest IWER after Avatar Demo with explicit 467 CLEAR, then settled flat captures and fresh independent review. From /media/derrick/gambit-sdxc/aerobeat-ceremony/aerobeat-web-assembly use bash scripts/ceremony-run-local.sh before iwer and repeat with after. The script takes the normal browser lock. Signal release immediately. Keep the browser free noon–12:30 PM ET during Pico restart.
