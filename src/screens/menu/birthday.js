@@ -18,7 +18,7 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
     const statusPitch = hasHostStatus(s) && narrow && edit
       ? (Math.min(base + 588, limit) - base - 120 - 2 * m.TARGET_MIN - 2 * m.TARGET_GAP) / 3 : Infinity;
     const pitch = Math.max(m.TARGET_MIN + m.TARGET_GAP, Math.min(100, (limit - base - 120) / 4.68, statusPitch));
-    const rows = narrow ? { month: base + 120, year: base + 120 + pitch, ten: base + 120 + pitch * 2, day: base + 120 + pitch * 3, actions: Math.min(base + 588, limit) }
+    const rows = narrow ? { month: base + 120, year: base + 120 + pitch, ten: base + 120 + pitch * 2, day: base + 120 + pitch * (edit ? 3 : 2), actions: Math.min(base + 588, limit) }
       : { month: base + 132, year: base + 232, ten: base + 232, day: base + 332, actions: Math.min(base + 547, limit) };
     const chev = VALUE_W / 2 + m.TARGET_GAP + m.TARGET_MIN / 2;
     const tenW = narrow ? 150 : inner / 2 - chev - m.TARGET_MIN / 2 - m.TARGET_GAP - 4;
@@ -51,7 +51,51 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
     const saveBlocked = () => Boolean(snapshot.disabled || snapshot.saveDisabled || !actions.editSave || !['month', 'year', 'day'].every(key => known(snapshot[key])));
     function gate(it, test) { gates.push({ it, test }); if (disableTarget(menu, it, test())) it.redraw(); return it; }
     function invoke(key, delta, nativePart, input) { if (!dead && !removed && !nativePart.disabled && !blocked(key, delta)) actionFor(key)?.(delta, nativePart, input); }
-    function remove() { if (dead) return; dead = true; stopTick?.(); for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); } motions.clear(); moving.clear(); }
+    const flatSignup = !edit && m.id !== 'vr' && Boolean(actions.selectValue);
+    const pickerBlocked = key => {
+      const value = snapshot[key];
+      return snapshot.disabled || menu.xr?.active || !known(value) || !value.options?.length ||
+        !Number.isInteger(value.selectedIndex) || value.selectedIndex < 0 || value.selectedIndex >= value.options.length;
+    };
+    let picker;
+    function openPicker(key, nativePart, input) {
+      if (dead || removed || nativePart.disabled || pickerBlocked(key)) return;
+      picker?.close();
+      const { options, selectedIndex } = snapshot[key];
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', `Birth ${key}`);
+      // Keep a rendered anchor for showPicker without painting over the canvas.
+      select.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;font-size:16px';
+      for (const label of options) {
+        const option = document.createElement('option');
+        option.textContent = label;
+        select.appendChild(option);
+      }
+      select.selectedIndex = selectedIndex;
+      function close() {
+        if (picker?.close !== close) return;
+        picker = undefined;
+        unregister();
+        select.onchange = select.onblur = select.oncancel = null;
+        select.remove();
+      }
+      picker = { key, options, selectedIndex, close };
+      const unregister = kit.onDispose(close);
+      select.onblur = select.oncancel = close;
+      select.onchange = () => {
+        const index = select.selectedIndex;
+        close();
+        if (!dead && !removed && !nativePart.disabled && !pickerBlocked(key) && index >= 0 && index < options.length) {
+          actions.selectValue?.(key, index, nativePart, input);
+        }
+      };
+      (document.fullscreenElement || document.body).appendChild(select);
+      select.focus({ preventScroll: true });
+      // Stay in the original trusted gesture; older mobile browsers open on focus/click.
+      try { if (select.showPicker) select.showPicker(); else select.click(); }
+      catch { close(); } // Activation unavailable: the arrow controls remain usable.
+    }
+    function remove() { if (dead) return; dead = true; picker?.close(); stopTick?.(); for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); } motions.clear(); moving.clear(); }
     const plate = (name, x, y, w, draw, onSelect, depth = 1.7) => kit.add({ kind: 'plate', noMat: true, name, x, y, w, h: m.TARGET_MIN, depth, draw, onSelect });
     try {
       const panel = edit ? part(kit, 'heading', c.x, c.y, c.w, c.h, (g) => T(g, TITLE, PAD, 66, { size: fit(TITLE, inner, [m.H2, m.H3]), color: palette.text, max: inner }), undefined, { v2Centre: true })
@@ -60,14 +104,15 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
         const value = plate(key, c.x, rows[key], VALUE_W, (g, W, H) => {
           rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
           T(g, displayValue(snapshot[key]), W / 2, H / 2 + 13, { size: m.BODY, align: 'center', color: palette.text, max: W - 24 });
-        });
+        }, flatSignup ? (nativePart, input) => openPicker(key, nativePart, input) : undefined);
         value.panel = panel; values.push({ key, it: value });
+        if (flatSignup) gate(value, () => pickerBlocked(key));
         for (const delta of [-1, 1]) {
           const it = homeV2Chevron({ kit, menu }, `${key}-${delta < 0 ? 'prev' : 'next'}`, c.x + delta * chev, rows[key], delta < 0 ? 'left' : 'right', blocked(key, delta), (nativePart, input) => invoke(key, delta, nativePart, input));
           it.panel = panel; gate(it, () => blocked(key, delta));
         }
       }
-      for (const delta of [-10, 10]) {
+      if (edit || m.id !== 'mobile') for (const delta of [-10, 10]) {
         const label = delta < 0 ? '−10' : '+10', size = fit(label, tenW - 16, [m.BODY, m.TEXT_MIN]);
         const it = plate(delta < 0 ? 'year-dec' : 'year-inc', c.x + Math.sign(delta) * ten, rows.ten, tenW, (g, W, H, item) => {
           rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
@@ -107,7 +152,16 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
     } catch (error) { for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it); remove(); throw error; }
     return { parts: owned,
       matches(next) { const shape = geometry(next).shape; return shape.length === geo.shape.length && shape.every((v, i) => v === geo.shape[i]); },
-      update(next) { const prior = snapshot; snapshot = next; for (const { key, it } of values) if (displayValue(prior[key]) !== displayValue(next[key])) it.redraw(); for (const { it, test } of gates) if (disableTarget(menu, it, test())) it.redraw(); },
+      update(next) {
+        const prior = snapshot; snapshot = next;
+        if (picker) {
+          const { key, options, selectedIndex } = picker, value = next[key];
+          if (pickerBlocked(key) || value.selectedIndex !== selectedIndex || value.options.length !== options.length ||
+            options.some((label, i) => label !== value.options[i])) picker.close();
+        }
+        for (const { key, it } of values) if (displayValue(prior[key]) !== displayValue(next[key])) it.redraw();
+        for (const { it, test } of gates) if (disableTarget(menu, it, test())) it.redraw();
+      },
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   install(model);
