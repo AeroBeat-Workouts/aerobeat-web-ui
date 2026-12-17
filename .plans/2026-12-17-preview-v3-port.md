@@ -5,6 +5,9 @@ Owner: session-06f3d9d1-7928-4bf7-9598-040351850733.
 Bead: aerobeat-web-ui-hqvv (GitHub #207). Design: aerobeat-web-ui-s1d (closed history).
 
 ## Current decision
+### Host logo repair checkpoint, December 17 at 2:15 PM ET
+467 supplied local correction Game7d85fec6/UIe3307663, bundle integration-BHBIeEql.js. Parent directly opened desktop and phone chooser PNGs in /media/derrick/gambit-sdxc/aerobeat-467/rc0112/v3-1797534823219/: both actual provider logos are restored, AeroBeat dark backing and no Coming visible. This is local-built correction only.467 reports phone PASS; desktop subsequent Easy check lacked a visible target because picker retained its scrolled position, so no broad desktop interaction PASS is inferred. Latest hold remains; no installed570 playback yet. Next:467 publishes only after the hold clears, captures corrected installed choosers and selected BeatSaver playback; then a new independent reviewer inspects those affected artifacts together. Avoid a redundant local-review round or any SDK change.
+
 ### Installed check checkpoint, December 17 at 2:05 PM ET
 467 supplied installed Game7b195811 Guest desktop/phone chooser/editor navigation PASS in rc0112/latest-v3-game2.log and Demo70440b9f PASS at lines37/52 of rc0112/latest-v3.log. Earlier Game runner failures in latest-v3.log are preserved, not credited. bb75 clarified ordinary Guest flow satisfies athlete-use; there is no added signed-in gate. Actual installed BeatSaver selection through playback is still pending467.
 
