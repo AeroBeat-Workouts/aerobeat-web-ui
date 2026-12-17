@@ -380,6 +380,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       panel('preview-results', x, w, () => 'Scoreboard');
       const inner = w - 48, start = top + 80, step = (inner + TARGET_GAP) / 3;
       const bodyTop = start + TARGET_MIN + TARGET_GAP, bodyH = bottom - bodyTop - 24;
+      const boardDisabled = () => view.busy || Boolean(actions.signIn && audience === 'global');
       const tabs = ['Personal', 'Friends', 'Global'].map((label, i) => {
         const key = label.toLowerCase();
         const tab = plate(`preview-results-${key}`, x + (i - 1) * step, start + TARGET_MIN / 2,
@@ -391,6 +392,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             if (active) { g.fillStyle = palette.highlight; g.fillRect(12, H - m.STROKE_MIN, W - 24, m.STROKE_MIN); }
           }, () => {
             audience = key;
+            disableTarget(menu, board, boardDisabled());
             tabs.forEach(t => t.redraw());
             board.redraw();
           });
@@ -399,8 +401,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       });
       const board = plate('preview-results-board', x, bodyTop + bodyH / 2, inner, bodyH, (g, W, H) => {
         const progress = view.progress;
-        const rows = progress[audience] ?? [];
-        if (audience === 'personal' || actions.signIn || !rows.length) {
+        const rows = audience === 'global' ? progress.global?.slice(0, 10) : audience === 'friends' && !actions.signIn ? progress.friends : null;
+        if (!rows?.length) {
           const h = Math.min(H, TEXT_MIN * 18);
           rowBackground(g, W, h);
           const center = (label, y, size, color) => text(g, label, W / 2, y * h, { size, color, align: 'center', max: W - 24 });
@@ -436,16 +438,19 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           }
           return;
         }
-        const gap = TARGET_GAP / 2, h = Math.min(rowH, (H + gap) / rows.length - gap);
-        rows.forEach(([name, score], i) => {
+        const gap = Math.max(0, Math.min(TARGET_GAP / 2, H / rows.length - TEXT_MIN * 1.25));
+        const h = Math.min(rowH, (H + gap) / rows.length - gap);
+        rows.forEach(([name, score, self, rank], i) => {
           g.save(); g.translate(0, i * (h + gap)); rowBackground(g, W, h);
-          const color = rows[i][2] ? palette.highlight : palette.text, y = h / 2 + TEXT_MIN * .36;
-          text(g, `${i + 1}   ${name}`, 16, y, { size: TEXT_MIN, color, max: W / 2 - 16 });
+          const color = self ? palette.highlight : palette.text, y = h / 2 + TEXT_MIN * .36;
+          g.font = `700 ${TEXT_MIN}px ${FONT}`;
+          const scoreWidth = Math.min(g.measureText(score).width, W / 2 - 16);
+          text(g, `${rank ?? i + 1}   ${name}`, 16, y, { size: TEXT_MIN, color, max: W - 32 - scoreWidth - 8 });
           text(g, score, W - 16, y, { size: TEXT_MIN, align: 'right', color, max: W / 2 - 16 });
           g.restore();
         });
       }, actions.signIn ? (p, input) => invoke(actions.signIn, p, input) : undefined,
-      () => [view.progress, view.playlist.completed, view.playlist.completedOn, view.busy], () => view.busy);
+      () => [view.progress, view.playlist.completed, view.playlist.completedOn, view.busy], boardDisabled);
     }
     function modifierRows(w, group) {
       const specs = view.modifiers.map((_, i) => {
