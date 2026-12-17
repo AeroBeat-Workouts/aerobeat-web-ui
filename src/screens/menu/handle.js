@@ -15,13 +15,15 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
     const vr = Boolean(menu.xr?.active || s.demoVR), FH = m.TARGET_MIN + 5, pitch = m.TARGET_MIN + m.TARGET_GAP;
     const bottomY = c.bottom - 24 - m.TARGET_MIN / 2;
     const roomy = c.top + 547 <= bottomY && c.top + 347 + pitch + m.TARGET_MIN / 2 + m.TARGET_GAP <= c.top + 547 - m.TARGET_MIN / 2;
-    const fieldY = roomy ? c.top + 205 : c.top + 130 + FH / 2;
-    const statusY = roomy ? c.top + 272 : fieldY + FH / 2 + 24;
-    const sugY = roomy ? c.top + 347 : statusY + 20 + m.TARGET_GAP + m.TARGET_MIN / 2;
+    // Signup pairs three full-width suggestions with one editable field, not dictation.
+    const signup = Boolean(s.capabilities?.textEntry && s.capabilities.keyboard && !s.capabilities.speech && s.suggestions.length <= 3);
+    const fieldY = signup ? c.top + 180 + FH / 2 : roomy ? c.top + 205 : c.top + 130 + FH / 2;
+    const statusY = !signup && roomy ? c.top + 272 : fieldY + FH / 2 + 24;
+    const sugY = !signup && roomy ? c.top + 347 : statusY + 20 + m.TARGET_GAP + m.TARGET_MIN / 2;
     const actionsY = roomy ? c.top + 547 : Math.min(bottomY, sugY + pitch + m.TARGET_MIN + m.TARGET_GAP);
     const choicesOnly = !s.capabilities?.textEntry && !s.capabilities?.keyboard && !s.capabilities?.speech && !s.name && !s.placeholder;
-    return { m, c, inner, half, vr, FH, pitch, fieldY, statusY, sugY, actionsY, choicesOnly,
-      shape: [m.id, ...Object.values(m), c.x, c.y, c.w, c.h, c.top, c.bottom, vr, choicesOnly] };
+    return { m, c, inner, half, vr, FH, pitch, fieldY, statusY, sugY, actionsY, choicesOnly, signup,
+      shape: [m.id, ...Object.values(m), c.x, c.y, c.w, c.h, c.top, c.bottom, vr, choicesOnly, signup] };
   }
   function install(next) {
     let candidate;
@@ -32,13 +34,15 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
   function buildBody(initial) {
     let snapshot = initial, dead = false;
     const geo = geometry(snapshot), { m, c, inner, half, vr, FH, pitch, fieldY, statusY, sugY, actionsY } = geo;
-    const { choicesOnly } = geo;
+    const { choicesOnly, signup } = geo, stacked = choicesOnly || signup;
+    const fieldMethod = signup && vr ? 'keyboard' : 'text';
+    const typingXR = () => signup && vr && snapshot.typing;
     const before = new Set(kit.items), owned = [], suggestions = [], requests = [];
-    const blocked = method => Boolean(snapshot.disabled || !actions.requestEntry || (method === 'text'
+    const blocked = method => Boolean(snapshot.disabled || typingXR() || !actions.requestEntry || (method === 'text'
       ? vr || snapshot.fieldDisabled || !snapshot.capabilities?.textEntry
       : method === 'keyboard' ? !vr || snapshot.keyboardDisabled || !snapshot.capabilities?.keyboard
         : snapshot.speechDisabled || !snapshot.capabilities?.speech));
-    const suggestionBlocked = value => Boolean(snapshot.disabled || !value || value.disabled || !actions.chooseSuggestion);
+    const suggestionBlocked = value => Boolean(snapshot.disabled || typingXR() || !value || value.disabled || !actions.chooseSuggestion);
     function startInput(method, nativePart, input) {
       if (dead || removed || nativePart.disabled || blocked(method)) return;
       // Reserve this request before closing the old one: its cleanup may itself
@@ -54,11 +58,11 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
     const plate = (name, x, y, w, h, draw, onSelect, depth = 1.7) => kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth, draw, onSelect });
     function button(name, x, y, label, icon, onSelect) {
       // Exact secondary onboarding artwork, with actual native input forwarding.
-      return plate(name, x, y, choicesOnly ? inner : half, m.TARGET_MIN, (g, W, H, item) => {
+      return plate(name, x, y, stacked ? inner : half, m.TARGET_MIN, (g, W, H, item) => {
         rr(g, 0, 0, W, H, Math.min(H / 2, 20)); g.fillStyle = palette.rowFill; g.fill();
         const ink = item.disabled ? palette.disabled : palette.text, text = label();
         let size = m.BODY, showIcon = icon;
-        const fit = room => { size = choicesOnly ? m.H2 : m.BODY; g.font = `700 ${size}px ${FONT}`; while (size > m.TEXT_MIN && g.measureText(text).width > room) { size--; g.font = `700 ${size}px ${FONT}`; } };
+        const fit = room => { size = stacked ? m.H2 : m.BODY; g.font = `700 ${size}px ${FONT}`; while (size > m.TEXT_MIN && g.measureText(text).width > room) { size--; g.font = `700 ${size}px ${FONT}`; } };
         fit(W - (showIcon ? 96 : 24));
         if (showIcon && g.measureText(text).width > W - 96) { showIcon = null; fit(W - 24); }
         if (showIcon) glyph(g, showIcon, 34, H / 2, 10, ink);
@@ -68,39 +72,39 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
     let panel, field, status;
     try {
       panel = onboardingPanel(kit, 'ob-panel', (g, W) => {
-        const size = choicesOnly ? m.BODY : m.TEXT_MIN;
-        if (choicesOnly) T(g, 'Pick a handle', W / 2, 66, { size: m.H1, align: 'center', color: palette.text, max: W - 48 });
-        const helper = choicesOnly ? { size, weight: 700, color: palette.text } : { size, weight: 400, role: 'subtitle', color: palette.mutedText };
+        const size = stacked ? m.BODY : m.TEXT_MIN;
+        if (stacked) T(g, 'Pick a handle', W / 2, 66, { size: m.H1, align: 'center', color: palette.text, max: W - 48 });
+        const helper = stacked ? { size, weight: 700, color: palette.text } : { size, weight: 400, role: 'subtitle', color: palette.mutedText };
         if (snapshot.subtitle) wrapLines(g, snapshot.subtitle, W - 80, helper).slice(0, 2)
-          .forEach((line, i) => T(g, line, choicesOnly ? W / 2 : 40, choicesOnly ? 80 + size + i * size * 1.2 : 100 + i * 32, { ...helper, align: choicesOnly ? 'center' : 'left', max: W - 80 }));
-      }, { title: choicesOnly ? undefined : 'Pick a handle' });
+          .forEach((line, i) => T(g, line, stacked ? W / 2 : 40, stacked ? 80 + size + i * size * 1.2 : 100 + i * 32, { ...helper, align: stacked ? 'center' : 'left', max: W - 80 }));
+      }, { title: stacked ? undefined : 'Pick a handle' });
       if (!choicesOnly) field = plate('handle-field', c.x, fieldY, inner, FH, (g, W, H) => {
         rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();
         g.strokeStyle = snapshot.typing ? palette.highlight : palette.mutedText; g.lineWidth = strokeWidth(2, m); g.stroke();
         const tw = T(g, snapshot.suffix, W - 24, H / 2 + 11, { size: Math.round((m.BODY + m.TEXT_MIN) / 2), weight: 400, align: 'right', color: palette.mutedText, max: 100 });
         const nw = T(g, snapshot.name || snapshot.placeholder, 24, H / 2 + 13, { size: snapshot.name ? m.BODY : m.TEXT_MIN, weight: snapshot.name ? 700 : 400, color: snapshot.name ? palette.text : palette.mutedText, max: W - 72 - tw });
         if (snapshot.typing) { g.fillStyle = palette.highlight; g.fillRect(24 + (snapshot.name ? nw : 0) + 3, H / 2 - 16, 3, 32); }
-      }, (nativePart, input) => startInput('text', nativePart, input));
-      if (field) { field.panel = panel; gate(field, blocked('text')); }
+      }, (nativePart, input) => startInput(fieldMethod, nativePart, input));
+      if (field) { field.panel = panel; gate(field, blocked(fieldMethod)); }
       status = plate('handle-status', c.x, choicesOnly ? c.bottom - 30 : statusY, inner, 40, (g, W, H) => T(g, snapshot.status?.label || '', W / 2, H / 2 + 9,
         { size: m.TEXT_MIN, weight: snapshot.status?.tone === 'error' ? 700 : 400, align: 'center', color: snapshot.status?.tone === 'error' ? '#B3261E' : palette.text, max: W - 24 }));
       status.panel = panel; status.hidden = !snapshot.status?.label;
       for (let i = 0; i < 4; i++) {
-        const x = choicesOnly ? c.x : c.x + (i % 2 ? 1 : -1) * (half + m.TARGET_GAP) / 2;
-        const y = choicesOnly ? c.top + 180 + m.TARGET_MIN / 2 + i * pitch : sugY + Math.floor(i / 2) * pitch;
+        const x = stacked ? c.x : c.x + (i % 2 ? 1 : -1) * (half + m.TARGET_GAP) / 2;
+        const y = choicesOnly ? c.top + 180 + m.TARGET_MIN / 2 + i * pitch : sugY + (signup ? i : Math.floor(i / 2)) * pitch;
         const it = button(`suggest-${i}`, x, y,
           () => snapshot.suggestions[i]?.label || '', null, (nativePart, input) => {
             const value = snapshot.suggestions[i];
             if (!dead && !removed && !nativePart.disabled && !suggestionBlocked(value)) actions.chooseSuggestion?.(value.id, nativePart, input);
           });
-        it.panel = panel; it.hidden = !snapshot.suggestions[i]; it.suggestionId = snapshot.suggestions[i]?.id ?? null;
+        it.panel = panel; it.hidden = typingXR() || !snapshot.suggestions[i]; it.suggestionId = snapshot.suggestions[i]?.id ?? null;
         if (gate(it, suggestionBlocked(snapshot.suggestions[i]))) it.redraw(); suggestions.push(it);
       }
-      if (!choicesOnly && vr) {
+      if (!stacked && vr) {
         const keyboard = button('handle-system-keyboard', c.x - inner / 2 + half / 2, actionsY, () => 'Keyboard', null, (nativePart, input) => startInput('keyboard', nativePart, input));
         keyboard.panel = panel; if (gate(keyboard, blocked('keyboard'))) keyboard.redraw(); requests.push({ it: keyboard, method: 'keyboard' });
       }
-      if (!choicesOnly) {
+      if (!stacked) {
         const mic = button('handle-mic', vr ? c.x + inner / 2 - half / 2 : c.x, actionsY, () => 'Speak', 'mic', (nativePart, input) => startInput('speech', nativePart, input));
         mic.panel = panel; if (gate(mic, blocked('speech'))) mic.redraw(); requests.push({ it: mic, method: 'speech' });
       }
@@ -111,11 +115,11 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
       update(next) {
         const prior = snapshot; snapshot = next;
         if (prior.subtitle !== next.subtitle) panel.redraw();
-        if (field && (gate(field, blocked('text')) || prior.name !== next.name || prior.suffix !== next.suffix || prior.placeholder !== next.placeholder || prior.typing !== next.typing)) field.redraw();
+        if (field && (gate(field, blocked(fieldMethod)) || prior.name !== next.name || prior.suffix !== next.suffix || prior.placeholder !== next.placeholder || prior.typing !== next.typing)) field.redraw();
         status.hidden = !next.status?.label;
         if (prior.status?.label !== next.status?.label || prior.status?.tone !== next.status?.tone) status.redraw();
         suggestions.forEach((it, i) => {
-          const value = next.suggestions[i], old = prior.suggestions[i]; it.hidden = !value; it.suggestionId = value?.id ?? null;
+          const value = next.suggestions[i], old = prior.suggestions[i]; it.hidden = typingXR() || !value; it.suggestionId = value?.id ?? null;
           const changed = gate(it, suggestionBlocked(value));
           if (changed || value?.label !== old?.label || Boolean(value) !== Boolean(old)) it.redraw();
         });

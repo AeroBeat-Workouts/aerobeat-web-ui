@@ -3750,7 +3750,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const checkGeometry = (handle, edit) => {
           const c = birthdayKit.layout.centre, m = birthdayKit.metrics, inner = c.w - 48, base = c.top + (edit ? 2 : 0), limit = c.bottom - 24 - m.TARGET_MIN / 2;
           const pitch = Math.max(m.TARGET_MIN + m.TARGET_GAP, Math.min(100, (limit - base - 120) / 4.68));
-          const rows = profile === 'mobile' ? { month: base + 120, year: base + 120 + pitch, ten: base + 120 + pitch * 2, day: base + 120 + pitch * 3, actions: Math.min(base + 588, limit) } : { month: base + 132, year: base + 232, ten: base + 232, day: base + 332, actions: Math.min(base + 547, limit) };
+          const rows = profile === 'mobile' ? { month: base + 120, year: base + 120 + pitch, ten: base + 120 + pitch * 2, day: base + 120 + pitch * (edit ? 3 : 2), actions: Math.min(base + 588, limit) } : { month: base + 132, year: base + 232, ten: base + 232, day: base + 332, actions: Math.min(base + 547, limit) };
           const panel = find(handle, edit ? 'heading' : 'ob-panel'); assert.equal(panel.w, c.w); assert.equal(panel.x, c.x);
           ink.length = 0; panel.redraw(); assert.ok(ink.some(it => it.value === "When's your birthday?"));
           const chev = 130 + m.TARGET_GAP + m.TARGET_MIN / 2, tenW = profile === 'mobile' ? 150 : inner / 2 - chev - m.TARGET_MIN / 2 - m.TARGET_GAP - 4;
@@ -3759,21 +3759,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const value = find(handle, key); assert.equal(value.w, 260); assert.equal(value.x, c.x); assert.equal(value.y, rows[key]);
             for (const [suffix, direction] of [['prev', -1], ['next', 1]]) { const p = find(handle, `${key}-${suffix}`); assert.equal(p.x, c.x + direction * chev); assert.equal(p.y, rows[key]); }
           }
-          for (const [name, direction] of [['year-dec', -1], ['year-inc', 1]]) { const p = find(handle, name); assert.equal(p.w, tenW); assert.equal(p.x, c.x + direction * tenX); assert.equal(p.y, rows.ten); }
+          if (!edit && profile === 'mobile') assert.ok(!handle.parts.some(p => ['year-dec', 'year-inc'].includes(p.name)));
+          else for (const [name, direction] of [['year-dec', -1], ['year-inc', 1]]) { const p = find(handle, name); assert.equal(p.w, tenW); assert.equal(p.x, c.x + direction * tenX); assert.equal(p.y, rows.ten); }
           for (const p of handle.parts.filter(it => it.target)) assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN, `${profile}: ${p.name} target floor`);
           if (edit) { const save = find(handle, 'age-save'); assert.equal(save.x, c.x); assert.equal(save.y, rows.actions); assert.equal(save.w, (inner - m.TARGET_GAP) / 2); }
         };
-        assert.equal(screen.parts.length, 12, 'Signup owns only panel, three values and eight steppers');
+        const signupSteps = steps.filter(([, , delta]) => profile !== 'mobile' || Math.abs(delta) === 1);
+        assert.equal(screen.parts.length, 4 + signupSteps.length, 'Signup owns only panel, three values and applicable steppers');
         assert.ok(!screen.parts.some(p => /save|back|next$|tracker/.test(p.name) && !/^(month|year|day)-next$/.test(p.name)));
         checkGeometry(screen, false);
         const initial = screen.parts.slice(), targets = initial.map(p => p.target), draws = new Map();
         initial.forEach(p => { const redraw = p.redraw; p.redraw = (...args) => { draws.set(p, (draws.get(p) ?? 0) + 1); return redraw(...args); }; });
         screen.update(birthdayModel); assert.equal(draws.size, 0);
-        for (const [name, action, delta] of steps) { const p = find(screen, name); select(p); assert.equal(calls.at(-1)[0], action); assert.equal(calls.at(-1)[1], delta); assert.equal(calls.at(-1)[2], p); assert.equal(calls.at(-1)[3], 'ray'); }
+        for (const [name, action, delta] of signupSteps) { const p = find(screen, name); select(p); assert.equal(calls.at(-1)[0], action); assert.equal(calls.at(-1)[1], delta); assert.equal(calls.at(-1)[2], p); assert.equal(calls.at(-1)[3], 'ray'); }
         select(find(screen, 'month-next')); assert.equal(draws.size, 0, 'No local stepping or date clamp');
         for (const key of ['month', 'year', 'day']) { ink.length = 0; find(screen, key).redraw(); assert.ok(ink.some(it => it.value === birthdayModel[key].label)); }
         draws.clear(); const published = freezeHome({ ...birthdayModel, month: { ...birthdayModel.month, label: 'Published Moon' }, year: { ...birthdayModel.year, increaseTenDisabled: true } });
-        screen.update(published); assert.equal(draws.size, 2); assert.equal(draws.get(find(screen, 'month')), 1); assert.equal(draws.get(find(screen, 'year-inc')), 1);
+        screen.update(published); assert.equal(draws.size, profile === 'mobile' ? 1 : 2); assert.equal(draws.get(find(screen, 'month')), 1);
+        if (profile !== 'mobile') assert.equal(draws.get(find(screen, 'year-inc')), 1);
         initial.forEach((p, i) => { assert.equal(screen.parts[i], p); assert.equal(p.target, targets[i]); });
         screen.reveal({ delay: 0 }); const reveal = birthdayKit.reveal, remove = birthdayKit.remove; let staged = false, removedOld = 0;
         birthdayKit.reveal = (parts, options) => { assert.ok(initial.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); };
@@ -3826,6 +3829,37 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         for (const p of candidate.parts.filter(p => p.target)) { assert.ok(p.disabled && p.target.disabled); select(p); } assert.equal(calls.length, count);
         screen.update({ ...editModel, showBack: false }); assert.ok(!screen.parts.some(p => p.name === 'back')); checkGeometry(screen, true);
         const removedSave = find(screen, 'age-save'); screen.remove(); screen.remove(); select(removedSave); assert.equal(calls.length, count); assert.ok(candidate.parts.every(p => p.alive && !p.removing)); candidate.remove(); candidate.remove();
+        const pickerModel = freezeHome({ ...birthdayModel,
+          month: { ...birthdayModel.month, options: ['Host Moon', 'Next Moon'], selectedIndex: 0 },
+          year: { ...birthdayModel.year, options: ['2026', '2025', '2024'], selectedIndex: 1, label: '2025' },
+          day: { ...birthdayModel.day, options: ['Optional', '1', '2'], selectedIndex: 2, label: '2' } });
+        const picks = [], pickerScreen = createBirthdayScreen({ kit: birthdayKit, menu }, { model: pickerModel, actions: { ...actions, selectValue: (...args) => picks.push(args) } });
+        const canvasDoc = globalThis.document;
+        let opened;
+        try {
+          globalThis.document = { body: { appendChild(el) { el.connected = true; } }, createElement(tag) {
+            if (tag === 'option') return {};
+            if (tag !== 'select') return canvasDoc.createElement(tag);
+            return { style: {}, labels: [], setAttribute() {}, appendChild(option) { this.labels.push(option.textContent); },
+              focus() {}, showPicker() { assert.ok(this.connected); opened = this; }, remove() { this.connected = false; } };
+          } };
+          for (const key of ['month', 'year', 'day']) {
+            const field = find(pickerScreen, key);
+            if (profile === 'vr') { assert.ok(!field.target); continue; }
+            select(field, 'click'); assert.ok(opened?.connected, 'Native picker opens synchronously');
+            assert.deepEqual(opened.labels, pickerModel[key].options); assert.equal(opened.selectedIndex, pickerModel[key].selectedIndex);
+            const index = key === 'day' ? 0 : 1 + pickerModel[key].selectedIndex;
+            opened.selectedIndex = index; opened.onchange(); assert.ok(!opened.connected);
+            assert.deepEqual(picks.at(-1), [key, index, field, 'click']);
+          }
+          if (profile !== 'vr') {
+            const month = find(pickerScreen, 'month'); select(month); const first = opened;
+            select(month); assert.ok(!first.connected); opened.onblur(); assert.ok(!opened.connected);
+            select(month); pickerScreen.update({ ...pickerModel, disabled: true }); assert.ok(!opened.connected && month.target.disabled);
+            pickerScreen.update(pickerModel); select(month); pickerScreen.remove(); assert.ok(!opened.connected);
+            assert.equal(picks.length, 3, 'Dismissal and removal never publish');
+          }
+        } finally { pickerScreen.remove(); globalThis.document = canvasDoc; }
         const greetingModel = freezeHome({ dateLabel: 'Host supplied special date' }), hello = createBirthdayHelloScreen({ kit: birthdayKit, menu }, { model: greetingModel, actions: {} });
         assert.deepEqual(hello.parts.map(p => p.name), ['ob-panel', 'birthday-cake', 'birthday-hello-text']); assert.ok(hello.parts.every(p => !p.target));
         const c = birthdayKit.layout.centre, m = birthdayKit.metrics, cake = find(hello, 'birthday-cake'), words = find(hello, 'birthday-hello-text');
@@ -3911,7 +3945,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length); n = calls.length;
         for (const p of candidate.parts.filter(p => p.target)) { assert.ok(p.disabled && p.target.disabled); select(p); } assert.equal(calls.length, n);
         const stale = find(screen, 'handle-field'); screen.remove(); screen.remove(); assert.equal(cleaned, opened); select(stale); assert.equal(calls.length, n); assert.ok(candidate.parts.every(p => p.alive && !p.removing)); candidate.remove(); candidate.remove();
-        // Signup only offers three host-generated choices, including in XR.
+        // A suggestions-only host keeps its full-width choices, including in XR.
         const choices = { name: '', suffix: '', subtitle: handleModel.subtitle, suggestions: handleModel.suggestions.slice(0, 3), demoVR: profile === 'vr' };
         const picker = createHandleScreen({ kit: handleKit, menu }, { model: choices, actions });
         const centre = handleKit.layout.centre, metrics = handleKit.metrics;
@@ -3927,7 +3961,30 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(bottom <= find(picker, 'handle-status').y - 20);
         const spare = find(picker, 'suggest-3'); n = calls.length;
         assert.ok(spare.hidden && spare.target.disabled); select(spare); assert.equal(calls.length, n);
-        picker.update(handleModel); geometry(picker, false); picker.remove();
+        const signup = { ...choices, subtitle: 'Pick a suggestion, or set your own', placeholder: 'Enter a handle', typing: false,
+          capabilities: { textEntry: true, keyboard: true, speech: false } };
+        picker.update(signup);
+        const draft = find(picker, 'handle-field');
+        assert.ok(!picker.parts.some(p => /^handle-(mic|system-keyboard)$/.test(p.name)));
+        ink.length = 0; find(picker, 'ob-panel').redraw();
+        assert.equal(ink.map(it => it.value).join(' '), `Pick a handle ${signup.subtitle}`);
+        bottom = draft.y + draft.h / 2;
+        for (const [i, suggestion] of signup.suggestions.entries()) {
+          const row = find(picker, `suggest-${i}`);
+          assert.equal(row.w, centre.w - 48);
+          assert.ok(row.y - row.h / 2 >= bottom + metrics.TARGET_GAP - 1e-9, `${profile} suggestion ${i} gap`);
+          bottom = row.y + row.h / 2; assert.ok(bottom <= centre.bottom);
+          n = calls.length; select(row); assert.equal(calls.length, n + 1);
+          assert.deepEqual(calls.at(-1).slice(0, 2), ['choose', suggestion.id]);
+          picker.update({ ...signup, name: suggestion.label }); select(draft);
+          assert.deepEqual(calls.at(-1).slice(0, 3), ['entry', suggestion.label, signup.demoVR ? 'keyboard' : 'text']);
+        }
+        picker.update({ ...signup, name: 'my_name', typing: true });
+        ink.length = 0; draft.redraw(); assert.ok(ink.some(it => it.value === 'my_name'));
+        const first = find(picker, 'suggest-0');
+        assert.equal(Boolean(first.hidden), signup.demoVR); assert.equal(Boolean(first.target.disabled), signup.demoVR);
+        picker.update(signup); assert.ok(!first.hidden && !first.target.disabled);
+        picker.update(handleModel); geometry(picker, false); picker.remove(); assert.equal(cleaned, opened);
         // Actual callbacks exercise synchronous host publication/removal/new requests,
         // including reentrancy from cleanup of the previous request.
         for (const phase of ['opening', 'cleanup']) for (const effect of ['publish', 'remove', 'newer']) {
