@@ -5,7 +5,7 @@ const aeroWhite = { surface: '#F6F9FC', text: '#0B4566', muted: '#41657B', accen
 const bases = [
   { id: 'frutiger-aqua', label: 'Frutiger Aqua', tokens: aqua, borders: [] },
   { id: 'winter-holidays', label: 'Winter Holidays', tokens: { surface: '#123E8C', text: '#FFFFFF', muted: '#BFE3FF', accent: '#F2B642', border: '#EEF4FF', backing: '#0A1E4A' }, borders: [['christmas-lights', 'Twinkling Christmas lights'], ['peppermint', 'Peppermint candy']] },
-  { id: 'new-years', label: 'New Year’s', tokens: { surface: '#F7EED9', text: '#0E1B3D', muted: '#344565', accent: '#E9B949', border: '#E9B949', backing: '#F7EED9' }, borders: [['gold-sparkle', 'Gold champagne bubbles & glints'], ['confetti', 'Confetti celebration']] },
+  { id: 'new-years', label: 'New Year’s', tokens: { surface: '#F7EED9', text: '#0E1B3D', muted: '#344565', accent: '#896100', border: '#E9B949', backing: '#F7EED9' }, borders: [['gold-sparkle', 'Gold champagne bubbles & glints'], ['confetti', 'Confetti celebration']] },
   { id: 'frutiger-aero', label: 'Frutiger Aero', tokens: aqua, borders: [['aero-bevel', 'Chrome-aqua bevel & highlight sweep'], ['aero-aurora', 'Aurora edge ribbons'], ['aero-droplets', 'Condensation glass & lens flare'], ['white-lacquer', 'White glossy edge'], ['chrome-cobalt', 'Chrome & cobalt']] },
 ];
 const worldBorders = { 'winter-holidays': 'christmas-lights', 'new-years': 'gold-sparkle', 'frutiger-aero': 'white-lacquer' };

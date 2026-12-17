@@ -719,7 +719,7 @@ assert.equal(notifications, 13, 'Invalid selections must not redraw subscribers'
 unsubscribe();
 const tokenCases = [
   ['winter-holidays', 'dark', ['#123E8C', '#FFFFFF', '#BFE3FF', '#F2B642', '#EEF4FF', '#0A1E4A']],
-  ['new-years', 'dark', ['#F7EED9', '#0E1B3D', '#344565', '#E9B949', '#E9B949', '#F7EED9']],
+  ['new-years', 'dark', ['#F7EED9', '#0E1B3D', '#344565', '#896100', '#E9B949', '#F7EED9']],
   ['frutiger-aero', 'dark', ['#0B4566', '#F6F9FC', '#B4C5CF', '#FFD978', '#F6F9FC', '#0B4566']],
   ['frutiger-aero', 'light', ['#F6F9FC', '#0B4566', '#41657B', '#00687F', '#F6F9FC', '#F6F9FC']],
 ];
