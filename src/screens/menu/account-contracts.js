@@ -17,8 +17,8 @@
  * showBack opts into the retained standalone Back; omit with shared bars.
  * @typedef {Readonly<{signIn?:(part:object,input:unknown)=>void,selectAccountItem?:(id:string,part:object,input:unknown)=>void,openProgress?:(part:object,input:unknown)=>void,back?:(part:object,input:unknown)=>void}>} AccountActions
  * Callbacks run synchronously with actual native part/input. Missing callbacks
- * and supplied disabled states gate targets. Locked rows retain the kit Premium
- * prompt/host onUpgrade and never invoke protected selection. Hosts re-resolve
+ * and supplied disabled states gate targets. Locked rows notify the host via
+ * kit.onPremiumNotice and never invoke protected selection. Hosts re-resolve
  * IDs and enforce actual app auth/age/privacy/rights/capability/entitlement guards.
  */
 export {};

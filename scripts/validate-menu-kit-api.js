@@ -964,7 +964,7 @@ try {
   assert.ok([...liveKit.items].every(it => it.plateMat === it.nativePlateMat && !it.framed));
 
   // Actual shared wrapper: BOTH native mouse and tracked wrists emit raw dwell.
-  const control = current[0]; control.show = 1; control.want = 1; let originPhase = 'mouse-dwell'; const upgrades = [];
+  const control = current[0]; control.show = 1; control.want = 1; let originPhase = 'mouse-dwell'; const notices = [];
   try {
     runtime.hands.tracking = false; runtime.xr = { active: false }; control.flash = 0; control.inner.setLocalScale(1, 1, 1); control.target.onSelect('dwell');
     assert.equal(selections.length, 1, 'Native passive MOUSE dwell forwards ONCE'); assert.equal(selections[0][0], control); assert.equal(selections[0][1], 'dwell', 'Raw native input is not rewritten to click/pointer'); assert.equal(control.flash, 1, 'Accepted native mouse hold flashes actual part'); assert.deepEqual(control.inner.scale, [1, 1, 1], 'Mouse dwell gets NO webcam-only scale');
@@ -976,23 +976,18 @@ try {
     originPhase = 'stale-camera-dwell-in-XR'; runtime.xr.active = true; control.flash = 0; control.inner.setLocalScale(1, 1, 1); control.target.onSelect('dwell'); assert.equal(selections.length, 4, 'XR rejects stale tracked-camera dwell'); assert.equal(control.flash, 0); assert.deepEqual(control.inner.scale, [1, 1, 1]); runtime.xr.active = false;
     for (const tracking of [false, true]) { runtime.hands.tracking = tracking; for (const [field, value] of [['alive', false], ['show', .89], ['want', 0], ['disabled', true], ['hidden', true], ['removing', true]]) { originPhase = `${tracking ? 'camera' : 'mouse'}-dwell-guard-${field}`; const previous = control[field]; control[field] = value; control.flash = 0; control.inner.setLocalScale(1, 1, 1); control.target.onSelect('dwell'); assert.equal(selections.length, 4, `${originPhase}: actual native wrapper remains inert`); assert.equal(control.flash, 0); assert.deepEqual(control.inner.scale, [1, 1, 1]); control[field] = previous; } }
     control.locked = true;
+    liveKit.onPremiumNotice = message => notices.push(message);
     const beforePrompt = liveKit.items.size;
     for (const tracking of [false, true]) { runtime.hands.tracking = tracking; for (const input of ['dwell', undefined]) { originPhase = `locked-${tracking ? 'camera' : 'mouse'}-${String(input)}`; control.flash = 0; control.inner.setLocalScale(1, 1, 1); control.target.onSelect(input); assert.equal(liveKit.items.size, beforePrompt, 'Passive or unknown origin must not open Premium'); assert.equal(selections.length, 4, 'Locked mouse/camera dwell or undefined never invokes protected callback'); assert.equal(control.flash, 0); assert.deepEqual(control.inner.scale, [1, 1, 1]); } }
     runtime.hands.tracking = false;
-    liveKit.onUpgrade = part => upgrades.push(part);
     for (const [device, input] of [['mouse', 'click'], ['touch', 'click'], ['controller', 'ray']]) {
       originPhase = `explicit-locked-${device}-${input}`; runtime.xr.active = device === 'controller'; control.target.onSelect(input);
-      const modal = [...liveKit.items].filter(it => it.name?.startsWith('premium-'));
-      assert.equal(modal.length, 4, `${device} opens the existing Premium prompt`);
-      assert.equal(current[1].target.disabled, true, 'Only an explicit prompt mutes other targets');
-      const upgrade = modal.find(it => it.name === 'premium-upgrade');
-      upgrade.show = 1; upgrade.target.onSelect(input);
-      assert.equal(upgrades.at(-1), control, 'Existing Upgrade callback receives the original locked part');
-      assert.equal(current[1].target.disabled, false, 'Closing Premium restores other targets');
-      tick(1); // Retire the existing modal through the kit's normal removal lifecycle.
+      assert.equal(notices.at(-1), 'Part of AeroBeat Premium', `${device} notifies the host`);
+      assert.equal(current[1].target.disabled, false, 'Premium does not mute other targets');
+      tick(1);
       assert.equal(liveKit.items.size, beforePrompt);
     }
-    runtime.xr.active = false; assert.equal(upgrades.length, 3);
+    runtime.xr.active = false; assert.equal(notices.length, 3);
     assert.equal(selections.length, 4, 'Locked selections never invoke their protected action');
 
     // R18b: exclude disabled parts before native hit arbitration, not only in
@@ -1080,7 +1075,7 @@ try {
   const surroundings = arBars.find(part => part.key === 'v2-utility-surroundings');
   const initialLocked = arBars.find(part => part.key === 'v2-utility-ar-locked');
   assert.equal(initialLocked.locked, true, 'Initial Pro entitlement reaches the native part before first paint');
-  assert.ok(initialLocked.target, 'Locked utilities retain their native upgrade target');
+  assert.ok(initialLocked.target, 'Locked utilities retain their native input target');
   for (const part of arBars) part.show = part.want = 1;
   const arIdentity = arBars.map(part => [part, part.root, part.target, part.x, part.y, part.w, part.h]);
   const arTargets = runtime.hands.targets.length, arParts = liveKit.items.size;
@@ -1112,11 +1107,8 @@ try {
     'Locked utility reuses the native crown badge');
   surroundings.target.onSelect('ray');
   assert.equal(arActions.length, 2, 'Locked native activation cannot invoke the protected AR action');
-  const arModal = [...liveKit.items].filter(part => part.name?.startsWith('premium-'));
-  assert.equal(arModal.length, 4, 'Locked utility reuses the existing Premium group');
-  const arUpgrade = arModal.find(part => part.name === 'premium-upgrade');
-  arUpgrade.show = 1; arUpgrade.target.onSelect('ray');
-  assert.equal(upgrades.at(-1), surroundings, 'Existing Upgrade route receives the locked utility');
+  assert.equal(notices.length, 4);
+  assert.equal(notices.at(-1), 'Part of AeroBeat Premium');
   tick(1);
   arBars.update({ utilities: [{ id: 'surroundings', selected: false, locked: false }] });
   assert.equal(surroundings.locked, false); assert.equal(selectedStroke(), false);
@@ -1679,28 +1671,20 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
       app: { root, on(type, fn) { updates.set(type, fn); }, off(type) { updates.delete(type); } },
       addTarget(name, entity, options) { const value = { name, entity, ...options }; this.hands.targets.push(value); return value; } };
     primitiveKit = api.createKit(unitLayerRuntime(runtime), pc);
-    let protectedCalls = 0, upgraded;
+    let protectedCalls = 0;
     const locked = primitiveKit.add({ kind: 'plate', x: 800, y: 500, w: 150, h: 100, locked: true, onSelect() { protectedCalls++; } });
-    locked.show = locked.want = 1; primitiveKit.onUpgrade = part => { upgraded = part; };
+    locked.show = locked.want = 1;
     for (const input of ['dwell', undefined]) locked.target.onSelect(input);
     assert.equal(primitiveKit.items.size, 1);
     ink.length = 0; const before = uploads.length; locked.target.onSelect('click');
-    assert.equal(uploads.length - before, 4, 'Four native prompt parts paint once each');
-    const panel = [...primitiveKit.items].find(part => part.key === 'premium-tip');
-    const upgrade = [...primitiveKit.items].find(part => part.key === 'premium-upgrade');
-    const copy = ink.filter(row => row.text !== 'Upgrade');
-    assert.equal(copy.map(row => row.text).join(' '), 'Part of AeroBeat Premium');
-    assert.equal(copy.length, 1, 'Desktop copy fits a measured single line without ellipsis');
-    for (const row of copy) {
-      const size = Number(row.font.match(/([\d.]+)px/)[1]);
-      assert.ok(size >= api.TEXT_MIN && row.x + row.width <= panel.w - 26);
-      assert.ok(row.y - size >= 0 && row.y + size * .25 < upgrade.y - upgrade.h / 2 - (panel.y - panel.h / 2), 'Copy clears actual native Upgrade bounds');
-    }
-    assert.deepEqual([panel.canvas.width, panel.canvas.height], [panel.w * 2, panel.h * 2]);
-    const target = upgrade.target; api.setTheme('winter-holidays');
-    assert.equal(upgrade.target, target, 'Live reskin preserves native target');
-    upgrade.show = upgrade.want = 1; target.onSelect('ray');
-    assert.equal(upgraded, locked); assert.equal(protectedCalls, 0);
+    assert.equal(uploads.length, before, 'Without a notice handler, locked input stays inert');
+    const target = locked.target; api.setTheme('winter-holidays');
+    assert.equal(locked.target, target, 'Live reskin preserves native target');
+    const messages = [];
+    primitiveKit.onPremiumNotice = message => messages.push(message);
+    for (const input of ['pointer', 'xr']) target.onSelect(input);
+    assert.deepEqual(messages, ['Part of AeroBeat Premium', 'Part of AeroBeat Premium']);
+    assert.equal(protectedCalls, 0);
     updates.get('update')(.1); assert.equal(primitiveKit.items.size, 1);
     for (const row of api.themeList()) for (const mode of ['light', 'dark']) {
       api.setTheme(row.id); api.setPalette(mode);
@@ -2891,9 +2875,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       let previewPaused = false, previewReduced = false;
       const previewKit = api.createKit(menu, pc, { profile, vrScale, isMotionPaused: () => previewPaused, isReducedMotion: () => previewReduced }), kitTick = [...updates].at(-1), previousPerformance = globalThis.performance; let previewNow = 1000; globalThis.performance = { now: () => previewNow };
       try {
-        const chrome = previewKit.add({ kind: 'plate', name: 'critic-preview-chrome', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(previewKit, chrome, 'Chrome'); const baseline = updates.size, previewBefore = new Set(updates), calls = [], upgrades = [];
-        previewKit.onUpgrade = (...args) => upgrades.push(args);
-        const upgrade = source => { const p = [...previewKit.items].find(p => p.name === 'premium-upgrade' && !p.removing); assert.ok(p?.target); p.show = p.want = 1; p.target.onSelect('ray'); assert.equal(upgrades.at(-1)[0], source); };
+        const chrome = previewKit.add({ kind: 'plate', name: 'critic-preview-chrome', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(previewKit, chrome, 'Chrome'); const baseline = updates.size, previewBefore = new Set(updates), calls = [], notices = [];
+        previewKit.onPremiumNotice = message => notices.push(message);
         const modes = ['Flow', 'Boxing', 'Mixed'].map((label, i) => ({ id: `host-mode:${i}`, label, selected: !i, locked: Boolean(i), disabled: false }));
         const source = { ...previewModel, modes, theme: { ...previewModel.theme, enabled: true, locked: true, name: 'Host theme' } };
         const s = createPreviewScreen({ kit: previewKit, menu }, { model: source, actions: { selectMode: (...args) => calls.push(['mode', ...args]), setUseTheme: (...args) => calls.push(['theme', ...args]) } });
@@ -2922,7 +2905,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.ok(t.x + (plainMix ? t.width / 2 : t.width) <= right - 12 + .01, 'Mode label clears lock badge and padding');
           }
           assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN, 'Art keeps full native target floors');
-          p.target.onSelect('ray'); if (mode.locked) { assert.equal(calls.length, 1); upgrade(p); } else assert.deepEqual(calls.at(-1), ['mode', mode.id, p, 'ray']);
+          p.target.onSelect('ray'); if (mode.locked) { assert.equal(calls.length, 1); assert.equal(notices.at(-1), 'Part of AeroBeat Premium'); } else assert.deepEqual(calls.at(-1), ['mode', mode.id, p, 'ray']);
         }
         const flow = pick('preview-mode-host-mode:0'), mix = pick('preview-mode-host-mode:2'), boxing = pick('preview-mode-host-mode:1');
         modeRows(flow, mix, boxing, s.parts.find(p => p.name === 'preview-workout'), previewKit.metrics);
@@ -2933,9 +2916,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const paint = painted(theme), b = actualBadge(theme, paint, previewKit.metrics), track = paint.shapes.find(s => s.op === 'fill' && s.color === 'rgba(11,69,102,0.12)' && s.path[0]?.kind === 'rect'), thumb = paint.shapes.find(s => s.op === 'fill' && s.color === '#fff' && s.path[0]?.r === 12);
         assert.ok(track && thumb); const box = track.path[0]; assert.deepEqual([box.w, box.h], [54, 30]); assert.equal(thumb.path[0].p[0], box.p[0] + 15, 'Preview locked Use Theme presents OFF despite enabled host truth'); assert.ok(box.p[0] + 54 + 12 <= b.left + .01);
         for (const t of paint.text) assert.ok(t.x + t.width <= box.p[0] - 12 + .01, 'Actual painted theme copy clears the relocated native switch');
-        const n = calls.length; theme.target.onSelect('pointer'); assert.equal(calls.length, n); upgrade(theme); assert.equal(upgrades.length, 3); assert.equal(source.theme.enabled, true);
+        const n = calls.length; theme.target.onSelect('pointer'); assert.equal(calls.length, n); assert.equal(notices.at(-1), 'Part of AeroBeat Premium'); assert.equal(notices.length, 3); assert.equal(source.theme.enabled, true);
         const retained = s.parts.slice(); s.update({ ...source, theme: { ...source.theme, locked: false } }); const unlocked = painted(theme), unlockedTrack = unlocked.shapes.find(s => s.op === 'fill' && s.path[0]?.kind === 'rect' && s.path[0].w === 54); assert.equal(unlockedTrack.path[0].p[0], api.lockBadgeLayout(theme.w, theme.h, previewKit.metrics).left - 12 - 54, 'Unlocked switch retains permanent common crown reserve'); theme.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['theme', false, theme, 'ray']);
-        s.update({ ...source, busy: true }); const busyCount = calls.length, premiumCount = upgrades.length; for (const p of [theme, pick('preview-mode-host-mode:0')]) p.target.onSelect('ray'); assert.equal(calls.length, busyCount); assert.equal(upgrades.length, premiumCount); retained.forEach((p, i) => assert.equal(s.parts[i], p));
+        s.update({ ...source, busy: true }); const busyCount = calls.length, premiumCount = notices.length; for (const p of [theme, pick('preview-mode-host-mode:0')]) p.target.onSelect('ray'); assert.equal(calls.length, busyCount); assert.equal(notices.length, premiumCount); retained.forEach((p, i) => assert.equal(s.parts[i], p));
         //37.16: actual bound-font fit changes internal rows, never promotes modes outside Settings.
         const fitSource = freezeHome({ ...source, busy: false, modes: source.modes.map(c => ({ ...c, label: c.id === 'host-mode:2' ? 'Mix' : c.label, locked: false })) });
         const checkModeRow = () => {
@@ -4323,6 +4306,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const n = calls.length; for (const p of old.filter(p => p.target)) select(p); assert.equal(calls.length, n); const retiredParts = s.parts.slice(); s.remove(); s.remove(); assert.ok(retiredParts.every(p => p.removing || !p.alive)); assert.ok(chrome.alive && !chrome.removing); assert.equal(updates.size, baseline);
             // h1k/9xo/2m3: existing native tooltip/full-copy/scroll/fixed-header paths only.
             // Revealed edge reflows install SHOW0/want1 owners: tap settles CURRENT visibility only, never motion/guards.
+            const premiumNotices = [];
+            scoped.onPremiumNotice = message => premiumNotices.push(message);
             const edge = createPreviewScreen({ kit: scoped, menu }, { model: { ...previewModel, initialPanel: 'playlist' }, actions }); edge.reveal({ delay: 0 }); const get = name => { const p = edge.parts.find(p => p.name === name); assert.ok(p, `${profile}: ${name}`); return p; }, tap = p => { assert.ok(p.target); for (const part of edge.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, wholeTarget = p => !p.hidden && !p.disabled && !p.target?.disabled && (!p.scrollViewports || p.scrollViewports.some(v => p.x - p.w / 2 >= v.x - .001 && p.x + p.w / 2 <= v.x + v.w + .001 && p.y - p.h / 2 >= v.y - .001 && p.y + p.h / 2 <= v.y + v.h + .001));
             const firstSong = get('preview-song-host-song'), songTop = firstSong.y, countCalls = calls.length;
             for (const unavailableSkippedCount of [3, 2, 0]) {
@@ -4432,7 +4417,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                       assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), tip, 'Disabled lane retains exact approved VR Only hover');
                       p.flash = 0; // Isolate each disabled press from prior enabled selection feedback.
                       const n = calls.length, uploaded = uploads.length, flash = p.flash, snapshot = JSON.stringify(disabledFacts);
-                      const premium = [...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length;
+                      const premium = premiumNotices.length;
                       const scale = p.inner.getLocalScale().clone(), returnedSelect = nativeTarget.onSelect, tracking = menu.hands.tracking, xr = menu.xr.active;
                       nativeTarget.onSelect = () => assert.fail('Focused lane dispatch must not read the returned target method');
                       try {
@@ -4447,7 +4432,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                       assert.equal(calls.length, n, 'Disabled lane cannot dispatch any captured native selection origin');
                       assert.equal(uploads.length, uploaded, 'Disabled lane selection paints nothing optimistically');
                       assert.equal(p.flash, flash, 'Disabled lane does not acquire native selection flash');
-                      assert.equal([...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length, premium, 'Disabled locked lane cannot open Premium');
+                      assert.equal(premiumNotices.length, premium, 'Disabled locked lane cannot open Premium');
                       assert.equal(JSON.stringify(disabledFacts), snapshot);
                       p.target.hover = false; api.updateV2Common(scoped, .1); assert.ok(hover.hidden);
                       edge.update(valueFacts);
@@ -4474,21 +4459,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   for (const unknown of [null, undefined, 'invalid']) { const facts = freezeHome({ ...known, modifiers: known.modifiers.map(c => { if (c.id !== id) return c; const next = { ...c, selected: true }; if (unknown === undefined) delete next[field]; else next[field] = unknown; return next; }) }); edge.update(facts); assert.ok(field === 'lane' ? p.selectionDisabled : p.disabled && p.target.disabled); const n = calls.length; p.flash = 0; const scale = p.inner.getLocalScale().clone(); registeredSelections.get(p.target)('ray'); assert.equal(calls.length, n, 'Unknown value never falls back to selected or generic callback'); assert.equal(p.flash, 0); assert.deepEqual(p.inner.getLocalScale(), scale); const art = edge.parts.find(q => q.name === `${p.name}-copy`) ?? p, text = painted(art).text; if (field === 'hand' || field === 'lane') assert.ok(!text.some(t => ['Off', 'Left', 'Right', '90°', '360°'].includes(t.value))); else assert.ok(!text.some(t => t.value.endsWith('×'))); }
                   edge.update(known); const callback = actions[key]; actions[key] = undefined; try { edge.update(known); assert.ok(p.disabled && p.target.disabled); const n = calls.length; tap(p); assert.equal(calls.length, n, 'Missing named value callback cannot route through selectModifier'); } finally { actions[key] = callback; edge.update(known); }
                   for (const patch of [{ busy: true }, { modifiers: known.modifiers.map(c => c.id === id ? { ...c, disabled: true } : c) }]) { edge.update(freezeHome({ ...known, ...patch })); assert.ok(field === 'lane' && !patch.busy ? p.selectionDisabled : p.disabled && p.target.disabled); const n = calls.length; tap(p); assert.equal(calls.length, n); } edge.update(known);
-                  edge.update(freezeHome({ ...known, modifiers: known.modifiers.map(c => c.id === id ? { ...c, locked: true } : c) })); if (field === 'lane') { assert.equal(p.locked, false, 'Lane crown is display-only; supplied successor options own authorization'); const n = calls.length, premium = [...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length; registeredSelections.get(p.target)('ray'); assert.equal(calls.length, n + 1); assert.equal(calls.at(-1)?.[0], 'setLane'); assert.deepEqual(calls.at(-1).slice(0, 3), ['setLane', id, 'off'], 'Locked 360 cycles to enabled Off'); assert.equal([...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length, premium); } else {
+                  edge.update(freezeHome({ ...known, modifiers: known.modifiers.map(c => c.id === id ? { ...c, locked: true } : c) })); if (field === 'lane') { assert.equal(p.locked, false, 'Lane crown is display-only; supplied successor options own authorization'); const n = calls.length, premium = premiumNotices.length; registeredSelections.get(p.target)('ray'); assert.equal(calls.length, n + 1); assert.equal(calls.at(-1)?.[0], 'setLane'); assert.deepEqual(calls.at(-1).slice(0, 3), ['setLane', id, 'off'], 'Locked 360 cycles to enabled Off'); assert.equal(premiumNotices.length, premium); } else {
                     assert.ok(p.locked);
                     const n = calls.length, tip = [...scoped.items].find(q => q.name === 'v2-tooltip');
                     p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1);
                     assert.ok(!tip.hidden);
+                    const previous = premiumNotices.length;
                     tap(p); assert.equal(calls.length, n, 'Locked value row cannot dispatch a protected value intent');
-                    const close = [...scoped.items].find(q => q.name === 'premium-close' && q.alive && !q.removing);
-                    assert.ok(close?.target, 'Locked value row preserves native Premium policy');
+                    assert.equal(premiumNotices.length, previous + 1);
+                    assert.equal(premiumNotices.at(-1), 'Part of AeroBeat Premium');
                     api.updateV2Common(scoped, .01);
-                    assert.ok(tip.hidden && !tip.root.enabled, 'Held hover immediately clears the Premium actions');
-                    // Also advance the kit's exit fade, not just screen-local handlers.
-                    tap(close);
-                    for (let frame = 0; frame < 8; frame++) { now += 50; for (const fn of updates) fn(.05); }
-                    p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1);
-                    assert.ok(!tip.hidden, 'Description returns after Premium exits');
+                    assert.ok(!tip.hidden, 'Premium notice leaves the hover description alone');
                     p.target.hover = false; api.updateV2Common(scoped, .1);
                   } edge.update(known);
                   const before = edge.parts.slice(), textures = before.map(q => q.tex), alternate = field === 'hand' || field === 'lane' ? 'off' : 1; valueFacts = freezeHome({ ...known, modifiers: known.modifiers.map(c => c.id === id ? { ...c, [field]: alternate } : c) }); edge.update(valueFacts); assert.ok(before.every((q, i) => edge.parts[i] === q)); assert.deepEqual(before.filter((q, i) => q.tex !== textures[i]).map(q => q.name), [(edge.parts.find(q => q.name === `${p.name}-copy`) ?? p).name], 'Only changed value paint is uploaded');
@@ -4515,7 +4496,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     assert.ok(!p.disabled && !p.target.disabled, 'Mode alone never locks Charts'); p.show = p.want = 1; p.target.arm = 0; captured('ray'); assert.equal(calls.length, count + 1, `Charts33/${profile}/editor=${editor}/${mode}/${provider}: fully visible native provider intent`); const expected = editor ? 'setSongCharts' : 'setCharts'; assert.equal(calls.at(-1)?.[0], expected); assert.equal(calls.at(-1)[editor ? 2 : 1], provider === 'aerobeat' ? 'beatsaver' : 'aerobeat', 'Only AeroBeat/BeatSaver cycle; no Charts Auto'); assert.equal(JSON.stringify(facts), snapshot); assert.equal(uploads.length, start, 'Charts intent has no optimistic repaint');
                   }
                   for (const settings of [{ difficulty: 'auto', charts: 'aerobeat', chartsLocked: true }, { difficulty: 'auto', charts: 'aerobeat', chartsLocked: false }, { difficulty: 2, charts: 'beatsaver', chartsLocked: true }]) {
-                    publish(settings); const p = find(`${prefix}-charts`), captured = registeredSelections.get(p.target), count = calls.length, premium = [...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length; assert.ok(p.disabled && p.target.disabled, 'Charts has an actual disabled native affordance for Auto difficulty/host lock'); p.flash = 0; const scale = p.inner.getLocalScale().clone(), snapshot = JSON.stringify(facts); for (const input of ['click', 'ray', 'dwell']) captured(input); assert.equal(calls.length, count); assert.equal(p.flash, 0); assert.deepEqual(p.inner.getLocalScale(), scale); assert.equal(JSON.stringify(facts), snapshot); assert.equal([...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length, premium); assert.ok(painted(p).text.some(t => t.value === (settings.charts === 'aerobeat' ? 'AeroBeat' : 'BeatSaver')), 'Presenter paints supplied effective provider, never fabricates fallback');
+                    publish(settings); const p = find(`${prefix}-charts`), captured = registeredSelections.get(p.target), count = calls.length, premium = premiumNotices.length; assert.ok(p.disabled && p.target.disabled, 'Charts has an actual disabled native affordance for Auto difficulty/host lock'); p.flash = 0; const scale = p.inner.getLocalScale().clone(), snapshot = JSON.stringify(facts); for (const input of ['click', 'ray', 'dwell']) captured(input); assert.equal(calls.length, count); assert.equal(p.flash, 0); assert.deepEqual(p.inner.getLocalScale(), scale); assert.equal(JSON.stringify(facts), snapshot); assert.equal(premiumNotices.length, premium); assert.ok(painted(p).text.some(t => t.value === (settings.charts === 'aerobeat' ? 'AeroBeat' : 'BeatSaver')), 'Presenter paints supplied effective provider, never fabricates fallback');
                   }
                   publish(plain);
                 }
