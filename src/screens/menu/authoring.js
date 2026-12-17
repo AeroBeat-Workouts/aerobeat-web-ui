@@ -25,13 +25,21 @@ export function createAuthoringScreen(context, { model, actions }) {
         const inset = image ? H + 10 : 16;
         if (image) coverRect(g, image, 8, 8, H - 16, H - 16, 12);
         const font = heading ? m.H3 : size, room = W - inset - 12;
-        text(g, clipped(g, label, room, font), align === 'center' ? W / 2 : inset, H / 2 + font * .35,
-          { size: font, weight: heading || on ? 700 : 400, align, max: room, color: on ? palette.highlight : palette.text });
+        const lines = label.split('\n');
+        lines.forEach((value, i) => text(g, clipped(g, value, room, font), align === 'center' ? W / 2 : inset,
+          H * (i + .5) / lines.length + font * .35,
+          { size: font, weight: heading || on ? 700 : 400, align, max: room, color: on ? palette.highlight : palette.text }));
       }, fn, () => !fn, () => []);
     }
     function choices(items, selected, select) {
-      const span = (width + gap) / items.length - gap;
-      items.forEach(([key, label], i) => cell(key, label, () => select(key), { span, left: i * (span + gap), on: selected === key }));
+      const compactAll = kit.profile === 'mobile' && items[0][0] === 'all';
+      const step = (width + gap) / (compactAll ? 2.6 : items.length);
+      let left = 0;
+      items.forEach(([key, label]) => {
+        const span = (compactAll && key === 'all' ? step * .6 : step) - gap;
+        cell(key, label, () => select(key), { span, left, on: selected === key });
+        left += span + gap;
+      });
       row++;
     }
     function line(key, label, fn, options) { cell(key, label, fn, options); row++; }
@@ -40,7 +48,7 @@ export function createAuthoringScreen(context, { model, actions }) {
       const hints = ['', 'Choose a playlist to edit', 'Choose a playlist to delete', 'Audio, cover art and song details', 'Choose a song to edit', 'Choose a song to delete'];
       line('hint', hints[s.task], null, { align: 'left' });
       line('sample', s.task === 3 ? 'Uploads are not available yet.' : 'Sample only · Changes are off', null, { align: 'left' });
-      s.samples.slice(0, count - row).forEach((item, i) => line(`sample-${i}`, `${item.title}  ·  ${item.subtitle}`, null, { align: 'left' }));
+      s.samples.slice(0, count - row).forEach((item, i) => line(`sample-${i}`, item.subtitle ? `${item.title}  ·  ${item.subtitle}` : item.title, null, { align: 'left' }));
       return;
     }
     choices(pages, s.page, actions.page);
@@ -71,7 +79,8 @@ export function createAuthoringScreen(context, { model, actions }) {
     start = Math.min(start, Math.max(0, items.length - limit));
     items.slice(start, start + limit).forEach((item, i) => {
       const n = start + i, span = Math.max(150, hit);
-      cell(`track-${n}`, `${item.title} · ${item.subtitle}`, null, { align: 'left', span: catalog ? width - span - gap : width });
+      const label = `${item.title} · ${item.artist}${kit.profile === 'mobile' ? '\n' : ' · '}${item.sourceLabel}`;
+      cell(`track-${n}`, label, null, { align: 'left', span: catalog ? width - span - gap : width });
       if (catalog) line(`add-${n}`, item.added ? 'Remove' : 'Add', () => actions.add(item.id), { left: width - span, span, on: item.added });
       else {
         row++;
