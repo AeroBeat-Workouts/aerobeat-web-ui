@@ -179,13 +179,15 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
           const { progress: target, progressLimit: limit, percent } = snapshot.status;
           if (snapshot.phase !== 'loading' || target == null) return;
           const elapsed = Math.max(0, now - started);
-          const t = Math.min(1, elapsed / 240);
+          // Several host stages can finish together. Cap catch-up at half a bar per second.
+          const duration = Math.max(240, (target - from) * 4000);
+          const t = Math.min(1, elapsed / duration);
           let value = target;
           if (!kit.reducedMotion) {
             // Catch up to observations, then approach (never reach) the next checkpoint.
             if (t < 1) value = from + (Math.max(from, target) - from) * t * (2 - t);
             else if (percent == null && limit > target && limit <= 1) {
-              const base = Math.max(from, target), wait = elapsed - 240;
+              const base = Math.max(from, target), wait = elapsed - duration;
               value = base + (limit - base) * (wait / (45000 + wait));
               if (Math.abs(value - fill) * initialNode.track.w < 0.25) return;
             }
