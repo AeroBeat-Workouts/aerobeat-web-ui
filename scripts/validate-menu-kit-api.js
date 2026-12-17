@@ -673,6 +673,11 @@ const worlds = api.themeWorlds([{ id: 'winter-holidays', previewImage: '/winter.
   { id: 'winter-holidays--peppermint', previewImage: '/style.webp' }]);
 assert.deepEqual(worlds.map(row => row.id), baseIds, 'Settings lists only worlds, including for admins');
 assert.equal(worlds[1].previewImage, '/winter.webp');
+assert.equal(worlds[0].focusY, 0.78, 'Aqua thumbnail focuses on the sea');
+for (const world of worlds) {
+  assert.ok(world.description.trim(), `${world.id} needs a description`);
+  assert.equal(world.gradient.length, 2);
+}
 const rows = api.themeList();
 assert.deepEqual(rows.filter(row => !row.adminOnly).map(row => row.id), baseIds);
 assert.equal(rows.length, 13); assert.equal(new Set(rows.map(row => row.id)).size, 13);

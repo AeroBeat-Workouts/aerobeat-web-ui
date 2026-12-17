@@ -29,9 +29,18 @@ export function themeList(metadata = []) {
   });
 }
 
+const worldArt = {
+  // Show Aqua's sea rather than its pale horizon in short rows.
+  'frutiger-aqua': { description: 'Clear water and bright clouds over a calm sea.', gradient: ['#7CC8F0', '#2EC9CF'], focusY: 0.78 },
+  'winter-holidays': { description: 'Snowy pines, cabin lights and a glowing tree.', gradient: ['#0E4C6B', '#DCEAF2'] },
+  'new-years': { description: 'Fireworks over a city skyline on the night sea.', gradient: ['#141B4D', '#4A2E7A'] },
+  'frutiger-aero': { description: 'Green meadows, glass towers and floating bubbles.', gradient: ['#8FD3F4', '#5DBB3F'] },
+};
+
 /** Settings lists worlds, not border studies, for every athlete including admins. */
 export function themeWorlds(metadata = []) {
-  return themeList(metadata).filter(row => row.id === row.baseId);
+  return themeList(metadata).filter(row => row.id === row.baseId)
+    .map(row => ({ ...row, ...worldArt[row.id] }));
 }
 
 /** Select by a stable row id. {border} is an INTERNAL convenience.
