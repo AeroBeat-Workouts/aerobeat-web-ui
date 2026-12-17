@@ -4642,6 +4642,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const panel = find('pause-panel'), header = painted(find('pause-header')).text, song = painted(find('pause-song')).text, secondary = Math.round((m.BODY + m.TEXT_MIN) / 2);
                 assert.ok(artCalls.some(args => args[0] === model.song.artwork), 'Native cover painter receives the actual supplied artwork'); assert.equal(panel.w, Math.min(900, profile === 'mobile' ? L.centre.w : L.width - 2 * L.inset)); assert.equal(panel.h, Math.min(650, L.centre.h)); if (L.centre.top + panel.h / 2 <= 523 && L.centre.bottom - panel.h / 2 >= 523) assert.equal(panel.y, 523);
                 assert.equal(header.find(t => t.value === model.playlist.name).size, m.H3); assert.equal(header.find(t => t.value === model.score).size, m.H3); assert.equal(header.find(t => t.value === model.pausedLabel).size, m.TEXT_MIN); assert.equal(song.find(t => t.value === model.song.title).size, m.H2); for (const value of [model.song.artist, model.song.time, model.song.position]) assert.equal(song.find(t => t.value === value).size, secondary);
+                for (const title of ['Enemy', 'Imagine Dragons – Enemy', 'Imagine Dragons – Enemy (Live)']) {
+                  targeted({ ...model, song: { ...model.song, title } }, ['pause-song']);
+                  const ink = painted(find('pause-song')).text.filter(t => t.x === 108 && t.y < 94);
+                  assert.equal(ink.map(t => t.value).join(' '), title);
+                  for (const line of ink) assert.equal(line.color, api.palette.text, `${profile} Pause title uses Up next text ink: ${title}`);
+                }
                 const dailyTitle = 'Green Day - Wake Me Up When September Ends';
                 targeted({ ...model, song: { ...model.song, title: dailyTitle } }, ['pause-song']);
                 const [first, second, artist] = painted(find('pause-song')).text;

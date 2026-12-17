@@ -132,7 +132,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
             if (lines.length <= 2 || size === min) break;
             size--;
           } while (true);
-          if (lines.length < 2) fitText(g, s.title, 108, 54, { size: m.H2, max });
+          if (lines.length < 2) fitText(g, s.title, 108, 54, { size: m.H2, max, color: palette.text });
           else {
             text(g, lines[0], 108, 29, { size, max });
             text(g, lines.slice(1).join(' '), 108, 59, { size, max });
