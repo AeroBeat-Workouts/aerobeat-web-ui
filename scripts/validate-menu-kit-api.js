@@ -680,6 +680,10 @@ for (const world of worlds) {
   assert.ok(world.description.trim(), `${world.id} needs a description`);
   assert.equal(world.gradient.length, 2);
 }
+assert.deepEqual(Object.fromEntries(worlds.map(row => [row.id, row.border])), {
+  'frutiger-aqua': null, 'winter-holidays': 'christmas-lights',
+  'new-years': 'gold-sparkle', 'frutiger-aero': null,
+}, 'The four selectable worlds use their approved panel frames without selecting a study');
 const rows = api.themeList();
 assert.deepEqual(rows.filter(row => !row.adminOnly).map(row => row.id), baseIds);
 assert.equal(rows.length, 13); assert.equal(new Set(rows.map(row => row.id)).size, 13);
@@ -1603,6 +1607,7 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
   const paint = { font: '',
     save() { stack.push(this.font); }, restore() { this.font = stack.pop(); },
     scale() {}, beginPath() {}, closePath() {}, fillRect() {},
+    clip() {}, rect() {}, translate() {}, rotate() {}, ellipse() {},
     moveTo(...xy) { paths.push(['moveTo', ...xy]); }, lineTo(...xy) { paths.push(['lineTo', ...xy]); },
     fill() { fills.push(this.fillStyle); }, stroke() { strokes.push([this.strokeStyle, this.lineWidth]); },
     roundRect(...args) { rects.push(args); }, arc(...args) { arcs.push(args); },

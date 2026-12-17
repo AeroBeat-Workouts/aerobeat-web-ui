@@ -8,8 +8,9 @@ const bases = [
   { id: 'new-years', label: 'New Year’s', tokens: { surface: '#F7EED9', text: '#0E1B3D', muted: '#344565', accent: '#E9B949', border: '#E9B949', backing: '#F7EED9' }, borders: [['gold-sparkle', 'Gold champagne bubbles & glints'], ['confetti', 'Confetti celebration']] },
   { id: 'frutiger-aero', label: 'Frutiger Aero', tokens: aqua, borders: [['aero-bevel', 'Chrome-aqua bevel & highlight sweep'], ['aero-aurora', 'Aurora edge ribbons'], ['aero-droplets', 'Condensation glass & lens flare'], ['white-lacquer', 'White glossy edge'], ['chrome-cobalt', 'Chrome & cobalt']] },
 ];
+const worldBorders = { 'winter-holidays': 'christmas-lights', 'new-years': 'gold-sparkle' };
 const catalog = bases.flatMap(base => [
-  { id: base.id, baseId: base.id, label: base.label, border: null, adminOnly: false },
+  { id: base.id, baseId: base.id, label: base.label, border: worldBorders[base.id] ?? null, adminOnly: false },
   ...base.borders.map(([border, label]) => ({ id: `${base.id}--${border}`, baseId: base.id, label: `${base.label} — ${label}`, border, adminOnly: true })),
 ]).map(row => Object.freeze(row));
 const listeners = new Set();
@@ -50,7 +51,9 @@ export function setTheme(id, { border } = {}) {
   let row = catalog.find(entry => entry.id === id);
   if (!row) return false;
   if (border !== undefined) {
-    row = catalog.find(entry => entry.baseId === row.baseId && entry.border === border);
+    // Null resets a study to the world default, which may itself be decorated.
+    const id = border === null ? row.baseId : `${row.baseId}--${border}`;
+    row = catalog.find(entry => entry.id === id);
     if (!row) return false;
   }
   Object.assign(theme, row, { active: true });
