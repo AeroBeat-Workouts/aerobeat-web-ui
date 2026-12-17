@@ -404,9 +404,11 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           const h = Math.min(H, TEXT_MIN * 18);
           rowBackground(g, W, h);
           const center = (label, y, size, color) => text(g, label, W / 2, y * h, { size, color, align: 'center', max: W - 24 });
-          if (progress.kind !== 'scores' && !progress.empty) {
-            const title = wholeLines(progress.label, W - 24, BODY);
-            const detail = wholeLines(progress.detail, W - 24, TEXT_MIN);
+          const audienceCopy = audience !== 'personal' ? progress.audienceCopy?.[audience] : null;
+          const copy = audienceCopy ?? (progress.kind !== 'scores' && !progress.empty ? progress : null);
+          if (copy) {
+            const title = wholeLines(copy.label, W - 24, BODY);
+            const detail = wholeLines(copy.detail, W - 24, TEXT_MIN);
             const titleH = title.length * BODY * 1.3, detailH = detail.length * TEXT_MIN * 1.3;
             const copyTop = Math.max(12, (h - titleH - TARGET_GAP - detailH) / 2);
             title.forEach((line, i) => text(g, line, W / 2, copyTop + BODY + i * BODY * 1.3,
