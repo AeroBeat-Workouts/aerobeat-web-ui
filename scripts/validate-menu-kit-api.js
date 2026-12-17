@@ -3116,7 +3116,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const status = () => stream.parts.find(p => p.name === 'search-scroll-status');
             settle(); assert.deepEqual(more, ['query']);
             stream.update(page(1, { loading: true })); settle(); assert.equal(painted(status()).text[0].value, 'Loading more…');
-            stream.update(page(2)); settle(); assert.deepEqual(more, ['query', 'query']);
+            const down = () => stream.parts.find(p => p.name === 'search-results-down');
+            assert.ok(down().disabled);
+            stream.update(page(2)); settle(); assert.deepEqual(more, ['query'], 'adding sparse matches must not rearm automatic loading');
+            assert.ok(!down().disabled); select(down()); settle(); assert.deepEqual(more, ['query', 'query']);
             stream.update(page(2, { canNext: false })); settle(); assert.equal(painted(status()).text[0].value, 'End of results');
             stream.remove(); assert.equal(updates.size, baseline);
           } finally { searchKit.dispose(); }

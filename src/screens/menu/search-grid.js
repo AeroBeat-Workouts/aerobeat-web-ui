@@ -38,7 +38,7 @@ function drawCover(g, W, H, record, metrics) {
 
 // Search owns the surrounding panel and rebuilds the grid when result identities change.
 export function createSearchGrid({ kit, menu, x, width, top, bottom, records, onSelect,
-  owner, disabled, busy, hidden, toggleBookmark, initialRow = 0, onRowChange, arrowY }) {
+  owner, disabled, busy, hidden, toggleBookmark, canContinue, onContinue, initialRow = 0, onRowChange, arrowY }) {
   const read = records, hoverCards = new Set();
   const ctx = { kit, menu }, { TARGET_GAP: gap, TARGET_MIN: hit } = kit.metrics;
   const columns = Math.max(2, Math.min(4, Math.floor((width + gap) / (210 + gap))));
@@ -64,6 +64,10 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   motion.paint = mute => {
     paint(mute || busy());
     for (const arrow of motion.arrows) arrow.hidden = hidden();
+    const down = motion.arrows[1];
+    if (down && onContinue && !mute && !motion.busy && row === limit && canContinue()) {
+      if (disableTarget(menu, down, false)) down.redraw();
+    }
   };
 
   for (let i = 0; i < count; i++) {
@@ -107,10 +111,13 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
     }
     tiles.push({ tile, bookmark, place, cx, index, last: record() });
   }
-  if (limit) {
+  if (limit || onContinue) {
     const dx = (hit + gap) / 2;
     motion.arrows = [homeV2Chevron(ctx, 'search-results-up', x - dx, arrowY, 'up', !start, () => motion.move(-1)),
-      homeV2Chevron(ctx, 'search-results-down', x + dx, arrowY, 'down', start === limit, () => motion.move(1))];
+      homeV2Chevron(ctx, 'search-results-down', x + dx, arrowY, 'down', start === limit, () => {
+        if (row < limit) motion.move(1);
+        else if (!removed && !motion.busy) onContinue?.();
+      })];
   }
   motion.paint();
   const stop = attachScrollTicker(menu, motions, movers);

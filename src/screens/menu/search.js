@@ -19,7 +19,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
   let row = model.initialRow ?? 0, offset = 0, cleanup, epoch = 0, removed = false, revealed = false, revealOptions;
   const sections = new Map(), ctx = { kit, menu, ctx: menu.context };
   const parts = () => [...sections.values()].flatMap(section => section.parts);
-  let requestedLength = -1;
+  let requestedRow = -1;
   function stopInput() { epoch++; const end = cleanup; cleanup = null; end?.(); }
   function startInput(p, input) {
     if (snapshot.queryDisabled || (menu.xr.active && snapshot.typing)) return;
@@ -124,7 +124,14 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
         text(g, title, W / 2, y, { size: heading, align: 'center', max: W });
         text(g, f.detail ?? (noMatches ? 'Try a different filter or search.' : ''), W / 2, y + detail + 20, { size: detail, weight: 400, color: palette.mutedText, align: 'center', max: W });
       }, undefined, { kind: 'plate', noMat: true, depth: 1.7 });
+      const canContinue = () => !dead && !removed && !busy() && snapshot.paging?.canNext && !snapshot.paging.loading && snapshot.feed.status !== 'error';
+      function requestMore() {
+        if (!canContinue()) return;
+        requestedRow = Math.max(row, requestedRow);
+        actions.loadMore(snapshot.paging.id, owner, undefined);
+      }
       const grid = createSearchGrid({ kit, menu, owner, x, width, top: top + pad, bottom: arrowY - hit / 2 - gap, arrowY,
+        canContinue, onContinue: snapshot.paging && actions.loadMore ? requestMore : undefined,
         records: () => snapshot.results, busy, hidden,
         // An empty loading grid has no settled row to save over the returning athlete's position.
         initialRow: snapshot.feed.status === 'loading' && !snapshot.results.length ? 0 : row,
@@ -146,9 +153,8 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
           if (dead || removed || !page) return;
           const next = hidden() || !count ? '' : page.loading ? 'Loading more…' : !page.canNext && row >= grid.limit ? 'End of results' : '';
           if (label !== next) { label = next; status.hidden = !label; if (label) status.redraw(); }
-          if (busy() || page.loading || !page.canNext || row < grid.limit - 1 || requestedLength === count || snapshot.feed.status === 'error') return;
-          requestedLength = count;
-          actions.loadMore(page.id, owner, undefined);
+          // Sparse matches can rebuild the grid without moving the athlete.
+          if (row >= grid.limit - 1 && row > requestedRow) requestMore();
         };
         menu.app.on('update', checkEnd);
         dispose = () => { menu.app.off('update', checkEnd); grid.remove(); };
@@ -197,7 +203,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
     update(next) {
       if (removed) return;
       const prior = snapshot, reset = next.libraryFilter !== prior.libraryFilter || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
-      snapshot = next; if (reset) { row = 0; requestedLength = -1; }
+      snapshot = next; if (reset) { row = 0; requestedRow = -1; }
       const live = kit.layout;
       if (profile !== kit.metrics.id || live.width !== layout.width || live.height !== layout.height || live.centre.top !== layout.centre.top || live.centre.bottom !== layout.centre.bottom || live.centre.w !== layout.centre.w) return install();
       if (sections.has('filters')) {
