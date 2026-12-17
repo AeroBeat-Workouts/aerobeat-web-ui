@@ -144,8 +144,9 @@ export function workoutRows(model, m, centre, inner, lines) {
         fitText(g,scoreFormat.format(value),x,H - m.BODY * .45,{ size:m.BODY, align:'center', color:palette.text, max:width - 12 });
       });
     });
-    top += gap;
+    if (model.status) top += gap;
   }
   label('results-status', model.status, caption, palette.text);
-  return { rows, height:top + gap };
+  // The footer already reserves the target gap below the viewport.
+  return { rows, height:top };
 }
