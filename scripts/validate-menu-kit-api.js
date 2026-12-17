@@ -4329,7 +4329,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             narrow('results');
             const score = find('preview-results-board'), scoreInk = painted(score).text;
-            const boardText = () => painted(score).text.map(t => t.value).filter(Boolean);
+            const boardText = () => painted(find('preview-results-board')).text.map(t => t.value).filter(Boolean);
             assert.deepEqual(boardText(), ['Personal Best', model.progress.best.value, model.progress.best.detail]);
             const [heading, value, detail] = scoreInk;
             assert.deepEqual([heading.size, value.size, detail.size], [m.BODY, m.H1, m.TEXT_MIN]);
@@ -4347,15 +4347,76 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             let live = { ...model, mode: 'host:mode-a' }; publish(live, []); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail'));
             live = { ...live, modes: live.modes.map((c, i) => i ? c : { ...c, detail: 'Updated host detail' }) }; publish(live, ['preview-mode-host:mode-a']); { const mode = seek('preview-mode-host:mode-a'); for (const t of menu.hands.targets) t.hover = false; mode.show = mode.want = 1; mode.target.hover = mode.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.ok(tip); assert.equal(painted(tip).text.map(t => t.value).join(' '), 'Updated host detail'); mode.target.hover = false; api.updateV2Common(scoped, .1); retain(); }
             narrow('results');
-            const board = find('preview-results-board'), boardParts = s.parts.slice();
+            const board = find('preview-results-board'), boardParts = s.parts.slice(), boardTargets = boardParts.map(p => p.target);
+            const retainBoard = () => assert.ok(boardParts.every((p, i) => s.parts[i] === p && p.target === boardTargets[i]), 'Scoreboard updates retain current native parts and targets');
+            const boardRedraws = new Set(); boardParts.forEach(p => { const fn = p.redraw; p.redraw = (...args) => { boardRedraws.add(p.name); return fn(...args); }; });
             const publishScore = progress => {
               live = { ...live, progress };
               const start = uploads.length; s.update(live);
-              assert.ok(boardParts.every((p, i) => s.parts[i] === p));
+              retainBoard();
               assert.equal(uploads.length, start + 1, 'Only Scoreboard uploads on progress change');
               return painted(board).text.map(t => t.value).filter(Boolean);
             };
             const emptyScore = ['Personal Best', 'No results yet', 'Finish this playlist to score.'];
+            // 1l3p: real native audience callbacks consume distinct supplied rankings, not host intents.
+            const ranked = freezeHome({ ...model.progress,
+              friends: [['Friend A', '41 000', false], ['You', '39 000', true]],
+              global: [['World A', '91 000', false], ['You', '89 000', true]],
+              audienceCopy: { friends: { label: 'Sign in', detail: 'See friends scores.' }, global: { label: 'Unavailable', detail: 'No global rankings.' } } });
+            const refreshed = freezeHome({ ...ranked,
+              best: { ...ranked.best, value: '99 999', detail: 'Updated best day' },
+              friends: [['You', '42 000', true], ['Friend B', '40 000', false]],
+              global: [['World B', '95 000', false], ['You', '92 000', true]] });
+            const audienceText = (progress, key) => key === 'personal'
+              ? ['Personal Best', progress.best.value, progress.best.detail]
+              : progress[key].flatMap(([name, value], i) => [`${i + 1}   ${name}`, value]);
+            publishScore(ranked);
+            for (const key of ['personal', 'friends', 'global']) {
+              const beforeCalls = calls.length;
+              boardRedraws.clear(); select(find(`preview-results-${key}`)); retainBoard();
+              assert.deepEqual([...boardRedraws].sort(), ['preview-results-board', 'preview-results-friends', 'preview-results-global', 'preview-results-personal']);
+              assert.equal(calls.length, beforeCalls, 'Audience selection is local presentation, not a host intent');
+              assert.deepEqual(boardText(), audienceText(ranked, key), `${profile}/${key}: native tab displays its supplied audience`);
+              if (key !== 'personal') {
+                const ink = painted(board).text;
+                ranked[key].forEach((row, i) => assert.ok(ink.slice(i * 2, i * 2 + 2).every(t => t.color === (row[2] ? api.palette.highlight : api.palette.text)), 'Only supplied self rows receive the highlight'));
+              }
+              boardRedraws.clear();
+              assert.deepEqual(publishScore(refreshed), audienceText(refreshed, key), `${profile}/${key}: immutable progress replacement refreshes the selected audience`);
+              assert.deepEqual([...boardRedraws], ['preview-results-board'], 'Progress replacement redraws only the retained Scoreboard');
+              assert.deepEqual(publishScore(ranked), audienceText(ranked, key));
+            }
+            // Empty Guest audiences show distinct supplied copy, never the supplied Personal best.
+            {
+              let guestModel = freezeHome({ ...model, initialPanel: 'results', progress: { ...ranked, friends: [], global: [] } });
+              const signIns = [], guest = createPreviewScreen({ kit: scoped, menu }, { model: guestModel, actions: { signIn: (...args) => signIns.push(args) } });
+              const part = name => { const p = guest.parts.find(p => p.name === name); assert.ok(p); return p; };
+              const tap = p => { for (const item of guest.parts) item.show = item.want; p.show = p.want = 1; assert.ok(p.target && !p.hidden && !p.disabled && !p.target.disabled); p.target.onSelect('ray'); };
+              const text = () => painted(part('preview-results-board')).text.map(t => t.value).filter(Boolean).join(' ');
+              try {
+                guest.reveal({ delay: 0 });
+                assert.equal(text(), audienceText(ranked, 'personal').join(' '));
+                const held = guest.parts.slice(), targets = held.map(p => p.target), redrawn = new Set();
+                held.forEach(p => { const fn = p.redraw; p.redraw = (...args) => { redrawn.add(p.name); return fn(...args); }; });
+                for (const key of ['friends', 'global']) {
+                  tap(part(`preview-results-${key}`));
+                  assert.equal(signIns.length, 0, 'Guest audience tabs do not invoke sign-in');
+                  const copy = ranked.audienceCopy[key];
+                  assert.equal(text(), `${copy.label} ${copy.detail}`, `${profile}/${key}: Guest empty audience uses its own copy despite non-null Personal best`);
+                  const audienceCopy = { ...ranked.audienceCopy, [key]: { label: `${copy.label} now`, detail: `${copy.detail} Updated.` } };
+                  guestModel = freezeHome({ ...guestModel, progress: { ...guestModel.progress, audienceCopy } });
+                  redrawn.clear(); const start = uploads.length; guest.update(guestModel);
+                  assert.deepEqual([...redrawn], ['preview-results-board']); assert.equal(uploads.length, start + 1);
+                  assert.ok(held.every((p, i) => guest.parts[i] === p && p.target === targets[i]), 'Guest copy replacement retains current parts and targets');
+                  assert.equal(text(), `${audienceCopy[key].label} ${audienceCopy[key].detail}`, 'Immutable audienceCopy replacement refreshes the selected Guest fallback');
+                  redrawn.clear(); const unchanged = uploads.length; guest.update(guestModel); assert.equal(uploads.length, unchanged); assert.equal(redrawn.size, 0);
+                }
+                tap(part('preview-results-personal'));
+                assert.equal(text(), audienceText(ranked, 'personal').join(' '), 'Guest audience copy never replaces the supplied Personal best');
+                const board = part('preview-results-board'); tap(board); assert.deepEqual(signIns, [[board, 'ray']], 'Existing Guest board sign-in callback is preserved');
+              } finally { guest.remove(); }
+            }
+            select(find('preview-results-personal'));
             assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, value: '54 321' } }), ['Personal Best', '54 321', 'Host best day']);
             assert.deepEqual(publishScore({ ...model.progress, best: null }), emptyScore);
             assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, detail: null } }), ['Personal Best', '98 765']);
