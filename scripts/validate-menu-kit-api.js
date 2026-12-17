@@ -1448,6 +1448,22 @@ try {
   assert.equal(liveKit.items.size, beforeKeyboard, 'XR search adds no world keys');
   stopSearch(); stopSearch(); assert.equal(inputs.size, 0);
   assert.equal(submitted.length, 2); assert.equal(canceled.length, 1);
+  const drafts = [], commits = [];
+  entry.requestQuery({ onChange: value => drafts.push(value), onSubmit: value => commits.push(value) });
+  const ime = globalThis.document.activeElement;
+  ime.dispatchEvent(new Event('compositionstart'));
+  ime.dispatchEvent(Object.assign(new Event('compositionupdate'), { data: 'Van' }));
+  assert.deepEqual(drafts, ['Van'], 'Show composition text before the native value changes');
+  keyEvent(ime, 'Enter', true);
+  ime.value = 'Vanda';
+  ime.dispatchEvent(new Event('compositionend'));
+  ime.dispatchEvent(new Event('input'));
+  assert.deepEqual(drafts, ['Van', 'Vanda'], 'Mirror committed text once');
+  assert.deepEqual(commits, []);
+  ime.value = 'Vandalize';
+  ime.dispatchEvent(new Event('change'));
+  ime.dispatchEvent(new Event('blur'));
+  assert.deepEqual(commits, ['Vandalize'], 'System keyboard change can be the only completion event');
   const xrCommits = [];
   for (const [event, value] of [['blur', 'dance'], ['Enter', ''], ['Enter', 'abcdef'], ['search', 'queen'], ['insertLineBreak', 'rock'], ['insertParagraph', 'pop']]) {
     entry.requestQuery({ value: 'old', maxLength: 5, onSubmit: text => xrCommits.push(text) });

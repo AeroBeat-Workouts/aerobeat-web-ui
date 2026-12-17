@@ -96,6 +96,9 @@ export function createTextEntry(kit, menu) {
     let input = null;
     let keys = [];
     const keyboardEvents = ['keydown', 'keyup', 'keypress'];
+    let composition;
+    const queryEvents = { search: submit, change: submit, beforeinput: softEnter,
+      compositionstart: startComposition, compositionupdate: previewComposition, compositionend: change };
 
     function cleanup() {
       if (ended) return;
@@ -104,8 +107,7 @@ export function createTextEntry(kit, menu) {
       if (input) {
         input.removeEventListener('input', change);
         input.removeEventListener('blur', submit);
-        input.removeEventListener('search', submit);
-        input.removeEventListener('beforeinput', softEnter);
+        for (const [type, handler] of Object.entries(queryEvents)) input.removeEventListener(type, handler);
         for (const type of keyboardEvents) input.removeEventListener(type, keyEvent);
         input.remove();
         input = null;
@@ -117,11 +119,19 @@ export function createTextEntry(kit, menu) {
       current = value.slice(0, maxLength);
       onChange?.(current);
     }
+    function startComposition() {
+      // The keyboard may report pre-edit text before updating the DOM value.
+      composition = { prefix: input.value.slice(0, input.selectionStart ?? input.value.length),
+        suffix: input.value.slice(input.selectionEnd ?? input.value.length) };
+    }
+    function previewComposition(event) {
+      if (composition) set(composition.prefix + event.data + composition.suffix);
+    }
     function change() {
       if (ended) return;
       const value = input.value.slice(0, maxLength);
-      input.value = value;
-      set(value);
+      if (input.value !== value) input.value = value;
+      if (value !== current) set(value);
     }
     function submit() {
       if (ended) return;
@@ -167,8 +177,7 @@ export function createTextEntry(kit, menu) {
       Object.assign(input, { type: isName ? 'text' : isEmail ? 'email' : 'search', id: isName ? 'name-entry-input' : isEmail ? 'email-entry-input' : 'search-v2-input', autocomplete: 'off', spellcheck: false, maxLength, value: current });
       input.enterKeyHint = isName || isEmail ? 'done' : 'search';
       if (mode === 'query') {
-        input.addEventListener('search', submit);
-        input.addEventListener('beforeinput', softEnter);
+        for (const [type, handler] of Object.entries(queryEvents)) input.addEventListener(type, handler);
       }
       if (isEmail) input.inputMode = 'email';
       input.setAttribute('aria-label', label);
