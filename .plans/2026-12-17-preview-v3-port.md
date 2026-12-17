@@ -5,6 +5,9 @@ Owner: session-06f3d9d1-7928-4bf7-9598-040351850733.
 Bead: aerobeat-web-ui-hqvv (GitHub #207). Design: aerobeat-web-ui-s1d (closed history).
 
 ## Current decision
+### Human eyes-on approval, December17 at12:53 PM ET
+bb75 relayed Derrick: "Besides that feedback on the playlist preview screen, those UI updates are approved." His eyes-on approval replaces the unavailable exact-fidelity artifact gate. The Preview v3 first release (panels plus combined control) is authorized for Latest only after all three fixes below, including actual BeatSaver playback. Share/Report is left out of this first release; preserve unrelated existing behavior and coordinate exact release inclusion with467. Then hand to467 for publication and verify Latest Guest desktop/phone, send fresh captures and actual results. If a fix grows beyond the bounded slice, report before shipping without it. This supersedes historical no-replacement/no-publication statements below; no approval to omit any fix.
+
 ### Superseding human feedback, December17 at12:50 PM ET
 bb75 relayed Derrick's review of the Cookie side-by-side. Record on delivery #207:
 1. "Remove the 'Coming' text on BeatSaver, that needs to be supported." Support real BeatSaver selection/play using467's stored-map binding and ec14h readiness API. Retain the approved difficulty mask; absent package levels stay disabled. This supersedes the earlier AeroBeat-only/Coming scope, not the publication hold.
@@ -33,6 +36,8 @@ Deliver the approved Scoreboard/Settings panels, combined Difficulty/Chart picke
 - Demo reference f9d66e10; target menu-layouts8d16f7e0.
 
 ## UI Fidelity
+Current acceptance: Derrick's December17 12:53 PM ET eyes-on approval explicitly replaces the prior exact-fidelity gate below. Approved presentation revision4 is the reviewed real-build side-by-side plus his three requested fixes. Preserve original rev3 assets/history; do not claim a token/pixel fidelity PASS or reconstruct a matcher. New actual desktop/phone captures, fresh artifact review, full validator and real BeatSaver playback remain required before conditional publication. Historical declaration follows for traceability only; its exact-artifact gate is superseded, not silently waived.
+
 ```yaml
 ui_fidelity:
   design_truth:
