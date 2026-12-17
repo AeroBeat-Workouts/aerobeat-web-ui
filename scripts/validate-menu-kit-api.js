@@ -3622,6 +3622,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length, 'Staged bodies share one kit without native-ID collision');
         for (const p of candidate.parts.filter(p => p.target)) { assert.ok(p.disabled && p.target.disabled); p.show = p.want = 1; p.target.onSelect('ray'); }
         assert.equal(calls.length, globalCount, 'Missing actions cannot invoke an old host callback');
+        const immediate = { ...goalModel, showBack: false, saveLabel: null, selectedDays: 3 };
+        screen.update(immediate);
+        assert.ok(!screen.parts.some(p => p.name === 'weekly-goal-save'));
+        const four = choose(screen, 'weekly-goal-4');
+        screen.update({ ...immediate, selectedDays: 4 });
+        assert.equal(choose(screen, 'weekly-goal-4'), four);
+        assert.equal(four.accent, true);
+        screen.update({ ...immediate, saveLabel: 'Continue' });
+        assert.equal(choose(screen, 'weekly-goal-save').label, 'Continue');
         screen.remove(); screen.remove(); assert.ok(candidate.parts.every(p => p.alive && !p.removing));
         candidate.remove(); candidate.remove(); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
       } finally { goalKit.dispose(); }

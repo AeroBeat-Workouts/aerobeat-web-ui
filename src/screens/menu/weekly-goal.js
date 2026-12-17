@@ -22,7 +22,7 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
     const labelSize = Math.round((m.BODY + m.TEXT_MIN) / 2);
     const cw = Math.max(target, (inner - m.TARGET_GAP * (perRow - 1)) / perRow), ch = Math.max(target, m.id === 'mobile' ? 90 : 110, m.H2 + labelSize + 24);
     return { m, c, w, inner, top, target, perRow, cw, ch, labelSize,
-      shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.h, w, top, c.bottom, Boolean(s.showBack)] };
+      shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.h, w, top, c.bottom, Boolean(s.showBack), s.saveLabel !== null] };
   }
   function install(next) {
     let candidate;
@@ -92,7 +92,7 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
       const buttonW = snapshot.showBack ? Math.min(400, (inner - m.TARGET_GAP) / 2) : Math.min(inner, 400);
       const left = c.x - inner / 2;
       if (snapshot.showBack) back = pageButton('weekly-goal-back', left + buttonW / 2, buttonW, false, backBlocked, (p, input) => actions.back?.(p, input));
-      save = pageButton('weekly-goal-save', snapshot.showBack ? left + inner - buttonW / 2 : c.x, buttonW, true, saveBlocked, (p, input) => actions.save?.(snapshot.selectedDays, p, input));
+      if (snapshot.saveLabel !== null) save = pageButton('weekly-goal-save', snapshot.showBack ? left + inner - buttonW / 2 : c.x, buttonW, true, saveBlocked, (p, input) => actions.save?.(snapshot.selectedDays, p, input));
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
       menu.app.on('update', tick);
     } catch (error) {
@@ -108,9 +108,11 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
           choices.forEach((it, i) => { if (i + 1 === priorDays || i + 1 === chosen()) { it.accent = i + 1 === chosen(); it.redraw(); } });
         }
         choices.forEach(it => gate(it, chooseBlocked()));
-        const saveGateChanged = disableTarget(menu, save, saveBlocked());
-        save.label = snapshot.saveLabel;
-        if (saveGateChanged || prior.saveLabel !== snapshot.saveLabel) save.redraw();
+        if (save) {
+          const saveGateChanged = disableTarget(menu, save, saveBlocked());
+          save.label = snapshot.saveLabel;
+          if (saveGateChanged || prior.saveLabel !== snapshot.saveLabel) save.redraw();
+        }
         if (back) gate(back, backBlocked());
       },
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
