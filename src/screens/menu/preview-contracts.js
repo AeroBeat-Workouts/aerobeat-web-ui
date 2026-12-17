@@ -35,7 +35,7 @@
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
  * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
  * @typedef {ReadonlyArray<readonly [string,string,boolean]>} PreviewRankings
- * @typedef {Readonly<{kind:'scores',name?:string,completions?:string,last:PreviewScoreCell|null,best:PreviewScoreCell|null,friends?:PreviewRankings,global?:PreviewRankings}>} PreviewProgressScores
+ * @typedef {Readonly<{kind:'scores',name?:string,completions?:string,last:PreviewScoreCell|null,best:PreviewScoreCell|null,friends?:PreviewRankings,global?:PreviewRankings,audienceCopy?:Partial<Record<'friends'|'global',PreviewProgressCopy>>}>} PreviewProgressScores
  * @typedef {PreviewProgressCopy|PreviewProgressScores} PreviewProgress
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
@@ -64,6 +64,9 @@
  * Legacy progress label/detail (with omitted kind or kind:'copy') is unchanged.
  * kind:'scores' shows the supplied personal best or an empty state. Friends and
  * Global accept ranked [name, score, isSelf] tuples with host-formatted values.
+ * Optional audienceCopy supplies independent Friends/Global empty or unavailable
+ * label/detail copy. It does not replace available ranked rows or Personal best.
+ * The host supplies authentication, service availability and device-local facts.
  * No sample scores, clock or saved-state inference.
  * Mode detail is hover-only; the Settings panel has no visible mode-detail row.
  * Theme reason is optional
