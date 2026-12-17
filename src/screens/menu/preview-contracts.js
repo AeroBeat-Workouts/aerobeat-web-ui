@@ -25,7 +25,7 @@
  * hand?:'off'|'left'|'right'|null,rate?:1|1.25|0.75|null,
  * lane?:PreviewLane|null,options?:ReadonlyArray<PreviewLaneOption>
  * }>} PreviewModifier
- * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean,beatsaverAvailable?:boolean}>} PreviewSettings
+ * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean,beatsaverAvailable?:boolean,beatsaverDifficulties?:ReadonlyArray<number>}>} PreviewSettings
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
  * @typedef {Readonly<{id:string,label:string,disabled?:boolean}>} PreviewReportOption
  * @typedef {Readonly<{playing:boolean,enabled:boolean,reason?:string|null}>} PreviewAudio
@@ -48,8 +48,12 @@
  * The free playlist and song pickers send difficulty and provider together.
  * Auto and Easy use AeroBeat. BeatSaver is Coming and native-disabled unless
  * the relevant playlist/song settings explicitly set beatsaverAvailable:true.
- * That capability enables Medium through Expert+ for host-owned pre-baked maps;
- * it never starts conversion or network work. The host resolves each
+ * That capability enables Medium(2) through Expert+(5) for host-owned pre-baked maps.
+ * Optional beatsaverDifficulties limits those levels to the supplied numbers:
+ * omitted preserves all four, [] disables all, [4] enables only Expert.
+ * Missing levels remain visible and native-disabled. The mask never overrides
+ * beatsaverAvailable:false or affects AeroBeat, Auto or Easy. It is a host fact,
+ * never inferred here, and never starts conversion or network work. The host resolves each
  * song to that provider only when its map supports exact difficulty/game mode,
  * otherwise AeroBeat (including Boxing/Mixed); mode alone does not lock Charts.
  * No provider eligibility, chart fallback or preference persistence lives here.

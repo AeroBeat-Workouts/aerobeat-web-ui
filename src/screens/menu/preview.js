@@ -327,8 +327,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     function chooseDifficulty(x,w) {
       const track=song();
       const settings = () => song()?.settings ?? view.settings;
-      const blocked = provider => view.busy || typeof (track ? actions.setSongChoice : actions.setChoice) !== 'function'
-        || (provider === 'beatsaver' && settings().beatsaverAvailable !== true);
+      const blocked = (provider, level) => view.busy || typeof (track ? actions.setSongChoice : actions.setChoice) !== 'function'
+        || (provider === 'beatsaver' && (settings().beatsaverAvailable !== true
+          || (settings().beatsaverDifficulties !== undefined && !settings().beatsaverDifficulties.includes(level))));
       panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
       const W=w-48, gap=TARGET_GAP, cell=(W-gap)/2, h=TARGET_MIN;
       const specs=[];
@@ -350,13 +351,13 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           const value=level||'auto';
           const selected=()=>settings().charts===provider&&settings().difficulty===value;
           return plate(`${provider}-${level}`,x+(j-.5)*(cell+gap),y,cell,h,(g,W,H)=>{
-            rowBackground(g,W,H);text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider)?palette.disabled:selected()?palette.highlight:palette.text});
+            rowBackground(g,W,H);text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider, level)?palette.disabled:selected()?palette.highlight:palette.text});
           },(p,input)=>{
-            if (p.disabled || blocked(provider)) return;
+            if (p.disabled || blocked(provider, level)) return;
             selectPresentation({ overlay: null }, p, input);
             if (track) invoke(actions.setSongChoice, track.id, value, provider, p, input);
             else invoke(actions.setChoice, value, provider, p, input);
-          }, () => [blocked(provider),selected()], () => blocked(provider));
+          }, () => [blocked(provider, level),selected()], () => blocked(provider, level));
         })});
       }
       // Native floors and gaps take priority over squeezing all rows into a short panel.

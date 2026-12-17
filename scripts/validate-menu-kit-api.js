@@ -4470,7 +4470,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const chartScreen = createPreviewScreen({ kit: scoped, menu }, { model: facts, actions }); chartScreen.reveal({ delay: 0 }); settle();
               const find = name => { const p = chartScreen.parts.find(q => q.name === name); assert.ok(p, `PreviewPicker/${profile}: ${name}`); return p; };
               // settle() advances owned scroll tickers, not kit reveal; current Charts owners still need show=want before input.
-              const seek = (name, list) => { for (const part of chartScreen.parts) part.show = part.want; let p = find(name), n = 0; while (!wholeTarget(p)) { const viewport = p.scrollViewports?.[0]; const arrow = find(`${list}-${viewport && p.y - p.h / 2 < viewport.y ? 'up' : 'down'}`); assert.ok(!arrow.disabled && n++ < 160, `PreviewPicker/${profile}: seek ${name}`); tap(arrow); settle(); p = find(name); } return p; };
+              const seek = (name, list, includeDisabled = false) => { for (const part of chartScreen.parts) part.show = part.want; const reached = p => includeDisabled ? !p.hidden && (!p.scrollViewports || p.scrollViewports.some(v => p.x - p.w / 2 >= v.x - .001 && p.x + p.w / 2 <= v.x + v.w + .001 && p.y - p.h / 2 >= v.y - .001 && p.y + p.h / 2 <= v.y + v.h + .001)) : wholeTarget(p); let p = find(name), n = 0; while (!reached(p)) { const viewport = p.scrollViewports?.[0]; const arrow = find(`${list}-${viewport && p.y - p.h / 2 < viewport.y ? 'up' : 'down'}`); assert.ok(!arrow.disabled && n++ < 160, `PreviewPicker/${profile}: seek ${name}`); tap(arrow); settle(); p = find(name); } return p; };
               const checkPickerGeometry = () => {
                 const names = ['provider-aerobeat', 'aerobeat-0', 'aerobeat-2', 'aerobeat-4', 'provider-beatsaver', 'beatsaver-2', 'beatsaver-4'];
                 const rows = names.map(find);
@@ -4524,6 +4524,36 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     publish(plain);
                     assert.ok(find('beatsaver-3').disabled && find('beatsaver-3').target.disabled, 'Capability revocation disables an open picker');
                     tap(find('difficulty-back'));
+                  }
+                  // Host-only per-level masks apply independently to playlist and song pickers.
+                  for (const mask of [undefined, [], [4]]) for (const available of [true, false]) {
+                    const own = { ...plain, beatsaverAvailable: available, ...(mask === undefined ? {} : { beatsaverDifficulties: mask }) };
+                    const other = { ...plain, beatsaverAvailable: true, beatsaverDifficulties: mask?.length ? [] : [4] };
+                    facts = freezeHome({ ...facts, settings: editor ? other : own, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(song => ({ ...song, settings: editor ? own : other })) } });
+                    chartScreen.update(facts); tap(seek(row, list));
+                    assert.equal(painted(find('provider-beatsaver')).text.some(t => t.value === 'Coming'), !available, 'Only capability controls Coming, not the level mask');
+                    for (const level of [2, 3, 4, 5]) {
+                      const option = seek(`beatsaver-${level}`, 'preview-difficulty-options', true);
+                      const disabled = !available || (mask !== undefined && !mask.includes(level));
+                      assert.equal(option.disabled, disabled, `${profile}/${editor ? 'song' : 'playlist'}/${level}: supplied mask controls native part`);
+                      assert.equal(option.target.disabled, disabled, 'Native hit-test/hover eligibility follows the same mask');
+                      assert.ok(painted(option).text.some(t => t.value === ['Medium', 'Hard', 'Expert', 'Expert+'][level - 2]), 'Missing levels remain painted');
+                      if (disabled) {
+                        option.flash = 0;
+                        const count = calls.length, scale = option.inner.getLocalScale().clone(), snapshot = JSON.stringify(facts);
+                        for (const input of ['click', 'ray', 'dwell']) registeredSelections.get(option.target)(input);
+                        assert.equal(calls.length, count); assert.equal(option.flash, 0);
+                        assert.deepEqual(option.inner.getLocalScale(), scale); assert.equal(JSON.stringify(facts), snapshot);
+                      }
+                    }
+                    seek('aerobeat-0', 'preview-difficulty-options');
+                    assert.ok(!find('aerobeat-0').target.disabled && !find('aerobeat-1').target.disabled, 'Mask never changes AeroBeat Auto/Easy');
+                    if (available && mask?.length) {
+                      const option = seek('beatsaver-4', 'preview-difficulty-options'), count = calls.length, snapshot = JSON.stringify(facts);
+                      tap(option);
+                      assert.deepEqual(calls.at(-1), [...(editor ? ['setSongChoice', facts.playlist.songs[0].id] : ['setChoice']), 4, 'beatsaver', option, 'ray']);
+                      assert.equal(calls.length, count + 1); assert.equal(JSON.stringify(facts), snapshot, 'Masked choice is a non-optimistic host intent');
+                    } else tap(find('difficulty-back'));
                   }
                   for (const mode of ['boxing', 'mixed']) for (const provider of ['aerobeat', 'beatsaver']) {
                     publish({ difficulty: 2, charts: provider, chartsLocked: false, beatsaverAvailable: true }, mode);
