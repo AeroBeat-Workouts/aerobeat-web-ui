@@ -72,7 +72,7 @@ export function createResultsScreen({ kit, menu = kit.menu }, { model, actions }
     copy('results-friend', s.friendLine, m.TEXT_MIN, 400, 'text');
     if (nodes.length > accountStart) nodes[accountStart].gap = 12;
     const buttonW = (inner - PAD) / 2;
-    for (const key of s.home ? ['home', 'playAgain'] : ['playAgain']) {
+    for (const key of workout && s.home ? ['home'] : s.home ? ['home', 'playAgain'] : ['playAgain']) {
       const capability = s[key], label = capability.label ?? (key === 'home' ? 'Home' : 'Play again');
       const ink = lines(label, buttonW - 80, m.BODY, 700);
       controls.push({ key, label, lines: ink, w: buttonW, h: Math.max(m.TARGET_MIN, ink.length * m.BODY * 1.25 + 24) });
@@ -117,11 +117,11 @@ export function createResultsScreen({ kit, menu = kit.menu }, { model, actions }
       const it = kit.add({ kind: 'plate', noMat: true, name: key, x, y, w: width, h: height, depth: 1.72,
         draw: (g, W, H) => {
           const node = read();
-          if (node.draw) return node.draw(g, W, H, progress.value);
+          if (node.draw) return node.draw(g, W, H, progress);
           if (filled) { rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill(); }
           paintLines(g, node.lines);
         } });
-      if (key === 'results-workout' && progress.value < 1) animateWorkout(it, motions, progress);
+      if (key === 'results-workout' && progress.value < 1) animateWorkout(it, motions, progress, read());
       it.panel = panel; bindings.push({ it, read, previous: JSON.stringify(read()) }); return it;
     }
     function remove() {

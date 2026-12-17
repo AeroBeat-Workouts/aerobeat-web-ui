@@ -9,7 +9,8 @@
  * Final letters, score, elapsed seconds and song order come from the host.
  * @typedef {Readonly<{name:string,seconds:number,score:number,accuracy:number,grade:string,
  * maxCombo:number,hits:number,misses:number,calories?:number,
- * songs:ReadonlyArray<Readonly<{title:string,accuracy:number,grade:string}>>}>} ResultsWorkout
+ * allFever:boolean,songs:ReadonlyArray<Readonly<{title:string,accuracy:number,score:number,
+ * keptFever:boolean,feverIntervals:ReadonlyArray<readonly [number,number]>}>>}>} ResultsWorkout
  * @typedef {Readonly<{
  * playlistId:string|null,title?:string|null,status?:string|null,workout?:ResultsWorkout|null,
  * stats:ReadonlyArray<ResultsStat>,accountLine?:string|null,friendLine?:string|null,
