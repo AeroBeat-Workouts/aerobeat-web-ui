@@ -4848,7 +4848,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 for (const [plate, owner] of [[score, panel], [song, songPanel]]) {
                   assert.equal(plate.noMat, true); assert.equal(plate.hudPlate, true);
                   assert.deepEqual([plate.x, plate.w, plate.depth], [owner.x, owner.w, owner.depth]);
-                  assert.equal(plate.depth * -.8, -20);
+                  // Only the flat song card moves closer to clear the water (3he).
+                  const expectedZ = plate === song && profile !== 'vr' ? -12 : -20;
+                  assert.equal(plate.depth * -.8, expectedZ, `${profile}/${plate.name}: world depth`);
                   assert.equal(plate.scrollViewports?.length ?? 0, 0);
                   assert.ok(Math.abs(plate.y - plate.h / 2 - (L.top + L.inset + 40)) < .01);
                 }
