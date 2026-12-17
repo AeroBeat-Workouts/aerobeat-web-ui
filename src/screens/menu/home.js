@@ -333,7 +333,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         if (ui.community === 'friends' && (f.status === 'empty' || f.status === 'ready')) {
           bind(part(kit, 'v2-friends-empty', x, 450 + dy, rowW, 240, (g, PW) => {
             wrapped(g, read().title, PW / 2, 80, PW - 20, wide ? 34 : H3);
-            wrapped(g, read().detail, PW / 2, wide ? 180 : 150, PW - 20, 30, { color: palette.mutedText, weight: 400 });
+            wrapped(g, read().detail, PW / 2, wide ? 180 : 150, PW - 20, 30);
           }, actions.openFriends ? (part, input) => invoke(actions.openFriends, part, input) : undefined,
           { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().title, read().detail]);
         } else feedState(ui.community === 'friends' ? 'v2-friends-empty' : 'v2-activity-empty', x, rowW, read);
