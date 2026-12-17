@@ -53,15 +53,16 @@ function buildPlaying(kit, menu, model, actions) {
     if (!['x8', '×8'].includes(multiplier) || !Number.isFinite(beatPhase)) return 0;
     return Math.round(10 * (1 - beatPhase) ** 3);
   }
+  const fever = snapshot => snapshot.multiplier === 'x8' || snapshot.multiplier === '×8';
+  function rainbow(g, center, width) {
+    const ink = g.createLinearGradient(center - width / 2, 0, center + width / 2, 0);
+    ['#ff8585', '#ffbb65', '#fff36b', '#76ffb5', '#74eaff', '#b4a3ff', '#ff99ec']
+      .forEach((color, i) => ink.addColorStop(i / 6, color));
+    return ink;
+  }
   function drawScore(g, W) {
     text(g, state.scoreLabel, W / 2, 57, meta, W - 48);
-    let ink = palette.text;
-    if (state.multiplier === 'x8' || state.multiplier === '×8') {
-      const span = Math.min(W - 48, (state.score?.length ?? 1) * 54) / 2;
-      ink = g.createLinearGradient(W / 2 - span, 0, W / 2 + span, 0);
-      ['#ff8585', '#ffbb65', '#fff36b', '#76ffb5', '#74eaff', '#b4a3ff', '#ff99ec']
-        .forEach((color, i) => ink.addColorStop(i / 6, color));
-    }
+    const ink = fever(state) ? rainbow(g, W / 2, Math.min(W - 48, (state.score?.length ?? 1) * 54)) : palette.text;
     text(g, state.score, W / 2, 157, 96 + pulse(state), W - 48, ink);
     const stat = (x, label, value) => {
       text(g, label, x, 212, meta, W / 2 - 26);
@@ -150,11 +151,13 @@ function buildPlaying(kit, menu, model, actions) {
         undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY(), 14), order: 21, hudPlate: true, panel: false });
       return { side, feedback };
     });
+    function rainbowWord(snapshot, f) { return !!f?.label && f.label !== 'Miss' && fever(snapshot); }
     function drawWord(g, W, H, side) {
       // In VR the renderer owns the hit words, including their animation.
       const f = grade(state, side); if (vr || !f?.label) return;
-      const color = f.tone === 'muted' ? palette.mutedText : f.tone === 'text' ? palette.text : palette.highlight;
       g.save(); g.font = `800 84px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      const color = rainbowWord(state, f) ? rainbow(g, W / 2, Math.min(W - 24, g.measureText(f.label).width))
+        : f.tone === 'muted' ? palette.mutedText : f.tone === 'text' ? palette.text : palette.highlight;
       g.lineJoin = 'round'; g.lineWidth = strokeWidth(12, m); g.strokeStyle = palette.panelFill;
       g.strokeText(f.label, W / 2, H / 2 + 31); g.restore();
       text(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, 800);
@@ -178,7 +181,8 @@ function buildPlaying(kit, menu, model, actions) {
         feedback.hidden = !show; feedback.fade = show ? opacity(f.opacity) : 0;
         feedback.inner.setLocalScale(show ? f.scale : 1, show ? f.scale : 1, 1);
         feedback.feedbackLabel = vr ? '' : f?.label ?? '';
-        if (!vr && (previous?.label !== f?.label || previous?.tone !== f?.tone)) feedback.redraw();
+        if (!vr && (previous?.label !== f?.label || previous?.tone !== f?.tone
+          || rainbowWord(old, previous) !== rainbowWord(state, f))) feedback.redraw();
       }
       for (const item of [score.panel, score.plate, song.panel, song.plate, pause]) {
         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));

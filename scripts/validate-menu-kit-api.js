@@ -4862,14 +4862,18 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(scoreInk.find(t => t.value === model.scoreLabel).size, Math.max(profile === 'vr' ? 38 : 28, m.TEXT_MIN));
                 assert.equal(scoreInk.find(t => t.value === model.combo).size, 60);
                 const fever = { ...model, multiplier: 'x8', beatPhase: 0 };
-                targeted(fever, ['hud-score']);
+                const feverChanges = profile === 'vr' ? ['hud-score'] : ['hud-score', 'hud-feedback'];
+                const normalWord = painted(feedback).text;
+                targeted(fever, feverChanges);
+                if (profile !== 'vr') assert.equal(typeof painted(feedback).text[0].color.addColorStop, 'function');
                 const peak = painted(score).text, digits = peak.find(t => t.value === model.score);
                 assert.equal(digits.size, 106);
                 assert.equal(typeof digits.color.addColorStop, 'function');
                 assert.equal(peak.filter(t => t.color === digits.color).length, 1);
                 targeted({ ...fever, beatPhase: .9 }, ['hud-score']);
                 assert.equal(painted(score).text.find(t => t.value === model.score).size, 96);
-                targeted(model, ['hud-score']);
+                targeted(model, feverChanges);
+                assert.deepEqual(painted(feedback).text, normalWord);
                 assert.deepEqual(painted(score).text, scoreInk);
                 targeted({ ...model, beatPhase: 0 }, []);
                 const priorStrokes = strokes.length;
@@ -4913,7 +4917,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   targeted(pair, ['hud-feedback-right']);
                   assert.deepEqual([feedback.feedbackLabel, rightWord.feedbackLabel, feedback.y, rightWord.y, rightWord.x, rightWord.fade], ['Great', 'Miss', 400, 400, 1055, .3]);
                   assert.deepEqual(rightWord.inner.scale, [.8, .8, 1]);
-                  assert.equal(painted(rightWord).text[0].value, 'Miss');
+                  const missInk = painted(rightWord).text;
+                  assert.equal(missInk[0].value, 'Miss');
+                  const hotPair = { ...pair, multiplier: '×8' };
+                  targeted(hotPair, feverChanges);
+                  assert.deepEqual(painted(rightWord).text, missInk);
+                  for (const label of ['Good', 'Almost']) {
+                    targeted({ ...hotPair, feedbackBySide: { left: model.feedback, right: { ...rightGrade, label, tone: 'text' } } }, ['hud-feedback-right']);
+                    assert.equal(typeof painted(rightWord).text[0].color.addColorStop, 'function');
+                  }
+                  targeted(pair, [...feverChanges, 'hud-feedback-right']);
                   targeted({ ...pair, feedbackBySide: { left: null, right: rightGrade } }, ['hud-feedback']);
                   assert.ok(feedback.hidden && !rightWord.hidden && rightWord.fade === .3);
                   targeted(pair, ['hud-feedback']);
@@ -4942,7 +4955,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const boosted = { ...model, multiplier: 'x8' }; s.update(boosted);
                 const boostInk = painted(find('hud-score')).text.map(t => t.value);
                 assert.ok(boostInk.includes('x8') && boostInk.includes(model.combo) && boostInk.includes('Multiplier'));
-                targeted({ ...boosted, multiplier: 'x4' }, ['hud-score']);
+                targeted({ ...boosted, multiplier: 'x4' }, feverChanges);
                 s.update({ ...model, multiplier: null });
                 assert.ok(!painted(find('hud-score')).text.some(t => ['Multiplier', 'x4', 'x8'].includes(t.value)));
                 const nulls = { ...model, playlist: null, title: null, artist: null, position: null, time: null, next: null, artwork: null, progress: null, difficulty: null, scoreLabel: null, score: null, comboLabel: null, combo: null, feedback: null }; s.update(nulls); const start = images.length, empty = painted(find('hud-song')); assert.equal(images.length, start); assert.equal(empty.text.length, 0); assert.ok(!empty.shapes.some(shape => shape.path.some(p => p.kind === 'arc'))); assert.equal(painted(find('hud-score')).text.length, 0); assert.ok(find('hud-feedback').hidden); identical({ ...nulls });
