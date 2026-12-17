@@ -5761,6 +5761,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const part = get(`preview-song-${key}`);
             assert.ok(!part.scrollViewports && whole(part, bounds), `Fixed mobile editor shows ${key} in bounds`);
           }
+          const description = screen.parts.find(p => p.name === 'preview-song-description');
+          const packed = [get('preview-song-cover'), get('preview-song-preview'), ...(description ? [description] : []), get('preview-song-play'), get('preview-song-difficulty')];
+          assert.ok(Math.abs(packed[0].y - packed[0].h / 2 - bounds.y - 24) < .001, 'Compact phone content starts at the original top inset');
+          for (let i = 1; i < packed.length; i++) assert.ok(Math.abs(packed[i].y - packed[i].h / 2 - (packed[i - 1].y + packed[i - 1].h / 2) - scoped.metrics.TARGET_GAP) < .001, `Compact phone section ${packed[i].name} keeps the native gap, not distributed spare height`);
+          const last = packed.at(-1), close = get('preview-song-close');
+          assert.ok(close.y - close.h / 2 - (last.y + last.h / 2) > scoped.metrics.TARGET_GAP, 'Compact phone spare height remains below the final option');
+          assert.ok(Math.abs(close.y + close.h / 2 - (bounds.y + bounds.h - 24)) < .001, 'Close retains its original fixed footer position');
           for (const direction of ['up', 'down']) {
             const arrow = get(`preview-editor-${direction}`);
             assert.ok(arrow.disabled && whole(arrow, bounds), `Fixed editor ${direction} is visible and inactive`);
@@ -5799,6 +5806,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const stopStart = uploads.length, stopCount = calls.length; tap(button); assert.equal(calls.length, stopCount + 1); assert.ok(calls.at(-1).every((v, i) => v === [records[0].id, false, button, 'ray'][i])); assert.equal(uploads.length, stopStart);
           tap(seek(rowName(records[0].id))); assert.equal(editorOpen(), true); const editorAudio = editorPreview(); assert.equal(playInk(editorAudio), false, 'Editor reflects the same acknowledged stop fact');
           const editorStart = uploads.length, editorCount = calls.length; tap(editorAudio); assert.equal(calls.length, editorCount + 1); assert.ok(calls.at(-1).every((v, i) => v === [records[0].id, false, editorAudio, 'ray'][i])); assert.equal(uploads.length, editorStart);
+          if (profile === 'mobile') {
+            for (const description of ['Host short description.', 'Find a steady rhythm through the opening phrases, then follow the melody into longer sequences. Leave room for each movement.']) {
+              publish({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map((r, i) => i ? r : { ...r, description }) } });
+              editorPreview();
+            }
+          }
           publish({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(r => ({ ...r, audioPreview: { playing: false, enabled: true } })) } }); closeEditor();
           for (const [playedBefore, completed] of [[true, false], [false, true], [null, true], [null, null]]) {
             // Native Close restores mobile Settings; history comparisons explicitly re-enter Playlist.

@@ -278,18 +278,19 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       actions.setSongChoice));
     const footer = bottom - 24 - target / 2, audio = song().audioPreview != null;
     const heights = specs.map(spec => typeof spec === 'function' ? rowH : spec.height);
-    const space = (bottom - top - 48 - 4 * target - heights.reduce((a, b) => a + b, 0)) / (specs.length + 2);
-    const compact = space >= gap && compactHeaderFits(song(), width);
+    const availableGap = (bottom - top - 48 - 4 * target - heights.reduce((a, b) => a + b, 0)) / (specs.length + 2);
+    const compact = availableGap >= gap && compactHeaderFits(song(), width);
     const wide = width - 2 * (target + gap), left = x - width / 2, right = x + width / 2;
     if (compact) {
       compactHeader(x, top + 24 + target, width);
-      const controls = top + 24 + 2.5 * target + space;
+      // Pack phone options at the native gap; spare height stays above the footer.
+      const controls = top + 24 + 2.5 * target + gap;
       editorControls(x, controls, width);
-      let at = controls + target / 2 + space;
+      let at = controls + target / 2 + gap;
       specs.forEach((spec, i) => {
         const h = heights[i];
         (typeof spec === 'function' ? spec : spec.make)(x, at + h / 2, width, h);
-        at += h + space;
+        at += h + gap;
       });
       homeV2Chevron({ kit, menu }, 'preview-editor-up', left + target / 2, footer, 'up', true, () => {});
       homeV2Chevron({ kit, menu }, 'preview-editor-down', left + 1.5 * target + gap, footer, 'down', true, () => {});
