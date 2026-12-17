@@ -2360,6 +2360,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         firstHome.update(homeModel);
         const candidate = createHomeScreen({ kit: homeKit, menu }, { model: { ...homeModel, initialPanel: 'community', initialCommunity: 'activity' }, actions });
         candidate.reveal({ delay: 0 });
+        const retained = candidate.parts.filter(p => ['v2-stats', 'v2-workouts', 'v2-card-0-0'].includes(p.name) || p.switcherTab);
+        assert.ok(retained.length, `${profile}: expected unrelated Home parts`);
+        for (const tab of ['friends', 'activity']) {
+          const button = candidate.parts.find(p => p.name === `v2-community-${tab}`);
+          button.show = button.want = 1; button.target.onSelect('pointer');
+          candidate.update(homeModel);
+          assert.equal(candidate.parts.some(p => p.name === 'v2-react-0-heart'), tab === 'activity');
+          assert.ok(retained.every(p => candidate.parts.includes(p) && !p.removing), `${profile}: ${tab} must preserve other Home parts`);
+        }
         const reaction = candidate.parts.find(part => part.name === 'v2-react-0-heart');
         assert.ok(reaction?.target); reaction.show = reaction.want = 1; reaction.target.onSelect('ray');
         assert.deepEqual(calls.at(-1), ['react', 'event', 'heart', reaction, 'ray']);
