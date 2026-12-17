@@ -1,4 +1,5 @@
 // @ts-check
+export { workoutGrade } from './workout-grade.js';
 // Native screen presenters only. No application boot, element registration or services.
 export { createIconSelectorScreen } from './icon-selector.js';
 export { createSettingsAchievementsScreen } from './settings-achievements.js';

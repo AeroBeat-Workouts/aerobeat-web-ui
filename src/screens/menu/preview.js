@@ -501,9 +501,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function workout(x, w) {
       panel('preview-workout', x, w, () => 'Settings', () => view.message ?? '', () => [view.message]);
-      const scores = (x, y, W, H) => [plate('preview-progress', x, y, W, H, (g, width, h) => {
+      const scores = (x, y, W, H) => [plate(view.sessionBoard ? 'preview-session-board' : 'preview-progress', x, y, W, H, (g, width, h) => {
         rowBackground(g, width, h);
-        const p = view.progress, layout = scoreLayout(p, width, m);
+        const p = view.sessionBoard ?? view.progress, layout = scoreLayout(p, width, m);
         [p.last, p.best].forEach((cell, i) => {
           if (!cell) return;
           const sx = 20 + i * (layout.cellW + TARGET_GAP), lines = layout.cells[i];
@@ -513,11 +513,12 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           lines.detail.forEach((line, j) => text(g, line, sx, layout.detailTop + TEXT_MIN * (.95 + j * 1.3),
             { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: layout.cellW }));
         });
-      }, undefined, () => progressValues(view.progress))];
+      }, undefined, () => progressValues(view.sessionBoard ?? view.progress))];
       const inner = w - 48;
       list('preview-workout', x, w, top + 98, [{ make: modes, height: modeGeometry.h },
         setting('preview-difficulty', () => view.settings, actions.setDifficulty),
         setting('preview-charts', () => view.settings, actions.setCharts, true),
+        ...(view.sessionBoard && view.progress.kind !== 'scores' ? [{ make: scores, height: scoreLayout(view.sessionBoard, inner, m).h }] : []),
         view.progress.kind === 'scores' ? { make: scores, height: scoreLayout(view.progress, inner, m).h }
           : simple('preview-progress', () => view.progress.label, () => view.progress.detail, actions.signIn, () => progressValues(view.progress))]);
     }
@@ -532,7 +533,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       '|', ...s.modifiers.map(c => c.kind), ...s.modifiers.map(accessibility), '|', ...s.playlist.songs.map(c => c.id),
       '|', modePresentation(s).above, ...modePresentation(s).records.flatMap(record => [record.w, record.h, record.art, record.textW]),
       '|', ...s.modifiers.map(c => modifierLayout(c, slots[0].w - 48, m).h),
-      '|', s.progress.kind === 'scores' ? 'scores' : 'copy',
+      '|', s.sessionBoard ? scoreLayout(s.sessionBoard, workoutInner, m).h : 0,
+      s.progress.kind === 'scores' ? 'scores' : 'copy',
       s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH];
     const shape = structure(view);
     let playlistShape = content.playlistShape(view, playlistInner);

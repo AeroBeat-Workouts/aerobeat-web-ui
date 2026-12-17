@@ -40,7 +40,7 @@
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
  * modifiers:ReadonlyArray<PreviewModifier>,settings:PreviewSettings,theme:PreviewTheme|null,
- * progress:PreviewProgress,start:PreviewStart,busy:boolean,message:string|null,
+ * progress:PreviewProgress,sessionBoard?:PreviewProgressScores,start:PreviewStart,busy:boolean,message:string|null,
  * initialPanel?:'modifiers'|'workout'|'playlist',initialSongId?:string
  * }>} PreviewModel
  *
