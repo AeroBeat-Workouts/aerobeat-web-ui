@@ -1438,15 +1438,21 @@ try {
   stopSearch(); stopSearch(); assert.equal(inputs.size, 0);
   assert.equal(submitted.length, 2); assert.equal(canceled.length, 1);
   const xrCommits = [];
-  for (const [event, value] of [['blur', 'dance'], ['Enter', ''], ['Enter', 'abcdef']]) {
+  for (const [event, value] of [['blur', 'dance'], ['Enter', ''], ['Enter', 'abcdef'], ['search', 'queen'], ['insertLineBreak', 'rock'], ['insertParagraph', 'pop']]) {
     entry.requestQuery({ value: 'old', maxLength: 5, onSubmit: text => xrCommits.push(text) });
     const field = [...inputs][0];
     field.value = value;
-    if (event === 'blur') field.dispatchEvent(new Event('blur'));
-    else keyEvent(field, event);
+    assert.equal(field.enterKeyHint, 'search');
+    const before = isComposing => field.dispatchEvent(Object.assign(new Event('beforeinput', { cancelable: true }), { inputType: event, isComposing }));
+    if (event.startsWith('insert')) {
+      assert.equal(before(true), true); assert.equal(inputs.size, 1);
+      assert.equal(before(false), false);
+    } else if (event === 'Enter') keyEvent(field, event);
+    else field.dispatchEvent(new Event(event));
+    field.dispatchEvent(new Event('blur'));
     assert.equal(inputs.size, 0);
   }
-  assert.deepEqual(xrCommits, ['dance', '', 'abcde'], 'XR commits the final bounded DOM value even without an input event');
+  assert.deepEqual(xrCommits, ['dance', '', 'abcde', 'queen', 'rock', 'pop'], 'XR commits the final bounded DOM value once without an input event');
   const stopKeyboard = entry.requestName({ value: '', onChange: value => changed.push(value), onSubmit: value => submitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const keyboardParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'name-keyboard-done');

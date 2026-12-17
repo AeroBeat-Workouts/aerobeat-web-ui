@@ -104,6 +104,8 @@ export function createTextEntry(kit, menu) {
       if (input) {
         input.removeEventListener('input', change);
         input.removeEventListener('blur', submit);
+        input.removeEventListener('search', submit);
+        input.removeEventListener('beforeinput', softEnter);
         for (const type of keyboardEvents) input.removeEventListener(type, keyEvent);
         input.remove();
         input = null;
@@ -127,6 +129,11 @@ export function createTextEntry(kit, menu) {
       if (input) current = input.value.slice(0, maxLength);
       cleanup();
       onSubmit?.(current);
+    }
+    function softEnter(event) {
+      if (event.isComposing || !['insertLineBreak', 'insertParagraph'].includes(event.inputType)) return;
+      event.preventDefault();
+      submit();
     }
     function keyEvent(event) {
       event.stopPropagation();
@@ -158,7 +165,11 @@ export function createTextEntry(kit, menu) {
     } else {
       input = document.createElement('input');
       Object.assign(input, { type: isName ? 'text' : isEmail ? 'email' : 'search', id: isName ? 'name-entry-input' : isEmail ? 'email-entry-input' : 'search-v2-input', autocomplete: 'off', spellcheck: false, maxLength, value: current });
-      if (isName || isEmail) input.enterKeyHint = 'done';
+      input.enterKeyHint = isName || isEmail ? 'done' : 'search';
+      if (mode === 'query') {
+        input.addEventListener('search', submit);
+        input.addEventListener('beforeinput', softEnter);
+      }
       if (isEmail) input.inputMode = 'email';
       input.setAttribute('aria-label', label);
       input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
