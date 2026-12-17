@@ -4861,6 +4861,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(scoreInk.find(t => t.value === model.score).size, 96);
                 assert.equal(scoreInk.find(t => t.value === model.scoreLabel).size, Math.max(profile === 'vr' ? 38 : 28, m.TEXT_MIN));
                 assert.equal(scoreInk.find(t => t.value === model.combo).size, 60);
+                const fever = { ...model, multiplier: 'x8', beatPhase: 0 };
+                targeted(fever, ['hud-score']);
+                const peak = painted(score).text, digits = peak.find(t => t.value === model.score);
+                assert.equal(digits.size, 106);
+                assert.equal(typeof digits.color.addColorStop, 'function');
+                assert.equal(peak.filter(t => t.color === digits.color).length, 1);
+                targeted({ ...fever, beatPhase: .9 }, ['hud-score']);
+                assert.equal(painted(score).text.find(t => t.value === model.score).size, 96);
+                targeted(model, ['hud-score']);
+                assert.deepEqual(painted(score).text, scoreInk);
+                targeted({ ...model, beatPhase: 0 }, []);
                 const priorStrokes = strokes.length;
                 if (profile === 'vr') {
                   assert.ok(feedback.hidden); assert.equal(feedback.fade, 0); assert.equal(feedback.feedbackLabel, '');

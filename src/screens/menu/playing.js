@@ -48,9 +48,21 @@ function buildPlaying(kit, menu, model, actions) {
     if (line == null) return;
     fitText(g, line, x, y, { size, max: width, weight, align: 'center', color });
   }
+  // Quantize the pulse so duplicate display updates don't upload the plate again.
+  function pulse({ multiplier, beatPhase }) {
+    if (!['x8', '×8'].includes(multiplier) || !Number.isFinite(beatPhase)) return 0;
+    return Math.round(10 * (1 - beatPhase) ** 3);
+  }
   function drawScore(g, W) {
     text(g, state.scoreLabel, W / 2, 57, meta, W - 48);
-    text(g, state.score, W / 2, 157, 96, W - 48, palette.text);
+    let ink = palette.text;
+    if (state.multiplier === 'x8' || state.multiplier === '×8') {
+      const span = Math.min(W - 48, (state.score?.length ?? 1) * 54) / 2;
+      ink = g.createLinearGradient(W / 2 - span, 0, W / 2 + span, 0);
+      ['#ff8585', '#ffbb65', '#fff36b', '#76ffb5', '#74eaff', '#b4a3ff', '#ff99ec']
+        .forEach((color, i) => ink.addColorStop(i / 6, color));
+    }
+    text(g, state.score, W / 2, 157, 96 + pulse(state), W - 48, ink);
     const stat = (x, label, value) => {
       text(g, label, x, 212, meta, W / 2 - 26);
       text(g, value, x, 282, 60, W / 2 - 26, palette.highlight);
@@ -173,7 +185,7 @@ function buildPlaying(kit, menu, model, actions) {
       }
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
-      if (changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
+      if (changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier']) || pulse(old) !== pulse(state)) score.plate.redraw();
       if (state.videoFrame || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
     }
     update(model);
