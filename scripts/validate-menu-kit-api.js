@@ -4862,7 +4862,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(scoreInk.find(t => t.value === model.scoreLabel).size, Math.max(profile === 'vr' ? 38 : 28, m.TEXT_MIN));
                 assert.equal(scoreInk.find(t => t.value === model.combo).size, 60);
                 const fever = { ...model, multiplier: 'x8', beatPhase: 0 };
-                const feverChanges = profile === 'vr' ? ['hud-score'] : ['hud-score', 'hud-feedback'];
+                const feverChanges = profile === 'vr' ? ['hud-score', 'hud-song'] : ['hud-score', 'hud-feedback', 'hud-song'];
                 const normalWord = painted(feedback).text;
                 targeted(fever, feverChanges);
                 if (profile !== 'vr') assert.equal(typeof painted(feedback).text[0].color.addColorStop, 'function');
@@ -4870,7 +4870,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(digits.size, 106);
                 assert.equal(typeof digits.color.addColorStop, 'function');
                 assert.equal(peak.filter(t => t.color === digits.color).length, 1);
-                targeted({ ...fever, beatPhase: .9 }, ['hud-score']);
+                targeted({ ...fever, beatPhase: .9 }, ['hud-score', 'hud-song']);
                 assert.equal(painted(score).text.find(t => t.value === model.score).size, 96);
                 targeted(model, feverChanges);
                 assert.deepEqual(painted(feedback).text, normalWord);
