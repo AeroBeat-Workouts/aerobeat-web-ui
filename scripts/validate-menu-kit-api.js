@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
+import { createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, setupInputModel, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -5263,6 +5263,30 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       ] });
       const createModel = freezeHome({ title: 'Host builder', subtitle: 'Host catalog facts', capable: true, enabled: true, query: 'Host query', queryControl: { label: 'Host search', enabled: true }, typing: false, providerTitle: 'Host Provider', providerId: null, providers: [{ id: 'provider:a?', label: 'Host A', enabled: true }, { id: 'provider:b?', label: 'Host B', enabled: true }], resultsTitle: 'Host songs', resultsMessage: 'Host supplied result note', resultsStatus: 'ready', results: [{ providerId: 'provider:a?', id: 'song:same?', title: 'Host track', subtitle: 'Host artist', providerLabel: 'Host A', selected: false, action: { label: 'Host Add', enabled: true } }, { providerId: 'provider:b?', id: 'song:same?', title: 'Host other', subtitle: null, providerLabel: 'Host B', selected: true, action: { label: 'Host Remove', enabled: true } }], playlist: { id: null, name: 'Host draft', summary: 'Host mixed songs', message: null, songs: [{ providerId: 'provider:a?', id: 'song:same?', title: 'Host track', subtitle: null, providerLabel: 'Host A', upEnabled: true, downEnabled: true, removeEnabled: true }, { providerId: 'provider:b?', id: 'song:same?', title: 'Host other', subtitle: 'Host artist', providerLabel: 'Host B', upEnabled: true, downEnabled: true, removeEnabled: true }, { providerId: 'provider:a?', id: 'song:same?', title: 'Host repeat', subtitle: null, providerLabel: 'Host A', upEnabled: true, downEnabled: true, removeEnabled: true }], rename: { label: 'Host Rename', enabled: true }, save: { label: 'Host Save', enabled: true } } });
       const recordingsModel = freezeHome({ capability: 'available', status: 'ready', disabled: false, tab: 'library', slots: Array.from({ length: 4 }, (_, i) => ({ id: `host:slot/${i}?`, recordingId: i ? null : 'host:recording?', title: `Host slot ${i}`, detail: i ? null : 'Host saved detail', selected: i === 0, disabled: false })), selected: { id: 'host:recording?', title: 'Host workout', detail: 'Host supplied detail', viewsLabel: null, scoreLabel: null, feedback: [], moments: [{ id: 'host:moment/first?', timeLabel: 'Host time', detail: 'Host moment detail', disabled: false }, { id: 'host:moment/next?', timeLabel: null, detail: 'Host next moment', disabled: false }], frame: null, positionLabel: null, durationLabel: null, progress: null, playing: null, watchDisabled: false, playDisabled: false, seekDisabled: false, deleteDisabled: false }, slotsLabel: 'Host slots', emptyTitle: 'Host nothing saved', emptyDetail: 'Host empty detail', manageTitle: 'Host manage', manageDetail: null, deleteConfirmation: null });
+      for (const [width, height] of [[960, 540], [1280, 720]]) {
+        globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = false;
+        const scoped = api.createKit(menu, pc), before = new Set(updates), selected = [];
+        const model = setupInputModel({ available: ['webcam', 'vr', 'mouse'], busy: false });
+        const screen = createSetupScreen({ kit: scoped, menu }, { model, actions: { selectInput: id => selected.push(id) } });
+        try {
+          screen.reveal({ delay: 0 });
+          const part = name => screen.parts.find(p => p.name === name);
+          const vr = part('setup-vr');
+          // A partially clipped card must not accept a click. A fully visible card needs no scroll.
+          const viewport = vr.scrollViewports[0];
+          const clipped = vr.y + vr.h / 2 > viewport.y + viewport.h;
+          if (clipped) assert.ok(vr.disabled && vr.target.disabled);
+          else assert.ok(!vr.disabled && !vr.hidden);
+          const click = p => { for (const item of screen.parts) item.show = item.want; p.target.onSelect('ray'); };
+          for (let i = 0; vr.disabled || vr.hidden; i++) {
+            const down = part('setup-down');
+            assert.ok(i < 5 && down && !down.disabled && !down.hidden);
+            click(down);
+            for (let frame = 0; frame < 24; frame++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); }
+          }
+          click(vr); assert.deepEqual(selected, ['vr']);
+        } finally { screen.remove(); scoped.dispose(); }
+      }
       const recordingFrames = [document.createElement('canvas'), document.createElement('canvas')]; for (const frame of recordingFrames) { frame.width = 640; frame.height = 360; for (const method of ['load', 'play', 'pause', 'close', 'stop']) frame[method] = () => assert.fail(`Borrowed recording frame must never ${method}`); }
       try {
         for (const [profile, width, height] of [['desktop', 1600, 1000], ['mobile', 390, 844], ['vr', 1280, 800]]) {
