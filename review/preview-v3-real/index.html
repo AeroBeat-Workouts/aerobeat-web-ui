@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview v3 — approved design and real build</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111820;color:#edf2f6;font:16px/1.5 system-ui,sans-serif}main{max-width:1600px;margin:auto;padding:24px}h1{font-size:30px;margin:0 0 12px}h2{margin-top:0}p{max-width:100ch}section{margin:28px 0;padding:20px;background:#1c2732;border:1px solid #405362;border-radius:12px}.notice{border-left:5px solid #f3bd69;padding:12px 18px;background:#302b24}.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}figure{margin:0;min-width:0}figcaption{font-weight:700;padding:8px 0}img{display:block;width:100%;height:auto;background:#0b1016}.phone img{max-width:440px;margin:auto}.meta{color:#bbcad6;font-size:14px}a{color:#9dd9ff}li{margin:7px 0}@media(max-width:700px){main{padding:14px}section{padding:12px}.pair{grid-template-columns:1fr}h1{font-size:25px}}
+</style>
+<main>
+<h1>Preview v3: approved design vs real build</h1>
+<p>These are preserved revision 3 design images beside screenshots of the repaired SDK/Demo build. The notes identify visible differences and missing evidence so you can judge the result directly.</p>
+<p class="notice"><strong>For eyes-on review only; approval is still pending.</strong> The original capture settings are unavailable. These images are displayed at convenient widths, not aligned for pixel comparison. This page does not replace the existing exact-fidelity gate, approve publication, or prove the installed game.</p>
+<p class="meta">December 17, 2026 · SDK 5d7e777 · Demo c615a363 · bundle index-BiQoL07J.js. Actual browser captures: desktop 1600 × 1000 and phone 390 × 844, device pixel ratio 1. Original viewport, device pixel ratio and fixture settings are unknown. Local content journey: 825 passing checkpoints, 0 failures (not 825 separate features). <a href="fresh-review.md">Independent review and evidence limitations</a>.</p>
+<section>
+<h2>Desktop Settings</h2>
+<p>Both show the combined difficulty/provider control and two-column modifiers. The original says <strong>Use Videos</strong>; the actual says <strong>Video</strong>. Guest locks and crowns in the design differ from the premium fixture used by the actual build. The remaining, fully scrolled modifiers are not captured here.</p>
+<div class="pair"><figure><figcaption>Approved revision 3 — desktop overview</figcaption><a href="original/full.webp"><img src="original/full.webp" alt="Approved desktop Preview Settings overview"></a></figure><figure><figcaption>Actual build — desktop Settings</figcaption><a href="actual/preview35-desktop-settings-top.png"><img src="actual/preview35-desktop-settings-top.png" alt="Actual desktop Preview Settings"></a></figure></div>
+<p class="meta"><a href="original/full-mods-crop.webp">Original modifier detail</a>. Click any image for its original file.</p>
+</section>
+<section>
+<h2>Phone Settings: mode layout differs</h2>
+<p>The design places Flow and Boxing in the first row, with Mix underneath. The actual places Flow, Mix and Boxing in one row. Modifiers remain in two columns. The account-dependent lock differences are not proof of lost lock behavior.</p>
+<div class="pair phone"><figure><figcaption>Approved revision 3 — phone Settings</figcaption><a href="original/mobile-settings.webp"><img src="original/mobile-settings.webp" alt="Approved phone Settings with two rows of modes"></a></figure><figure><figcaption>Actual build — phone Settings</figcaption><a href="actual/preview35-phone-settings.png"><img src="actual/preview35-phone-settings.png" alt="Actual phone Settings with three modes in one row"></a></figure></div>
+</section>
+<section>
+<h2>Completed Personal card: different supplied data</h2>
+<p>The design shows <strong>Alex • Personal Best</strong>, 98,420, Dec 12 and 4 completions. The actual fixture shows <strong>Personal Best</strong>, 48,900 and 94% · this week, without a name or completion count. These are different supplied fixtures; this comparison does not establish that real data was lost.</p>
+<div class="pair"><figure><figcaption>Approved revision 3 — completed card</figcaption><a href="original/full-personal.webp"><img src="original/full-personal.webp" alt="Approved completed Personal scoreboard"></a></figure><figure><figcaption>Actual build — completed desktop Scoreboard</figcaption><a href="actual/preview35-scoreboard-sample-morning-mix.png"><img src="actual/preview35-scoreboard-sample-morning-mix.png" alt="Actual completed desktop scoreboard"></a></figure></div>
+</section>
+<section>
+<h2>Empty Personal card: different fixture branch</h2>
+<p>The design has an empty ring, Alex • Personal Best, <strong>No results yet</strong> and <strong>Finish this playlist to score.</strong> The actual generic-progress fixture has no ring and says <strong>Not played yet / Your last and best scores will appear here.</strong> The actual sentence is complete after repair. This is not evidence of the design's scores-empty branch or a phone-empty state.</p>
+<div class="pair"><figure><figcaption>Approved revision 3 — scores-empty card</figcaption><a href="original/empty-personal.webp"><img src="original/empty-personal.webp" alt="Approved empty scoreboard with empty ring"></a></figure><figure><figcaption>Actual build — desktop generic-progress empty state</figcaption><a href="actual/preview35-scoreboard-recommended.png"><img src="actual/preview35-scoreboard-recommended.png" alt="Actual desktop empty state showing the full repaired sentence"></a></figure></div>
+</section>
+<section>
+<h2>Picker: BeatSaver Coming is an approved change</h2>
+<p>The original offers BeatSaver choices. This first delivery intentionally enables only AeroBeat; BeatSaver is labeled <strong>Coming</strong>, dimmed and disabled. The real flow pressed a fully exposed disabled BeatSaver choice and retained the existing selection. The actual AeroBeat header uses a peach-square logo instead of the original waveform treatment.</p>
+<div class="pair phone"><figure><figcaption>Approved revision 3 — phone picker</figcaption><a href="original/phone-picker.webp"><img src="original/phone-picker.webp" alt="Approved phone difficulty and provider picker"></a></figure><figure><figcaption>Actual build — phone picker with disabled BeatSaver</figcaption><a href="actual/preview35-phone-settings-picker-coming.png"><img src="actual/preview35-phone-settings-picker-coming.png" alt="Actual phone picker with AeroBeat choices and BeatSaver Coming"></a></figure></div>
+</section>
+<section>
+<h2>Song editor: footer arrangement differs</h2>
+<p>The original editor crop puts paging arrows above a full-width Close button. The actual phone editor puts arrows to the left of a narrower Close button. The original crop is not a matched phone capture; no viewport parity is claimed. The actual phone image shows a Hard • AeroBeat override and Reset. The browser exercised Reset, but this run has no immediate post-reset state assertion or screenshot; source tests check restored inheritance.</p>
+<div class="pair phone"><figure><figcaption>Approved revision 3 — editor crop (not a matched phone viewport)</figcaption><a href="original/editor-crop.webp"><img src="original/editor-crop.webp" alt="Approved editor crop showing paging and Close"></a></figure><figure><figcaption>Actual build — phone song override</figcaption><a href="actual/preview35-phone-song-override.png"><img src="actual/preview35-phone-song-override.png" alt="Actual phone song editor showing Hard AeroBeat override and Reset"></a></figure></div>
+</section>
+<section>
+<h2>What remains unverified</h2>
+<ul><li>Phone empty Personal and the original scores-empty fixture branch.</li><li>Fully scrolled modifiers at both widths and a dedicated scrolled desktop editor capture showing Reset.</li><li>The effective inherited choice immediately after a real Reset press.</li><li>Latest game Guest IWER/phone and latest-ui athlete flows, owned by integration.</li><li>Exact fidelity: still INVALID. Human eyes-on review is proposed as a replacement, not yet approved.</li></ul>
+<p>The independent reviewer found no demonstrated repaired-state usability defect requiring another product repair. That finding is narrower than complete design fidelity or installed acceptance. Publication remains held.</p>
+</section>
+</main>
+</html>
