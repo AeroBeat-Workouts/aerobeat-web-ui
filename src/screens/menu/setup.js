@@ -5,6 +5,25 @@ import { onboardingPanel, T, FONT, textFont, rr, glyph, palette, strokeWidth, di
 
 export const MOUSE_WORKOUT_NOTICE = 'You can’t start a workout with a mouse. Everything else in AeroBeat is available.';
 
+/**
+ * Hosts report which routes they can open, not whether permission was granted.
+ * @param {{available:readonly string[],input?:string|null,handle?:string|null,lockedInput?:string|null,busy:boolean}} state
+ * @returns {import('./setup-contracts.js').SetupInputModel}
+ */
+export function setupInputModel({ available, input, handle, lockedInput, busy }) {
+  const name = handle?.split('#')[0];
+  /** @param {'webcam'|'vr'|'mouse'} id @param {string} label */
+  function choice(id, label) {
+    const locked = id !== 'mouse' && Boolean(lockedInput && lockedInput !== id);
+    return { id, kind: id, label, selected: input == null ? null : input === id,
+      available: available.includes(id), disabled: locked,
+      detail: locked ? 'Refresh this page to change input mode.' : null };
+  }
+  return { view: 'input', title: name ? `Welcome Back, ${name}` : 'Welcome To AeroBeat',
+    subtitle: null, busy, disabled: false, account: null,
+    choices: [choice('webcam', 'Webcam'), choice('vr', 'VR'), choice('mouse', 'Mouse')] };
+}
+
 const same = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
 
 /**
