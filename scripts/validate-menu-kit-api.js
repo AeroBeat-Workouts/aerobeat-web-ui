@@ -1462,8 +1462,9 @@ try {
   assert.deepEqual(commits, []);
   ime.value = 'Vandalize';
   ime.dispatchEvent(new Event('change'));
-  ime.dispatchEvent(new Event('blur'));
   assert.deepEqual(commits, ['Vandalize'], 'System keyboard change can be the only completion event');
+  ime.dispatchEvent(new Event('blur'));
+  assert.deepEqual(commits, ['Vandalize'], 'Blur after change cannot submit twice');
   const xrCommits = [];
   for (const [event, value] of [['blur', 'dance'], ['Enter', ''], ['Enter', 'abcdef'], ['search', 'queen'], ['insertLineBreak', 'rock'], ['insertParagraph', 'pop']]) {
     entry.requestQuery({ value: 'old', maxLength: 5, onSubmit: text => xrCommits.push(text) });
