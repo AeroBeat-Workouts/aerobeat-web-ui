@@ -70,8 +70,9 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
       panel = onboardingPanel(kit, 'ob-panel', (g, W) => {
         const size = choicesOnly ? m.BODY : m.TEXT_MIN;
         if (choicesOnly) T(g, 'Pick a handle', W / 2, 66, { size: m.H1, align: 'center', color: palette.text, max: W - 48 });
-        if (snapshot.subtitle) wrapLines(g, snapshot.subtitle, W - 80, { size, weight: 400, role: 'subtitle' }).slice(0, 2)
-          .forEach((line, i) => T(g, line, choicesOnly ? W / 2 : 40, choicesOnly ? 80 + size + i * size * 1.2 : 100 + i * 32, { size, align: choicesOnly ? 'center' : 'left', weight: 400, role: 'subtitle', color: palette.mutedText, max: W - 80 }));
+        const helper = choicesOnly ? { size, weight: 700, color: palette.text } : { size, weight: 400, role: 'subtitle', color: palette.mutedText };
+        if (snapshot.subtitle) wrapLines(g, snapshot.subtitle, W - 80, helper).slice(0, 2)
+          .forEach((line, i) => T(g, line, choicesOnly ? W / 2 : 40, choicesOnly ? 80 + size + i * size * 1.2 : 100 + i * 32, { ...helper, align: choicesOnly ? 'center' : 'left', max: W - 80 }));
       }, { title: choicesOnly ? undefined : 'Pick a handle' });
       if (!choicesOnly) field = plate('handle-field', c.x, fieldY, inner, FH, (g, W, H) => {
         rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();
