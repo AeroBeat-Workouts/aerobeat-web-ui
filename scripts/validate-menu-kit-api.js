@@ -3192,7 +3192,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; if (saved.width === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = saved.width; if (saved.height === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = saved.height; }
     }
     console.log('Search reviewed-viewports/max-whole-row/native-reserve/BODY-switcher/paging/infinite-scroll/retained-input checks passed (source-only).');
-    const settingsIds = ['audio', 'avatar', 'camera-menu-controls', 'family', 'icon', 'data', 'multiplayer', 'privacy', 'safety', 'theme', 'themes', 'weekly'];
+    const settingsIds = ['achievements', 'audio', 'avatar', 'camera-menu-controls', 'family', 'friends', 'weekly', 'icon', 'data', 'multiplayer', 'privacy', 'theme', 'themes'];
     const settingsModel = freezeHome({ message: 'Ready' });
     const settingRows = screen => screen.parts.filter(part => part.name.startsWith('v2-settings-') && !/^v2-settings-(up|down)$/.test(part.name));
     for (const profile of ['desktop', 'mobile', 'vr']) {
@@ -3207,7 +3207,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(rows.every(part => part.target && !part.locked));
         assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite Settings geometry`);
         assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)));
-        const row = rows[0];
+        const row = rows.find(part => part.name === 'v2-settings-audio');
         row.show = row.want = 1; row.target.onSelect('ray');
         assert.deepEqual(calls, [['audio', row, 'ray']], 'Settings calls audio synchronously with only the native part and input');
         const original = screen.parts.slice(); screen.update(settingsModel); assert.deepEqual(screen.parts, original);
@@ -4068,6 +4068,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     // Avatar controls drive the host preview; this exercises the adapter, not 3D pixels.
     {
       const saved = { device: menu.app.graphicsDevice, xr: menu.xr.active, conic: draw.createConicGradient, radial: draw.createRadialGradient };
+      const presses = new Set(), originalXR = menu.xr;
+      menu.xr = { ...originalXR, onPress(fn) { presses.add(fn); return () => presses.delete(fn); } };
       menu.app.graphicsDevice = { canvas: new EventTarget() };
       draw.createConicGradient = draw.createRadialGradient = () => ({ addColorStop() {} });
       try {
@@ -4118,7 +4120,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               select('tab-preview');
             }
             assert.deepEqual(renders.at(-1), calls.at(-1));
-            const figure = find('figure'); assert.ok(!figure.target);
+            const figure = find('figure'); assert.ok(figure.target); assert.equal(presses.size, 1);
             select('boxing'); assert.deepEqual(renders.at(-1), [calls.at(-1)[0], 'boxing']);
             select('flow'); assert.equal(renders.at(-1)[1], 'flow'); assert.equal(find('figure'), figure);
             const stale = find('boxing').target.onSelect, n = calls.length;
@@ -4140,7 +4142,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           } finally { kit.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
         }
-      } finally { menu.app.graphicsDevice = saved.device; menu.xr.active = saved.xr; draw.createConicGradient = saved.conic; draw.createRadialGradient = saved.radial; }
+        assert.equal(presses.size, 0, 'Avatar releases XR press handlers');
+      } finally { menu.app.graphicsDevice = saved.device; menu.xr = originalXR; draw.createConicGradient = saved.conic; draw.createRadialGradient = saved.radial; }
       console.log('Avatar editor choices, preview state and disposal passed (source-only).');
     }
     // Icon is now a separate Settings screen. The host owns entitlement and selection.
@@ -5886,7 +5889,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             data.reveal({ delay: 0 }); for (const part of data.parts) part.show = part.want;
             assert.equal(find(data, 'multiplayer-panel').w, profile === 'desktop' ? 1300 : pageKit.layout.centre.w); controlBounds(data);
             const entries = data.parts.filter(p => p.controlId), duplicate = entries.filter(p => p.controlId === 'host:legal/duplicate'); assert.equal(duplicate.length, 2); assert.notEqual(duplicate[0].target.name, duplicate[1].target.name);
-            if (profile === 'mobile') assert.ok(find(data, 'host:sharing').y < duplicate[0].y, 'Narrow More preserves personal-first source order'); else { assert.ok(duplicate[0].x < pageKit.layout.centre.x && find(data, 'host:sharing').x > pageKit.layout.centre.x); }
+            const personal = ['delete', 'download', 'sharing'].map(id => find(data, `host:${id}`));
+            const legal = [duplicate[0], find(data, 'host:policy'), duplicate[1]];
+            const ordered = parts => parts.every((part, i) => !i || parts[i - 1].y < part.y);
+            if (profile === 'mobile') {
+              assert.ok(ordered([personal[0], personal[1], legal[0], legal[1], personal[2], legal[2]]), 'Narrow More combines both lists alphabetically');
+            } else {
+              assert.ok(legal.every(p => p.x < pageKit.layout.centre.x) && personal.every(p => p.x > pageKit.layout.centre.x));
+              assert.ok(ordered(legal) && ordered(personal), 'More sorts each column alphabetically');
+            }
             const seen = new Set(); let moreMoves = 0; const kinds = { legal: 'openLegal', policy: 'openPolicy', sharing: 'openSharing', download: 'openDownload', deletion: 'openDeletion' };
             while (true) {
               for (const p of entries) { const n = calls.length; select(p); if (complete(p)) { seen.add(p); const row = [...moreModel.legal, ...moreModel.personal].find(row => row.id === p.controlId); assert.deepEqual(calls.at(-1), [kinds[row.kind], row.id, p, 'ray']); } else { assert.ok(p.hidden || p.disabled); assert.equal(calls.length, n); } }
