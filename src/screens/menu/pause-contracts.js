@@ -12,6 +12,7 @@
  * @typedef {Readonly<{
  * playlist:PausePlaylist,song:PauseSong,pausedLabel:string|null,score:string|null,
  * controls:PauseControls,channels:readonly [PauseAudioChannel,PauseAudioChannel],
+ * resumeCountdown?:Readonly<{label:string|null,progress:number}>,
  * busy:boolean,disabled:boolean
  * }>} PauseModel
  *

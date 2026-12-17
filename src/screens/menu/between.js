@@ -128,6 +128,13 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     let snapshot = initial, geo = initialGeo, dead = false, stopTick, motion;
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set(), m = geo.m;
     const viewport = { x: geo.x - geo.w / 2 + PAD, y: geo.top + geo.start, w: geo.w - PAD * 2, h: geo.viewH };
+    // Ease only toward reported work. Never extrapolate while the host waits.
+    let fill = initial.status.progress, from = fill, started = 0;
+    function retarget(next) {
+      const target = next.status.progress;
+      if (next.phase !== 'loading' || target == null || target <= fill || kit.reducedMotion) fill = target;
+      else if (target !== snapshot.status.progress) { from = fill ?? 0; started = performance.now(); }
+    }
     const blocked = key => {
       const control = snapshot.controls[key];
       return snapshot.busy !== false || snapshot.disabled !== false || !['loading', 'ready', 'error'].includes(snapshot.phase)
@@ -156,14 +163,21 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
             if (node.error) glyph(g, 'warning', 38, 30, 18, palette.ctaText);
             if (node.track) {
               const track = node.track; rr(g, track.x, track.y, track.w, 16, 8); g.fillStyle = palette.progressTrack; g.fill();
-              if (track.value != null) {
+              if (fill > 0) {
                 g.save(); rr(g, track.x, track.y, track.w, 16, 8); g.clip();
-                rr(g, track.x, track.y, track.w * track.value, 16, 8); g.fillStyle = node.error ? palette.disabled : palette.highlight; g.fill(); g.restore();
+                rr(g, track.x, track.y, track.w * fill, 16, 8); g.fillStyle = node.error ? palette.disabled : palette.highlight; g.fill(); g.restore();
               }
             }
             if (node.divider) { g.fillStyle = palette.divider; g.fillRect(INK, H - 1.5, W - INK * 2, 1.5); }
             paintLines(g, node.lines);
           } });
+        if (initialNode.track) motions.add({ owner: it, tick(now) {
+          const target = snapshot.status.progress;
+          if (fill === target) return;
+          const t = kit.reducedMotion ? 1 : Math.min(1, Math.max(0, now - started) / 240);
+          fill = t === 1 ? target : from + (target - from) * t * (2 - t);
+          it.redraw();
+        } });
         it.scrollViewports = [viewport]; it.betweenPhase = snapshot.phase;
         bindings.push({ it, read: signature, previous: signature(), node: index, move: movingPart({ kit, menu }, it, viewport, moving) });
       });
@@ -207,6 +221,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     }
     return { parts: owned, matches(nextGeo) { return geo.shape === nextGeo.shape; },
       update(next, nextGeo) {
+        retarget(next);
         const disabled = bindings.map(b => b.it.disabled); snapshot = next; geo = nextGeo; motion.paint();
         bindings.forEach((b, i) => {
           b.it.betweenPhase = snapshot.phase;

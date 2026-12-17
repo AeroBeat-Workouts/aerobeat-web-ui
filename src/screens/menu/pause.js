@@ -19,6 +19,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
   const widthOf = (value, size, weight = 700) => { measure.font = `${weight} ${size}px ${FONT}`; return measure.measureText(value).width; };
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre;
+    if (s.resumeCountdown) return { shape: ['resume', L.width, L.height], x: L.width / 2, y: L.height / 2 };
     // The authored 900x650 panel is independent of Settings/generic page widths.
     // Retain x800/y523 when they fit; never cross the host's live safe band.
     const w = Math.min(900, m.id === 'mobile' ? c.w : L.width - 2 * L.inset), h = Math.min(650, c.h);
@@ -53,9 +54,30 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
     const saved = offset; let candidate;
     try { candidate = buildBody(next, geo); if (revealed) candidate.reveal(revealOptions); }
     catch (error) { candidate?.remove(); offset = saved; throw error; }
-    const prior = current; current = candidate; prior?.remove();
+    const prior = current; current = candidate;
+    // Skip the normal panel exit animation so it cannot overlap the first digit.
+    if (next.resumeCountdown && prior) for (const item of prior.parts) item.show = 0;
+    prior?.remove();
+  }
+  function buildCountdown(value, geo) {
+    const circle = kit.add({ kind: 'plate', noMat: true, name: 'resume-countdown', x: geo.x, y: geo.y,
+      w: 200, h: 200, depth: 1.7, draw(g, W, H) {
+        const x = W / 2, y = H / 2, r = x - 2, start = -Math.PI / 2;
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = palette.progressTrack; g.fill();
+        g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, start, start + Math.PI * 2 * value.progress);
+        g.fillStyle = palette.highlight; g.fill();
+        g.beginPath(); g.arc(x, y, r * .76, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
+        if (value.label != null) text(g, value.label, x, y + 35, { size: 100, align: 'center', color: palette.text });
+      } });
+    return { parts: [circle], matches: next => same(geo.shape, next.shape),
+      update({ resumeCountdown: next }) {
+        if (value.label === next.label && value.progress === next.progress) return;
+        value = next; circle.redraw();
+      }, reveal() { kit.reveal([circle], { delay: 0 }); circle.show = 1; },
+      remove() { circle.show = 0; kit.remove(circle); } };
   }
   function buildBody(initial, initialGeometry) {
+    if (initial.resumeCountdown) return buildCountdown(initial.resumeCountdown, initialGeometry);
     let snapshot = initial, geo = initialGeometry, dead = false, stopTick, panel, motion;
     const before = new Set(kit.items), owned = [], bindings = [], moving = new Set(), motions = new Set();
     const ctx = { kit, menu }, m = geo.m, { TARGET_MIN: target, TEXT_MIN: min, BODY } = m;
