@@ -9,7 +9,7 @@
  * @typedef {Readonly<{options:ReadonlyArray<SearchFilterOption>,disabled?:boolean}>} SearchFilter
  * @typedef {Readonly<{id:string,name:string,subtitle?:string,summary?:string,duration?:string,completed?:boolean,bookmarked?:boolean,songs?:ReadonlyArray<import('./contracts.js').HomeSong>,artwork:CanvasImageSource|null,disabled?:boolean}>} SearchResult
  * @typedef {Readonly<{status:SearchStatus,title?:string,detail?:string,summary?:string}>} SearchFeed
- * @typedef {Readonly<{id:string,canPrevious:boolean,canNext:boolean,previousLabel?:string,nextLabel?:string}>} SearchPaging
+ * @typedef {Readonly<{id:string,canPrevious:boolean,canNext:boolean,loading?:boolean,previousLabel?:string,nextLabel?:string}>} SearchPaging
  * @typedef {Readonly<{
  * query:string,queryDisabled?:boolean,typing?:boolean,disabled?:boolean,
  * filters:Readonly<Record<SearchFilterKey,SearchFilter>>,results:ReadonlyArray<SearchResult>,
@@ -27,6 +27,7 @@
  * rememberPosition?:(filter:SearchFilterKey,row:number)=>void,
  * toggleBookmark?:(id:string,part:object,input:unknown)=>void,
  * openResult?:(id:string,part:object,input:unknown)=>void,
+ * loadMore?:(pageId:string,part:object,input:unknown)=>void,
  * previousPage?:(pageId:string,part:object,input:unknown)=>void,
  * nextPage?:(pageId:string,part:object,input:unknown)=>void
  * }>} SearchActions

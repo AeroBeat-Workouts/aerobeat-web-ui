@@ -118,6 +118,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   const tick = (dt = 0) => hover.tick(dt);
   menu.app.on('update', tick);
   return {
+    limit,
     refresh() {
       if (removed) return;
       motion.paint();

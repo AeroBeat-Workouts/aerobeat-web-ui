@@ -19,6 +19,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
   let row = model.initialRow ?? 0, offset = 0, cleanup, epoch = 0, removed = false, revealed = false, revealOptions;
   const sections = new Map(), ctx = { kit, menu, ctx: menu.context };
   const parts = () => [...sections.values()].flatMap(section => section.parts);
+  let requestedLength = -1;
   function stopInput() { epoch++; const end = cleanup; cleanup = null; end?.(); }
   function startInput(p, input) {
     if (snapshot.queryDisabled || (menu.xr.active && snapshot.typing)) return;
@@ -133,7 +134,25 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
         onSelect(item, p, input) { if (dead || removed) return; actions.rememberPosition?.(filter, row); actions.openResult?.(item.id, p, input); } });
       dispose = grid.remove;
       paint = () => { empty.hidden = snapshot.results.length > 0 || hidden(); if (!empty.hidden) empty.redraw(); grid.refresh(); };
-      if (snapshot.paging) for (const delta of [-1, 1]) {
+      if (snapshot.paging && actions.loadMore) {
+        const statusW = width / 2 - pitch - gap;
+        let label = '';
+        const status = part(kit, 'search-scroll-status', x + (width - statusW) / 2, arrowY, statusW, hit,
+          (g, W, H) => text(g, label, W / 2, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, align: 'center', max: W - 8 }),
+          undefined, { kind: 'plate', noMat: true, depth: 1.7 });
+        status.hidden = true;
+        const checkEnd = () => {
+          const page = snapshot.paging, count = snapshot.results.length;
+          if (dead || removed || !page) return;
+          const next = hidden() || !count ? '' : page.loading ? 'Loading more…' : !page.canNext && row >= grid.limit ? 'End of results' : '';
+          if (label !== next) { label = next; status.hidden = !label; if (label) status.redraw(); }
+          if (busy() || page.loading || !page.canNext || row < grid.limit - 1 || requestedLength === count || snapshot.feed.status === 'error') return;
+          requestedLength = count;
+          actions.loadMore(page.id, owner, undefined);
+        };
+        menu.app.on('update', checkEnd);
+        dispose = () => { menu.app.off('update', checkEnd); grid.remove(); };
+      } else if (snapshot.paging) for (const delta of [-1, 1]) {
         const prev = delta < 0, action = prev ? actions.previousPage : actions.nextPage;
         const label = () => prev ? snapshot.paging.previousLabel ?? 'Previous' : snapshot.paging.nextLabel ?? 'Next';
         const pageW = Math.min(120, width / 2 - pitch - gap);
@@ -178,7 +197,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
     update(next) {
       if (removed) return;
       const prior = snapshot, reset = next.libraryFilter !== prior.libraryFilter || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
-      snapshot = next; if (reset) row = 0;
+      snapshot = next; if (reset) { row = 0; requestedLength = -1; }
       const live = kit.layout;
       if (profile !== kit.metrics.id || live.width !== layout.width || live.height !== layout.height || live.centre.top !== layout.centre.top || live.centre.bottom !== layout.centre.bottom || live.centre.w !== layout.centre.w) return install();
       if (sections.has('filters')) {

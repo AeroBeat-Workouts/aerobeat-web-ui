@@ -3110,12 +3110,21 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             s.update({ ...paging, paging: { ...paging.paging, canPrevious: false, canNext: false } }); const n = calls.length; for (const key of ['prev', 'next']) { const p = find(`search-page-${key}`); assert.ok(p.disabled); select(p); } assert.equal(calls.length, n);
             if (profile === 'mobile') select(find('search-tab-filters')); const field = find('search-field'); select(field); assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']); s.update({ ...paging, typing: true }); assert.equal(inputCleanups, 0);
             s.remove(); s.remove(); assert.equal(inputCleanups, 1); const count = calls.length; select(field); assert.equal(calls.length, count); assert.ok(chrome.alive && !chrome.removing); assert.equal(updates.size, baseline);
+            const more = [], page = (n, state = {}) => ({ ...model(n), paging: { id: 'query', canNext: true, ...state } });
+            const stream = createSearchScreen({ kit: searchKit, menu }, { model: page(1), actions: { ...actions, loadMore: id => more.push(id) } });
+            assert.ok(!stream.parts.some(p => p.name.startsWith('search-page-')));
+            const status = () => stream.parts.find(p => p.name === 'search-scroll-status');
+            settle(); assert.deepEqual(more, ['query']);
+            stream.update(page(1, { loading: true })); settle(); assert.equal(painted(status()).text[0].value, 'Loading more…');
+            stream.update(page(2)); settle(); assert.deepEqual(more, ['query', 'query']);
+            stream.update(page(2, { canNext: false })); settle(); assert.equal(painted(status()).text[0].value, 'End of results');
+            stream.remove(); assert.equal(updates.size, baseline);
           } finally { searchKit.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
         }
       } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; if (saved.width === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = saved.width; if (saved.height === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = saved.height; }
     }
-    console.log('Search reviewed-viewports/max-whole-row/native-reserve/BODY-switcher/paging/retained-input checks passed (source-only).');
+    console.log('Search reviewed-viewports/max-whole-row/native-reserve/BODY-switcher/paging/infinite-scroll/retained-input checks passed (source-only).');
     const settingsModel = freezeHome({ entries: Array.from({ length: 18 }, (_, i) => ({ id: `host-setting-${i}`, label: i ? `Host setting ${i}` : 'Host Family', disabled: false, locked: false })) });
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const settingsKit = api.createKit(menu, pc, { profile });
