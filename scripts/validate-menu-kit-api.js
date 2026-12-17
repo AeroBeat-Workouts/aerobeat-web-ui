@@ -3977,12 +3977,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           n = calls.length; select(row); assert.equal(calls.length, n + 1);
           assert.deepEqual(calls.at(-1).slice(0, 2), ['choose', suggestion.id]);
           picker.update({ ...signup, name: suggestion.label }); select(draft);
-          assert.deepEqual(calls.at(-1).slice(0, 3), ['entry', suggestion.label, signup.demoVR ? 'keyboard' : 'text']);
+          assert.deepEqual(calls.at(-1).slice(0, 3), ['entry', suggestion.label, 'text']);
         }
         picker.update({ ...signup, name: 'my_name', typing: true });
         ink.length = 0; draft.redraw(); assert.ok(ink.some(it => it.value === 'my_name'));
         const first = find(picker, 'suggest-0');
-        assert.equal(Boolean(first.hidden), signup.demoVR); assert.equal(Boolean(first.target.disabled), signup.demoVR);
+        assert.ok(!first.hidden && !first.target.disabled);
+        for (const name of ['', 'my_name', 'W'.repeat(16)]) {
+          picker.update({ ...signup, name }); ink.length = 0; draft.redraw();
+          assert.ok(ink.some(it => it.value === (name || signup.placeholder) && Number(it.font.match(/([\d.]+)px/)?.[1]) >= metrics.BODY), `${profile}: readable ${name || 'placeholder'}`);
+        }
         picker.update(signup); assert.ok(!first.hidden && !first.target.disabled);
         picker.update(handleModel); geometry(picker, false); picker.remove(); assert.equal(cleaned, opened);
         // Actual callbacks exercise synchronous host publication/removal/new requests,

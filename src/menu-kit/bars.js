@@ -87,15 +87,38 @@ export function showMenuToast(kit, message) {
   notices.get(kit)?.(message);
 }
 
+export function headerToast(kit, W, H, m) {
+  let toast = '', timer;
+  return {
+    draw(g) {
+      if (!toast) return false;
+      text(g, toast, W / 2, H / 2 + m.H2 * .36, { size: m.H2, align: 'center', max: W - 2 * INNER, color: palette.highlight });
+      return true;
+    },
+    bind(out) {
+      function replaceHeader(message) {
+        if (!out[0].alive || out[0].removing) return;
+        toast = message;
+        for (const item of out.slice(1)) item.toastMuted = Boolean(message);
+        out[0].redraw();
+        kit.reveal(out, { delay: 0 });
+      }
+      notices.set(kit, message => {
+        clearTimeout(timer);
+        replaceHeader(message);
+        timer = setTimeout(() => replaceHeader(''), 4000);
+      });
+    }
+  };
+}
+
 export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY, H = layout.headerH;
   const utilityStride = utilitySize(m) + m.TARGET_GAP;
   const utilityWidth = utilities.length ? utilities.length * utilityStride + INNER : 0;
   const profileWidth = W - utilityWidth;
-  let toast = '', timer;
-  const out = [part(kit, 'v2-header-bg', 800, y, W, H, g => {
-    if (toast) text(g, toast, W / 2, H / 2 + m.H2 * .36, { size: m.H2, align: 'center', max: W - 2 * INNER, color: palette.highlight });
-  }, null, { pitchDegrees: 45 }),
+  const toast = headerToast(kit, W, H, m);
+  const out = [part(kit, 'v2-header-bg', 800, y, W, H, toast.draw, null, { pitchDegrees: 45 }),
     part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, H, (g, width) => {
       const compact = m.id === 'mobile' && utilities.length >= 4;
       const radius = m.id === 'vr' ? 48 : Math.max(19, m.ICON / 2), cx = (compact ? m.TARGET_GAP : INNER) + radius;
@@ -115,18 +138,7 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   hoverTip(kit, out[1], 'Personal Settings');
   const utilityParts = headerUtilities({ kit }, utilities);
   out.push(...utilityParts);
-  function replaceHeader(message) {
-    if (!out[0].alive || out[0].removing) return;
-    toast = message;
-    for (const item of out.slice(1)) item.toastMuted = Boolean(message);
-    out[0].redraw();
-    kit.reveal(out, { delay: 0 });
-  }
-  notices.set(kit, message => {
-    clearTimeout(timer);
-    replaceHeader(message);
-    timer = setTimeout(() => replaceHeader(''), 4000);
-  });
+  toast.bind(out);
   return Object.assign(out, { update(patch = {}) {
     utilityParts.update(patch);
     for (const item of out.slice(0, 2)) if (item.alive && !item.removing) item.redraw();
