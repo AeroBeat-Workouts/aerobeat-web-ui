@@ -2867,8 +2867,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(paint.artTransforms.filter(t => t[0] === 'matrix').map(t => t.slice(1)), flow ? [] : [gloveSource.matrix, gloveSource.matrix]);
     };
     const painted = it => {
+      // The shared mock otherwise carries alpha from unrelated plate redraws.
+      const priorAlpha = draw.globalAlpha;
+      draw.globalAlpha = 1;
       const methods = ['save', 'restore', 'scale', 'translate', 'rotate', 'transform', 'beginPath', 'arc', 'roundRect', 'moveTo', 'lineTo', 'fill', 'stroke', 'clip', 'fillText'], saved = Object.fromEntries(methods.map(key => [key, draw[key]]));
-      const props = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'textAlign'], stack = [], shapes = [], clips = [], artTransforms = []; let transform = [1, 1, 0, 0], path = [], canvasScale = true;
+      const props = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'textAlign', 'globalAlpha'], stack = [], shapes = [], clips = [], artTransforms = []; let transform = [1, 1, 0, 0], path = [], canvasScale = true;
       const point = (x, y) => [x * transform[0] + transform[2], y * transform[1] + transform[3]];
       draw.save = () => stack.push({ transform: transform.slice(), props: props.map(key => draw[key]) });
       draw.restore = () => { const s = stack.pop(); if (s) { transform = s.transform; props.forEach((key, i) => { draw[key] = s.props[i]; }); } };
@@ -2880,11 +2883,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       draw.roundRect = (x, y, w, h) => path.push({ kind: 'rect', p: point(x, y), w: w * transform[0], h: h * transform[1] });
       draw.moveTo = (x, y) => path.push({ kind: 'move', p: point(x, y) }); draw.lineTo = (x, y) => path.push({ kind: 'line', p: point(x, y) });
       draw.clip = () => clips.push(path.slice());
-      for (const op of ['fill', 'stroke']) draw[op] = nativePath => shapes.push({ op, color: draw[`${op}Style`], stroke: draw.lineWidth * Math.abs(transform[0]), path: path.slice(), ...(nativePath?.data ? { svg: nativePath.data } : {}) });
-      const aligns = []; draw.fillText = function (...args) { aligns.push(this.textAlign); return saved.fillText.apply(this, args); };
+      for (const op of ['fill', 'stroke']) draw[op] = nativePath => shapes.push({ op, alpha: draw.globalAlpha, color: draw[`${op}Style`], stroke: draw.lineWidth * Math.abs(transform[0]), path: path.slice(), ...(nativePath?.data ? { svg: nativePath.data } : {}) });
+      const aligns = [], alphas = []; draw.fillText = function (...args) { aligns.push(this.textAlign); alphas.push(this.globalAlpha); return saved.fillText.apply(this, args); };
       ink.length = 0;
-      try { it.redraw(); return { shapes, clips, artTransforms, text: ink.map((t, i) => ({ ...t, align: aligns[i], size: Number(t.font.match(/([\d.]+)px/)?.[1]), width: t.value.length * Number(t.font.match(/([\d.]+)px/)?.[1]) * .5 })) }; }
-      finally { Object.assign(draw, saved); }
+      try { it.redraw(); return { shapes, clips, artTransforms, text: ink.map((t, i) => ({ ...t, align: aligns[i], alpha: alphas[i], size: Number(t.font.match(/([\d.]+)px/)?.[1]), width: t.value.length * Number(t.font.match(/([\d.]+)px/)?.[1]) * .5 })) }; }
+      finally { Object.assign(draw, saved); draw.globalAlpha = priorAlpha; }
     };
     const actualBadge = (p, painting, metrics) => {
       const disc = painting.shapes.find(s => s.op === 'stroke' && s.color === 'rgba(11,69,102,0.55)' && s.path.length === 1 && s.path[0].kind === 'arc'); assert.ok(disc, `${p.name}: actual white disc stroke`);
@@ -5123,6 +5126,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const fever = { ...model, multiplier: 'x8', beatPhase: 0 };
                 const feverChanges = profile === 'vr' ? ['hud-score', 'hud-song'] : ['hud-score', 'hud-feedback', 'hud-song'];
                 const normalWord = painted(feedback).text;
+                targeted({ ...fever, feverIntensity: 0 }, ['hud-score']);
+                for (const [multiplier, feverIntensity] of [['x8', .5], ['x1', .3]]) {
+                  const frame = { ...fever, multiplier, feverIntensity };
+                  targeted(frame, feverChanges);
+                  identical({ ...frame });
+                  const glow = p => painted(p).text.find(t => t.color?.addColorStop);
+                  assert.equal(glow(score).size, 96 + 10 * feverIntensity);
+                  assert.equal(glow(score).alpha, feverIntensity);
+                  if (profile !== 'vr') assert.equal(glow(feedback).alpha, feverIntensity);
+                  const timeline = painted(song).shapes;
+                  assert.equal(timeline.find(s => s.path.length === 257).alpha, feverIntensity);
+                  assert.equal(timeline.find(s => s.color === api.palette.progressTrack).alpha, 1 - feverIntensity);
+                }
                 targeted(fever, feverChanges);
                 if (profile !== 'vr') assert.equal(typeof painted(feedback).text[0].color.addColorStop, 'function');
                 const peak = painted(score).text, digits = peak.find(t => t.value === model.score);
