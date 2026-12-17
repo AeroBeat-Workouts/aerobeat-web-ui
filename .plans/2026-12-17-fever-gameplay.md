@@ -1,4 +1,14 @@
-# Fever — Playing score only
+# Fever — gameplay round 2
+
+**Current scope, Dec 17 at 11:40 AM ET via bb75.** Derrick reviewed round 1. At ×8 until loss, retain pulsing score digits, turn track glass rainbow, color positive hit words but not Miss, and adapt 813’s Playlist Complete ECG pulse to the song timeline. Aqua polygons stay visible and static outside Fever in gameplay. Only during Fever do they bop and change color on mapped beats. No FEVER label or meter. Never tint cyan-left or gold-right notes. Confirm both remain readable on the rainbow field.
+
+Owner ca010869 holds UI 5bvm #294, Assembly cuck7 #1822 (including Aqua wiring; Aqua has no Beads database), renderer pyw. 7941 supplied read-only hook guidance, 813 supplied heartbeat.js at e72618a. Verified running children: ba13c28c-a1c6-4ac4-b705-94daa4acbcb9 flat feedback (completed fb24e1a); 7fe55912-b361-4642-853b-4222222dda34 renderer track and XR judgments; fee623b8-4044-4ee6-9d11-e62f96cc6847 Aqua polygons. Parent owns Assembly and timeline.
+
+R2 built Dec 17 at 11:55 AM ET: UI 966f23e including fb24e1a, Assembly ab5ea182, renderer 79358e8 and Aqua dc52060. All children finished. UI validator, mapped beat test, targeted renderer checks and Aqua check passed. Full renderer validation lacks the knee-analysis fixture and has a baseline TypeScript error. Local Vite build includes both shader signals. No visual or installed claim yet. Rebuild by temporarily pinning the three supplier commits and their trees in isolated Assembly scripts/release-fingerprint.js, then run `node_modules/.bin/vite build --config vite.integration.config.js --outDir dist-fever-r2`. Never push temporary pins.
+
+Resume: SD root `/media/derrick/gambit-sdxc/aerobeat-92/fever294`. Requested Guest IWER WebM, stills and post-judgment phone from 467 for after 12:30 PM ET. Only on explicit CLEAR, from AeroBeat workspace run `bash /media/derrick/gambit-sdxc/aerobeat-92/fever294/run.sh`, then `PHONE=1 FLAT=1 bash /media/derrick/gambit-sdxc/aerobeat-92/fever294/run.sh` if cleared for both. Return CLEAR immediately. No browser noon–12:30 PM ET. Verify tracker rows fever-cycle, fever-notes, fever-phone, fever-track, fever-shapes, fever-feedback and fever-timeline. Fresh independent review and private review/fever-gameplay/ handoff to bb75. No Latest, RC or Live. Document and push review changes only.
+
+## Round 1 history (superseded)
 
 Dec 17, 2026. Local review only, assigned by bb75. Transferred at 10:12 AM ET to dedicated Fever Lead session-ca010869-8681-4c6d-8e62-e388edf20df5 for aerobeat-web-ui-5bvm #294 and aerobeat-web-assembly-cuck7 #1822. 467 integrates. Goal cap: Maximum safe integer.
 
