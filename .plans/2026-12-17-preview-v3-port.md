@@ -5,6 +5,11 @@ Owner: session-06f3d9d1-7928-4bf7-9598-040351850733.
 Bead: aerobeat-web-ui-hqvv (GitHub #207). Design: aerobeat-web-ui-s1d (closed history).
 
 ## Current decision
+### Installed check checkpoint, December 17 at 2:05 PM ET
+467 supplied installed Game7b195811 Guest desktop/phone chooser/editor navigation PASS in rc0112/latest-v3-game2.log and Demo70440b9f PASS at lines37/52 of rc0112/latest-v3.log. Earlier Game runner failures in latest-v3.log are preserved, not credited. bb75 clarified ordinary Guest flow satisfies athlete-use; there is no added signed-in gate. Actual installed BeatSaver selection through playback is still pending467.
+
+A real installed Game defect remains: both provider logo images are turquoise squares, confirmed by467's reviewer and parent inspection of game-phone-choices.png. Demo artwork is correct.467 owns the host-input correction locally while Latest is frozen for Derrick's playtest; do not claim installed Game presentation accepted. New independent artifact reviewer dca62c23-a65d-43d5-9c7c-7bb72c94a983 launched and verified running to inspect the twelve installed screenshots and two logs, not run a browser or edit source. Report goes to SD preview-v3-installed-review.md. After467 fixes, use fresh affected installed evidence and review before completion. No SDK product edit justified by this host-only failure.
+
 ### Recovery and local acceptance checkpoint, December 17 at 1:54 PM ET
 The recorded context-capacity execution failure is no longer present after compaction. Derrick requested recheck and continuation; the same goal is resumed, not replaced. There is no current engineering blocker.
 
