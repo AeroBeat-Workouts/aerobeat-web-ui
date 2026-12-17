@@ -85,9 +85,9 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
         const nw = T(g, snapshot.name || snapshot.placeholder, 24, H / 2 + 13, { size: snapshot.name ? m.BODY : m.TEXT_MIN, weight: snapshot.name ? 700 : 400, color: snapshot.name ? palette.text : palette.mutedText, max: W - 72 - tw });
         if (snapshot.typing) { g.fillStyle = palette.highlight; g.fillRect(24 + (snapshot.name ? nw : 0) + 3, H / 2 - 16, 3, 32); }
       }, (nativePart, input) => startInput(fieldMethod, nativePart, input));
-      if (field) { field.panel = panel; gate(field, blocked(fieldMethod)); }
+      if (field) { field.panel = panel; field.activeTextEntry = typingXR(); gate(field, blocked(fieldMethod)); }
       status = plate('handle-status', c.x, choicesOnly ? c.bottom - 30 : statusY, inner, 40, (g, W, H) => T(g, snapshot.status?.label || '', W / 2, H / 2 + 9,
-        { size: m.TEXT_MIN, weight: snapshot.status?.tone === 'error' ? 700 : 400, align: 'center', color: snapshot.status?.tone === 'error' ? '#B3261E' : palette.text, max: W - 24 }));
+        { size: signup ? m.BODY : m.TEXT_MIN, weight: snapshot.status?.tone === 'error' ? 700 : 400, align: 'center', color: !signup && snapshot.status?.tone === 'error' ? '#B3261E' : palette.text, max: W - 24 }));
       status.panel = panel; status.hidden = !snapshot.status?.label;
       for (let i = 0; i < 4; i++) {
         const x = stacked ? c.x : c.x + (i % 2 ? 1 : -1) * (half + m.TARGET_GAP) / 2;
@@ -115,6 +115,7 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
       update(next) {
         const prior = snapshot; snapshot = next;
         if (prior.subtitle !== next.subtitle) panel.redraw();
+        if (field) field.activeTextEntry = typingXR();
         if (field && (gate(field, blocked(fieldMethod)) || prior.name !== next.name || prior.suffix !== next.suffix || prior.placeholder !== next.placeholder || prior.typing !== next.typing)) field.redraw();
         status.hidden = !next.status?.label;
         if (prior.status?.label !== next.status?.label || prior.status?.tone !== next.status?.tone) status.redraw();

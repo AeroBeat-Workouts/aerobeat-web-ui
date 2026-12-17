@@ -878,7 +878,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       // In XR the native target root and ink stay on the owner's plane, even while hovered.
       const lift = metrics().id === 'vr' ? 0 : (s - 1) * 90 + it.hoverAmt * 8 + it.armSm * 14;
       tmp.copy(it.base); it.root.setPosition(tmp.x, tmp.y + lift * it.px, tmp.z);
-      const alpha = clamp01(it.show * 1.4) * (it.disabled ? 0.45 : 1) * (it.fade ?? 1);
+      const alpha = clamp01(it.show * 1.4) * (it.disabled && !it.activeTextEntry ? 0.45 : 1) * (it.fade ?? 1);
       for (const m of it.mats) m.setParameter('uAlpha', alpha);
       if (it.framed) {
         it.frameMat.setParameter('uTime', frameTime);
