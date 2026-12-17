@@ -2,11 +2,11 @@
 
 In progress · aerobeat-web-ui-agyb · session-ca2d209b-d492-4504-a922-a6e7b474f997 · goal cap: Maximum safe integer
 
-Decision: prepare a local candidate only. Next: exercise Birthday, Handle and Music rights from the real game with synthetic responses. No real accounts, changes to age or consent policy, RC or Live. Derrick decides before 467 integrates.
+Decision: prepare a local candidate only. Guest IWER actions passed. Next: capture the actual VR view and settled desktop and phone screens after browser clearance from 467. No real accounts, changes to age or consent policy, RC or Live. Derrick decides before 467 integrates.
 
 ## Work and references
 1. Confirm shared type and approved pre-shell style. Research worker ee3d8ea4-1ee6-46a1-94f3-56f726285e84 verified running: compare plans, Beads and code. Steward 839 linked UI #420. The worker found no post-code golden. Use the Setup hierarchy from xqm.37.41.12 (#259), metrics.js and setup.js: desktop/phone/VR H1 40/44/55, H2 32/34/45, BODY 24/28/38. Keep secondary detail at least 18/22/25. Hide the empty field and disabled voice/keyboard when the host offers only suggestions. Present each name as a full-width choice.
-2. Record the existing flow on the Latest pins supplied by 467 (assembly 1bd396c6, UI 90147e31). Use the browser queue.
+2. Record the existing flow on the Latest pins supplied by 467 (assembly 92097829, UI 90147e31). Use the browser queue.
 3. Use shared menu screens and controls to give each step a clear question, readable choices and visible actions. Keep the progress cue, confirmation, guest exit and explicit consent. No new authentication flow.
 4. Run focused tests and compare before/after desktop, phone and Guest IWER. Document candidate captures locally under review/account-ceremony, not in Git. Obtain independent review. Tracker keys: birthday, handle, rights, journey. Follow assembly verification standard (Nov 30); candidate images are not accepted goldens.
 5. After approval only, verify both Latest surfaces with 467. Update documentation, tickets and topic branch. Never merge shared main here.
@@ -32,4 +32,9 @@ Desktop used Account → Sign in with a synthetic provider. The Opening sign-in 
 ## Contrast review and restart point
 Reviewer 95470290-5794-48dc-9a55-6c46090eeeaf inspected 20 flat captures and both Setup references. No clipping or lost controls. The date and consent guidance looked faint on phone. UI 86abd9f uses bright bold BODY for the notice detail and primary ink for consent guidance. Menu validation first expected muted #BFE3FF rather than the new #FFFFFF at the same size. Corrected that color assertion; full menu checks and assembly onboarding tests passed. Rebuilt 92097829 + 86abd9f. Prior captures and functional pass apply to c98d368 only.
 
-Next: Guest IWER after Avatar Demo with explicit 467 CLEAR, then settled flat captures and fresh independent review. From /media/derrick/gambit-sdxc/aerobeat-ceremony/aerobeat-web-assembly use bash scripts/ceremony-run-local.sh before iwer and repeat with after. The script takes the normal browser lock. Signal release immediately. Keep the browser free noon–12:30 PM ET during Pico restart.
+## Guest IWER, 11:56 AM ET
+The local game (92097829 + 86abd9f) completed signup in emulated VR with a synthetic verified user. Controller selections reached Home. Age, handle and rights each saved once successfully. No age save before confirmation or rights save before consent. This is functional evidence only, not a headset test.
+
+The browser screenshots were black during VR because the eye views render to a separate WebXR layer. The local runner now uses assembly’s captureVrSmokeFrame helper to save left-eye and stereo images. Syntax and helper extraction passed. Actual capture remains unverified.
+
+Resume after 12:30 PM ET maintenance and explicit 467 CLEAR. From /media/derrick/gambit-sdxc/aerobeat-ceremony/aerobeat-web-assembly run `bash scripts/ceremony-run-local.sh after iwer`, then `before iwer`, then both builds on desktop and phone. Release the browser immediately. Run `node scripts/ceremony-compare-local.cjs desktop phone iwer`, inspect the images and request fresh independent review.
