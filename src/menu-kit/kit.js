@@ -3,6 +3,7 @@
 // frame; depth is metres from the eye. Theme shaders and meshes remain host-owned.
 import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, assertMenuThemeBound } from './theme-bindings.js';
 import { SOFT, palette } from './palette.js';
+import { COVER_FACE, updateCover } from './cover-texture.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
 import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
 import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT, PANEL_FRAME_OUTSET } from './metrics.js';
@@ -507,6 +508,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
    * @param {string} [o.name] Stable target name.
    * @param {number} [o.order]
    * @param {number} [o.canvasScale]
+   * @param {() => { webp?: string, ktx2?: string } | null | undefined} [o.coverSource]
    * @param {boolean} [o.noMat]
    * @param {boolean} [o.keep]
    * @param {boolean} [o.hidden]
@@ -532,7 +534,8 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     const plateH = o.kind === 'bubble' ? w * 0.86 : o.kind === 'ring' ? w * 0.7 : h;
     it.plateSize = [plateW, plateH];
     const plate = new pc.Entity('plate'); inner.addChild(plate);
-    it.plateMat = texMat(null); it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
+    it.plateMat = o.coverSource ? material('cover', COVER_FACE, { params: { uSize: [w, h], uRadius: Math.min(18, w / 5) } }) : texMat(null);
+    it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
     partRender(it, plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
     plate.setLocalScale(plateW, plateH, 1); it.plate = plate;
     if (o.kind === 'panel' || o.kind === 'pill') {
@@ -557,6 +560,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     it.toggleSlots = [];
     it.redraw = (draw = it.draw) => {
       it.draw = draw;
+      if (o.coverSource) updateCover(it, pc, menu.app.graphicsDevice, o.coverSource());
       const [pw, ph] = it.plateSize;
       it.textBounds = [];
       const previousBox = TEXT_BOX.current;
@@ -606,6 +610,12 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       it.canvas = c; it.tex = ctx.texture(c, { mips: true });
       it.pendingPaint = null;
       it.nativePlateMat.setParameter('uTex', it.tex);
+      if (o.coverSource) {
+        const cover = it.coverTexture;
+        const aspect = cover && (pw / ph) / (cover.width / cover.height);
+        it.nativePlateMat.setParameter('uCover', cover ?? it.tex);
+        it.nativePlateMat.setParameter('uCrop', cover ? [Math.min(1, aspect), Math.min(1, 1 / aspect)] : [0, 0]);
+      }
       it.framedPlateMat?.setParameter('uTex', it.tex);
       it.frameMat?.setParameter('uFace', it.tex);
       if (old) old.destroy();
@@ -773,6 +783,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     if (!it.alive) return;
     it.alive = false; items.delete(it);
     it.toggleSlots.length = 0;
+    it.coverRequest?.abort(); it.coverTexture?.destroy();
     it.root.destroy(); it.tex?.destroy();
     for (const m of it.mats) m.destroy();
     if (it.target) {

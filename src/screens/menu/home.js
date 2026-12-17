@@ -123,10 +123,12 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       });
       g.restore(); return lines;
     }
-    function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
+    function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false, overlay = false } = {}) {
       g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
-      g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
-      if (p.artwork) coverRect(g, p.artwork, 0, 0, W, H);
+      if (!overlay) {
+        g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
+        if (p.artwork) coverRect(g, p.artwork, 0, 0, W, H);
+      }
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
       if (!thumbnail) {
         // Keep the entire Hero title at BODY, including a supplied unbroken name.
@@ -147,13 +149,14 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       if (focused) { const sw = stroke(3); rr(g, sw / 2, sw / 2, W - sw, H - sw, Math.min(16, W / 5)); g.strokeStyle = palette.highlight; g.lineWidth = sw; g.stroke(); }
       g.restore();
     }
-    const cardValues = p => [p.id, p.name, p.minutes, p.artwork, p.completed, p.disabled];
+    const cardValues = p => [p.id, p.name, p.minutes, p.artwork, p.completed, p.disabled, p.coverLarge?.webp, p.coverLarge?.ktx2];
     function tile(name, x, y, w, h, read, panel, options = {}) {
       const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7,
         // Keep clipped cards above Workouts, even when their centres fall on a side panel.
         panel: options.thumbnail ? panel : undefined,
         // Paint the complete tile; the mover clips/fades overlays with the artwork.
-        draw: (g, W, H) => drawPlaylistTile(g, W, H, read(), { ...options, focused: options.focused?.() }),
+        coverSource: options.hero ? () => read().coverLarge : undefined,
+        draw: (g, W, H, part) => drawPlaylistTile(g, W, H, read(), { ...options, overlay: !!part?.coverTexture, focused: options.focused?.() }),
         onSelect: (part, input) => { const p = read(); if (!p.disabled) invoke(actions.openPlaylist, p.id, part, input); } });
       it.playlist = read(); it.readPlaylist = read; it.hoverPanel = panel; hoverCards.add(it);
       return bind(it, () => cardValues(read()));
