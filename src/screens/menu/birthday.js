@@ -55,7 +55,7 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
     const plate = (name, x, y, w, draw, onSelect, depth = 1.7) => kit.add({ kind: 'plate', noMat: true, name, x, y, w, h: m.TARGET_MIN, depth, draw, onSelect });
     try {
       const panel = edit ? part(kit, 'heading', c.x, c.y, c.w, c.h, (g) => T(g, TITLE, PAD, 66, { size: fit(TITLE, inner, [m.H2, m.H3]), color: palette.text, max: inner }), undefined, { v2Centre: true })
-        : onboardingPanel(kit, 'ob-panel', null, { title: TITLE });
+        : onboardingPanel(kit, 'ob-panel', (g, W) => T(g, TITLE, W / 2, 66, { size: m.H1, align: 'center', color: palette.text, max: W - 48 }));
       for (const key of ['month', 'year', 'day']) {
         const value = plate(key, c.x, rows[key], VALUE_W, (g, W, H) => {
           rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();

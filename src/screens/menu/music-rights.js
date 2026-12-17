@@ -38,8 +38,8 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
       const pitch = Math.ceil(size * 1.32), h = copy.length ? first + (copy.length - 1) * pitch + size * .3 : 0;
       return { key, top, w, h, copy, first, pitch, size, weight, muted, role };
     }
-    const title = heading('rights-title', s.title, 24, m.H3, 700, false);
-    const subtitle = heading('rights-subtitle', s.subtitle, Math.max(100 - m.TEXT_MIN, title.top + title.h + 12), m.TEXT_MIN, 400, true, 'subtitle');
+    const title = heading('rights-title', s.title, 24, m.H1, 700, false);
+    const subtitle = heading('rights-subtitle', s.subtitle, title.top + title.h + 12, m.BODY, 400, true, 'subtitle');
     const statement = wrap(s.statement, w - 108, m.BODY, 700), guidance = wrap(s.guidance, w - 48, m.TEXT_MIN, 400);
     const first = Math.max(50, 24 + ascent(s.statement, m.BODY, 700)), pitch = Math.ceil(m.BODY * 1.32);
     const last = statement.length ? first + (statement.length - 1) * pitch : 0;
