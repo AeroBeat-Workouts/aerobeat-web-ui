@@ -231,11 +231,11 @@ export function bottom(ctx, narrow, options = {}) {
   for (const item of layout.items) {
     const it = part(kit, `v2-nav-${item.key}`, item.x, y, item.w, targetH, (g, W, H) => {
       const selected = options.selected === item.key || (item.key === 'more' && (rows.some(row => row.key === options.selected) || isMoreOpen()));
-      const ink = selected ? palette.highlight : palette.text;
+      const ink = selected ? palette.highlightText : palette.text;
       const contentH = icon + 8 + layout.size;
       const top = (H - contentH) / 2;
       navIcon(g, item.icon, W / 2, top + icon / 2, ink, m);
-      text(g, item.label, W / 2, top + icon + 8 + layout.size * .8, { size: layout.size, align: 'center', color: selected ? palette.highlightText : palette.text, max: W - 8 });
+      text(g, item.label, W / 2, top + icon + 8 + layout.size * .8, { size: layout.size, align: 'center', color: ink, max: W - 8 });
     }, () => {
       if (disposed) return;
       if (item.key !== 'more' || !rows.length) { closeMore(); options.onSelect?.(item.key); return; }
