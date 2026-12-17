@@ -3037,10 +3037,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const searchKit = api.createKit(menu, pc, { profile });
           try {
             const chrome = searchKit.add({ kind: 'plate', name: 'search-critic-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); api.hoverTip(searchKit, chrome, 'Host chrome'); const baseline = updates.size, before = new Set(updates), calls = []; let inputCleanups = 0;
-            const records = Array.from({ length: 14 }, (_, i) => ({ ...searchModel.results[0], id: `review-result:${i}`, name: `Mix${i}`, completed: i === 0 }));
+            const records = Array.from({ length: 14 }, (_, i) => ({ ...searchModel.results[0], id: `review-result:${i}`, name: `Mix${i}`, completed: i === 0, bookmarked: false }));
             const filters = { ...searchModel.filters, genre: { options: records.map(r => ({ id: r.id, label: r.name })) } };
             const model = n => ({ ...searchModel, filters, paging: null, results: records.slice(0, n), feed: { status: 'ready', summary: `${n} supplied results` } });
             const actions = { openResult: (...args) => calls.push(['result', ...args]), previousPage: (...args) => calls.push(['prev', ...args]), nextPage: (...args) => calls.push(['next', ...args]), requestQuery: (...args) => { calls.push(['query', ...args]); return () => { inputCleanups++; }; } };
+            actions.toggleBookmark = (...args) => calls.push(['bookmark', ...args]);
             const s = createSearchScreen({ kit: searchKit, menu }, { model: model(14), actions });
             const find = name => { const p = s.parts.find(it => it.name === name); assert.ok(p, `${profile}/${width}x${height}: ${name}`); return p; };
             const select = p => { assert.ok(p.target); p.show = p.want = 1; p.target.onSelect('ray'); };
@@ -3057,6 +3058,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const p of rows) {
                 assert.equal(p.w, p.h); assert.ok(p.w >= m.TARGET_MIN);
                 const v = p.scrollViewports[0];
+                const bookmark = find(p.name.replace('result-', 'bookmark-'));
+                assert.equal(bookmark.target.disabled, p.target.disabled, 'Bookmark follows full-cover clipping');
                 if (p.hidden) { assert.ok(p.target.disabled); continue; }
                 assert.ok(p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01);
                 if (p.y - p.h / 2 < v.y - .01 || p.y + p.h / 2 > v.y + v.h + .01) {
@@ -3085,7 +3088,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.ok(cover.shapes.some(shape => check(shape) && shape.path.filter(p => p.kind === 'line').length === 2));
             assert.ok(!painted(rows[1]).shapes.some(check));
             assert.ok(!s.parts.some(p => !p.hidden && painted(p).text.some(t => t.value.includes('14 supplied results'))), 'No result count in Search header');
-            const published = { ...model(14), results: records.map((r, i) => i ? r : { ...r, name: 'Published supplied name' }) }; s.update(published);
+            const mark = find('search-bookmark-0');
+            assert.ok(mark.x < rows[0].x && mark.y < rows[0].y && mark.depth < rows[0].depth);
+            assert.ok(!painted(mark).shapes.some(check));
+            select(mark);
+            assert.deepEqual(calls, [['bookmark', records[0].id, mark, 'ray']], 'Bookmark does not open Preview');
+            const published = { ...model(14), results: records.map((r, i) => i ? r : { ...r, bookmarked: true, name: 'Published supplied name' }) }; s.update(published);
+            assert.ok(painted(mark).shapes.some(check));
             retained.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, targets[i]); });
             for (const direction of ['down', 'up']) { const arrow = find(`search-results-${direction}`); let moves = 0; while (!arrow.disabled && moves++ < 14) { select(arrow); assert.ok(rows.filter(p => !p.hidden).every(p => p.disabled)); settle(); capacity(14); } assert.ok(arrow.disabled); }
             assert.equal(rows.filter(p => !p.hidden && !p.disabled).length, expected);

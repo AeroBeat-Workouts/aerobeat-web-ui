@@ -1,4 +1,5 @@
 // @ts-check
+import { drawBookmark } from './bookmark-icon.js';
 // Private native content only. The owning Preview controls scope, state and lifetime.
 import { homeV2Chevron, text, rr, glyph, coverRect, rowBackground, palette, hoverTip, strokeWidth } from '../../menu-kit/index.js';
 
@@ -36,9 +37,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     g.strokeStyle = selected ? palette.highlight : palette.text;
     g.fillStyle = g.strokeStyle; g.lineWidth = strokeWidth(2.5, m); g.lineJoin = 'round'; g.lineCap = 'round';
     if (kind === 'bookmark') {
-      g.beginPath(); g.moveTo(cx - 10, cy - 14); g.lineTo(cx + 10, cy - 14);
-      g.lineTo(cx + 10, cy + 14); g.lineTo(cx, cy + 6); g.lineTo(cx - 10, cy + 14); g.closePath();
-      g.stroke(); if (selected) g.fill();
+      drawBookmark(g, cx, cy, selected);
     } else if (kind === 'share') {
       g.beginPath(); g.moveTo(cx, cy + 5); g.lineTo(cx, cy - 15); g.moveTo(cx - 8, cy - 7);
       g.lineTo(cx, cy - 15); g.lineTo(cx + 8, cy - 7); g.moveTo(cx - 14, cy);
