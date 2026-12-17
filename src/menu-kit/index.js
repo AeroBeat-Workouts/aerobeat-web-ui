@@ -4,7 +4,7 @@ export { TEXT_MIN, BODY, H3, H2, H1, TARGET_MIN, TARGET_HAND, TARGET_GAP,
   STROKE_MIN, PANEL_FRAME_OUTSET, VR_UI_SCALE, SIZE_PROFILES, sizeProfile, menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 export { bindMenuTheme } from './theme-bindings.js';
 export { BRAND_TYPOGRAPHY, BRAND_LOGO_URL, BRAND_PROVIDER_LOGO_URL, BRAND_FONT_URLS, loadBrandFonts } from '../brand/index.js';
-export { setTheme, themeList } from './themes.js';
+export { setTheme, themeList, themeWorlds } from './themes.js';
 export * from './kit.js';
 export { keyboard, createTextEntry } from './text-entry.js';
 export { TOKEN_SETS, palette, setPalette, fillPanel, COVER_SCRIM } from './palette.js';

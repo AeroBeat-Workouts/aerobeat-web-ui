@@ -669,6 +669,10 @@ const variantIds = {
   'new-years': ['gold-sparkle', 'confetti'],
   'frutiger-aero': ['aero-bevel', 'aero-aurora', 'aero-droplets', 'white-lacquer', 'chrome-cobalt'],
 };
+const worlds = api.themeWorlds([{ id: 'winter-holidays', previewImage: '/winter.webp' },
+  { id: 'winter-holidays--peppermint', previewImage: '/style.webp' }]);
+assert.deepEqual(worlds.map(row => row.id), baseIds, 'Settings lists only worlds, including for admins');
+assert.equal(worlds[1].previewImage, '/winter.webp');
 const rows = api.themeList();
 assert.deepEqual(rows.filter(row => !row.adminOnly).map(row => row.id), baseIds);
 assert.equal(rows.length, 13); assert.equal(new Set(rows.map(row => row.id)).size, 13);

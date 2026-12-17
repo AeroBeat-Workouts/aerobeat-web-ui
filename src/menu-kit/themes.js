@@ -29,8 +29,12 @@ export function themeList(metadata = []) {
   });
 }
 
-/** Select by a stable public row id. {border} is an INTERNAL convenience; the
- * Settings UI must show distinct eligible variant rows, not a public border picker.
+/** Settings lists worlds, not border studies, for every athlete including admins. */
+export function themeWorlds(metadata = []) {
+  return themeList(metadata).filter(row => row.id === row.baseId);
+}
+
+/** Select by a stable row id. {border} is an INTERNAL convenience.
  * Returns false without changing state for unknown ids or incompatible borders.
  */
 export function setTheme(id, { border } = {}) {
