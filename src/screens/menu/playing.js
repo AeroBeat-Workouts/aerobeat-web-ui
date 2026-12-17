@@ -126,7 +126,7 @@ function buildPlaying(kit, menu, model, actions) {
       const scale = Math.min((W - 2 * pad) / frame.videoWidth, (H - 2 * pad) / frame.videoHeight);
       const width = frame.videoWidth * scale, height = frame.videoHeight * scale;
       g.save();
-      g.translate((W - width) / 2 - pad, (H - height) / 2 - pad);
+      g.translate((W - width) / 2 - pad, 0);
       fillPanel(g, width + 2 * pad, height + 2 * pad);
       rr(g, pad, pad, width, height, 28); g.clip();
       g.drawImage(frame, pad, pad, width, height);

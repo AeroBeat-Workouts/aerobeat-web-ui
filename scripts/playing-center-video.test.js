@@ -55,7 +55,7 @@ test('shared panel follows changing natural video dimensions without stretching'
   screen.update(next);
   assert.equal(panel, undefined);
   frame.readyState = 2;
-  for (const [w, h] of [[1920, 1080], [640, 480], [1080, 1920], [2400, 900]]) {
+  for (const [w, h] of [[1920, 1080], [640, 480], [1080, 1920], [1160, 480], [2400, 900]]) {
     frame.videoWidth = w; frame.videoHeight = h;
     screen.update(next);
     const [source, x, y, width, height] = image;
@@ -66,6 +66,10 @@ test('shared panel follows changing natural video dimensions without stretching'
     assert.ok(panel[2] <= 704 && panel[3] <= 396);
     assert.ok(panel[2] === 704 || panel[3] === 396);
     assert.ok(Math.abs(origin[0] + panel[2] / 2 - 352) < 1e-9);
-    assert.ok(Math.abs(origin[1] + panel[3] / 2 - 198) < 1e-9);
+    const visibleTop = player.y - player.h / 2 + origin[1] + panel[1];
+    for (const name of ['hud-score', 'hud-song']) {
+      const { panel: card } = find(name);
+      assert.equal(visibleTop, card.y - card.h / 2);
+    }
   }
 });
