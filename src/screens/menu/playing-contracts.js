@@ -10,7 +10,7 @@
  * playfield?:Readonly<{left:number,right:number}>|null,
  * artwork:CanvasImageSource|null,progress:number|null,difficulty:PlayingDifficulty|null,
  * scoreLabel:string|null,score:string|null,comboLabel:string|null,combo:string|null,
- * multiplier?:string|null,multiplierLabel?:string|null,
+ * multiplier?:string|null,multiplierLabel?:string|null,beatPhase?:number|null,
  * feedback?:PlayingFeedback|null,feedbackBySide?:Readonly<{left:PlayingFeedback|null,right:PlayingFeedback|null}>,
  * glance:Readonly<{panelOpacity:number,pauseOpacity:number}>,
  * pause:Readonly<{label:string,enabled:boolean|null,disabled:boolean|null}>,

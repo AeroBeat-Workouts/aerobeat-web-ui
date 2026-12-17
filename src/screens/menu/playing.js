@@ -48,15 +48,48 @@ function buildPlaying(kit, menu, model, actions) {
     if (line == null) return;
     fitText(g, line, x, y, { size, max: width, weight, align: 'center', color });
   }
+  // Quantize the pulse so duplicate display updates don't upload the plate again.
+  function pulse({ multiplier, beatPhase }) {
+    if (!['x8', '×8'].includes(multiplier) || !Number.isFinite(beatPhase)) return 0;
+    return Math.round(10 * (1 - beatPhase) ** 3);
+  }
+  const fever = snapshot => snapshot.multiplier === 'x8' || snapshot.multiplier === '×8';
+  function rainbow(g, center, width) {
+    const ink = g.createLinearGradient(center - width / 2, 0, center + width / 2, 0);
+    ['#ff8585', '#ffbb65', '#fff36b', '#76ffb5', '#74eaff', '#b4a3ff', '#ff99ec']
+      .forEach((color, i) => ink.addColorStop(i / 6, color));
+    return ink;
+  }
   function drawScore(g, W) {
     text(g, state.scoreLabel, W / 2, 57, meta, W - 48);
-    text(g, state.score, W / 2, 157, 96, W - 48, palette.text);
+    const ink = fever(state) ? rainbow(g, W / 2, Math.min(W - 48, (state.score?.length ?? 1) * 54)) : palette.text;
+    text(g, state.score, W / 2, 157, 96 + pulse(state), W - 48, ink);
     const stat = (x, label, value) => {
       text(g, label, x, 212, meta, W / 2 - 26);
       text(g, value, x, 282, 60, W / 2 - 26, palette.highlight);
     };
     stat(W / 4, state.comboLabel, state.combo);
     if (state.multiplier != null) stat(3 * W / 4, state.multiplierLabel ?? 'Multiplier', state.multiplier);
+  }
+  // Playlist Complete ECG, scaled to fit between the artist and clock.
+  const waves = [[.045, -.32, .039], [.121, 1, .046], [.205, -.55, .043], [.435, .25, .09], [.865, .18, .064]];
+  function drawHeartbeat(g, x, y, width, fill, beat) {
+    const ink = g.createLinearGradient(x, y, x + width, y);
+    for (let i = 0; i <= 12; i++) ink.addColorStop(i / 12, `hsl(${325 - i * 26},98%,69%)`);
+    g.save();
+    g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = ink;
+    g.shadowColor = '#62F4F6'; g.shadowBlur = 10 * beat;
+    g.beginPath(); g.moveTo(x, y);
+    for (let i = 1; i <= 256; i++) {
+      const phase = (i % 64) / 64;
+      let value = 0;
+      for (const [center, height, spread] of waves) value += height * Math.exp(-(((phase - center) / spread) ** 2));
+      g.lineTo(x + width * i / 256, y - (12 + 10 * beat) * value);
+    }
+    g.stroke();
+    g.fillStyle = ink; g.fillRect(x, y - 3, fill, 6);
+    g.beginPath(); g.arc(x + fill, y, 9, 0, Math.PI * 2); g.strokeStyle = palette.text; g.stroke();
+    g.restore();
   }
   let measuredTitle, lines = [];
   function drawSong(g, W) {
@@ -85,9 +118,12 @@ function buildPlaying(kit, menu, model, actions) {
     else lines.forEach((line, i) => text(g, line, W / 2, y - (lines.length - 1 - i) * pitch, m.TEXT_MIN, width, palette.text));
     text(g, state.artist, W / 2, y + meta * 1.25, meta, width);
     const track = y + meta * 1.25 + 23;
-    rr(g, 24, track, width, 10, 5); g.fillStyle = palette.progressTrack; g.fill();
     const fill = width * opacity(state.progress);
-    if (fill) { rr(g, 24, track, fill, 10, Math.min(5, fill / 2)); g.fillStyle = palette.highlight; g.fill(); }
+    if (fever(state)) drawHeartbeat(g, 24, track + 5, width, fill, pulse(state) / 10);
+    else {
+      rr(g, 24, track, width, 10, 5); g.fillStyle = palette.progressTrack; g.fill();
+      if (fill) { rr(g, 24, track, fill, 10, Math.min(5, fill / 2)); g.fillStyle = palette.highlight; g.fill(); }
+    }
     text(g, state.time, W / 2, track + meta + 23, vr ? 46 : meta, width);
     const row = track + 2.4 * meta + 28, label = state.difficulty?.label;
     const dots = (state.difficulty?.dots ?? []).filter(active => active != null);
@@ -138,11 +174,13 @@ function buildPlaying(kit, menu, model, actions) {
         undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY(), 14), order: 21, hudPlate: true, panel: false });
       return { side, feedback };
     });
+    function rainbowWord(snapshot, f) { return !!f?.label && f.label !== 'Miss' && fever(snapshot); }
     function drawWord(g, W, H, side) {
       // In VR the renderer owns the hit words, including their animation.
       const f = grade(state, side); if (vr || !f?.label) return;
-      const color = f.tone === 'muted' ? palette.mutedText : f.tone === 'text' ? palette.text : palette.highlight;
       g.save(); g.font = `800 84px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      const color = rainbowWord(state, f) ? rainbow(g, W / 2, Math.min(W - 24, g.measureText(f.label).width))
+        : f.tone === 'muted' ? palette.mutedText : f.tone === 'text' ? palette.text : palette.highlight;
       g.lineJoin = 'round'; g.lineWidth = strokeWidth(12, m); g.strokeStyle = palette.panelFill;
       g.strokeText(f.label, W / 2, H / 2 + 31); g.restore();
       text(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, 800);
@@ -166,15 +204,16 @@ function buildPlaying(kit, menu, model, actions) {
         feedback.hidden = !show; feedback.fade = show ? opacity(f.opacity) : 0;
         feedback.inner.setLocalScale(show ? f.scale : 1, show ? f.scale : 1, 1);
         feedback.feedbackLabel = vr ? '' : f?.label ?? '';
-        if (!vr && (previous?.label !== f?.label || previous?.tone !== f?.tone)) feedback.redraw();
+        if (!vr && (previous?.label !== f?.label || previous?.tone !== f?.tone
+          || rainbowWord(old, previous) !== rainbowWord(state, f))) feedback.redraw();
       }
       for (const item of [score.panel, score.plate, song.panel, song.plate, pause]) {
         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));
       }
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
-      if (changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
-      if (state.videoFrame || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
+      if (changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier']) || pulse(old) !== pulse(state)) score.plate.redraw();
+      if (state.videoFrame || fever(old) !== fever(state) || pulse(old) !== pulse(state) || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
     }
     update(model);
     return { profile: m.id, parts, update, reveal(options) { if (!removed) kit.reveal(parts, options); }, remove };
