@@ -36,6 +36,7 @@ const laneBlocked = c => {
 };
 const RATES = [1, 1.25, 0.75];
 const MODIFIER_COPY = {
+  video: { title: 'Video', tip: 'Show lyric videos during your workout' },
   'one-handed': { title: 'One-handed' },
   'lane-changes': { title: 'Lane Changes' },
   obstacles: { title: 'No Obstacles', tip: 'Removes dodge obstacles to make an easier workout' },

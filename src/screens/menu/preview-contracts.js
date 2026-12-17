@@ -21,7 +21,7 @@
  * @typedef {'off'|'90'|'360'} PreviewLane
  * @typedef {Readonly<{value:PreviewLane,disabled:boolean}>} PreviewLaneOption
  * @typedef {PreviewChoice & Readonly<{
- * kind?:'one-handed'|'lane-changes'|'obstacles'|'no-bombs'|'knee-strikes'|'playback-speed',
+ * kind?:'video'|'one-handed'|'lane-changes'|'obstacles'|'no-bombs'|'knee-strikes'|'playback-speed',
  * hand?:'off'|'left'|'right'|null,rate?:1|1.25|0.75|null,
  * lane?:PreviewLane|null,options?:ReadonlyArray<PreviewLaneOption>
  * }>} PreviewModifier
