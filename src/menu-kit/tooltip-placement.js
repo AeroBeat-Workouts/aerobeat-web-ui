@@ -4,7 +4,7 @@
  * planes give linear constraints on the allowed centres, for every XR eye too.
  * Returns a rigid group position and uniform scale; owns no parts or listeners.
  */
-export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap) {
+export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap, insideTopRight = false) {
   const camera = ctx.camera.camera.camera;
   const right = ctx.worldAt(801, 500, depth).sub(ctx.worldAt(800, 500, depth));
   const down = ctx.worldAt(800, 501, depth).sub(ctx.worldAt(800, 500, depth));
@@ -70,6 +70,7 @@ export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap) {
   const x = (left + rightEdge - l - r) / 2, y = (top + bottom - t - b) / 2;
   const candidates = [{ x, y: top - gap - b }, { x, y: bottom + gap - t },
     { x: left - gap - r, y }, { x: rightEdge + gap - l, y }];
+  if (insideTopRight) candidates.unshift({ x: rightEdge - gap - r, y: top + gap - t });
   let chosen = candidates.find(allowed.inside);
   if (!chosen) {
     let distance = Infinity;

@@ -378,7 +378,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       return [it];
     }
     function modifiers(x, w) {
-      panel('preview-modifiers', x, w, () => 'Modifiers');
+      const group = panel('preview-modifiers', x, w, () => 'Modifiers');
       const specs = view.modifiers.map((_, i) => {
         const read = () => view.modifiers[i], layout = modifierLayout(read(), w - 48, m);
         const unavailable = (hoverTarget = false) => {
@@ -444,7 +444,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             target = plate(`preview-mod-${read().id}`, x, y + dy, W, hit, () => {}, select, () => [], () => unavailable(true),
               () => [{ ...state()[0], locked: read().kind !== 'lane-changes' && read().locked }]);
           }
-          hoverTip(kit, target, () => modifierTip(read())); return split ? [it, target] : [it];
+          // On phones the tabs occupy the space above the panel. Use the empty end of its heading.
+          hoverTip(kit, target, () => modifierTip(read()), isSeated(read())
+            ? { anchor: group, width: 332, insideTopRight: narrow, gap: narrow ? 8 : m.TARGET_GAP } : undefined);
+          return split ? [it, target] : [it];
         };
         return layout.h === rowH ? make : { height: layout.h, make };
       });

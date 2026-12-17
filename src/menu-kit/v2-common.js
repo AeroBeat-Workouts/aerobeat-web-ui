@@ -128,12 +128,15 @@ export function updateV2Common(kit, dt) {
     }
     const depth = Math.min(opts.depth ?? 1.1, (source.depth ?? 1.75) - 0.1);
     it.depth = depth; it.px = kit.ctx.pxAt(depth); tips.gap = opts.gap ?? TARGET_GAP;
-    if (!placeTooltip(kit, it, source, width, height, tips.gap)) {
+    // Keep hover on the control, but allow a whole group to stay clear during hover and fade.
+    source = opts.anchor ?? source;
+    tips.insideTopRight = opts.insideTopRight;
+    if (!placeTooltip(kit, it, source, width, height, tips)) {
       source = null; tips.alpha = 0; // The overlay plane is outside the camera's view.
     }
   } else if (tips.alpha > 0 && tips.source?.alive) {
     // A moving camera must not clip the last visible frames of the normal fade.
-    if (!placeTooltip(kit, it, tips.source, it.w, it.h, tips.gap)) tips.alpha = 0;
+    if (!placeTooltip(kit, it, tips.source, it.w, it.h, tips)) tips.alpha = 0;
   }
   tips.source = source ?? (tips.alpha > 0 ? tips.source : null);
   const step = Math.max(0, Math.min(0.1, dt)) / 0.08;
@@ -145,7 +148,7 @@ export function updateV2Common(kit, dt) {
 }
 
 /** The informational plate and Premium group share the same camera-bound fit. */
-function placeTooltip(kit, tip, source, width, height, gap) {
+function placeTooltip(kit, tip, source, width, height, { gap, insideTopRight }) {
   const { ctx, pc } = kit, origin = ctx.worldAt(800, 500, tip.depth);
   const right = ctx.worldAt(801, 500, tip.depth).sub(origin);
   const down = ctx.worldAt(800, 501, tip.depth).sub(origin);
@@ -153,7 +156,7 @@ function placeTooltip(kit, tip, source, width, height, gap) {
   for (const x of [-width / 2, width / 2]) for (const y of [-height / 2, height / 2]) {
     offsets.push(right.clone().mulScalar(x).add(down.clone().mulScalar(y)));
   }
-  const fit = fitTooltip(ctx, pc, source, tip.depth, origin, offsets, gap);
+  const fit = fitTooltip(ctx, pc, source, tip.depth, origin, offsets, gap, insideTopRight);
   if (!fit) return false;
   tip.root.setLocalScale(tip.px * fit.scale, tip.px * fit.scale, tip.px * fit.scale);
   tip.base.copy(fit.position);
