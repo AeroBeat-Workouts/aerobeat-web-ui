@@ -1,8 +1,8 @@
 # Sharper Playlist of the Day covers without a slower Home
 
-In progress · aerobeat-web-ui-z0vt · #433 · Goal cap: Maximum safe integer
+Local candidate verified · aerobeat-web-ui-z0vt · #433 · Goal cap: Maximum safe integer
 
-Decision: load the larger image only for the big Home card after the thumbnail is usable. Preserve the approved layout, clipping, title and completion ring. Next check: compare the current playlist openers with the baked images. The UI Lead owns this candidate; backend owns production writes. Release approval is separate. Topic branches only.
+Only the large Home card loads the higher-resolution image. The thumbnail remains usable while it loads. No blocker remains for the candidate. Next: the integration owner can adopt both topic changes together and check the resulting release build when approved. Latest is unchanged.
 
 ## Goal and diagnosis
 
@@ -19,6 +19,14 @@ Corrective action and verification: compare identical Guest routes before and af
 1. Complete: trace image and upload paths. Reference: assembly #1561, theme kit (WebP panorama, KTX2 deferred).
 2. Complete: topic plan and linked tickets. The owning session and worker IDs stay in the Bead, not in the public report.
 3. Complete: verified both variants and complete mip chains for 61 openers. No enlargement: 46 sources larger than the old thumbnail, 14 equal and one 255 instead of 256. Backend owner confirmed publication alongside unchanged thumbnails. See docs/home-covers.md for preparation.
-4. Candidate UI a7f9760 and assembly e8fb8d78. Native ASTC blocks on supported devices avoid runtime transcoding. WebP otherwise. The game never requests an archive for this enhancement. Menu API/runtime, product contract and texture lifecycle checks passed. The normal integration build still uses its pinned UI; the private review build selects this topic's UI only.
-5. Local build, tests and Guest captures against the same game and SDK base. Acceptance tracker keys: bake (nonvisual), desktop, phone, xr (IWER), load (functional). Compare approved-baseline and before captures, allowing only the intended artwork detail change. Transfer real PNGs to Cookie. No Latest changes.
-6. Fresh review, document usage and results, push topic commits and verify upstream. Installed checks await separate approval.
+4. Complete: UI 6c650ea and assembly e8fb8d78 on topic/z0vt-daily-art. Menu API/runtime, product contract, both texture tests and 126 assembly tests passed. The local combined build used the sibling UI instead of the release pin.
+5. Complete: Guest desktop, phone and immersive WebXR emulator (IWER) comparisons on the same game and SDK base. All six before/after PNGs verified on Cookie. Tracker: z0vt-local-1, keys bake, desktop, phone, xr and load. Owner recorded in the Bead.
+6. Complete: independent review of screenshots and traces found no actionable differences. Usage documented in docs/home-covers.md. Temporary capture staging removed.
+
+## Local results and limits
+
+The J-Pop Energy Mix cover showed clearer lettering and linework. Crop, corners, title and navigation matched, including the existing phone crop. Mean RGB differences with the hero masked were 0.180% desktop, 0.026% phone and 0.346% IWER.
+
+Only the hero requested KTX2. Chromium uploaded ten compressed ASTC levels from 630 square to 1 square after Home became usable. Preview worked during a six-second delay. Blocking KTX2 exercised WebP; blocking both left the thumbnail. Switching cards released the old texture.
+
+Desktop Home entry to live took 206 ms before and 207 ms after; phone took 109 and 117 ms. These are single observations, not a speed benchmark or evidence of a PNG bottleneck. No physical Quest, installed release, completed-playlist ring or native non-ASTC device was tested.
