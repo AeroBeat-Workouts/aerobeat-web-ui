@@ -2,7 +2,9 @@
 
 In progress · aerobeat-web-ui-agyb · session-ca2d209b-d492-4504-a922-a6e7b474f997 · goal cap: Maximum safe integer
 
-Decision: Derrick at 6:13 PM ET via bb75: “Account creation is good to go.” Steward recorded approval on #420, comment 7824241816. Next: e5a4 deploys the handle service, then 467 integrates both Latest surfaces. Verify each as an athlete using isolated synthetic data before closure.
+Decision: Derrick at 6:13 PM ET via bb75: “Account creation is good to go.” Steward recorded approval on #420, comment 7824241816. Next: e5a4 owns server rollout; 467 owns both Latest surfaces and will exclude held global #424 behavior. Wait for CLEAR before browser checks on assigned Spark-D under shared lock. Verify each as an athlete using isolated synthetic data before closure.
+
+Demo: 467 requested a separate adapter on menu-layouts 70440b9f. Pushed review/agyb-demo420 5ccd7870 and sent entry steps. New account alone uses the Game adapter and birthday helpers from 088ccd3b. Returning and edit are unchanged. Demo build against UI 7e4599f and 27 existing Node tests passed. No browser run yet. Guest → Account → Sign in → Demo → New account → Continue to sign up. Exercise Birthday, Handle, Music rights and Home on the narrowed integration pin.
 
 Derrick’s 5:00 PM ET corrections (quotes in agyb) are built and exercised on assigned Spark-D. Fresh QA 480ee7f7-d043-4a85-aedc-e7a7cd9c9658 verified running, then returned GO after 24 captures and three journeys. The disabled Back is faint during XR typing and tracker labels are small but intact. No blocking mismatch. The tracker returned after top notices. Cookie R2 refreshed with 55 image links and 59 checksum-verified files. Spark scratch removed (427 MiB).
 
