@@ -21,6 +21,10 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
     const active = categories.find(group => group.key === selected) ?? categories[0];
     const before = new Set(kit.items), motions = new Set(), moving = new Set();
     let stop, dead = false;
+    const pulses = [];
+    function repaint() {
+      for (const pulse of pulses) pulse();
+    }
     function select(key) {
       if (dead || removed || (!mobile && key === selected)) return;
       selected = key; tab = 'rows'; install(model);
@@ -36,12 +40,23 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
         if (!entries.length) text(g, 'No achievements', W / 2, start - top + hit / 2, { size: m.BODY, align: 'center', color: palette.mutedText, max: inner });
       }, undefined, { v2Centre: true });
       const places = entries.map((entry, i) => {
+        const flash = entry.selected && entry.animate && !(current && model.achievements.some(a => a.id === entry.id && a.selected && a.animate));
+        let phase = flash ? 12 : 0;
         const row = part(kit, `${id}-${entry.id ?? i}`, x, start + height / 2 + pitch * i, inner, height,
           (g, W, H) => {
             rr(g, 0, 0, W, H, 16); g.fillStyle = entry === active ? palette.selectedFill : palette.rowFill; g.fill();
+            if (phase) { g.fillStyle = `rgba(255,255,255,${phase / 12 * .35})`; g.fill(); }
             draw(g, W, H, entry);
           }, choose ? () => choose(entry.key) : undefined, { kind: 'plate', noMat: true, depth: 1.72 });
         row.panel = panel;
+        if (flash) {
+          row.flash = 1;
+          // The kit advances flash; repaint only when its visible phase changes.
+          pulses.push(() => {
+            const next = Math.ceil(Math.max(0, row.flash) * 12);
+            if (phase !== next) { phase = next; row.redraw(); }
+          });
+        }
         if (scroll) return movingPart(ctx, row, viewport, moving);
       });
       if (!scroll) return;
@@ -71,6 +86,7 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
     const owned = () => [...kit.items].filter(it => !before.has(it));
     function release(parts) {
       dead = true; stop?.();
+      if (pulses.length) menu.app.off('update', repaint);
       for (const it of parts) { disableTarget(menu, it, true); kit.remove(it); }
     }
     try {
@@ -82,6 +98,7 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
       }, select);
       if (!mobile || tab === 'rows') list(wide, 'settings-achievements', mobile ? active.label : 'Achievements', active.rows, 150, achievement);
       if (motions.size) stop = attachScrollTicker(menu, motions, moving);
+      if (pulses.length) menu.app.on('update', repaint);
       const parts = owned();
       if (shown) kit.reveal(parts, options);
       return { parts, remove: () => release(parts) };

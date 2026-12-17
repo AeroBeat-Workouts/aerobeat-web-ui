@@ -56,13 +56,15 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
       lists.push({ key, x, top: y, w: width, h, nodes, tops, scroll, stops, limit: stops.length - 1 });
     }
     if (s.view === 'more') {
-      const legal = s.legal.map(e => control(e, ENTRY_ACTION[e.kind]));
-      const personal = s.personal.map(e => control(e, ENTRY_ACTION[e.kind]));
+      // Sort each visible list, not the host's immutable snapshot. Phone has one list.
+      const entries = items => [...items].sort((a, b) => a.label.localeCompare(b.label, 'en'))
+        .map(e => control(e, ENTRY_ACTION[e.kind]));
       if (mobile) {
-        const nodes = [...personal, ...legal];
+        const nodes = entries([...s.legal, ...s.personal]);
         if (s.note) nodes.push(copy('data-review-note', [{ id: 'note', text: s.note, tone: 'muted' }], inner, { size: m.TEXT_MIN }));
         list('data-list', c.x, top, inner, bottom - top, nodes);
       } else {
+        const legal = entries(s.legal), personal = entries(s.personal);
         const colW = (inner - m.TARGET_GAP) / 2, rowTop = top + 64;
         headings.push({ text: s.legalTitle, x: PAD }, { text: s.personalTitle, x: PAD + colW + m.TARGET_GAP });
         const note = s.note ? copy('data-review-note', [{ id: 'note', text: s.note, tone: 'muted' }], inner, { size: m.TEXT_MIN }) : null;
