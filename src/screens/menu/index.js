@@ -20,7 +20,8 @@ export { createComingSoonScreen } from './coming-soon.js';
 export { createLibraryScreen } from './library.js';
 export { createSearchScreen } from './search.js';
 export { createPreviewScreen } from './preview.js';
-export { createSettingsScreen } from './settings.js';
+/** @typedef {import('./settings-contracts.js').OptionsModel} OptionsModel */
+export { createSettingsScreen, createOptionsScreen } from './settings.js';
 /** @typedef {import('./info-contracts.js').InfoNotice} InfoNotice */
 /** @typedef {import('./info-contracts.js').InfoModel} InfoModel */
 /** @typedef {import('./info-contracts.js').InfoActions} InfoActions */

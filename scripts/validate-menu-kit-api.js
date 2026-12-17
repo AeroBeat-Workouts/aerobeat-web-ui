@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
+import { createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -3174,8 +3174,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const bars = api.buildHomeV2Bars({ kit: settingsKit, menu }, { selected: 'settings', utilities: [
           { id: 'back', icon: 'back', onSelect() {} }, { id: 'audio', icon: 'audio', onSelect() {} },
         ] });
-        assert.ok(bars.some(part => part.name === 'v2-utility-audio') && !bars.some(part => part.name === 'v2-utility-back'));
+        assert.ok(bars.some(part => part.name === 'v2-utility-audio') && bars.some(part => part.name === 'v2-utility-back'), 'Settings descendants retain supplied Back');
         bars.dispose();
+        const optionModel = disabled => ({ entries: [{ id: 'obstaclesOff', label: disabled ? 'Unavailable' : 'Obstacles off: On', disabled }] });
+        const options = createOptionsScreen({ kit: settingsKit, menu }, { model: optionModel(true), actions: { selectOption(...args) { calls.push(args); } } });
+        options.reveal({ delay: 0 });
+        const oldOption = options.parts.find(p => p.settingId === 'obstaclesOff');
+        assert.ok(oldOption.target.disabled);
+        ink.length = 0; options.update(optionModel(false));
+        assert.ok(ink.some(i => i.value === 'Obstacles off: On'));
+        const enabledOption = options.parts.find(p => p.settingId === 'obstaclesOff');
+        enabledOption.show = enabledOption.want = 1; enabledOption.target.onSelect('ray');
+        assert.deepEqual(calls.at(-1), ['obstaclesOff', enabledOption, 'ray']);
+        options.remove();
       } finally { settingsKit.dispose(); }
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }

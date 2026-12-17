@@ -14,8 +14,20 @@ import { part, text, rowBackground, chevron, disableTarget, movingPart,
  * @param {{model:import('./settings-contracts.js').SettingsModel,actions:import('./settings-contracts.js').SettingsActions}} options
  * @returns {{readonly parts:object[],reveal:Function,update:Function,remove:Function}}
  */
-export function createSettingsScreen({ kit, menu = kit.menu }, { model, actions }) {
-  const entries = settings.filter(([id]) => typeof actions[id] === 'function');
+export function createSettingsScreen(context, { model, actions }) {
+  const entries = settings.filter(([id]) => typeof actions[id] === 'function').map(([id, label]) => ({ id, label }));
+  return choiceGrid(context, model, 'Settings', () => entries, (id, part, input) => actions[id](part, input));
+}
+
+/**
+ * @param {{kit:object,menu?:object}} context
+ * @param {{model:import('./settings-contracts.js').OptionsModel,actions:{selectOption:(id:string,part:object,input:unknown)=>void}}} options
+ */
+export function createOptionsScreen(context, { model, actions }) {
+  return choiceGrid(context, model, 'Options', snapshot => snapshot.entries, actions.selectOption);
+}
+
+function choiceGrid({ kit, menu = kit.menu }, model, title, getEntries, select) {
   let current, removed = false, revealed = false, revealOptions, offset = 0;
   function install(next) {
     const saved = offset;
@@ -25,6 +37,7 @@ export function createSettingsScreen({ kit, menu = kit.menu }, { model, actions 
     const prior = current; current = candidate; prior?.remove();
   }
   function buildBody(initial) {
+    const entries = getEntries(initial);
     let snapshot = initial, dead = false, stopTick;
     const before = new Set(kit.items), owned = [], motions = new Set(), scrollParts = new Set(), rows = [];
     const m = kit.metrics, L = kit.layout, { BODY, TEXT_MIN, H2, TARGET_MIN, TARGET_GAP } = m;
@@ -50,9 +63,9 @@ export function createSettingsScreen({ kit, menu = kit.menu }, { model, actions 
       return TEXT_MIN;
     }
     function placeRows(value, busy) {
-      rows.forEach(({ it, place, x, row }) => {
+      rows.forEach(({ it, place, x, row }, index) => {
         place(x, top + TARGET_MIN / 2 + (row - value) * pitch, busy);
-        if (snapshot.disabled) disableTarget(menu, it, true);
+        if (snapshot.disabled || entries[index].disabled) disableTarget(menu, it, true);
       });
     }
     function remove() {
@@ -61,9 +74,9 @@ export function createSettingsScreen({ kit, menu = kit.menu }, { model, actions 
       motions.clear(); scrollParts.clear(); rows.length = 0;
     }
     try {
-      labelSize = Math.min(BODY, ...entries.map(([, label]) => fitSize(label)));
+      labelSize = Math.min(BODY, ...entries.map(({ label }) => fitSize(label)));
       panel = part(kit, 'v2-settings', centre.x, centre.y, width, centre.h, (g, W) => {
-        text(g, 'Settings', INNER, headY - centre.top + 16, { size: H2, max: W - INNER * 2 });
+        text(g, title, INNER, headY - centre.top + 16, { size: H2, max: W - INNER * 2 });
         const y = bottom - centre.top + TARGET_GAP;
         if (snapshot.message) {
           wrapLines(g, snapshot.message, W - INNER * 2, { size: BODY, weight: 400 }).slice(0, 2).forEach((line, i) =>
@@ -71,14 +84,14 @@ export function createSettingsScreen({ kit, menu = kit.menu }, { model, actions 
         }
       });
       motion = scrollMotion(menu, offset, limit, value => { offset = value; }, placeRows, motions, panel, { axis: 'y', viewports: viewport, pixelsPerUnit: pitch, owner: panel, depth: 1.8 });
-      entries.forEach(([id, label], index) => {
+      entries.forEach(({ id, label, disabled }, index) => {
         const row = Math.floor(index / cols), x = centre.x - inner / 2 + cell / 2 + (index % cols) * (cell + TARGET_GAP);
         const it = part(kit, `v2-settings-${id}`, x, top + TARGET_MIN / 2 + (row - offset) * pitch, cell, TARGET_MIN,
           (g, W, H) => {
             rowBackground(g, W, H);
             text(g, label, W / 2, H / 2 + labelSize * 0.36, { size: labelSize, align: 'center', max: W - 18 });
           }, (nativePart, input) => {
-            if (!dead && !removed && !nativePart.disabled && !snapshot.disabled) actions[id](nativePart, input);
+            if (!dead && !removed && !disabled && !nativePart.disabled && !snapshot.disabled) select(id, nativePart, input);
           }, { kind: 'plate', noMat: true, depth: 1.8 });
         it.settingId = id;
         it.scrollViewports = viewport;
@@ -106,7 +119,10 @@ export function createSettingsScreen({ kit, menu = kit.menu }, { model, actions 
     return { parts: owned,
       matches(next) {
         const live = kit.layout, nextCentre = live.homeCentre;
-        return kit.metrics.id === m.id && live.width === L.width && live.height === L.height
+        const nextEntries = getEntries(next);
+        return nextEntries.length === entries.length && entries.every(({ id, label, disabled }, i) =>
+          id === nextEntries[i].id && label === nextEntries[i].label && disabled === nextEntries[i].disabled)
+          && kit.metrics.id === m.id && live.width === L.width && live.height === L.height
           && nextCentre.x === centre.x && nextCentre.top === centre.top && nextCentre.h === centre.h && nextCentre.w === centre.w
           && Boolean(snapshot.message) === Boolean(next.message);
       },
