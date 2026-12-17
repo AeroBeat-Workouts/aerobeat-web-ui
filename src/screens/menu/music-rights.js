@@ -87,7 +87,7 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
               if (snapshot.checked === true) { g.beginPath(); g.moveTo(30, 44); g.lineTo(39, 53); g.lineTo(52, 35); g.stroke(); }
               else if (snapshot.checked === null) { g.beginPath(); g.moveTo(31, 44); g.lineTo(49, 44); g.stroke(); }
               node.statement.forEach((line, i) => T(g, line, 80, node.first + i * node.pitch, { size: m.BODY, color: palette.text }));
-              node.guidance.forEach((line, i) => T(g, line, 24, node.noteFirst + i * node.notePitch, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText }));
+              node.guidance.forEach((line, i) => T(g, line, 24, node.noteFirst + i * node.notePitch, { size: m.TEXT_MIN, weight: 400, color: palette.text }));
             } else node.copy.forEach((line, i) => T(g, line, 0, node.first + i * node.pitch, { size: node.size, weight: node.weight, role: node.role, color: node.muted ? palette.mutedText : palette.text }));
           }, onSelect: n.checkbox && !split ? select : undefined });
         it.scrollViewports = [viewport]; bindings.push({ it, get, previous: signature(n) });
