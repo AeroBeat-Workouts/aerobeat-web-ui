@@ -86,9 +86,10 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
           const cta = rgb(palette.cta), panel = rgb(palette.panelFill), fill = item.disabled ? `rgb(${cta.map((v, i) => Math.round((v + panel[i]) / 2)).join(',')})` : palette.cta;
           rr(g, 0, 0, W, H, Math.min(H / 2, 20)); g.fillStyle = fill; g.fill();
           const ink = item.disabled && contrast(palette.text, fill) > contrast(palette.ctaText, fill) ? palette.text : palette.ctaText;
+          const label = snapshot.saveLabel ?? 'Save';
           let size = m.BODY;
-          measure.font = `700 ${size}px ${FONT}`; while (size > m.TEXT_MIN && measure.measureText('Save').width > W - 24) { size--; measure.font = `700 ${size}px ${FONT}`; }
-          T(g, 'Save', W / 2, H / 2 + size * 0.36, { size, align: 'center', color: ink, max: W - 24 });
+          measure.font = `700 ${size}px ${FONT}`; while (size > m.TEXT_MIN && measure.measureText(label).width > W - 24) { size--; measure.font = `700 ${size}px ${FONT}`; }
+          T(g, label, W / 2, H / 2 + size * 0.36, { size, align: 'center', color: ink, max: W - 24 });
         }, (nativePart, input) => { if (!dead && !removed && !nativePart.disabled && !saveBlocked()) actions.editSave?.(nativePart, input); }, 1.69);
         save.panel = panel; gate(save, saveBlocked);
         if (snapshot.showBack) {
