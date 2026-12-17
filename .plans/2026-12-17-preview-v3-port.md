@@ -5,6 +5,9 @@ Owner: session-06f3d9d1-7928-4bf7-9598-040351850733.
 Bead: aerobeat-web-ui-hqvv (GitHub #207). Design: aerobeat-web-ui-s1d (closed history).
 
 ## Current decision
+### Publication approved, December 17 at 6:13 PM ET
+Derrick via assigned Coordinatorbb75: "put scoreboard and end of playlist on latest." This explicitly clears the prior publication hold for the Scoreboard and end-of-playlist slice.467 is publishing; this Lead does not start a competing release. Approval is recorded on aerobeat-web-ui-1l3p/#436. Await467's exact installed build and actual desktop/phone Guest completion-retention and audience evidence, then review the affected artifacts before closing delivery. Local completion acceptance remains valid, but is not installed acceptance. The earlier hold statements below are historical, not a current stop.
+
 ### Local scored completion accepted, December 17 at 5:12 PM ET
 The repaired local Game now completes a real selected BeatSaver playlist and shows the saved result on returning to Preview. Fresh independent review is GO for this local, same-device, same-session journey. Publication remains held for Derrick approval;467 owns publication and subsequent installed desktop/phone checks. No duplicate run or product edit is warranted.
 
