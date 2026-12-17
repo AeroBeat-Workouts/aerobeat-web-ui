@@ -86,7 +86,8 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   const profileWidth = W - utilityWidth;
   const out = [part(kit, 'v2-header-bg', 800, y, W, H, null, null, { pitchDegrees: 45 }),
     part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, H, (g, width) => {
-      const radius = m.id === 'vr' ? 48 : Math.max(19, m.ICON / 2), cx = INNER + radius;
+      const compact = m.id === 'mobile' && utilities.length >= 4;
+      const radius = m.id === 'vr' ? 48 : Math.max(19, m.ICON / 2), cx = (compact ? m.TARGET_GAP : INNER) + radius;
       g.beginPath(); g.arc(cx, H / 2, radius, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
       text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), cx, H / 2 + m.H3 * .36, { size: m.H3, align: 'center' });
       const left = cx + radius + 12;
@@ -95,8 +96,10 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
       const lineGap = Math.max(2, Math.min(6, H - INNER * 2 - inkHeight));
       const nameY = (H - inkHeight - lineGap) / 2 + nameSize * .72;
       const subY = nameY + nameSize * .2 + lineGap + subSize * .72;
-      text(g, account.label ?? '', left, nameY, { size: nameSize, max: width - left - INNER });
-      text(g, account.subLabel ?? '', left, subY, { size: subSize, color: palette.highlight, max: width - left - INNER });
+      // The first utility already has a full target gap outside the account plate.
+      const max = width - left - (compact ? 0 : INNER);
+      text(g, account.label ?? '', left, nameY, { size: nameSize, max });
+      text(g, account.subLabel ?? '', left, subY, { size: subSize, color: palette.highlight, max });
     }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.8 })];
   hoverTip(kit, out[1], 'Personal Settings');
   const utilityParts = headerUtilities({ kit }, utilities);
