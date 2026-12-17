@@ -1,6 +1,6 @@
 # Fever — gameplay round 3
 
-**Dec 17, 5:20 PM ET — ready for Derrick’s Latest decision through bb75.** The context-size interruption cleared. R3 fixes the lost Mix streak and abrupt Fever changes reported on Quest 3 at 3:02 PM ET. Local tests, docs, build, independent reviews, Cookie delivery and Spark-D cleanup are complete. No R3 publication. Only after approval may 467 integrate to Latest. Then ca010869 checks Latest UI and Game as Guest, including phone and Setup, and Derrick checks real Pro Mix and timing on Quest. Close only verified tickets. No RC or Live.
+**Dec 17, 6:13 PM ET — Derrick via bb75: “put fever on latest.”** Latest only. 467 is integrating R3. Await the deployed identifiers and a coordinated browser slot. R3 fixes the lost Mix streak and abrupt Fever changes reported on Quest 3 at 3:02 PM ET. Local tests, docs, build, independent reviews, Cookie delivery and Spark-D cleanup are complete. Then ca010869 checks Latest UI and Game as Guest, including phone and Setup, and Derrick checks real Pro Mix and timing on Quest. Close only verified tickets. No RC or Live.
 
 Owner session-ca010869-8681-4c6d-8e62-e388edf20df5: UI 5bvm #294, Assembly cuck7 #1822, gameplay f67 #19, renderer pyw #42. Tracker adds fever-mix and fever-ease. Local XWLQ7jOo: 8/10 current; phone and Setup evidence predates R3. No installed R3 pass. Goal cap: Maximum safe integer.
 
