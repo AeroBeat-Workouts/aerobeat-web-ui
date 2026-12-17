@@ -3,6 +3,7 @@
 import { C, FONT, T, rr, glyph, sunPill, wrapLines } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { isNarrow } from './v2-common.js';
+import { headerToast, showMenuToast } from './bars.js';
 import { menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 import { drawCalibrationArt } from './calibration-art.js';
 
@@ -184,7 +185,9 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
   const { homeCentre: { w }, headerH, trackerY: y } = geo, n = steps.length;
   const index = steps.findIndex(s => s.id === step);
   const cell = (w - INNER * 2) / n, left = 800 - w / 2 + INNER, cy = 38 + (headerH - 102) / 2;
+  const toast = headerToast(kit, w, headerH, metrics);
   const bar = surface(kit, 'ob-tracker', 800, y, w, headerH, (g) => {
+    if (toast.draw(g)) return;
     g.lineWidth = strokeWidth(2, metrics); g.lineCap = 'round';
     for (let i = 0; i < n - 1; i++) {
       g.beginPath(); g.moveTo(INNER + cell * (i + 0.5) + 25, cy); g.lineTo(INNER + cell * (i + 1.5) - 25, cy);
@@ -211,7 +214,9 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
           color: stepState === 'current' ? palette.highlight : stepState === 'done' ? palette.text : palette.mutedText });
       } });
   });
-  return [bar, ...stepParts];
+  const parts = [bar, ...stepParts];
+  toast.bind(parts);
+  return parts;
 }
 
 /** Builds the top tracker and Back/Next bar. A null step omits the tracker.
@@ -232,6 +237,8 @@ export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext =
     : onboardingButton(kit, 'ob-next', 800 + dx, geo.navY, bw, bh, nextLabel, () => onNext?.(), { labelSize, icon: 'next', iconSide: 'right', primary: true, enabled: Boolean(canNext) });
   return {
     parts: [...top, bar, ...(back ? [back] : []), ...(next ? [next] : [])], tracker: top[0] ?? null, back, next, geometry: geo,
+    /** @param {string} message */
+    toast(message) { if (top.length) showMenuToast(kit, message); },
     /** @param {boolean} enabled */
     setCanNext(enabled) { if (next?.alive && !next.removing && next.disabled === Boolean(enabled)) setOnboardingEnabled(kit, next, Boolean(enabled)); },
   };

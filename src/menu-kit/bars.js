@@ -79,6 +79,36 @@ export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect
 export { chevron as homeV2Chevron };
 export function calibrateIcon(g, x, y, ink, size = 32) { drawCalibrationIcon(g, x - size / 2, y - size / 2, size, ink); }
 
+const notices = new WeakMap();
+export function showMenuToast(kit, message) {
+  notices.get(kit)?.(message);
+}
+
+export function headerToast(kit, W, H, m) {
+  let toast = '', timer;
+  return {
+    draw(g) {
+      if (!toast) return false;
+      text(g, toast, W / 2, H / 2 + m.H2 * .36, { size: m.H2, align: 'center', max: W - 2 * INNER, color: palette.highlight });
+      return true;
+    },
+    bind(out) {
+      function replaceHeader(message) {
+        if (!out[0].alive || out[0].removing) return;
+        toast = message;
+        for (const item of out.slice(1)) item.toastMuted = Boolean(message);
+        out[0].redraw();
+        kit.reveal(out, { delay: 0 });
+      }
+      notices.set(kit, message => {
+        clearTimeout(timer);
+        replaceHeader(message);
+        timer = setTimeout(() => replaceHeader(''), 4000);
+      });
+    }
+  };
+}
+
 export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY, H = layout.headerH;
   const utilityStride = utilitySize(m) + m.TARGET_GAP;
