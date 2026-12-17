@@ -3128,37 +3128,58 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; if (saved.width === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = saved.width; if (saved.height === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = saved.height; }
     }
     console.log('Search reviewed-viewports/max-whole-row/native-reserve/BODY-switcher/paging/infinite-scroll/retained-input checks passed (source-only).');
-    const settingsModel = freezeHome({ entries: Array.from({ length: 18 }, (_, i) => ({ id: `host-setting-${i}`, label: i ? `Host setting ${i}` : 'Host Family', disabled: false, locked: false })) });
+    const settingsIds = ['audio', 'avatar', 'camera-menu-controls', 'family', 'icon', 'data', 'multiplayer', 'privacy', 'safety', 'theme', 'themes', 'weekly'];
+    const settingsModel = freezeHome({ message: 'Ready' });
+    const settingRows = screen => screen.parts.filter(part => part.name.startsWith('v2-settings-') && !/^v2-settings-(up|down)$/.test(part.name));
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const settingsKit = api.createKit(menu, pc, { profile });
       try {
         const persistent = settingsKit.add({ kind: 'plate', name: 'host-settings-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
         api.hoverTip(settingsKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
-        const screen = createSettingsScreen({ kit: settingsKit, menu }, { model: settingsModel, actions: { selectSetting: (...args) => calls.push(args) } });
+        const actions = Object.fromEntries([...settingsIds].reverse().map(id => [id, (...args) => calls.push([id, ...args])]));
+        const screen = createSettingsScreen({ kit: settingsKit, menu }, { model: settingsModel, actions });
+        const rows = settingRows(screen);
+        assert.deepEqual(rows.map(part => part.name), settingsIds.map(id => `v2-settings-${id}`), 'SDK orders Settings independently of callback order');
+        assert.ok(rows.every(part => part.target && !part.locked));
         assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite Settings geometry`);
         assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)));
-        const row = screen.parts.find(part => part.name === 'v2-settings-host-setting-0');
-        assert.ok(row?.target); row.show = row.want = 1; row.target.onSelect('ray');
-        assert.deepEqual(calls.at(-1), ['host-setting-0', row, 'ray'], 'Settings forwards supplied ID/native part/input synchronously');
+        const row = rows[0];
+        row.show = row.want = 1; row.target.onSelect('ray');
+        assert.deepEqual(calls, [['audio', row, 'ray']], 'Settings calls audio synchronously with only the native part and input');
         const original = screen.parts.slice(); screen.update(settingsModel); assert.deepEqual(screen.parts, original);
         ink.length = 0;
-        screen.update({ ...settingsModel, entries: settingsModel.entries.map((entry, i) => i ? entry : { ...entry, label: 'Host changed', disabled: true }) });
+        screen.update({ message: 'Host changed', disabled: true });
         assert.equal(screen.parts.find(part => part.name === row.name), row, 'Settings copy/disabled update retains native target');
         assert.ok(ink.some(item => item.value === 'Host changed'));
         const before = calls.length; row.target.onSelect('ray'); assert.equal(calls.length, before, 'Disabled setting does not reach host');
         const up = screen.parts.find(part => part.name === 'v2-settings-up'), down = screen.parts.find(part => part.name === 'v2-settings-down');
         assert.ok(up && down); assert.equal(up.y, down.y); assert.ok(up.x < 800 && down.x > 800, 'Settings chevrons retain centered bottom pair');
-        const candidate = createSettingsScreen({ kit: settingsKit, menu }, { model: settingsModel, actions: {} }); candidate.reveal({ delay: 0 });
+        assert.ok(row.target.disabled, 'Disabled Settings excludes native picking');
+        screen.update(settingsModel); assert.ok(!row.target.disabled);
+        ink.length = 0;
+        const candidate = createSettingsScreen({ kit: settingsKit, menu }, {
+          model: { entries: [{ id: 'custom', label: 'Custom', locked: true }], versionText: 'Host version' },
+          actions: { avatar: actions.avatar, custom() {} },
+        });
+        candidate.reveal({ delay: 0 });
+        assert.deepEqual(settingRows(candidate).map(part => part.name), ['v2-settings-avatar'], 'Missing and unknown actions have no rows');
+        assert.ok(!ink.some(item => item.value === 'Host version'));
         assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length);
         screen.remove(); screen.remove(); assert.ok(candidate.parts.every(part => part.alive && !part.removing));
-        const disabled = candidate.parts.find(part => part.name === row.name);
-        assert.ok(!disabled.target || disabled.disabled || disabled.target.disabled, 'Missing Settings callback gates native target');
+        const [avatar] = settingRows(candidate);
+        avatar.show = avatar.want = 1; avatar.target.onSelect('click');
+        assert.deepEqual(calls.at(-1), ['avatar', avatar, 'click']);
         candidate.remove(); candidate.remove();
         assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates, 'Settings owned motion tick is removed');
+        const bars = api.buildHomeV2Bars({ kit: settingsKit, menu }, { selected: 'settings', utilities: [
+          { id: 'back', icon: 'back', onSelect() {} }, { id: 'audio', icon: 'audio', onSelect() {} },
+        ] });
+        assert.ok(bars.some(part => part.name === 'v2-utility-audio') && !bars.some(part => part.name === 'v2-utility-back'));
+        bars.dispose();
       } finally { settingsKit.dispose(); }
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
-    console.log('Shared Settings supplied-ID/update/disabled/bottom-chevrons/staged-lifetime checks passed (source-only).');
+    console.log('Shared Settings ordered-actions/update/disabled/bottom-chevrons/staged-lifetime/no-Back checks passed (source-only).');
     const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { dayStreak: null, weekStreak: null, totalHours: null, weekMinutes: null, trendPoints: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const accountKit = api.createKit(menu, pc, { profile });

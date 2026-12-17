@@ -256,6 +256,8 @@ export function bottom(ctx, narrow, options = {}) {
 export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect, ...footerOptions } = {}) {
   const narrow = metricsFor(ctx.kit).id === 'mobile';
   const navigation = { ...footerOptions, items, selected, onSelect };
+  // Settings is a primary destination, never a Back stack in the header.
+  if (selected === 'settings') utilities = utilities.filter(item => item.id !== 'back');
   const top = header(ctx, narrow, { account, utilities }), footer = bottom(ctx, narrow, navigation);
   const bars = [...top, ...footer];
   return Object.assign(bars, { closeMore: footer.closeMore, isMoreOpen: footer.isMoreOpen, dispose: footer.dispose, layout: layoutFor(ctx.kit),
