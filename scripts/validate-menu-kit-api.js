@@ -356,7 +356,7 @@ try {
   const tabSets = [
     ['v2', ['stats', 'workouts', 'community']],
     ['search', ['filters', 'results', 'detail']],
-    ['preview', ['modifiers', 'workout', 'playlist']],
+    ['preview', ['results', 'workout', 'playlist']],
   ];
   for (const [id, keys] of tabSets) {
     let chosen = null;
@@ -2693,10 +2693,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       paging: { id: 'host-page', canPrevious: false, canNext: true } });
     const previewModel = freezeHome({ playlist: { id: 'host-playlist', name: 'Host Mix', summary: '1 song', artwork: null, saved: false, unavailableSkippedCount: 3,
       songs: [{ id: 'host-song', title: 'Host song', artist: 'Host artist', length: '3:00', source: { kind: 'provider', label: 'BeatSaver', mapper: 'Host mapper', logo: null },
-        settings: { difficulty: 3, charts: 'aerobeat', chartsLocked: false }, skipped: false, overridden: false, playEnabled: true, unavailableReason: null }] },
+        settings: { difficulty: 3, charts: 'aerobeat', chartsLocked: false, beatsaverAvailable: true }, skipped: false, overridden: false, playEnabled: true, unavailableReason: null }] },
       modes: [{ id: 'flow', label: 'Flow', selected: true, locked: false, disabled: false }], mode: 'flow',
       modifiers: [{ id: 'host-modifier', label: 'Host option', selected: false, locked: false, disabled: false }],
-      settings: { difficulty: 'auto', charts: 'aerobeat', chartsLocked: true }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
+      settings: { difficulty: 'auto', charts: 'aerobeat', chartsLocked: true, beatsaverAvailable: true }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
       progress: { label: 'Host progress', detail: 'Unknown score' }, start: { label: 'Start', enabled: true, reason: null }, busy: false, message: null, initialPanel: 'workout' });
     // qr76l: exercise the real wide VR reveal without forcing show/want.
     for (const scenario of ['cancel', 'stagger', 'long-frame']) {
@@ -2705,7 +2705,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       try {
         const screen = createPreviewScreen({ kit, menu }, { model: previewModel, actions: {} });
         const parts = screen.parts.slice();
-        const later = ['preview-modifiers', 'preview-workout'].map(name => parts.find(p => p.name === name));
+        const later = ['preview-results', 'preview-workout'].map(name => parts.find(p => p.name === name));
         assert.ok(parts.find(p => p.name === 'preview-playlist')?.tex, 'First VR Preview panel paints immediately');
         for (const panel of later) assert.ok(panel && !panel.tex, 'Later VR Preview panels defer initial paint');
         screen.reveal(scenario === 'long-frame' ? { delay: 0, stagger: 0 } : undefined);
@@ -2716,7 +2716,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const longFrame = scenario === 'long-frame' && frame === 0;
           for (const tick of [...updates]) if (!before.has(tick)) tick(longFrame ? .3 : .02);
           if (longFrame) assert.ok(later.every(p => p.root.enabled && p.tex), 'Overdue panels paint without delaying visibility');
-          if (scenario === 'stagger' && frame === 0) assert.ok(later[0].tex && !later[1].tex, 'Only modifiers paint on first update');
+          if (scenario === 'stagger' && frame === 0) assert.ok(later[0].tex && !later[1].tex, 'Only Scoreboard paints on first update');
           if (!cancel && frame === 1) assert.ok(later[1].tex, 'Workout paints on second update');
           for (const p of parts) if (p.root.enabled) assert.ok(p.tex, `${p.name} visible before first paint`);
         }
@@ -2749,7 +2749,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               // Text-entry services can synchronously publish typing/results before returning cleanup.
               candidate.update({ ...candidateModel, typing: true, results: [] });
               return () => { inputCleanups++; }; } }
-            : { setDifficulty: record('difficulty'), setCharts: record('charts'), start: record('start'), setSongSkipped: record('skip'), setSongDifficulty: record('song-difficulty'), setSongCharts: record('song-charts'), usePlaylistSettings: record('reset') };
+            : { setChoice: record('choice'), start: record('start'), setSongSkipped: record('skip'), setSongChoice: record('song-choice'), usePlaylistSettings: record('reset') };
           const candidateModel = label === 'Preview' ? { ...model, initialPanel: 'playlist' } : model;
           const candidate = create({ kit: screenKit, menu }, { model: candidateModel, actions }); candidate.reveal({ delay: 0 });
           assert.equal(new Set(menu.hands.targets.map(target => target.name)).size, menu.hands.targets.length, `${label}: unique staged ONE-kit targets`);
@@ -2812,11 +2812,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.ok(song && candidate.parts.some(part => part.name === 'preview-song-editor'), 'Song row opens native editor');
             const skip = choose('preview-song-skip'); assert.deepEqual(calls.at(-1), ['skip', 'host-song', true, skip, 'ray']);
             assert.equal(previewModel.playlist.songs[0].skipped, false, 'Skip remains a host-authoritative intent');
-            const difficulty = choose('preview-song-difficulty'); assert.deepEqual(calls.at(-1), ['song-difficulty', 'host-song', 4, difficulty, 'ray']);
-            const charts = choose('preview-song-charts'); assert.equal(calls.at(-1)?.[0], 'song-charts', 'Preview song Charts callback name before inspecting native part graphs'); assert.deepEqual(calls.at(-1), ['song-charts', 'host-song', 'beatsaver', charts, 'ray']);
+            for (const provider of ['aerobeat', 'beatsaver']) {
+              const count = calls.length;
+              choose('preview-song-difficulty');
+              assert.equal(calls.length, count);
+              const choice = choose(`${provider}-4`);
+              assert.equal(calls.length, count + 1);
+              assert.deepEqual(calls.at(-1), ['song-choice', 'host-song', 4, provider, choice, 'ray']);
+            }
             const locked = { ...candidateModel, mode: 'boxing', playlist: { ...previewModel.playlist, songs: [{ ...previewModel.playlist.songs[0], playEnabled: false, skipped: true, unavailableReason: 'Host unavailable', settings: { difficulty: 3, charts: 'aerobeat', chartsLocked: true } }] } };
             candidate.update(locked);
-            const blocked = calls.length; choose('preview-song-play'); choose('preview-song-charts'); assert.equal(calls.length, blocked, 'Unavailable play/Boxing Charts never reaches services');
+            const blocked = calls.length; choose('preview-song-play'); choose('preview-song-difficulty');
+            assert.ok(!candidate.parts.some(p => /^beatsaver-[01]$/.test(p.name)), 'No BeatSaver Auto or level 1 choice');
+            choose('difficulty-back'); assert.equal(calls.length, blocked, 'Unavailable play and dismissed picker never reach services');
             assert.ok(ink.some(row => row.value === 'Host unavailable'), 'Host unavailable reason is displayed');
           }
           const candidateParts = candidate.parts.slice(); candidate.remove(); candidate.remove();
@@ -2926,9 +2934,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         }
         const flow = pick('preview-mode-host-mode:0'), mix = pick('preview-mode-host-mode:2'), boxing = pick('preview-mode-host-mode:1');
         modeRows(flow, mix, boxing, s.parts.find(p => p.name === 'preview-workout'), previewKit.metrics);
-        if (profile === 'mobile') pick('preview-tab-modifiers').target.onSelect('ray');
+        s.reveal({ delay: 0 });
+        for (const part of s.parts) part.show = part.want;
         const theme = pick('preview-theme');
-        let themeScrolls = 0; while (theme.hidden || theme.disabled) { assert.ok(themeScrolls++ < 8); const arrow = pick('preview-modifiers-down'); arrow.target.onSelect('ray'); for (let i = 0; i < 8; i++) { previewNow += 50; for (const fn of updates) if (!previewBefore.has(fn)) fn(); } }
+        let themeScrolls = 0; while (theme.hidden || theme.disabled) { assert.ok(themeScrolls++ < 24, `${profile} theme not reached: ${theme.y}/${theme.h} ${JSON.stringify(theme.scrollViewports)}`); const arrow = pick('preview-workout-down'); arrow.target.onSelect('ray'); for (let i = 0; i < 8; i++) { previewNow += 50; for (const fn of updates) if (!previewBefore.has(fn)) fn(); } }
         assert.ok(!theme.hidden && !theme.disabled, 'Scroll the real native Theme row into view before exercising its lock');
         const paint = painted(theme), b = actualBadge(theme, paint, previewKit.metrics), track = paint.shapes.find(s => s.op === 'fill' && s.color === 'rgba(11,69,102,0.12)' && s.path[0]?.kind === 'rect'), thumb = paint.shapes.find(s => s.op === 'fill' && s.color === '#fff' && s.path[0]?.r === 12);
         assert.ok(track && thumb); const box = track.path[0]; assert.deepEqual([box.w, box.h], [54, 30]); assert.equal(thumb.path[0].p[0], box.p[0] + 15, 'Preview locked Use Theme presents OFF despite enabled host truth'); assert.ok(box.p[0] + 54 + 12 <= b.left + .01);
@@ -3002,15 +3011,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           facts = freezeHome({ ...facts, mode: 'opaque:boxing', modes: facts.modes.map(c => ({ ...c, selected: c.id === 'opaque:boxing' })) }); art.update(facts);
           frame(600, boxing); assert.deepEqual(animated.map(pose), [settledFlow, moving[1]], 'Leaving Mix starts only the chosen sign');
           frame(2400, boxing); assert.deepEqual(animated.map(pose), rests); frame(2400);
-          if (profile === 'mobile') { get('preview-tab-modifiers').show = 1; get('preview-tab-modifiers').target.onSelect('ray'); }
+          if (profile === 'mobile') { get('preview-tab-workout').show = 1; get('preview-tab-workout').target.onSelect('ray'); }
           const theme = get('preview-theme'); assert.equal(painted(theme).text.map(t => t.value).join(' '), 'Use Theme', 'Full Theme title wraps at the unchanged native font floor');
           assert.equal(theme.scrollViewports[0], get('preview-mod-host-modifier').scrollViewports[0], 'Theme belongs to actual Modifiers region');
-          assert.ok(theme.y < get('preview-mod-host-modifier').y); assert.equal(theme.toggleSlots[0].target, 1, 'Unlocked host-enabled theme remains ON'); kitTick(.1); kitTick(.1);
+          assert.ok(theme.y > get('preview-mod-host-modifier').y); assert.equal(theme.toggleSlots[0].target, 1, 'Unlocked host-enabled theme remains ON'); kitTick(.1); kitTick(.1);
           for (const absent of [null, { ...facts.theme, available: false }, { ...facts.theme, name: '   ' }]) {
             art.update({ ...facts, theme: absent }); assert.ok(!art.parts.some(p => p.name === 'preview-theme' && p.alive && !p.removing), 'Absent/false-available/blank-name theme has no native row');
-            const first = get('preview-mod-host-modifier'), panel = get('preview-modifiers'); assert.ok(Math.abs(first.y - first.h / 2 - (panel.y - panel.h / 2 + 98)) < .001, 'No-theme topology starts first modifier at normal row slot');
+            const first = get('preview-mod-host-modifier'), panel = get('preview-modifiers'); assert.ok(Math.abs(first.y - first.h / 2 - (panel.y + panel.h / 2 + previewKit.metrics.TARGET_GAP)) < .001, 'First modifier follows the Settings subheading');
             const held = art.parts.slice(), targets = held.map(p => p.target), idle = uploads.length; art.update({ ...facts, theme: absent }); assert.equal(uploads.length, idle); assert.ok(held.every((p, i) => art.parts[i] === p && p.target === targets[i]));
-            art.update(facts); const restored = get('preview-theme'); assert.ok(restored.y < get('preview-mod-host-modifier').y, 'Theme restored to first slot');
+            art.update(facts); const restored = get('preview-theme'); assert.ok(restored.y > get('preview-mod-host-modifier').y, 'Theme restored below modifiers');
           }
           // Preview37 A2: model the wider bound-font advance from actual372px VR capture.
           const savedMeasure = draw.measureText;
@@ -3023,17 +3032,18 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const callsBefore = intents.length; art.update({ ...facts, modifiers: ordered });
             const seated = get('preview-mod-opaque:seated'), oneHand = get('preview-mod-opaque:one-hand'), theme = get('preview-theme');
             const firstNormal = get('preview-mod-host-modifier'), lastNormal = get('preview-mod-opaque:last-normal');
-            assert.ok(seated.y < oneHand.y && oneHand.y < theme.y && theme.y < firstNormal.y && firstNormal.y < lastNormal.y,
-              'Accessibility precedes Theme; Theme is first normal modifier; both groups preserve supplied relative order');
+            assert.ok(seated.y === oneHand.y && seated.x < oneHand.x && oneHand.y < firstNormal.y && firstNormal.y === lastNormal.y && firstNormal.x < lastNormal.x && lastNormal.y < theme.y,
+              'Two columns preserve accessibility-first order, then normal modifiers and full-width Theme');
             assert.equal(new Set(art.parts.filter(p => p.name.startsWith('preview-mod-')).map(p => p.name)).size, 4, 'No modifier duplicated or inferred from IDs');
             const painting = painted(theme), title = painting.text;
             assert.equal(title.map(t => t.value).join(' '), 'Use Theme');
             for (const t of title) { assert.equal(t.size, previewKit.metrics.TEXT_MIN); assert.ok(!t.value.includes('…')); assert.ok(t.x >= 120 && t.y - t.size >= 0 && t.y + t.size * .3 <= theme.h); }
             const toggleBox = painting.shapes.find(s => s.op === 'fill' && s.path[0]?.kind === 'rect' && s.path[0].w === 54 && s.path[0].h === 30).path[0];
             const normalToggle = painted(firstNormal).shapes.find(s => s.op === 'fill' && s.path[0]?.kind === 'rect' && s.path[0].w === 54 && s.path[0].h === 30).path[0];
-            assert.equal(toggleBox.p[0], normalToggle.p[0], 'Wrapped Theme keeps exact common controlX');
+            assert.equal(normalToggle.p[0] + 27, firstNormal.w / 2, 'Compact toggle centers below its title');
+            assert.ok(toggleBox.p[0] > 120 && toggleBox.p[0] + 54 <= theme.w, 'Full-width Theme leaves room for the thumbnail');
             assert.ok(painting.clips.some(path => path[0]?.kind === 'rect' && path[0].w === 88), 'Theme thumbnail retains88px width');
-            if (profile === 'vr') { assert.equal(theme.w, vrScale ? 372 : 582); assert.equal(title.length, vrScale ? 2 : 1); if (vrScale) assert.ok(theme.h > previewKit.metrics.TEXT_MIN * 2 + 28); else assert.ok(theme.h >= previewKit.metrics.TARGET_MIN); }
+            if (profile === 'vr') { assert.equal(theme.w, get('preview-workout').w - 48); assert.ok(theme.h >= Math.max(previewKit.metrics.TARGET_MIN, title.length * previewKit.metrics.TEXT_MIN * 1.3 + 24)); }
             assert.equal(intents.length, callsBefore, 'Reordering/reflow never invokes host actions');
           } finally { draw.measureText = savedMeasure; }
         } finally { art.remove(); art.remove(); }
@@ -4136,7 +4146,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           try {
             const chrome = scoped.add({ name: 'preview-parity-host-chrome', kind: 'plate', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host'); const baseline = updates.size, before = new Set(updates), calls = [], m = scoped.metrics;
             const model = freezeHome({ ...previewModel, mode: 'host:mode-b', modes: [{ id: 'host:mode-a', label: 'Flow', selected: true, locked: false, disabled: false, detail: 'Other supplied detail' }, { id: 'host:mode-b', label: 'Boxing', selected: false, locked: false, disabled: false, detail: 'Effective host detail' }, { id: 'host:mode-c', label: 'Mixed', selected: false, locked: false, disabled: false }], theme: { ...previewModel.theme, locked: true, enabled: true, reason: 'Host theme policy' }, progress: { kind: 'scores', last: { label: 'Last', value: '12 345', detail: 'Host last day' }, best: { label: 'Best', value: '98 765', detail: 'Host best day' } }, modifiers: Array.from({ length: 10 }, (_, i) => ({ ...previewModel.modifiers[0], id: `parity:modifier/${i}` })), playlist: { ...previewModel.playlist, songs: Array.from({ length: 10 }, (_, i) => ({ ...previewModel.playlist.songs[0], id: `parity:song/${i}` })) } });
-            const actions = Object.fromEntries(['selectMode', 'selectModifier', 'setOneHanded', 'setLane', 'setPlaybackRate', 'setDifficulty', 'setCharts', 'setUseTheme', 'start', 'setSaved', 'setSongSkipped', 'setSongDifficulty', 'setSongCharts', 'usePlaylistSettings'].map(key => [key, (...args) => calls.push([key, ...args])]));
+            const actions = Object.fromEntries(['selectMode', 'selectModifier', 'setOneHanded', 'setLane', 'setPlaybackRate', 'setChoice', 'setUseTheme', 'start', 'setSaved', 'setSongSkipped', 'setSongChoice', 'usePlaylistSettings'].map(key => [key, (...args) => calls.push([key, ...args])]));
             // 25: observe the actual common crown AFTER the moving custom callback restores.
             for (const form of ['object', 'array', 'union']) {
               const hit = Math.max(m.TARGET_MIN, m.TARGET_HAND), v = { x: 600, y: 300, w: 240, h: hit * 2 + 24 }, other = { x: 1100, y: 320, w: 240, h: hit * 2 + 24 }, windows = form === 'object' ? v : form === 'array' ? [v] : [v, other];
@@ -4162,11 +4172,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const savedAscent = nativeTextAscent, measure = draw.measureText, savedBaseline = draw.textBaseline, positions = new Map(), probeModel = freezeHome({ ...model, initialPanel: 'workout', message: 'ASCENT detail' });
               try { for (const ascent of [12, 36]) {
                 nativeTextAscent = ascent; const measurements = []; draw.measureText = function (value) { const metrics = measure.call(this, value); measurements.push({ value: String(value), font: this.font, baseline: this.textBaseline, ascent: metrics.actualBoundingBoxAscent }); return metrics; }; draw.textBaseline = 'middle'; const probe = createPreviewScreen({ kit: scoped, menu }, { model: probeModel, actions }); probe.reveal({ delay: 0 });
-                try { for (const key of ['workout', 'modifiers']) {
+                try { for (const key of ['workout', 'results']) {
                   if (profile === 'mobile') { const tab = probe.parts.find(p => p.name === `preview-tab-${key}`); assert.ok(tab?.target); tab.show = tab.want = 1; tab.target.onSelect('ray'); }
-                  const panel = probe.parts.find(p => p.name === `preview-${key}`), label = key === 'workout' ? 'Settings' : 'Modifiers'; assert.ok(panel); measurements.length = 0; draw.textBaseline = 'middle'; const paint = painted(panel), heading = paint.text.find(t => t.value === label), measured = measurements.find(t => t.value === label); assert.ok(measured && measured.ascent === ascent && measured.font === `700 ${m.H2}px ${api.FONT}` && measured.baseline === 'alphabetic', `Preview/${profile}/${key}/ascent${ascent}: same exact H2 font/alphabetic Canvas measurement ${JSON.stringify(measured)}`); assert.ok(heading && heading.x === 24 && heading.y === Math.max(48, 24 + ascent) && heading.y - ascent >= 24 && heading.font === `700 ${m.H2}px ${api.FONT}`, `Preview/${profile}/${key}/ascent${ascent}: actual heading ink baseline ${JSON.stringify(heading)}`);
+                  const panel = probe.parts.find(p => p.name === `preview-${key}`), label = key === 'workout' ? 'Settings' : 'Scoreboard'; assert.ok(panel); measurements.length = 0; draw.textBaseline = 'middle'; const paint = painted(panel), heading = paint.text.find(t => t.value === label), measured = measurements.find(t => t.value === label); assert.ok(measured && measured.ascent === ascent && measured.font === `700 ${m.H2}px ${api.FONT}` && measured.baseline === 'alphabetic', `Preview/${profile}/${key}/ascent${ascent}: same exact H2 font/alphabetic Canvas measurement ${JSON.stringify(measured)}`); assert.ok(heading && heading.x === 24 && heading.y === Math.max(48, 24 + ascent) && heading.y - ascent >= 24 && heading.font === `700 ${m.H2}px ${api.FONT}`, `Preview/${profile}/${key}/ascent${ascent}: actual heading ink baseline ${JSON.stringify(heading)}`);
                   if (key === 'workout') { const detail = paint.text.find(t => t.value === 'ASCENT detail'); assert.ok(detail && detail.x === 24 && detail.y === 48 + m.TEXT_MIN + 10 && detail.size === m.TEXT_MIN, 'Title ascent never moves or shrinks the existing detail baseline'); }
-                  const row = probe.parts.find(p => p.name === (key === 'workout' ? `preview-mode-${model.modes[0].id}` : 'preview-theme')); assert.ok(row?.target && row.scrollViewports?.length === 1 && Math.abs(row.y - row.h / 2 - (panel.y - panel.h / 2 + 98)) < .001, `Preview/${profile}/${key}/ascent${ascent}: first native row remains at98 INSIDE its own pane ${JSON.stringify(row && { x: row.x, y: row.y, w: row.w, h: row.h, panelTop: panel.y - panel.h / 2 })}`); const geometry = [panel.x, panel.y, panel.w, panel.h, row.x, row.y, row.w, row.h]; if (positions.has(key)) assert.deepEqual(geometry, positions.get(key)); else positions.set(key, geometry); const retained = probe.parts.slice(), targets = retained.map(p => p.target), start = uploads.length; probe.update(probeModel); assert.equal(uploads.length, start, 'Identical ascent-case host snapshot uploads ZERO'); assert.ok(retained.every((p, i) => probe.parts[i] === p && p.target === targets[i]));
+                  const row = probe.parts.find(p => p.name === (key === 'workout' ? `preview-mode-${model.modes[0].id}` : 'preview-results-personal')); assert.ok(row?.target && (key !== 'workout' || row.scrollViewports?.length === 1) && Math.abs(row.y - row.h / 2 - (panel.y - panel.h / 2 + (key === 'workout' ? 98 : 80))) < .001, `Preview/${profile}/${key}/ascent${ascent}: first native row remains fixed INSIDE its own pane ${JSON.stringify(row && { x: row.x, y: row.y, w: row.w, h: row.h, panelTop: panel.y - panel.h / 2 })}`); const geometry = [panel.x, panel.y, panel.w, panel.h, row.x, row.y, row.w, row.h]; if (positions.has(key)) assert.deepEqual(geometry, positions.get(key)); else positions.set(key, geometry); const retained = probe.parts.slice(), targets = retained.map(p => p.target), start = uploads.length; probe.update(probeModel); assert.equal(uploads.length, start, 'Identical ascent-case host snapshot uploads ZERO'); assert.ok(retained.every((p, i) => probe.parts[i] === p && p.target === targets[i]));
                 } } finally { probe.remove(); } assert.equal(updates.size, baseline);
               } } finally { nativeTextAscent = savedAscent; draw.measureText = measure; draw.textBaseline = savedBaseline; }
             }
@@ -4178,7 +4188,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.ok(part('preview-song-editor'));
                 const difficulty = part('preview-difficulty');
                 assert.ok(difficulty.revealPanel === part('preview-workout'), 'The overlapping Playlist must not own Settings rows');
-                for (const tab of ['playlist', 'modifiers', 'workout']) {
+                for (const tab of ['playlist', 'results', 'workout']) {
                   const button = part(`preview-tab-${tab}`);
                   button.show = button.want = 1;
                   button.target.onSelect('ray');
@@ -4197,7 +4207,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                }
                return p.scrollViewports.some(v => p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01 && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01);
              };
-            const seek = name => { if (name === 'preview-theme') narrow('modifiers'); const p = find(name); assert.ok(p.scrollViewports?.length === 1, 'Reach every mode/control through its native pane, never a promoted bypass'); const viewport = p.scrollViewports[0], list = s.parts.find(q => q.name === 'preview-theme')?.scrollViewports?.[0] === viewport ? 'preview-modifiers' : 'preview-workout'; narrow(list === 'preview-modifiers' ? 'modifiers' : 'workout'); const current = find(name), up = s.parts.find(p => p.name === `${list}-up`); let steps = 0; while (up && !up.disabled) { assert.ok(steps++ < 80); select(up); settle(); } steps = 0; while (!whole(current)) { const down = find(`${list}-down`); assert.ok(!down.disabled && steps++ < 80); select(down); settle(); } return current; };
+            const seek = name => { narrow('workout'); for (const part of s.parts) part.show = part.want; const list = 'preview-workout'; assert.equal(find(name).scrollViewports?.[0], find('preview-difficulty').scrollViewports[0], 'All Settings controls share native paging'); const current = find(name), up = s.parts.find(p => p.name === `${list}-up`); let steps = 0; while (up && !up.disabled) { assert.ok(steps++ < 80); select(up); settle(); } steps = 0; while (!whole(current)) { const down = find(`${list}-down`); assert.ok(!down.disabled && steps++ < 80); select(down); settle(); } return current; };
             const metadata = () => { for (const p of s.parts.filter(p => p.scrollViewports)) { const v = p.scrollViewports[0], rects = [], rect = draw.rect; draw.rect = (...args) => { rects.push(args); return rect.apply(draw, args); }; try { p.redraw(); } finally { draw.rect = rect; } const expected = [v.x - (p.x - p.w / 2), v.y - (p.y - p.h / 2), v.w, v.h]; assert.ok(rects.some(r => r.every((n, i) => Math.abs(n - expected[i]) < .001)), `${p.name}: exposed viewport is the real native clip rectangle`); } };
             // Approved25 design migration: mode detail is hover-only; internal workout key is unchanged.
             assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail'), 'Settings has no visible mode-detail row'); assert.ok(painted(find('preview-workout')).text.some(t => t.value === 'Settings')); if (profile === 'mobile') assert.deepEqual(painted(find('preview-tab-workout')).text.map(t => t.value), ['Settings']);
@@ -4205,7 +4215,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             {
               const theme = seek('preview-theme'); assert.ok(theme.locked && model.theme.enabled); actualBadge(theme, painted(theme), m);
               assert.deepEqual(painted(theme).text.map(t => t.value), ['Use Theme'], 'Theme name stays hover-only');
-              assert.ok(theme.y < find(`preview-mod-${model.modifiers[0].id}`).y, 'Use Theme is first Modifiers row');
+              assert.ok(theme.y > find(`preview-mod-${model.modifiers[0].id}`).y, 'Use Theme follows modifier rows');
               for (const reason of ['Host theme policy', 'Updated host policy', null]) {
                 const held = s.parts.slice(), targets = held.map(p => p.target); s.update({ ...model, theme: { ...model.theme, reason } });
                 assert.ok(held.every((p, i) => s.parts[i] === p && p.target === targets[i]), 'Reason-only update retains topology');
@@ -4216,33 +4226,56 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               }
               s.update(model); narrow('workout');
             }
-            const score = find('preview-progress'), scoreInk = painted(score).text; assert.equal(scoreInk.length, 6);
-            for (const [i, cell] of [model.progress.last, model.progress.best].entries()) { const h = scoreInk.find(t => t.value === cell.label), v = scoreInk.find(t => t.value === cell.value), d = scoreInk.find(t => t.value === cell.detail), cellW = (score.w - 40 - m.TARGET_GAP) / 2; assert.equal(h.x, 20 + i * (cellW + m.TARGET_GAP)); assert.equal(v.x, h.x); assert.equal(d.x, h.x); assert.equal(h.size, m.TEXT_MIN); assert.equal(v.size, m.BODY); assert.equal(d.size, m.TEXT_MIN); assert.equal(h.color, api.palette.mutedText); assert.equal(d.color, api.palette.mutedText); assert.match(v.font, /^700 /); assert.match(d.font, /^400 /); assert.ok(h.y + h.size * .2 < v.y - v.size * .72 && v.y + v.size * .2 < d.y - d.size * .72); assert.ok([h, v, d].every(t => t.width <= cellW + .01 && t.y + t.size * .2 <= score.h)); }
+            narrow('results');
+            const score = find('preview-results-board'), scoreInk = painted(score).text;
+            const boardText = () => painted(score).text.map(t => t.value).filter(Boolean);
+            assert.deepEqual(boardText(), ['Personal Best', model.progress.best.value, model.progress.best.detail]);
+            const [heading, value, detail] = scoreInk;
+            assert.deepEqual([heading.size, value.size, detail.size], [m.BODY, m.H1, m.TEXT_MIN]);
+            assert.equal(value.color, api.palette.highlight); assert.equal(detail.color, api.palette.mutedText);
+            assert.ok(heading.y < value.y && value.y < detail.y);
+            assert.ok(scoreInk.every(t => t.x === score.w / 2 && t.width <= score.w && t.y <= score.h));
+            for (const key of ['friends', 'global']) {
+              select(find(`preview-results-${key}`)); assert.deepEqual(boardText(), ['No results yet']);
+            }
+            select(find('preview-results-personal'));
+            narrow('workout');
             const stable = s.parts.slice(), targets = stable.map(p => p.target), redraws = new Set(); stable.forEach(p => { const fn = p.redraw; p.redraw = (...args) => { redraws.add(p.name); return fn(...args); }; });
             const retain = () => stable.forEach((p, i) => { assert.ok(s.parts[i] === p && p.target === targets[i], 'Stable measured topology retains native objects/targets'); });
             const publish = (next, expected) => { redraws.clear(); s.update(next); retain(); assert.deepEqual([...redraws].sort(), expected.slice().sort()); };
             let live = { ...model, mode: 'host:mode-a' }; publish(live, []); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail'));
             live = { ...live, modes: live.modes.map((c, i) => i ? c : { ...c, detail: 'Updated host detail' }) }; publish(live, ['preview-mode-host:mode-a']); { const mode = seek('preview-mode-host:mode-a'); for (const t of menu.hands.targets) t.hover = false; mode.show = mode.want = 1; mode.target.hover = mode.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.ok(tip); assert.equal(painted(tip).text.map(t => t.value).join(' '), 'Updated host detail'); mode.target.hover = false; api.updateV2Common(scoped, .1); retain(); }
-            live = { ...live, progress: { ...live.progress, last: { ...live.progress.last, value: '54 321' } } }; publish(live, ['preview-progress']); assert.ok(painted(score).text.some(t => t.value === '54 321'));
-            live = { ...live, progress: { ...live.progress, best: null } }; publish(live, ['preview-progress']); assert.deepEqual(painted(score).text.map(t => t.value), ['Last', '54 321', 'Host last day']);
-            live = { ...live, progress: { ...model.progress, last: { label: 'Last', value: null, detail: null } } }; publish(live, ['preview-progress']); assert.deepEqual(painted(score).text.map(t => t.value), ['Last', 'Best', '98 765', 'Host best day']);
-            let uploaded = uploads.length; const fade = stable.map(p => [p.disabled, p.fade]); s.update(live); assert.equal(uploads.length, uploaded); stable.forEach((p, i) => assert.deepEqual([p.disabled, p.fade], fade[i]));
-            s.update({ ...model, mode: 'host:unknown-mode', progress: { kind: 'scores', last: null, best: null } }); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail')); assert.equal(painted(find('preview-progress')).text.length, 0, 'Unknown mode and null cells invent no description, heading or score');
-            for (const progress of [{ label: 'Guest progress', detail: 'Sign in to view scores' }, { kind: 'copy', label: 'Not played yet', detail: 'Start a workout' }]) { s.update({ ...model, progress }); assert.deepEqual(painted(find('preview-progress')).text.map(t => t.value), [progress.label, progress.detail]); }
-            // Read all long-row ink through the real tween/window, never a duplicate layout.
+            narrow('results');
+            const board = find('preview-results-board'), boardParts = s.parts.slice();
+            const publishScore = progress => {
+              live = { ...live, progress };
+              const start = uploads.length; s.update(live);
+              assert.ok(boardParts.every((p, i) => s.parts[i] === p));
+              assert.equal(uploads.length, start + 1, 'Only Scoreboard uploads on progress change');
+              return painted(board).text.map(t => t.value).filter(Boolean);
+            };
+            const emptyScore = ['Personal Best', 'No results yet', 'Finish this playlist to score.'];
+            assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, value: '54 321' } }), ['Personal Best', '54 321', 'Host best day']);
+            assert.deepEqual(publishScore({ ...model.progress, best: null }), emptyScore);
+            assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, detail: null } }), ['Personal Best', '98 765']);
+            let uploaded = uploads.length; const fade = boardParts.map(p => [p.disabled, p.fade]); s.update(live); assert.equal(uploads.length, uploaded); boardParts.forEach((p, i) => assert.deepEqual([p.disabled, p.fade], fade[i]));
+            s.update({ ...model, mode: 'host:unknown-mode', progress: { kind: 'scores', last: null, best: null } }); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail')); assert.deepEqual(painted(board).text.map(t => t.value), emptyScore, 'Unknown mode and null cells invent no score');
+            for (const progress of [{ label: 'Guest progress', detail: 'Sign in to view scores' }, { kind: 'copy', label: 'Not played yet', detail: 'Start a workout' }]) { s.update({ ...model, progress }); assert.deepEqual(painted(board).text.map(t => t.value), [progress.label, progress.detail]); }
+            narrow('workout');
+            // Read all merged Settings ink through the real tween/window.
             const long = { ...model, modes: model.modes.map((c, i) => i === 1 ? { ...c, detail: 'Supplied movement description '.repeat(18) } : c), progress: { kind: 'scores', last: { label: 'Last', value: 'Host score', detail: 'Supplied last detail '.repeat(12) }, best: { label: 'Best', value: null, detail: 'Supplied best detail '.repeat(12) } } }; s.update(long);
             const walk = () => {
               // Long-row publication stages a freshly revealed owner at SHOW0; settle CURRENT visibility before input.
               s.reveal({ delay: 0 }); for (const part of s.parts) part.show = part.want;
               const up = find('preview-workout-up'); let steps = 0; while (!up.disabled) { assert.ok(steps++ < 80); select(up); settle(); }
-              const rows = s.parts.filter(p => p.scrollViewports?.[0] === find('preview-progress').scrollViewports[0]), text = rows.flatMap(p => painted(p).text.map((t, i) => ({ p, t, key: `${p.id}/${i}` }))), seen = new Set(), v = rows[0].scrollViewports[0];
+              const rows = s.parts.filter(p => p.scrollViewports?.[0] === find('preview-difficulty').scrollViewports[0]), text = rows.flatMap(p => painted(p).text.map((t, i) => ({ p, t, key: `${p.id}/${i}` }))), seen = new Set(), v = rows[0].scrollViewports[0];
               const sample = () => { for (const { p, t, key } of text) { const y = p.y - p.h / 2 + t.y; if (y - t.size * .95 >= v.y - .5 && y + t.size * .2 <= v.y + v.h + .5) seen.add(key); } }; sample(); steps = 0;
               for (const arrow of [up, find('preview-workout-down')]) { assert.ok(arrow.w >= m.TARGET_MIN && arrow.h >= m.TARGET_MIN); assert.ok(arrow.y - arrow.h / 2 >= v.y + v.h + m.TARGET_GAP - .01 && arrow.y + arrow.h / 2 <= scoped.layout.centre.bottom - 24 + .01); }
               while (!find('preview-workout-down').disabled) { assert.ok(steps++ < 80); select(find('preview-workout-down')); const n = calls.length; for (const p of rows.filter(p => p.target)) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); settle(sample); for (const p of rows.filter(p => p.target && !whole(p))) { const n = calls.length; assert.ok(p.disabled); select(p); assert.equal(calls.length, n); } }
-              assert.equal(seen.size, text.length, 'Actual scroll/tween reaches every full supplied ink line of variable-height three-role score rows; mode detail is hover-only'); metadata(); uploaded = uploads.length; const before = rows.map(p => [p.disabled, p.fade]); s.update(long); assert.equal(uploads.length, uploaded); rows.forEach((p, i) => assert.deepEqual([p.disabled, p.fade], before[i]));
+              assert.equal(seen.size, text.length, 'Actual scroll/tween reaches every full supplied ink line of merged Settings rows; mode detail is hover-only'); metadata(); uploaded = uploads.length; const before = rows.map(p => [p.disabled, p.fade]); s.update(long); assert.equal(uploads.length, uploaded); rows.forEach((p, i) => assert.deepEqual([p.disabled, p.fade], before[i]));
             }; walk();
-            for (const tab of ['modifiers', 'playlist']) { narrow(tab); metadata(); const children = s.parts.filter(p => p.name.startsWith(tab === 'modifiers' ? 'preview-mod-' : 'preview-song-parity:')); assert.equal(children.length, 10); assert.ok(children.every(p => p.scrollViewports?.length === 1)); } narrow('workout');
-            s.update(model); const old = s.parts.slice(), oldTicks = updates.size, replacement = { ...model, progress: long.progress }, add = scoped.add, reveal = scoped.reveal; let count = 0, allocated = [];
+            for (const tab of ['workout', 'playlist']) { narrow(tab); metadata(); const children = s.parts.filter(p => p.name.startsWith(tab === 'workout' ? 'preview-mod-' : 'preview-song-parity:')); assert.equal(children.length, 10); assert.ok(children.every(p => p.scrollViewports?.length === 1)); } narrow('workout');
+            s.update(model); const old = s.parts.slice(), oldTicks = updates.size, replacement = { ...model, theme: null }, add = scoped.add, reveal = scoped.reveal; let count = 0, allocated = [];
             scoped.add = spec => { if (++count === 5) throw new Error('Preview parity allocation sentinel'); const p = add(spec); allocated.push(p); return p; }; try { assert.throws(() => s.update(replacement), /Preview parity allocation sentinel/); } finally { scoped.add = add; } assert.ok(old.every((p, i) => s.parts[i] === p && p.alive && !p.removing)); assert.ok(allocated.every(p => !p.alive || p.removing)); assert.equal(updates.size, oldTicks);
             allocated = []; scoped.add = spec => { const p = add(spec); allocated.push(p); return p; }; scoped.reveal = () => { throw new Error('Preview parity reveal sentinel'); }; try { assert.throws(() => s.update(replacement), /Preview parity reveal sentinel/); } finally { scoped.add = add; scoped.reveal = reveal; } assert.ok(old.every((p, i) => s.parts[i] === p && p.alive && !p.removing)); assert.ok(allocated.every(p => !p.alive || p.removing)); assert.equal(updates.size, oldTicks);
             let staged = false, retired = 0; const remove = scoped.remove; scoped.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; scoped.remove = p => { if (old.includes(p)) { assert.ok(staged); retired++; } return remove(p); }; try { s.update(replacement); } finally { scoped.reveal = reveal; scoped.remove = remove; } assert.ok(staged); assert.equal(retired, old.length); assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length);
@@ -4295,13 +4328,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               while (!up.disabled) { assert.ok(rewind++ < 160); tap(up); settle(); }
               const rows = copies.flatMap(([p, text]) => titleInk(p, text).map(t => ({ p, t }))), seen = new Set(), reached = new Set(), centred = new Set(); const sample = () => { rows.forEach(({ p, t }, i) => { const v = p.scrollViewports[0], top = p.y - p.h / 2 + t.y - t.size * .95, bottom = p.y - p.h / 2 + t.y + t.size * .2; if (top >= v.y - .001 && bottom <= v.y + v.h + .001) seen.add(i); }); for (const p of targets) if (wholeTarget(p)) { reached.add(p); const v = p.scrollViewports[0]; if (Math.abs(p.y - (v.y + v.h / 2)) < .001) centred.add(p); } }; sample(); let steps = 0; while (true) { const down = edge.parts.find(p => p.name === `${name}-down`); if (!down || down.disabled) break; assert.ok(steps++ < 160); tap(down); for (const p of targets) { assert.ok(p.disabled && p.target.disabled); const n = calls.length; tap(p); assert.equal(calls.length, n); } settle(sample); sample(); } assert.equal(seen.size, rows.length, 'Every full-ink title line is actually reachable through native paging'); for (const p of targets) assert.ok(reached.has(p), `${p.name}: whole native target reached at rest`); for (const p of centres) assert.ok(centred.has(p), `${p.name}: exact native centre stop reached at rest`); };
             const header = get('preview-playlist-header'), copy = get('preview-song-whole:song-copy'), songTarget = get('preview-song-whole:song'), cta = get('preview-workout-cta'), bookmark = get('preview-bookmark'); assert.ok(header.scrollViewports && copy.scrollViewports && !copy.target); walkCopy('preview-songs', [[header, title], [copy, songTitle]], [cta, bookmark, songTarget], [songTarget]);
-            let steps = 0; while (!wholeTarget(songTarget)) { const up = get('preview-songs-up'); assert.ok(!up.disabled && steps++ < 160); tap(up); settle(); } tap(songTarget); const editor = get('preview-song-editor-header'); phoneGap('preview-song-editor'); assert.ok(editor.scrollViewports); walkCopy('preview-editor', [[editor, songTitle]], [get('preview-song-play'), get('preview-song-skip'), get('preview-song-difficulty'), get('preview-song-charts')]);
-            const retained = edge.parts.slice(), start = uploads.length; edge.update(full); assert.ok(retained.every((p, i) => edge.parts[i] === p)); assert.equal(uploads.length, start, 'Identical oversized native copy retains targets and zero uploads'); if (profile === 'mobile') { tap(get('preview-song-close')); tap(get('preview-tab-modifiers')); }
-            const modifier = get('preview-mod-host-modifier'); if (modifier.scrollViewports) { let steps = 0; while (!wholeTarget(modifier)) { const down = get('preview-modifiers-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); } } for (const t of menu.hands.targets) t.hover = false; modifier.show = modifier.want = 1; modifier.target.hover = modifier.target.live = true; api.updateV2Common(scoped, .1); const tooltip = [...scoped.items].find(p => p.name === 'v2-tooltip'), tooltipInk = painted(tooltip).text; assert.ok(!tooltip.hidden && tooltipInk.length > 2); assert.equal(tooltipInk.map(t => t.value).join(''), reason); assert.ok(tooltipInk.every(t => t.size === (m.id === 'vr' ? m.BODY : m.TEXT_MIN) && t.width <= tooltip.w - 48 + .001)); modifier.target.hover = false; api.updateV2Common(scoped, .1); assert.ok(tooltip.hidden);
+            let steps = 0; while (!wholeTarget(songTarget)) { const up = get('preview-songs-up'); assert.ok(!up.disabled && steps++ < 160); tap(up); settle(); } tap(songTarget); const editor = get('preview-song-editor-header'); phoneGap('preview-song-editor'); assert.ok(editor.scrollViewports); walkCopy('preview-editor', [[editor, songTitle]], [get('preview-song-play'), get('preview-song-skip'), get('preview-song-difficulty'), get('preview-song-reset')]);
+            const retained = edge.parts.slice(), start = uploads.length; edge.update(full); assert.ok(retained.every((p, i) => edge.parts[i] === p)); assert.equal(uploads.length, start, 'Identical oversized native copy retains targets and zero uploads'); tap(get('preview-song-close'));
+            const modifier = get('preview-mod-host-modifier'); if (modifier.scrollViewports) { let steps = 0; while (!wholeTarget(modifier)) { const down = get('preview-workout-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); } } for (const t of menu.hands.targets) t.hover = false; modifier.show = modifier.want = 1; modifier.target.hover = modifier.target.live = true; api.updateV2Common(scoped, .1); const tooltip = [...scoped.items].find(p => p.name === 'v2-tooltip'), tooltipInk = painted(tooltip).text; assert.ok(!tooltip.hidden && tooltipInk.length > 2); assert.equal(tooltipInk.map(t => t.value).join(''), reason); assert.ok(tooltipInk.every(t => t.size === (m.id === 'vr' ? m.BODY : m.TEXT_MIN) && t.width <= tooltip.w - 48 + .001)); modifier.target.hover = false; api.updateV2Common(scoped, .1); assert.ok(tooltip.hidden);
             // Approved33: One-handed detail is ignored; real generic label height still stages atomically.
-            { const observed = 'Choose Left, Right or both hands', id = model.modifiers[8].id, name = `preview-mod-${id}`; let modifierFacts = freezeHome({ ...model, initialPanel: 'modifiers', modifiers: model.modifiers.map((c, i) => i === 8 ? { ...c, kind: 'one-handed', hand: 'off', label: 'One-handed', detail: observed } : i < 8 ? { ...c, kind: undefined, label: 'Seated' } : c) }), attempted = modifierFacts;
+            { const observed = 'Choose Left, Right or both hands', id = model.modifiers[8].id, name = `preview-mod-${id}`; let modifierFacts = freezeHome({ ...model, initialPanel: 'workout', modifiers: model.modifiers.map((c, i) => i === 8 ? { ...c, kind: 'one-handed', hand: 'off', label: 'One-handed', detail: observed } : i < 8 ? { ...c, kind: undefined, label: 'Seated' } : c) }), attempted = modifierFacts;
               try {
-                edge.update(modifierFacts); if (profile === 'mobile') tap(get('preview-tab-modifiers')); let p = get(name), steps = 0, up = edge.parts.find(p => p.name === 'preview-modifiers-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); }
+                edge.update(modifierFacts); if (profile === 'mobile') tap(get('preview-tab-workout')); let p = get(name), steps = 0, up = edge.parts.find(p => p.name === 'preview-workout-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); }
                 if (profile === 'desktop') {
                   const peek = edge.parts.find(row => {
                     if (!row.name.startsWith('preview-mod-') || !row.target || row.hidden) return false;
@@ -4314,31 +4347,31 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   try { peek.redraw(); } finally { draw.createLinearGradient = gradient; }
                   assert.ok(fades > 0, 'Partial modifier uses native viewport fade');
                 }
-                steps = 0; while (!wholeTarget(p)) { const down = get('preview-modifiers-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); } assert.ok(steps > 0, 'Observed later modifier is reached through actual native paging AT REST');
+                steps = 0; while (!wholeTarget(p)) { const down = get('preview-workout-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); } assert.ok(steps > 0, 'Observed later modifier is reached through actual native paging AT REST');
                 // The single cycling hand row shows its current value, with no subtext height.
                 const paintedPart = edge.parts.find(q => q.name === `${name}-copy`) ?? p, art = painted(paintedPart), base = paintedPart.h, states = art.text.filter(t => ['Off', 'Left', 'Right'].includes(t.value)); assert.equal(art.text.filter(t => t.font.startsWith('400 ')).length, 0, 'One-handed has no visible detail'); assert.ok(!art.text.some(t => t.value.includes(observed))); assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.deepEqual(states.map(t => t.value), ['Off'], 'Single cycling row paints only its supplied current value'); assert.ok(states.every(t => t.size === m.TEXT_MIN && t.y + t.size * .2 <= paintedPart.h));
                 let old = edge.parts.slice(), targets = old.map(p => p.target), start = uploads.length; edge.update(freezeHome({ ...modifierFacts, modifiers: modifierFacts.modifiers.map(c => ({ ...c })) })); assert.equal(uploads.length, start, 'Identical complete modifier snapshot uploads ZERO'); assert.ok(old.every((p, i) => edge.parts[i] === p && p.target === targets[i])); const before = JSON.stringify(modifierFacts), n = calls.length; start = uploads.length; tap(p); assert.equal(calls.length, n + 1); assert.deepEqual(calls.at(-1), ['setOneHanded', id, 'left', p, 'ray']); assert.equal(uploads.length, start, 'Actual modifier intent never optimistically repaints'); assert.equal(JSON.stringify(modifierFacts), before);
                 const sameHeight = freezeHome({ ...modifierFacts, modifiers: modifierFacts.modifiers.map(c => c.id === id ? { ...c, detail: observed.repeat(80) } : c) }), textures = old.map(p => p.tex), geometry = old.map(p => [p.x, p.y, p.w, p.h]); attempted = sameHeight; start = uploads.length; edge.update(sameHeight); assert.ok(old.every((p, i) => edge.parts[i] === p && p.target === targets[i])); assert.deepEqual(old.map(p => [p.x, p.y, p.w, p.h]), geometry, 'Removed detail cannot reserve height or reflow'); assert.ok(old.every((p, i) => p.tex === textures[i])); assert.equal(uploads.length, start, 'Ignored detail changes upload ZERO'); modifierFacts = sameHeight;
                 const font = draw.font; draw.font = `400 ${m.TEXT_MIN}px ${api.FONT}`; const advance = draw.measureText('W').width; draw.font = font; const expanded = freezeHome({ ...modifierFacts, modifiers: modifierFacts.modifiers.map(c => c.id === id ? { ...c, kind: undefined, label: 'Generic modifier ' + 'W'.repeat(Math.ceil((p.w - 40) / advance) * 5) } : c) }), positions = old.map(p => [p.x, p.y, p.disabled, p.hidden]), ticks = updates.size, add = scoped.add, reveal = scoped.reveal; attempted = expanded;
                 for (const failure of ['allocation', 'reveal']) { let count = 0, allocated = []; scoped.add = spec => { if (failure === 'allocation' && ++count === 5) throw new Error('Modifier allocation sentinel'); const q = add(spec); allocated.push(q); return q; }; scoped.reveal = failure === 'reveal' ? () => { throw new Error('Modifier reveal sentinel'); } : reveal; try { assert.throws(() => edge.update(expanded), /Modifier (allocation|reveal) sentinel/); } finally { scoped.add = add; scoped.reveal = reveal; } assert.ok(old.every((p, i) => edge.parts[i] === p && p.target === targets[i] && p.alive && !p.removing && p.x === positions[i][0] && p.y === positions[i][1] && p.disabled === positions[i][2] && p.hidden === positions[i][3])); assert.ok(allocated.every(p => !p.alive || p.removing)); assert.equal(updates.size, ticks); const n = calls.length; for (const q of allocated.filter(p => p.target)) tap(q); assert.equal(calls.length, n); start = uploads.length; edge.update(modifierFacts); assert.equal(uploads.length, start); }
-                const remove = scoped.remove; let staged = false, retired = 0; scoped.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; scoped.remove = q => { if (old.includes(q)) { assert.ok(staged, 'Expanded modifier reveal BEFORE old retirement'); retired++; } return remove(q); }; try { edge.update(expanded); } finally { scoped.reveal = reveal; scoped.remove = remove; } assert.ok(staged && retired === old.length); assert.ok(old.every(p => !edge.parts.includes(p))); const count = calls.length; for (const q of old.filter(p => p.target)) tap(q); assert.equal(calls.length, count, 'Old modifier/body native callbacks stay stale after height change'); modifierFacts = expanded; p = get(name); const expandedPart = edge.parts.find(q => q.name === `${name}-copy`) ?? p; assert.ok(expandedPart.h > base); const fullInk = painted(expandedPart).text; assert.equal(fullInk.map(t => t.value).join('').replace(/\s+/g, ''), expanded.modifiers[8].label.replace(/\s+/g, '')); assert.ok(fullInk.every(t => t.size === m.TEXT_MIN && t.width <= expandedPart.w - 114 + .001)); old = edge.parts.slice(); targets = old.map(p => p.target); start = uploads.length; edge.update(expanded); assert.equal(uploads.length, start); assert.ok(old.every((p, i) => edge.parts[i] === p && p.target === targets[i]));
+                const remove = scoped.remove; let staged = false, retired = 0; scoped.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; scoped.remove = q => { if (old.includes(q)) { assert.ok(staged, 'Expanded modifier reveal BEFORE old retirement'); retired++; } return remove(q); }; try { edge.update(expanded); } finally { scoped.reveal = reveal; scoped.remove = remove; } assert.ok(staged && retired === old.length); assert.ok(old.every(p => !edge.parts.includes(p))); const count = calls.length; for (const q of old.filter(p => p.target)) tap(q); assert.equal(calls.length, count, 'Old modifier/body native callbacks stay stale after height change'); modifierFacts = expanded; p = get(name); const expandedPart = edge.parts.find(q => q.name === `${name}-copy`) ?? p; assert.equal(expandedPart.h, base); const fullInk = painted(expandedPart).text; assert.equal(fullInk.length, 1); assert.ok(fullInk[0].value.startsWith('Generic') && fullInk[0].align === 'center' && fullInk[0].size === m.TEXT_MIN && fullInk[0].width <= expandedPart.w - 18 + .001, 'Compact title stays within the cell without duplicate or smaller ink'); old = edge.parts.slice(); targets = old.map(p => p.target); start = uploads.length; edge.update(expanded); assert.equal(uploads.length, start); assert.ok(old.every((p, i) => edge.parts[i] === p && p.target === targets[i]));
               } catch (error) { console.error('Modifier21 FIRST native failure', JSON.stringify({ profile, model: modifierFacts, attempted, parts: edge.parts.filter(p => p.name.startsWith('preview-mod')).map(p => ({ name: p.name, rect: [p.x - p.w / 2, p.y - p.h / 2, p.w, p.h], viewport: p.scrollViewports, hidden: p.hidden, disabled: p.disabled, show: p.show, want: p.want, targetDisabled: p.target?.disabled })) })); throw error; }
             }
             // 25: explicit semantics with opaque IDs; controlled facts, not inferred toggles.
             {
               const choices = [ ['one-handed', 'opaque:choice/A?', 'One-handed', 'Two Handed (default)'], ['lane-changes', 'opaque:choice/B?', 'Lane Changes', 'Only the center lane appears in front of you'], ['no-bombs', 'opaque:choice/C?', 'No Bombs', 'No bombs to avoid in your workout'], ['obstacles', 'opaque:choice/D?', 'No Obstacles', 'Removes dodge obstacles to make an easier workout'], ['knee-strikes', 'opaque:choice/E?', 'Knee Strikes', 'Reach up to grab the rings, then SMASH your knee on the incoming strike target'], ['playback-speed', 'opaque:choice/F?', 'Playback Speed', 'Change the song speed for an extra fast or slower workout'], [undefined, 'playback-speed', 'Opaque ordinary row', 'Host generic hover'], [undefined, 'opaque:seated/G?', 'Seated', 'Adjusts the workout for playing in a seated position'], ['video', 'video', 'Video', 'Show lyric videos during your workout'] ];
-              let valueFacts = freezeHome({ ...model, initialPanel: 'modifiers', modifiers: choices.map(([kind, id]) => ({ id, kind, label: id === 'opaque:seated/G?' ? 'Seated Mode' : kind ? 'HOST ignored title' : 'Opaque ordinary row', selected: true, disabled: false, locked: false, detail: kind === 'one-handed' ? 'Host hand detail' : 'MUST NOT PAINT SUBTEXT', reason: 'Host generic hover', hand: 'off', lane: 'off', options: ['off', '90', '360'].map(value => ({ value, disabled: false })), rate: 1 })) });
+              let valueFacts = freezeHome({ ...model, initialPanel: 'workout', modifiers: choices.map(([kind, id]) => ({ id, kind, label: id === 'opaque:seated/G?' ? 'Seated Mode' : kind ? 'HOST ignored title' : 'Opaque ordinary row', selected: true, disabled: false, locked: false, detail: kind === 'one-handed' ? 'Host hand detail' : 'MUST NOT PAINT SUBTEXT', reason: 'Host generic hover', hand: 'off', lane: 'off', options: ['off', '90', '360'].map(value => ({ value, disabled: false })), rate: 1 })) });
               try {
-                edge.update(valueFacts); if (profile === 'mobile') tap(get('preview-tab-modifiers'));
+                edge.update(valueFacts); if (profile === 'mobile') tap(get('preview-tab-workout'));
                 for (const [kind, id, title, tip] of choices) {
-                  let steps = 0, up = edge.parts.find(p => p.name === 'preview-modifiers-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); } const p = get(`preview-mod-${id}`); steps = 0; while (!wholeTarget(p)) { const down = get('preview-modifiers-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); }
+                  let steps = 0, up = edge.parts.find(p => p.name === 'preview-workout-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); } const p = get(`preview-mod-${id}`); steps = 0; while (!wholeTarget(p)) { const down = get('preview-workout-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); }
                   const art = edge.parts.find(q => q.name === `${p.name}-copy`) ?? p, painting = painted(art), text = painting.text;
-                  const controlX = api.lockBadgeLayout(art.w, art.h, m).left - 12 - 27;
+                  const controlX = art.w / 2;
                   if (['one-handed', 'lane-changes', 'playback-speed'].includes(kind)) {
                     const value = text.find(t => ['Off', '1×'].includes(t.value)); assert.ok(value); assert.equal(value.x, controlX, 'Every value uses permanent toggle-column center'); assert.equal(value.align, 'center');
                   } else {
                     const knob = painting.shapes.find(s => s.op === 'fill' && s.color === '#fff' && s.path[0]?.r === 12);
-                    assert.ok(knob); assert.equal(knob.path[0].p[0], controlX + 12, 'Boolean ON knob shares permanent crown-reserved control column');
+                    assert.ok(knob); assert.equal(knob.path[0].p[0], controlX + 12, 'Boolean ON knob shares centered compact control column');
                   }
                   assert.ok(text.map(t => t.value).join(' ').includes(title), `${profile}/${kind}: exact approved title`); assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.equal(text.filter(t => t.font.startsWith('400 ')).map(t => t.value).join(' '), '', 'No modifier has visible subtext');
                   for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), tip); p.target.hover = false; api.updateV2Common(scoped, .1);
@@ -4387,11 +4420,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   const n = calls.length, start = uploads.length, before = JSON.stringify(valueFacts); tap(p); assert.deepEqual(calls.at(-1), kind === 'one-handed' ? ['setOneHanded', id, 'left', p, 'ray'] : kind === 'lane-changes' ? ['setLane', id, '90', p, 'ray'] : kind === 'playback-speed' ? ['setPlaybackRate', id, 1.25, p, 'ray'] : ['selectModifier', id, p, 'ray']); assert.equal(calls.length, n + 1); assert.equal(uploads.length, start, 'Value intent has no optimistic upload'); assert.equal(JSON.stringify(valueFacts), before);
                 }
                 for (const [field, key, id, values, tips] of [['hand', 'setOneHanded', choices[0][1], ['off', 'left', 'right'], ['Two Handed (default)', 'Left Handed Mode', 'Right Handed Mode']], ['lane', 'setLane', choices[1][1], ['off', '90', '360'], ['Only the center lane appears in front of you', 'VR Only: An enhanced workout where notes appear to your sides', 'VR Only: An immersive workout where notes appear around you']], ['rate', 'setPlaybackRate', choices[5][1], [1, 1.25, .75], null]]) {
-                  let steps = 0, up = edge.parts.find(p => p.name === 'preview-modifiers-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); } let p = get(`preview-mod-${id}`); steps = 0; while (!wholeTarget(p)) { const down = get('preview-modifiers-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); }
+                  let steps = 0, up = edge.parts.find(p => p.name === 'preview-workout-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); } let p = get(`preview-mod-${id}`); steps = 0; while (!wholeTarget(p)) { const down = get('preview-workout-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); }
                   for (let i = 0; i < values.length; i++) {
                     const old = edge.parts.slice(), targets = old.map(q => q.target); valueFacts = freezeHome({ ...valueFacts, modifiers: valueFacts.modifiers.map(c => c.id === id ? { ...c, [field]: values[i], locked: field === 'lane' && values[i] === '360' } : c) }); edge.update(valueFacts); assert.ok(old.every((q, j) => edge.parts[j] === q && q.target === targets[j]), 'Current-value publication retains every native target'); const art = edge.parts.find(q => q.name === `${p.name}-copy`) ?? p, text = painted(art).text;
                     const currentValue = text.find(t => field === 'rate' ? t.value.endsWith('×') : (field === 'hand' ? ['Off', 'Left', 'Right'] : ['Off', '90°', '360°']).includes(t.value));
-                    assert.ok(currentValue); assert.equal(currentValue.align, 'center'); assert.equal(currentValue.x, api.lockBadgeLayout(art.w, art.h, m).left - 12 - 27, 'All current values, including locked360, retain permanent control center');
+                    assert.ok(currentValue); assert.equal(currentValue.align, 'center'); assert.equal(currentValue.x, art.w / 2, 'All current values, including locked360, retain permanent control center');
                     if (field === 'hand' || field === 'lane') { const labels = field === 'hand' ? ['Off', 'Left', 'Right'] : ['Off', '90°', '360°'], states = text.filter(t => labels.includes(t.value)); assert.deepEqual(states.map(t => t.value), [labels[i]], 'One cycling row paints only the current host value'); for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), tips[i]); p.target.hover = false; api.updateV2Common(scoped, .1); } else assert.deepEqual(text.filter(t => t.value.endsWith('×')).map(t => t.value), [`${values[i]}×`]);
                     let start = uploads.length; edge.update(freezeHome({ ...valueFacts, modifiers: valueFacts.modifiers.map(c => ({ ...c })) })); assert.equal(uploads.length, start, 'Identical value snapshot uploads ZERO'); const n = calls.length, before = JSON.stringify(valueFacts); start = uploads.length; tap(p); assert.deepEqual(calls.at(-1), [key, id, values[(i + 1) % values.length], p, 'ray']); assert.equal(calls.length, n + 1); assert.equal(uploads.length, start); assert.equal(JSON.stringify(valueFacts), before);
                     for (const [flag, value] of [['show', .95], ['want', 0], ['hidden', true], ['disabled', true], ['removing', true], ['alive', false]]) { const previous = p[flag], n = calls.length; p[flag] = value; p.target.onSelect('ray'); p[flag] = previous; assert.equal(calls.length, n, 'Native value intent guard'); } const disabled = p.target.disabled, nGuard = calls.length; p.target.disabled = true; p.target.onSelect('ray'); p.target.disabled = disabled; assert.equal(calls.length, nGuard);
@@ -4422,26 +4455,71 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               } catch (error) { console.error('Preview25 FIRST native state', JSON.stringify({ profile, model: valueFacts, parts: edge.parts.filter(p => p.name.startsWith('preview-mod')).map(p => ({ name: p.name, rect: [p.x - p.w / 2, p.y - p.h / 2, p.w, p.h], viewport: p.scrollViewports, hidden: p.hidden, disabled: p.disabled, show: p.show, want: p.want, targetDisabled: p.target?.disabled })) })); throw error; }
             }
             edge.remove(); edge.remove(); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
-            // Approved33 Charts: current two providers, host-effective snapshots and native guards.
+            // Preview v3: atomic provider and difficulty, host-effective snapshots and native guards.
             {
               const plain = { difficulty: 1, charts: 'aerobeat', chartsLocked: false };
               let facts = freezeHome({ ...model, initialPanel: 'workout', settings: plain, playlist: { ...model.playlist, songs: [{ ...model.playlist.songs[0], title: 'Charts guard song', settings: plain }] } });
               const chartScreen = createPreviewScreen({ kit: scoped, menu }, { model: facts, actions }); chartScreen.reveal({ delay: 0 }); settle();
-              const find = name => { const p = chartScreen.parts.find(q => q.name === name); assert.ok(p, `Charts33/${profile}: ${name}`); return p; };
+              const find = name => { const p = chartScreen.parts.find(q => q.name === name); assert.ok(p, `PreviewPicker/${profile}: ${name}`); return p; };
               // settle() advances owned scroll tickers, not kit reveal; current Charts owners still need show=want before input.
-              const seek = (name, list) => { for (const part of chartScreen.parts) part.show = part.want; let p = find(name), n = 0; while (!wholeTarget(p)) { const down = find(`${list}-down`); assert.ok(!down.disabled && n++ < 160, `Charts33/${profile}: seek ${name}`); tap(down); settle(); p = find(name); } return p; };
+              const seek = (name, list) => { for (const part of chartScreen.parts) part.show = part.want; let p = find(name), n = 0; while (!wholeTarget(p)) { const down = find(`${list}-down`); assert.ok(!down.disabled && n++ < 160, `PreviewPicker/${profile}: seek ${name}`); tap(down); settle(); p = find(name); } return p; };
               const publish = (settings, mode = facts.mode) => { facts = freezeHome({ ...facts, mode, settings, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(song => ({ ...song, settings })) } }); chartScreen.update(facts); };
               try {
                 for (const editor of [false, true]) {
                   if (editor) { if (profile === 'mobile') tap(find('preview-tab-playlist')); tap(seek(`preview-song-${facts.playlist.songs[0].id}`, 'preview-songs')); settle(); }
                   const prefix = editor ? 'preview-song' : 'preview', list = editor ? 'preview-editor' : 'preview-workout';
-                  for (const key of ['difficulty', 'charts']) { const p = seek(`${prefix}-${key}`, list), copy = painted(p).text; assert.equal(copy.length, 2, 'Settings paints label and current value only, no provider subtext'); for (const t of copy) assert.equal(t.y, p.h / 2 + m.TEXT_MIN * .36, 'Settings label/value share vertically centered baseline'); }
+                  const row = `${prefix}-difficulty`, initial = seek(row, list), copy = painted(initial).text;
+                  assert.equal(copy.length, 2, 'Settings paints label and combined value only');
+                  for (const t of copy) assert.equal(t.y, initial.h / 2 + m.TEXT_MIN * .36);
+                  for (const available of [undefined, false]) {
+                    publish({ ...plain, beatsaverAvailable: available });
+                    tap(seek(row, list));
+                    const providerLabel = find('provider-beatsaver'), providerInk = painted(providerLabel).text;
+                    assert.ok(providerInk.some(t => t.value === 'Coming'), 'Unavailable BeatSaver visibly says Coming');
+                    assert.ok(providerInk.every(t => { const left = t.x - (t.align === 'right' ? t.width : 0); return left >= 0 && left + t.width <= providerLabel.w + .01; }), 'Provider and Coming ink stay inside the native header');
+                    assert.ok(!chartScreen.parts.some(p => /^beatsaver-[01]$/.test(p.name)), 'Auto and Easy remain AeroBeat-only');
+                    for (const level of [2, 3, 4, 5]) {
+                      const option = find(`beatsaver-${level}`), count = calls.length;
+                      assert.ok(option.disabled && option.target.disabled, 'Unavailable BeatSaver is native-disabled before feedback');
+                      option.show = option.want = 1; option.flash = 0;
+                      const scale = option.inner.getLocalScale().clone(), snapshot = JSON.stringify(facts);
+                      for (const input of ['click', 'ray', 'dwell']) registeredSelections.get(option.target)(input);
+                      assert.equal(calls.length, count); assert.equal(option.flash, 0);
+                      assert.deepEqual(option.inner.getLocalScale(), scale); assert.equal(JSON.stringify(facts), snapshot);
+                    }
+                    assert.ok(!find('aerobeat-0').disabled && !find('aerobeat-1').disabled, 'AeroBeat Auto and Easy stay selectable');
+                    publish({ ...plain, beatsaverAvailable: true });
+                    assert.ok(!find('beatsaver-3').disabled && !find('beatsaver-3').target.disabled, 'A later host capability enables pre-baked BeatSaver');
+                    assert.ok(!painted(find('provider-beatsaver')).text.some(t => t.value === 'Coming'));
+                    publish({ ...plain, difficulty: 3, charts: 'beatsaver', beatsaverAvailable: true });
+                    assert.ok(painted(find('beatsaver-3')).text.some(t => t.color === api.palette.highlight), 'Open picker paints the latest host choice');
+                    assert.ok(!painted(find('aerobeat-1')).text.some(t => t.color === api.palette.highlight), 'Previous choice is not locally retained');
+                    const opposite = { ...plain, beatsaverAvailable: true };
+                    facts = freezeHome({ ...facts, settings: editor ? opposite : plain, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(song => ({ ...song, settings: editor ? plain : opposite })) } });
+                    chartScreen.update(facts);
+                    assert.ok(find('beatsaver-3').disabled, 'Picker uses its own playlist or song capability, not the other settings');
+                    publish(plain);
+                    assert.ok(find('beatsaver-3').disabled && find('beatsaver-3').target.disabled, 'Capability revocation disables an open picker');
+                    tap(find('difficulty-back'));
+                  }
                   for (const mode of ['boxing', 'mixed']) for (const provider of ['aerobeat', 'beatsaver']) {
-                    publish({ difficulty: 2, charts: provider, chartsLocked: false }, mode); const p = seek(`${prefix}-charts`, list), captured = registeredSelections.get(p.target), count = calls.length, snapshot = JSON.stringify(facts), start = uploads.length;
-                    assert.ok(!p.disabled && !p.target.disabled, 'Mode alone never locks Charts'); p.show = p.want = 1; p.target.arm = 0; captured('ray'); assert.equal(calls.length, count + 1, `Charts33/${profile}/editor=${editor}/${mode}/${provider}: fully visible native provider intent`); const expected = editor ? 'setSongCharts' : 'setCharts'; assert.equal(calls.at(-1)?.[0], expected); assert.equal(calls.at(-1)[editor ? 2 : 1], provider === 'aerobeat' ? 'beatsaver' : 'aerobeat', 'Only AeroBeat/BeatSaver cycle; no Charts Auto'); assert.equal(JSON.stringify(facts), snapshot); assert.equal(uploads.length, start, 'Charts intent has no optimistic repaint');
+                    publish({ difficulty: 2, charts: provider, chartsLocked: false, beatsaverAvailable: true }, mode);
+                    const p = seek(row, list), count = calls.length, snapshot = JSON.stringify(facts), prior = painted(p).text;
+                    assert.ok(!p.disabled && !p.target.disabled, 'Mode alone never locks Charts');
+                    p.show = p.want = 1; p.target.arm = 0; registeredSelections.get(p.target)('ray');
+                    assert.equal(calls.length, count);
+                    const next = provider === 'aerobeat' ? 'beatsaver' : 'aerobeat';
+                    const option = find(`${next}-3`); assert.ok(wholeTarget(option));
+                    option.show = option.want = 1; option.target.arm = 0;
+                    const captured = registeredSelections.get(option.target); captured('ray'); captured('ray');
+                    assert.equal(calls.length, count + 1, `Picker/${profile}/${mode}: only one intent, retired option inert`);
+                    const expected = editor ? ['setSongChoice', facts.playlist.songs[0].id] : ['setChoice'];
+                    assert.deepEqual(calls.at(-1), [...expected, 3, next, option, 'ray']);
+                    assert.equal(JSON.stringify(facts), snapshot);
+                    assert.deepEqual(painted(find(row)).text, prior, 'Choice does not optimistically change the displayed settings');
                   }
                   for (const settings of [{ difficulty: 'auto', charts: 'aerobeat', chartsLocked: true }, { difficulty: 'auto', charts: 'aerobeat', chartsLocked: false }, { difficulty: 2, charts: 'beatsaver', chartsLocked: true }]) {
-                    publish(settings); const p = find(`${prefix}-charts`), captured = registeredSelections.get(p.target), count = calls.length, premium = [...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length; assert.ok(p.disabled && p.target.disabled, 'Charts has an actual disabled native affordance for Auto difficulty/host lock'); p.flash = 0; const scale = p.inner.getLocalScale().clone(), snapshot = JSON.stringify(facts); for (const input of ['click', 'ray', 'dwell']) captured(input); assert.equal(calls.length, count); assert.equal(p.flash, 0); assert.deepEqual(p.inner.getLocalScale(), scale); assert.equal(JSON.stringify(facts), snapshot); assert.equal([...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length, premium); assert.ok(painted(p).text.some(t => t.value === (settings.charts === 'aerobeat' ? 'AeroBeat' : 'BeatSaver')), 'Presenter paints supplied effective provider, never fabricates fallback');
+                    publish(settings); chartScreen.update({ ...facts, busy: true }); const p = find(row), captured = registeredSelections.get(p.target), count = calls.length, premium = [...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length; assert.ok(p.disabled && p.target.disabled, 'Busy disables the combined picker for both Auto and fixed host settings'); p.flash = 0; const scale = p.inner.getLocalScale().clone(), snapshot = JSON.stringify(facts); for (const input of ['click', 'ray', 'dwell']) captured(input); assert.equal(calls.length, count); assert.equal(p.flash, 0); assert.deepEqual(p.inner.getLocalScale(), scale); assert.equal(JSON.stringify(facts), snapshot); assert.equal([...scoped.items].filter(q => q.alive && !q.removing && q.name?.startsWith('premium-')).length, premium); assert.ok(painted(p).text.some(t => t.value.endsWith(settings.charts === 'aerobeat' ? '● AeroBeat' : '● BeatSaver')), 'Presenter paints supplied effective provider, never fabricates fallback');
                   }
                   publish(plain);
                 }
@@ -4455,7 +4533,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const options = [{ id: 'reason:host/A?', label: 'Host reason', disabled: false }, { id: 'reason:host/B?', label: 'Unavailable reason', disabled: true }];
               let facts = freezeHome({ ...model, initialPanel: 'playlist', playlist: { ...previewModel.playlist, id: 'playlist:35/?', creator: 'Creator formatted by host', length: 'Host 7m 09s', artwork: art, completed: true, description, reportOptions: options,
                 songs: [{ ...previewModel.playlist.songs[0], id: 'song:35/?', artist: 'BeatSaver', artwork: art, description, length: 'Host 3m 21s', source: { kind: 'aerobeat', label: 'Host provider copy', mapper: 'Host mapper35', logo }, audioPreview: { playing: false, enabled: true } }] } });
-              const events = [], callbacks = Object.fromEntries(['setSaved', 'sharePlaylist', 'reportPlaylist', 'shareSong', 'reportSong', 'setSongPreview', 'setSongSkipped', 'setSongDifficulty', 'setSongCharts', 'usePlaylistSettings', 'selectMode', 'selectModifier', 'setDifficulty', 'setCharts', 'setUseTheme', 'start'].map(key => [key, (...args) => events.push([key, ...args])]));
+              const events = [], callbacks = Object.fromEntries(['setSaved', 'sharePlaylist', 'reportPlaylist', 'shareSong', 'reportSong', 'setSongPreview', 'setSongSkipped', 'setSongChoice', 'usePlaylistSettings', 'selectMode', 'selectModifier', 'setChoice', 'setUseTheme', 'start'].map(key => [key, (...args) => events.push([key, ...args])]));
               const screen = createPreviewScreen({ kit: scoped, menu }, { model: facts, actions: callbacks }); screen.reveal({ delay: 0 });
               const get35 = name => { const p = (name === 'preview-report' && screen.parts.find(p => p.name === name && !p.target)) || screen.parts.find(p => p.name === name); assert.ok(p, `35/${profile}: ${name}`); return p; };
               const expose35 = () => { for (const p of screen.parts) p.show = p.want = 1; };
@@ -4481,7 +4559,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 expose35(); const cover = get35('preview-cover'), header = get35('preview-playlist-header');
                 assert.ok(cover.h > m.TARGET_MIN && cover.h <= 2 * m.TARGET_MIN && cover.w === cover.h, '35 enlarged square playlist art');
                 assert.ok(!screen.parts.some(p => p.name === 'preview-playlist-completion'));
-                assert.ok(painted(cover).shapes.some(s => s.path[0]?.kind === 'arc' && s.path[0].r === 11 && s.path[0].p[0] === cover.w - 20 && s.path[0].p[1] === 20), 'Completion is in the upper-right of the playlist cover');
+                assert.ok(!cover.target && !painted(cover).shapes.some(s => s.path[0]?.kind === 'arc' && s.path[0].r === 11), 'Completion moved from cover to Scoreboard');
                 const words = painted(header).text; for (const copy of [facts.playlist.creator, facts.playlist.length]) assert.ok(words.filter(t => t.font.startsWith('400 ')).map(t => t.value).join('').replace(/\s+/g, '').includes(copy.replace(/\s+/g, '')), '35 complete supplied formatted creator/length retain regular weight through native wrapping');
                 // Identity stays beside enlarged art, independent of the action row.
                 assert.equal(cover.h, 2 * m.TARGET_MIN, 'A2 preserves enlarged two-target artwork, never shrinks it to fit actions');
@@ -4496,13 +4574,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 }
                 for (let i = 0; i < headerActions.length; i++) for (const q of headerActions.slice(i + 1)) { const p = headerActions[i]; assert.ok(p.target !== q.target && (Math.abs(p.x - q.x) - (p.w + q.w) / 2 >= m.TARGET_GAP - .01 || Math.abs(p.y - q.y) - (p.h + q.h) / 2 >= m.TARGET_GAP - .01), 'A2 header actions remain distinct native targets with the full gap'); }
                 const modifierPanel = profile !== 'mobile' && get35('preview-modifiers');
-                for (const [completed, copy] of [[false, '0 of 1 completed'], [true, 'Completed on Dec 15']]) {
-                  screen.update(freezeHome({ ...facts, playlist: { ...facts.playlist, completed, completedSongCount: 0, completedOn: 'Dec 15', songs: facts.playlist.songs.map(s => ({ ...s, source: { ...s.source, mapper: 'Long mapper '.repeat(12) } })) } })); expose35();
-                  const badge = seek35('preview-cover');
-                  badge.target.hover = badge.target.live = true; api.updateV2Common(scoped, .1);
-                  const tip = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
-                  assert.ok(tip && !tip.hidden); assert.equal(painted(tip).text.map(t => t.value).join(' '), copy);
-                  badge.target.hover = false; api.updateV2Common(scoped, .1);
+                for (const completed of [false, true]) {
+                  screen.update(freezeHome({ ...facts, progress: { kind: 'scores', best: null, last: null }, playlist: { ...facts.playlist, completed, completedSongCount: 0, completedOn: 'Dec 15', songs: facts.playlist.songs.map(s => ({ ...s, source: { ...s.source, mapper: 'Long mapper '.repeat(12) } })) } })); expose35();
+                  if (profile === 'mobile') tap(get35('preview-tab-results'));
+                  const board = painted(get35('preview-results-board'));
+                  assert.equal(board.shapes.some(s => s.op === 'fill' && s.path[0]?.kind === 'arc' && s.color === api.palette.highlight), completed);
+                  assert.deepEqual(board.text.map(t => t.value).filter(Boolean), completed ? ['Personal Best', 'Completed', 'Dec 15'] : emptyScore);
+                  if (profile === 'mobile') tap(get35('preview-tab-playlist'));
                   if (modifierPanel) assert.equal(get35('preview-modifiers'), modifierPanel, 'Provider reflow retains Modifiers');
                 }
                 const longIdentity35 = facts; facts = freezeHome({ ...facts, playlist: { ...facts.playlist, name: 'Harbour Sprint', creator: 'AeroBeat', length: '22 min' } }); screen.update(facts); expose35();
@@ -4527,7 +4605,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 for (const t of menu.hands.targets) t.hover = false; desc.target.hover = desc.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip' && p.alive && !p.removing); assert.deepEqual(painted(tip).text.map(t => t.value), ['Read More']); desc.target.hover = false; api.updateV2Common(scoped, .1);
                 assert.ok(!screen.parts.some(p => /read-more/.test(p.name)), '35 no extra visible Read More button row');
                 const settings = get35('preview-workout'), settingsRoot = settings.root, settingsPart = get35('preview-difficulty'), settingsTarget = settingsPart.target, settingsSelect = registeredSelections.get(settingsTarget);
-                const dots = painted(settingsPart).shapes.filter(s => s.op === 'stroke' && s.path[0]?.kind === 'arc' && s.path[0].r === 9);
+                const dots = painted(settingsPart).shapes.filter(s => s.op === 'stroke' && s.path[0]?.kind === 'arc' && s.path[0].r === 8);
                 assert.deepEqual(dots.map(s => s.path[0].p[1]), Array(5).fill(settingsPart.h / 2));
                 const settingsRegion = api.getScrollRegions(menu).find(r => r.owner === settings); if (settingsRegion) { settingsRegion.scrollBy(75); for (let frame = 0; frame < 80; frame++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); } } const settingsY = settingsPart.y;
                 const retained = profile === 'mobile' ? [] : screen.parts.filter(p => p.name.startsWith('preview-mod') || p.name === 'preview-playlist' || p.name.startsWith('preview-song-song:35'));
@@ -4560,7 +4638,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 publishAudio(undefined); assert.ok(!screen.parts.some(p => p.name === 'preview-song-preview'), '35 absent audio capability adds no control'); publishAudio({ playing: false, enabled: true });
                 const fn = callbacks.setSongPreview; callbacks.setSongPreview = undefined; screen.update(facts); previewButton = seek35('preview-song-preview', 'preview-editor'); n = events.length; tap(previewButton); assert.equal(events.length, n, '35 absent audio callback inert'); callbacks.setSongPreview = fn; screen.update(facts);
                 intent35('preview-song-skip', 'setSongSkipped', [facts.playlist.songs[0].id, true], 'preview-editor'); intent35('preview-song-play', 'setSongSkipped', [facts.playlist.songs[0].id, false], 'preview-editor');
-                intent35('preview-song-difficulty', 'setSongDifficulty', [facts.playlist.songs[0].id, 4], 'preview-editor'); intent35('preview-song-charts', 'setSongCharts', [facts.playlist.songs[0].id, 'beatsaver'], 'preview-editor');
+                for (const provider of ['aerobeat', 'beatsaver']) {
+                  const beforeChoice = events.length;
+                  tap(seek35('preview-song-difficulty', 'preview-editor')); expose35();
+                  assert.equal(events.length, beforeChoice);
+                  const option = get35(`${provider}-4`); tap(option); expose35();
+                  assert.equal(events.length, beforeChoice + 1);
+                  event35('setSongChoice', [facts.playlist.songs[0].id, 4, provider], option);
+                  assert.ok(get35('preview-song-editor'));
+                }
                 const reset = seek35('preview-song-reset', 'preview-editor'); assert.equal(painted(reset).text.map(t => t.value).join(' '), 'Reset to playlist settings'); intent35('preview-song-reset', 'usePlaylistSettings', [facts.playlist.songs[0].id], 'preview-editor');
                 const songDescription = seek35('preview-song-description', 'preview-editor'); checkDescription(songDescription); checkModal('song', 'song:35/?'); tap(songDescription); expose35(); checkModal('song-description', 'song:35/?'); assert.equal(get35('preview-description').x, settings.x); closeOverlay35(); checkModal('song', 'song:35/?'); assert.ok(get35('preview-song-editor'));
                 tap(seek35('preview-song-report', 'preview-editor')); expose35(); // Song options are optional: absent options keep Report inert.
@@ -4628,7 +4714,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const missingButton = missing.parts.find(p => p.name === 'preview-shuffle'); assert.ok(missingButton && missingButton.disabled && missingButton.target.disabled); assert.equal(painted(missingButton).shapes.filter(s => s.op === 'stroke' && s.color === api.palette.highlight).length, 1, 'Supplied true remains visibly pressed even without a callback'); let count = calls.length; tap(missingButton); assert.equal(calls.length, count);
               missing.update(freezeHome({ ...legacyFacts, playlist: { ...legacyFacts.playlist, shuffled: false } })); assert.equal(missing.parts.find(p => p.name === 'preview-shuffle'), missingButton); assert.ok(missingButton.disabled && missingButton.target.disabled);
               missing.update(freezeHome({ ...legacyFacts, playlist: { ...legacyFacts.playlist, shuffled: null } })); assert.ok(!missing.parts.some(p => p.name === 'preview-shuffle')); assert.deepEqual(missing.parts.map(p => [p.name, p.x, p.y, p.w, p.h]).sort((a, b) => a[0].localeCompare(b[0])), geometry); missing.remove(); assert.equal(updates.size, baseline);
-              const shuffleActions = { ...actions, shuffle: (...args) => calls.push(['shuffle', ...args]) }; let facts = freezeHome({ ...legacyFacts, playlist: { ...legacyFacts.playlist, shuffled: null } });
+              const shuffleActions = { ...actions, shuffle: (...args) => calls.push(['shuffle', ...args]) }; let facts = freezeHome({ ...legacyFacts, settings: { ...legacyFacts.settings, beatsaverAvailable: true }, playlist: { ...legacyFacts.playlist, shuffled: null } });
               const preview = createPreviewScreen({ kit: scoped, menu }, { model: facts, actions: shuffleActions }); preview.reveal({ delay: 0 });
               const lookup = name => { const p = preview.parts.find(p => p.name === name); assert.ok(p, `Shuffle/${profile}: ${name}`); return p; }, ready = () => { const p = lookup('preview-workout-cta'); assert.ok(!p.disabled && !p.target.disabled, 'Only HOST busy/start facts gate Workout readiness'); assert.deepEqual(painted(p).text.map(t => t.value), [facts.start.label]); };
               // Reorder/editor stages are already revealed but start SHOW0; settle this current owner before seeking.
@@ -4652,7 +4738,20 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const target of menu.hands.targets) target.hover = false; button.target.hover = button.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.ok(!tip.hidden); assert.deepEqual(painted(tip).text.map(t => t.value), ['Shuffle Playlist']); button.target.hover = false; api.updateV2Common(scoped, .1); assert.ok(tip.hidden);
               const frozen = JSON.stringify(facts), songArray = facts.playlist.songs, startIntent = uploads.length; count = calls.length; tap(button); const intent = calls.at(-1); assert.equal(calls.length, count + 1); assert.ok(intent.length === 4 && intent[0] === 'shuffle' && intent[1] === facts.playlist.id && intent[2] === button && intent[3] === 'ray', 'Exact current playlist/native part/input forwarded synchronously'); assert.equal(uploads.length, startIntent); assert.equal(JSON.stringify(facts), frozen); assert.ok(Object.isFrozen(songArray) && songArray.every(Object.isFrozen)); assert.equal(facts.playlist.songs, songArray); ready();
               for (const shuffled of [undefined, false, true, true, false, null]) { const old = preview.parts.slice(), targets = old.map(p => p.target), textures = old.map(p => p.tex), previous = facts.playlist.shuffled === true, start = uploads.length; facts = freezeHome({ ...facts, playlist: { ...facts.playlist, shuffled } }); preview.update(facts); assert.ok(old.every((p, i) => preview.parts[i] === p && p.target === targets[i])); assert.deepEqual(old.filter((p, i) => p.tex !== textures[i]).map(p => p.name), previous !== (shuffled === true) ? ['preview-shuffle'] : [], 'Only a changed pressed fact repaints, compatible null/false/true retains native parts'); if (previous === (shuffled === true)) assert.equal(uploads.length, start); const strokes = painted(button).shapes.filter(s => s.op === 'stroke' && s.color === api.palette.highlight); assert.equal(strokes.length, shuffled === true ? 1 : 0); ready(); }
-              if (profile !== 'mobile') for (const [name, list, action] of [['preview-mode-host:mode-a', 'preview-workout', 'selectMode'], ['preview-mod-parity:modifier/0', 'preview-modifiers', 'selectModifier'], ['preview-difficulty', 'preview-workout', 'setDifficulty'], ['preview-charts', 'preview-workout', 'setCharts']]) { const p = seekNative(name, list), before = JSON.stringify(facts), start = uploads.length, n = calls.length; tap(p); assert.equal(calls.length, n + 1); assert.equal(calls.at(-1)[0], action); if (action === 'selectMode') assert.ok(uploads.length > start, 'Current host-selected mode may replay decorative art'); else assert.equal(uploads.length, start, 'Native settings callbacks do not optimistically repaint or change loading/readiness'); assert.equal(JSON.stringify(facts), before); ready(); }
+              if (profile !== 'mobile') for (const [name, list, action] of [['preview-mode-host:mode-a', 'preview-workout', 'selectMode'], ['preview-mod-parity:modifier/0', 'preview-workout', 'selectModifier']]) { const p = seekNative(name, list), before = JSON.stringify(facts), start = uploads.length, n = calls.length; tap(p); assert.equal(calls.length, n + 1); assert.equal(calls.at(-1)[0], action); if (action === 'selectMode') assert.ok(uploads.length > start, 'Current host-selected mode may replay decorative art'); else assert.equal(uploads.length, start, 'Native settings callbacks do not optimistically repaint or change loading/readiness'); assert.equal(JSON.stringify(facts), before); ready(); }
+              if (profile === 'mobile') tap(lookup('preview-tab-workout'));
+              for (const [provider, level] of [['aerobeat', 0], ['beatsaver', 4]]) {
+                const difficulty = seekNative('preview-difficulty', 'preview-workout');
+                const before = JSON.stringify(facts), n = calls.length;
+                tap(difficulty); assert.equal(calls.length, n);
+                const option = lookup(`${provider}-${level}`); tap(option);
+                assert.equal(calls.length, n + 1);
+                assert.deepEqual(calls.at(-1), ['setChoice', level || 'auto', provider, option, 'ray']);
+                assert.equal(JSON.stringify(facts), before);
+                assert.equal(lookup('preview-difficulty'), difficulty);
+              }
+              if (profile === 'mobile') { tap(lookup('preview-tab-playlist')); button = lookup('preview-shuffle'); }
+              ready();
               for (const next of [freezeHome({ ...facts, mode: 'host:mode-a' }), freezeHome({ ...facts, settings: { ...facts.settings, difficulty: 5 } }), freezeHome({ ...facts, modifiers: facts.modifiers.map((c, i) => i ? c : { ...c, selected: !c.selected }) }), freezeHome({ ...facts, theme: { ...facts.theme, enabled: !facts.theme.enabled } }), freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map((c, i) => i ? c : { ...c, settings: { ...c.settings, difficulty: 5 }, overridden: true }) } })]) { const old = preview.parts.slice(), targets = old.map(p => p.target), oldIcon = button.tex, oldCTA = lookup('preview-workout-cta').tex; facts = next; preview.update(facts); assert.ok(old.every((p, i) => preview.parts[i] === p && p.target === targets[i])); assert.equal(button.tex, oldIcon, 'Settings/overrides do not repaint unchanged Shuffle'); assert.equal(lookup('preview-workout-cta').tex, oldCTA, 'Supplied ready Workout never becomes Loading after host settings/overrides'); ready(); const start = uploads.length, n = calls.length, cta = lookup('preview-workout-cta'); tap(cta); const actual = calls.at(-1); assert.equal(calls.length, n + 1); assert.ok(actual.length === 4 && actual[0] === 'start' && actual[1] === facts.playlist.id && actual[2] === cta && actual[3] === 'ray'); assert.equal(uploads.length, start, 'Domain callback does not optimistically paint or invent loading'); }
               const beforeBusy = button.tex; facts = freezeHome({ ...facts, busy: true }); preview.update(facts); assert.ok(button.disabled && button.target.disabled && lookup('preview-workout-cta').disabled); assert.notEqual(button.tex, beforeBusy, 'Native disabled transition repaints Shuffle'); count = calls.length; tap(button); tap(lookup('preview-workout-cta')); assert.equal(calls.length, count); const busyParts = preview.parts.slice(), busyPaint = uploads.length; preview.update(facts); assert.ok(busyParts.every((p, i) => preview.parts[i] === p)); assert.equal(uploads.length, busyPaint);
               facts = freezeHome({ ...facts, busy: false, start: { ...facts.start, enabled: false } }); preview.update(facts); assert.ok(!button.disabled && lookup('preview-workout-cta').disabled && lookup('preview-workout-cta').target.disabled); count = calls.length; tap(lookup('preview-workout-cta')); assert.equal(calls.length, count, 'Explicit HOST start-disabled remains authoritative'); facts = freezeHome({ ...facts, start: { ...facts.start, enabled: true } }); preview.update(facts); ready();
@@ -4661,7 +4760,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               scoped.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; scoped.remove = p => { if (old.includes(p)) { assert.ok(staged); retired++; } return remove(p); }; try { preview.update(reordered); } finally { scoped.reveal = reveal; scoped.remove = remove; } facts = reordered; assert.ok(staged && retired === old.length); button = lookup('preview-shuffle');
               assert.deepEqual(preview.parts.filter(p => p.name.startsWith('preview-song-shuffle:song/')).map(p => p.name), facts.playlist.songs.map(c => `preview-song-${c.id}`)); facts.playlist.songs.forEach(c => assert.equal(painted(lookup(`preview-song-${c.id}`)).text[0].value, `${c.overridden ? '• ' : ''}${c.title}`)); assert.equal(JSON.stringify(reordered), supplied); ready(); count = calls.length; staleSelect('ray'); assert.equal(calls.length, count); tap(button); assert.equal(calls.at(-1)[1], 'shuffle:playlist/next'); assert.equal(calls.at(-1)[2], button);
               const held = preview.parts.slice(), heldTicks = updates.size, heldItems = new Set(scoped.items); scoped.reveal = (parts, options) => { reveal(parts, options); throw new Error('Shuffle reveal sentinel'); }; try { assert.throws(() => preview.update(freezeHome({ ...facts, playlist: { ...facts.playlist, id: 'shuffle:failed' } })), /Shuffle reveal sentinel/); } finally { scoped.reveal = reveal; } assert.ok(held.every((p, i) => preview.parts[i] === p && p.alive && !p.removing)); assert.ok([...scoped.items].filter(p => !heldItems.has(p)).every(p => p.removing || !p.alive)); assert.equal(updates.size, heldTicks); tap(button); assert.equal(calls.at(-1)[1], facts.playlist.id, 'Failed candidate cannot replace the current playlist binding');
-              const editorRetained = button.target.onSelect; tap(seekNative(`preview-song-${facts.playlist.songs[0].id}`)); assert.equal(lookup('preview-shuffle'), button, 'Approved35 retains the playlist native parts while the center changes'); count = calls.length; if (profile === 'mobile') { assert.ok(button.hidden && button.disabled); editorRetained('ray'); assert.equal(calls.length, count, 'Mobile retained playlist is input-inert behind center'); } else assert.ok(!lookup('preview-playlist').hidden, 'Wide playlist remains visible'); assert.ok(painted(lookup('preview-song-difficulty')).text.some(t => t.value === 'Easy') && painted(lookup('preview-song-charts')).text.some(t => t.value === 'BeatSaver'), 'Editor reads the supplied reordered song overrides, not a local shuffle'); tap(seekNative('preview-song-close', 'preview-editor')); if (profile === 'mobile') tap(lookup('preview-tab-playlist')); button = lookup('preview-shuffle'); ready();
+              const editorRetained = button.target.onSelect; tap(seekNative(`preview-song-${facts.playlist.songs[0].id}`)); assert.equal(lookup('preview-shuffle'), button, 'Approved35 retains the playlist native parts while the center changes'); count = calls.length; if (profile === 'mobile') { assert.ok(button.hidden && button.disabled); editorRetained('ray'); assert.equal(calls.length, count, 'Mobile retained playlist is input-inert behind center'); } else assert.ok(!lookup('preview-playlist').hidden, 'Wide playlist remains visible'); assert.ok(painted(lookup('preview-song-difficulty')).text.some(t => t.value === 'Easy ● BeatSaver'), 'Editor reads the supplied reordered song overrides, not a local shuffle'); tap(seekNative('preview-song-close', 'preview-editor')); if (profile === 'mobile') tap(lookup('preview-tab-playlist')); button = lookup('preview-shuffle'); ready();
               if (profile === 'mobile') { const hiddenSelect = button.target.onSelect; tap(lookup('preview-tab-workout')); assert.ok(!preview.parts.some(p => p.name === 'preview-shuffle')); count = calls.length; hiddenSelect('ray'); assert.equal(calls.length, count); tap(lookup('preview-tab-playlist')); button = lookup('preview-shuffle'); ready(); }
               // Oversized-header reflow replaces this Shuffle presenter's owner; settle it before native paging.
               facts = freezeHome({ ...facts, playlist: { ...facts.playlist, name: title } }); preview.update(facts); preview.reveal({ delay: 0 }); for (const part of preview.parts) part.show = part.want; button = lookup('preview-shuffle'); const oversized = lookup('preview-playlist-header'), viewport = oversized.scrollViewports?.[0]; assert.ok(viewport && oversized.h > viewport.h, `Measured oversized header required, not assumed: ${profile}/${oversized.h}/${viewport?.h}`); let advanceSteps = 0; const advance = lookup('preview-songs-down'); while (!button.hidden && !advance.disabled) { assert.ok(advanceSteps++ < 160); tap(advance); settle(); } assert.ok(button.hidden && button.disabled && button.target.disabled, `Scrolling away from the top must genuinely hide and disable Shuffle: ${JSON.stringify({ profile, button: { x: button.x, y: button.y, w: button.w, h: button.h, hidden: button.hidden, disabled: button.disabled, targetDisabled: button.target.disabled }, viewport: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h } })}`); const hiddenSeen = button.hidden; count = calls.length; tap(button); assert.equal(calls.length, count, 'Actually hidden oversized-header Shuffle cannot dispatch'); let movingSeen = false, partialSeen = false, reached = false, steps = 0;
@@ -4673,7 +4772,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         }
       } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; }
     }
-    console.log('Preview supplied theme hover/hover-only mode detail/controlled modifiers/two-column score variants/actual viewport/variable-height scrolling/retained-paint/staged-lifetime checks passed (source-only).');
+    console.log('Preview supplied theme hover/hover-only mode detail/two-column modifiers/Scoreboard/atomic playlist and song choices/actual viewport/variable-height scrolling/retained-paint/staged-lifetime checks passed (source-only).');
     // b7z/hft exercise the public bodies in this same real-kit/canvas fixture.
     {
       const saved = { performance: globalThis.performance, xr: menu.xr.active, width: globalThis.innerWidth, height: globalThis.innerHeight, drawImage: draw.drawImage }, artCalls = []; let now = 1000; globalThis.performance = { now: () => now }; draw.drawImage = (...args) => artCalls.push(args);
@@ -5592,7 +5691,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const editorPreview = () => {
           if (profile !== 'mobile') return seek('preview-song-preview', 'preview-editor');
           const bounds = editorBounds();
-          for (const key of ['cover', 'editor-header', 'preview', 'share', 'report', 'play', 'skip', 'difficulty', 'charts', 'reset', 'close']) {
+          for (const key of ['cover', 'editor-header', 'preview', 'share', 'report', 'play', 'skip', 'difficulty', 'reset', 'close']) {
             const part = get(`preview-song-${key}`);
             assert.ok(!part.scrollViewports && whole(part, bounds), `Fixed mobile editor shows ${key} in bounds`);
           }
@@ -5641,8 +5740,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const old = screen.parts.slice(), targets = old.map(p => p.target), sameLayout = typeof facts.playlist.completed === typeof completed;
             publish({ ...facts, playlist: { ...facts.playlist, completed, songs: facts.playlist.songs.map((r, i) => i ? r : { ...r, playedBefore }) } });
             if (sameLayout) assert.ok(old.every((p, i) => screen.parts[i] === p && p.target === targets[i]));
-            seek(rowName(records[0].id)); history(rowCopy(records[0].id), playedBefore); history(get('preview-cover'), completed);
-            assert.equal(Boolean(get('preview-cover').target), completed != null);
+            seek(rowName(records[0].id)); history(rowCopy(records[0].id), playedBefore); history(get('preview-cover'), null);
+            assert.equal(Boolean(get('preview-cover').target), false, 'Playlist completion belongs to Scoreboard, not cover hover');
             tap(get(rowName(records[0].id))); reset('preview-editor'); history(get('preview-song-cover'), playedBefore); closeEditor();
           }
           if (profile === 'mobile') { tap(get('preview-tab-playlist')); settle(); }

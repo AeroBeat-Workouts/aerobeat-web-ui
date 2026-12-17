@@ -3,7 +3,7 @@ import { drawBookmark } from './bookmark-icon.js';
 // Private native content only. The owning Preview controls scope, state and lifetime.
 import { homeV2Chevron, text, rr, glyph, coverRect, rowBackground, palette, hoverTip, strokeWidth } from '../../menu-kit/index.js';
 
-export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, list, setting, simple, invoke, view, song,
+export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, list, setting, invoke, view, song,
   selectPresentation, closeSong, wholeLines, titleLayout, actions = {}, ui = {} }) {
   const m = kit.metrics, { TARGET_MIN: target, TARGET_GAP: gap, BODY } = m;
   const size = m.id === 'vr' ? BODY : m.TEXT_MIN;
@@ -89,11 +89,6 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     return [name, /^\d+(?::\d{2})?$/.test(duration) ? `${duration} min` : duration].filter(Boolean).join(' • ');
   }
   const songDetail = r => detail(r.artist, r.length);
-  function completionTip({ completed, completedOn, completedSongCount: count, songs }) {
-    if (completed) return completedOn?.trim() ? `Completed on ${completedOn.trim()}` : 'Completed';
-    return Number.isInteger(count) && count >= 0 && count <= songs.length && songs.length
-      ? `${count} of ${songs.length} completed` : 'Not completed';
-  }
   function headerLayout(record, width, isPlaylist) {
     const art = 2 * target, textX = art + gap, beside = width - textX;
     const title = titleLayout(isPlaylist ? record.name : record.title, beside, m);
@@ -130,9 +125,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const cover = plate(isPlaylist ? 'preview-cover' : 'preview-song-cover', left + layout.art / 2, top + layout.art / 2,
         layout.art, layout.art, (g, W, H) => {
           const r = read(); coverRect(g, r.artwork, 0, 0, W, H, 12);
-          historyCircle(g, W, 0, isPlaylist ? r.completed : r.playedBefore);
+          if (!isPlaylist) historyCircle(g, W, 0, r.playedBefore);
         }, undefined, () => [read().artwork, isPlaylist ? read().completed : read().playedBefore]);
-      if (isPlaylist && typeof read().completed === 'boolean') hoverTip(kit, cover, () => completionTip(read()));
       return [words, cover];
     } };
   }
@@ -281,9 +275,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       }, (p, input) => { if (!p.disabled) invoke(actions.setSongSkipped, id, skip, p, input); },
       () => [song().skipped, song().playEnabled], () => busy() || !callable('setSongSkipped') || (!skip && !song().playEnabled));
     }), setting('preview-song-difficulty', () => song().settings,
-      callable('setSongDifficulty') ? (value, p, input) => actions.setSongDifficulty(id, value, p, input) : undefined),
-    setting('preview-song-charts', () => song().settings,
-      callable('setSongCharts') ? (value, p, input) => actions.setSongCharts(id, value, p, input) : undefined, true));
+      actions.setSongChoice));
     const resetLines = lines('Reset to playlist settings', width - 40, 700);
     specs.push({ height: Math.max(rowH, 32 + resetLines.length * pitch), make: (x, y, W, H) => [
       plate('preview-song-reset', x, y, W, H, g => { rowBackground(g, W, H); paintLines(g, resetLines, 20, (H - resetLines.length * pitch) / 2, W - 40, 700); },
@@ -311,7 +303,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       if (audio && wide < target) specs.unshift({ height: target, make: (x, y, W, H) => [
         audioButton('preview-song-preview', song, x, y, W, H)] });
       specs.unshift(header('song', song, width));
-      list('preview-editor', x, w, top + 24, specs, rowH, 'preview-song-editor', { bottom: bottom - target - gap });
+      list('preview-editor', x, w, top + 24, specs, rowH, 'preview-song-editor', { peek:true, bottom: bottom - target - gap });
     }
     plate('preview-song-close', compact ? right - wide / 2 : x, footer, compact ? wide : width, target, (g, W, H) => {
       rowBackground(g, W, H); text(g, 'Close', W / 2, H / 2 + size * .36, { size, align: 'center' });

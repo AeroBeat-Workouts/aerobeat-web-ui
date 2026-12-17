@@ -25,30 +25,31 @@
  * hand?:'off'|'left'|'right'|null,rate?:1|1.25|0.75|null,
  * lane?:PreviewLane|null,options?:ReadonlyArray<PreviewLaneOption>
  * }>} PreviewModifier
- * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean}>} PreviewSettings
+ * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean,beatsaverAvailable?:boolean}>} PreviewSettings
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
  * @typedef {Readonly<{id:string,label:string,disabled?:boolean}>} PreviewReportOption
  * @typedef {Readonly<{playing:boolean,enabled:boolean,reason?:string|null}>} PreviewAudio
  * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:CanvasImageSource|null,description?:string|null,audioPreview?:PreviewAudio|null,playedBefore?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
- * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean|null,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,completedSongCount?:number|null,completedOn?:string|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
+ * @typedef {Readonly<{id:string,name:string,summary:string,artwork:CanvasImageSource|null,saved:boolean|null,providerIcons?:Partial<Record<PreviewCharts,CanvasImageSource|null>>,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,completedSongCount?:number|null,completedOn?:string|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
  * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
- * @typedef {Readonly<{kind:'scores',last:PreviewScoreCell|null,best:PreviewScoreCell|null}>} PreviewProgressScores
+ * @typedef {ReadonlyArray<readonly [string,string,boolean]>} PreviewRankings
+ * @typedef {Readonly<{kind:'scores',name?:string,completions?:string,last:PreviewScoreCell|null,best:PreviewScoreCell|null,friends?:PreviewRankings,global?:PreviewRankings}>} PreviewProgressScores
  * @typedef {PreviewProgressCopy|PreviewProgressScores} PreviewProgress
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
  * modifiers:ReadonlyArray<PreviewModifier>,settings:PreviewSettings,theme:PreviewTheme|null,
  * progress:PreviewProgress,start:PreviewStart,busy:boolean,message:string|null,
- * initialPanel?:'modifiers'|'workout'|'playlist',initialSongId?:string
+ * initialPanel?:'results'|'workout'|'playlist',initialSongId?:string
  * }>} PreviewModel
  *
- * Difficulty is FREE and keeps Auto. Charts has only AeroBeat/BeatSaver choices;
- * the host migrates old Charts Auto preferences to AeroBeat. Difficulty Auto
- * supplies charts:'aerobeat' and chartsLocked:true for playlist and song editor.
- * Other difficulties preserve the requested provider preference, with Charts
- * enabled unless another authoritative host fact disables it. Host resolves each
+ * The free playlist and song pickers send difficulty and provider together.
+ * Auto and Easy use AeroBeat. BeatSaver is Coming and native-disabled unless
+ * the relevant playlist/song settings explicitly set beatsaverAvailable:true.
+ * That capability enables Medium through Expert+ for host-owned pre-baked maps;
+ * it never starts conversion or network work. The host resolves each
  * song to that provider only when its map supports exact difficulty/game mode,
  * otherwise AeroBeat (including Boxing/Mixed); mode alone does not lock Charts.
  * No provider eligibility, chart fallback or preference persistence lives here.
@@ -57,9 +58,9 @@
  * Source is the resolved chart source, not the requested Charts preference.
  * Progress/start copy includes real guest/readiness/error/preparation truth.
  * Legacy progress label/detail (with omitted kind or kind:'copy') is unchanged.
- * kind:'scores' keeps supplied Last/Best cells in two columns; the host formats
- * every label/value/detail, including accuracy and time. Null cells or fields
- * omit unknown facts; no parsing, sample scores, clock or saved-state inference.
+ * kind:'scores' shows the supplied personal best or an empty state. Friends and
+ * Global accept ranked [name, score, isSelf] tuples with host-formatted values.
+ * No sample scores, clock or saved-state inference.
  * Mode detail is hover-only; the Settings panel has no visible mode-detail row.
  * Theme reason is optional
  * host hover copy, independent of enabled/locked/disabled and entitlement policy.
@@ -82,10 +83,9 @@
  * Row Preview has its own native target, separated from the edit target by the
  * profile target gap. Very narrow rows put Preview below the metadata instead.
  * Header lengths accept bare minutes or m:ss (shown with min), or host display copy.
- * Playlist completion appears below the description only for boolean completed. True uses
- * optional completedOn (host-formatted date); false uses optional completedSongCount
- * out of songs.length. Omit the count if the full list is not the denominator.
- * Missing details leave only the ring; never derive counts from playedBefore.
+ * The Personal scoreboard shows playlist completion, never the playlist cover.
+ * Only completed:true fills the circle. The optional completedOn value is a
+ * host-formatted date. Never infer completion from individual song history.
  * Optional song.playedBefore is host history, independent of playlist.completed,
  * skipped, overrides and current audio. True paints a checked completion-style
  * circle on the song row/editor cover, false an empty ring; null/missing omits it.
@@ -138,16 +138,14 @@
  * setOneHanded?:(id:string,value:'off'|'left'|'right',part:object,input:unknown)=>void,
  * setLane?:(id:string,value:PreviewLane,part:object,input:unknown)=>void,
  * setPlaybackRate?:(id:string,value:1|1.25|0.75,part:object,input:unknown)=>void,
- * setDifficulty?:(value:PreviewDifficulty,part:object,input:unknown)=>void,
- * setCharts?:(value:PreviewCharts,part:object,input:unknown)=>void,
+ * setChoice?:(value:PreviewDifficulty,provider:PreviewCharts,part:object,input:unknown)=>void,
  * setUseTheme?:(enabled:boolean,part:object,input:unknown)=>void,
  * signIn?:(part:object,input:unknown)=>void,
  * setSaved?:(playlistId:string,saved:boolean,part:object,input:unknown)=>void,
  * start?:(playlistId:string,part:object,input:unknown)=>void,
  * shuffle?:(playlistId:string,part:object,input:unknown)=>void,
  * setSongSkipped?:(songId:string,skipped:boolean,part:object,input:unknown)=>void,
- * setSongDifficulty?:(songId:string,value:PreviewDifficulty,part:object,input:unknown)=>void,
- * setSongCharts?:(songId:string,value:PreviewCharts,part:object,input:unknown)=>void,
+ * setSongChoice?:(songId:string,value:PreviewDifficulty,provider:PreviewCharts,part:object,input:unknown)=>void,
  * usePlaylistSettings?:(songId:string,part:object,input:unknown)=>void,
  * sharePlaylist?:(playlistId:string,part:object,input:unknown)=>void,
  * shareSong?:(songId:string,part:object,input:unknown)=>void,
