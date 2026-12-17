@@ -3095,7 +3095,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               if (profile === 'mobile') for (const [key, label] of [['filters', 'Filters'], ['results', 'Results']]) { const p = find(`search-tab-${key}`); ink.length = 0; p.redraw(); assert.equal(ink.length, 1); assert.equal(ink[0].value, label); assert.equal(Number(ink[0].font.match(/([\d.]+)px/)?.[1]), m.BODY); draw.font = ink[0].font; assert.ok(draw.measureText(label).width <= p.w - 18, 'BODY caption fits the actual public switcher'); }
               return expected;
             };
-            for (const n of [14, 3, 2, 1, 0]) { s.update(model(n)); capacity(n); if (!n) assert.equal(find('search-results-empty').hidden, false); }
+            for (const n of [14, 3, 2, 1, 0]) {
+              s.update(model(n)); capacity(n); settle();
+              const footer = find('search-scroll-status');
+              if (n === 1) {
+                assert.equal(footer.hidden, false);
+                assert.equal(painted(footer).text[0].value, 'End of results');
+              }
+              if (n === 14 || !n) assert.equal(footer.hidden, true);
+              if (!n) assert.equal(find('search-results-empty').hidden, false);
+            }
             s.update(model(14)); const rows = s.parts.filter(p => p.scrollList === 'results'), expected = capacity(14), retained = s.parts.slice(), targets = retained.map(p => p.target);
             const cover = painted(rows[0]), check = shape => shape.op === 'stroke' && shape.color === api.palette.highlight;
             assert.equal(cover.text.map(t => t.value).join(' '), 'Mix0 • 12 min');

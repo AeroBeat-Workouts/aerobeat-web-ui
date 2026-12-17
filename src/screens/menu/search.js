@@ -141,7 +141,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
         onSelect(item, p, input) { if (dead || removed) return; actions.rememberPosition?.(filter, row); actions.openResult?.(item.id, p, input); } });
       dispose = grid.remove;
       paint = () => { empty.hidden = snapshot.results.length > 0 || hidden(); if (!empty.hidden) empty.redraw(); grid.refresh(); };
-      if (snapshot.paging && actions.loadMore) {
+      if (!snapshot.paging || actions.loadMore) {
         const statusW = width / 2 - pitch - gap;
         let label = '';
         const status = part(kit, 'search-scroll-status', x + (width - statusW) / 2, arrowY, statusW, hit,
@@ -150,11 +150,12 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
         status.hidden = true;
         const checkEnd = () => {
           const page = snapshot.paging, count = snapshot.results.length;
-          if (dead || removed || !page) return;
-          const next = hidden() || !count ? '' : page.loading ? 'Loading more…' : !page.canNext && row >= grid.limit ? 'End of results' : '';
+          if (dead || removed) return;
+          const atEnd = !page?.canNext && row >= grid.limit && snapshot.feed.status === 'ready';
+          const next = hidden() || !count ? '' : page?.loading ? 'Loading more…' : atEnd ? 'End of results' : '';
           if (label !== next) { label = next; status.hidden = !label; if (label) status.redraw(); }
           // Sparse matches can rebuild the grid without moving the athlete.
-          if (row >= grid.limit - 1 && row > requestedRow) requestMore();
+          if (page && row >= grid.limit - 1 && row > requestedRow) requestMore();
         };
         menu.app.on('update', checkEnd);
         dispose = () => { menu.app.off('update', checkEnd); grid.remove(); };
