@@ -2,7 +2,67 @@
 
 In progress · aerobeat-web-ui-agyb · session-ca2d209b-d492-4504-a922-a6e7b474f997 · goal cap: Maximum safe integer
 
-Decision: prepare a local candidate only. All six previous journeys passed. Review found faint guidance. Rebuilt 92097829 + abfe59b; all 19 onboarding tests passed. All three corrected candidate journeys passed. Fresh review found no actionable product issue. Sent to the Coordinator for Derrick’s decision. Cookie review now includes refreshed baseline VR. Await Derrick’s design decision through the Coordinator. No real accounts, changes to age or consent policy, RC or Live. Derrick decides before 467 integrates.
+Decision: round two is ready on Cookie for Derrick’s review. Await approval through bb75. Then confirm API readiness with e5a4 and current pins with 467 before testing latest-ui and latest-game. Local acceptance keys: birthday, handle, rights, journey. Scope from Derrick via bb75 at 4:14 PM ET. Exact quotes in agyb for #420. Keep age rules, optional day, under-13 guest notice and explicit music consent. No real accounts, shared main, RC or Live. Round one evidence is historical only.
+
+1. Flat web: open native per-field birthday selectors. Remove mobile decade jumps. Keep controller adjustments in immersive VR. Signup uses one Confirm without Cancel or a second confirmation.
+2. Handle: allow custom input or a suggestion, then Confirm. Back returns to birthday. Use “Pick a suggestion, or set your own”. Coordinate profanity, reserved names and uniqueness with API owner e5a4.
+3. Narrow VR center and footer to desktop proportions and show the progress panel. Parent owns assembly flow, contracts and validation. Verified running: birthday coder a8194edb-7dfc-47f1-b1c8-1a144ab84027, handle coder 209656a7-e0f7-4ed7-9584-6eb2568aec51, VR panels coder c037818c-3c10-4b6a-bb56-5698ff1ded68.
+4. Build locally. Test desktop, phone and Guest IWER on assigned Spark-D CPU under ~/aerobeat-captures/.lock. Independently review actual captures. Copy to Cookie /home/derrick/aerobeat-review/account-ceremony-r2/. Update docs and tickets. Only after Derrick approves, coordinate both Latest surfaces with 467.
+
+## R2 local review candidate
+
+UI 45127ba + assembly 50b74e8e + synthetic service 56116f0. No shared changes. Menu-kit passed, adapter suite 19/19, integration build passed. All three CPU journeys reached Home. Desktop Back resubmitted exactly the selected birthday, Admin got 400 and LOCAL_LEGACY got 409 before Sky_7 succeeded. Phone saved a suggestion; XR typed sky with the controller. Both flat profiles opened all three native selectors. VR omitted day. All required explicit consent. Actual captures are in review/account-ceremony-r2/after; 52 review files verified on Cookie. Log: /media/derrick/gambit-sdxc/aerobeat-ceremony/r2-final.log. Fresh QA 4eef18bd-6c0d-498a-b787-fd97db4a89ae inspected 18 final images and the log. No blockers: conflict feedback and VR caret were readable, panels aligned and consent enabled Continue only after checking. Small VR tracker and placeholder, dim inactive Back during typing and generic reserved-name feedback were minor observations. The final run did not exercise under-13, profanity or phone custom typing. A prior guard run covered phone custom typing.
+
+Against round one, full-frame changes for birthday, handle, rights and checked were 13.23/24.50/14.78/15.18% desktop, 19.13/26.36/10.52/10.40% phone, 28.01/35.34/32.35/32.29% VR. Above 5%; not a golden match. Deliberate layout differences, new tracker coverage, randomized names, renderer and moving world contribute. No approved signup golden, hosted email, physical headset or Latest claim.
+
+## R2 fresh review
+
+QA 9986a043-427b-4b9a-a338-87906b80760d verified running, then inspected 17 local screenshots and journey log. UI 1cec157 + assembly 50b74e8e passed all three journeys including native selectors, retained date on Back, 400/409 retry and controller typing. No clipping. Follow-up API 56116f0 rerun started.
+
+Problem: two hard-to-read Handle states.
+Observed symptom: dark red desktop conflict and faint text/caret during VR typing.
+Root cause: handle.js uses fixed #B3261E on dark blue and disables the field while keyboard owns focus. kit.js applies 45% opacity to disabled parts.
+Evidence: desktop-error409 and iwer-keyboard vs iwer-draft. Same font after Done is readable, so this is not a font load issue.
+Failed approaches: initial R2 disabled styling mutes input and display together.
+Corrective action: preserve target blocking but display active entry at full opacity. Use body ink for signup feedback.
+Verification test: rebuild, repeat conflict and controller entry, inspect new screenshots independently.
+Related files/components: handle.js, kit.js.
+Remaining uncertainty: legibility after rerender.
+
+## R2 browser check
+
+UI 1cec157 and assembly 4e0fa82 pushed to isolated review topics. Local build and adapter rerun succeeded. No shared pins changed.
+
+Problem: Spark-D desktop setup → mouse → Home → top bar did not reach Account.
+Observed symptom: “page.waitForFunction: Timeout 25000ms exceeded” at ceremony-local.mjs:86.
+Root cause: unconfirmed. Most likely click before the CPU renderer registers hover. A second possibility is that the projected center misses the Guest subregion. An API failure is less likely as no sign-in was attempted.
+Evidence: Home still visible with v2-top-bar#13 live. The harness clicked and moved away immediately without checking the target under the pointer.
+Failed approaches: R1 harness timing only.
+Corrective action: instrument hover before clicking, point at the Guest area if needed. No product change.
+Verification test: require actual hovered target before clicking and confirm Account route, then exercise signup.
+Related files/components: local harness, Home Guest target.
+Result: waiting for actual hover and holding the mouse through a frame reached Account at the unchanged center. All three journeys reached Home with three successful writes. Desktop and phone reported :open for all three native selectors. IWER saved a suggestion. First captures used the previous API.
+
+Problem: desktop tracker obscured, phone tracker missing, and Handle Back would restore January/default year instead of the selection.
+Observed symptom: desktop-birthday.png shows “Opening sign-in…” over step 2. phone-handle.png has no steps. ageAction resets the selected date immediately before opening Handle.
+Root cause: the synthetic sign-in completes without navigating away, so the zero-timeout notice survives. Phone used token injection instead of Account so explicitSignIn stayed false. Back invokes showAgePlace on the reset draft.
+Evidence: say(), explicitSignIn, ageAction and resetBirthdayDraft in app.js. VR already has the tracker; layout is not the cause.
+Failed approaches: direct phone token provides no explicit sign-in intent. Waiting cannot clear an indefinite notice.
+Corrective action: drive Account on phone, clear the opening notice when sign-in resolves, retain date only in the Handle closure for Back.
+Verification test: check unobstructed steps, Back and reconfirm the same date, rejection and retry on synthetic API. Type via XR controller.
+Related files/components: app.js and local harness.
+Remaining uncertainty: API owner is correcting a concurrent rename issue before integration.
+
+## R2 source diagnosis
+Problem: `node --test test/integration-onboarding-v2.test.js` fails tests 15 and 17.
+Observed symptom: “age-cancel exists” and “handle-more exists”.
+Root cause: the fixtures press obsolete signup targets. Signup now uses one Confirm and Handle uses Back/Confirm. Edit keeps Cancel and confirmation.
+Evidence: fixture.press looks up parts by name. buildChrome deliberately excludes those two names in signup. An inactive target would still be found, and the other 17 tests pass.
+Failed approaches: none; first R2 run.
+Corrective action: check absence on signup and retain edit coverage. Check draft, busy guards, Back and explicit save separately.
+Verification test: rerun the adapter suite and then actual integrated flows.
+Related files/components: onboarding-v2.js and integration-onboarding-v2.test.js.
+Remaining uncertainty: trusted picker gestures, actual XR layout and server responses need built-flow checks.
 
 ## Work and references
 1. Confirm shared type and approved pre-shell style. Research worker ee3d8ea4-1ee6-46a1-94f3-56f726285e84 verified running: compare plans, Beads and code. Steward 839 linked UI #420. The worker found no post-code golden. Use the Setup hierarchy from xqm.37.41.12 (#259), metrics.js and setup.js: desktop/phone/VR H1 40/44/55, H2 32/34/45, BODY 24/28/38. Keep secondary detail at least 18/22/25. Hide the empty field and disabled voice/keyboard when the host offers only suggestions. Present each name as a full-width choice.
