@@ -11,7 +11,8 @@
  * @typedef {'ready'|'loading'|'empty'|'error'} HomeFeedStatus
  * @typedef {Readonly<{id:string,title:string,length:string|null}>} HomeSong
  * @typedef {Readonly<{summary:string|null,songs:ReadonlyArray<HomeSong>}>} HomeHover
- * @typedef {Readonly<{id:string,name:string,minutes?:number|null,artwork:CanvasImageSource|null,completed:boolean|null,disabled:boolean,hover:HomeHover|null}>} HomePlaylist
+ * Optional coverLarge URLs enhance only the selected Home hero. Decoded artwork remains the fallback.
+ * @typedef {Readonly<{id:string,name:string,minutes?:number|null,artwork:CanvasImageSource|null,coverLarge?:Readonly<{webp?:string,ktx2?:string}>,completed:boolean|null,disabled:boolean,hover:HomeHover|null}>} HomePlaylist
  * @typedef {Readonly<{id:string,label:string,cards:ReadonlyArray<HomePlaylist>}>} HomeWorkoutRow
  * @typedef {Readonly<{goalDays:number|null,completedDays:number|null,level:number|null,points:number|null,days:ReadonlyArray<boolean|null>}>} HomeProgress
  * @typedef {Readonly<{id:string,name:string,status:string,online:boolean,joinLabel:string,joinEnabled:boolean}>} HomeFriend

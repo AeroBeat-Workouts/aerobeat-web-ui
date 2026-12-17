@@ -17,8 +17,8 @@ Corrective action and verification: compare identical Guest routes before and af
 ## Tasks and references
 
 1. Complete: trace image and upload paths. Reference: assembly #1561, theme kit (WebP panorama, KTX2 deferred).
-2. In progress: checkpoint topic plan and linked tickets. The owning session and worker IDs stay in the Bead, not in the public report.
-3. Bake original opening-song WebP and KTX2 on Spark CPU, cap 1024, no enlargement. Hand off dimensions, checksums and identities. Encoder worker verified running: prepare and test an isolated ARM64 encoder only.
-4. Update the shared Home presenter and game integration. Use the thumbnail until the replacement is ready. Never retrieve ZIPs from Home.
+2. Complete: topic plan and linked tickets. The owning session and worker IDs stay in the Bead, not in the public report.
+3. Complete: verified both variants and complete mip chains for 61 openers. No enlargement: 46 sources larger than the old thumbnail, 14 equal and one 255 instead of 256. Backend owner confirmed publication alongside unchanged thumbnails. See docs/home-covers.md for preparation.
+4. Candidate UI a7f9760 and assembly e8fb8d78. Native ASTC blocks on supported devices avoid runtime transcoding. WebP otherwise. The game never requests an archive for this enhancement. Menu API/runtime, product contract and texture lifecycle checks passed. The normal integration build still uses its pinned UI; the private review build selects this topic's UI only.
 5. Local build, tests and Guest captures against the same game and SDK base. Acceptance tracker keys: bake (nonvisual), desktop, phone, xr (IWER), load (functional). Compare approved-baseline and before captures, allowing only the intended artwork detail change. Transfer real PNGs to Cookie. No Latest changes.
 6. Fresh review, document usage and results, push topic commits and verify upstream. Installed checks await separate approval.
