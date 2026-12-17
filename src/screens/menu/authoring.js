@@ -3,7 +3,7 @@ import { text, rr, palette, clipped, strokeWidth, coverRect } from '../../menu-k
 
 const tasks = ['Create Playlist', 'Edit Playlist', 'Delete Playlist', 'Upload Songs', 'Edit Songs', 'Delete Songs'];
 const pages = [['songs', 'Songs'], ['playlist', 'Playlist'], ['details', 'Details']];
-const access = { Private: 'Only you. Sharing is off.', Unlisted: 'Anyone with the link. Hidden from Search and friends.', Public: 'Anyone can find and share it, including friends.' };
+const access = { Private: 'Only you. Sharing is off.', Unlisted: 'Anyone with the link can open it.', Public: 'Anyone can find and share it.' };
 
 // Controlled presenter. The host supplies the catalog, text entry and draft lifetime.
 export function createAuthoringScreen(context, { model, actions }) {
@@ -46,9 +46,10 @@ export function createAuthoringScreen(context, { model, actions }) {
     choices(pages, s.page, actions.page);
     if (s.page === 'details') {
       line('rename', `Rename: ${s.name}`, actions.rename, { align: 'left' });
-      const half = (width - gap) / 2;
-      cell('cover', 'Cover', actions.cover, { image: s.cover, span: half, align: 'left' });
-      line('theme', `Theme: ${s.theme}`, actions.theme, { left: half + gap, span: half });
+      const coverWidth = (width - gap) * .38;
+      cell('cover', 'Cover', actions.cover, { image: s.cover, span: coverWidth, align: 'left' });
+      line('theme', kit.profile === 'mobile' ? s.theme : `Theme: ${s.theme}`, actions.theme,
+        { left: coverWidth + gap, span: width - coverWidth - gap });
       line('visibility', 'Visibility', null, { align: 'left' });
       choices(Object.keys(access).map(key => [key, key]), s.visibility, actions.visibility);
       line('access', access[s.visibility], null, { align: 'left' });

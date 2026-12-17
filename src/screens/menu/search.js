@@ -43,6 +43,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     let dead = false, paint, dispose;
     const collect = () => [...kit.items].filter(it => !before.has(it) && !it.keep);
     function plate(name, cx, y, W, draw, select, disabled, values, extra = {}) {
+      if (!select) return part(kit, name, cx, y, W, hit, draw, undefined, { kind: 'plate', noMat: true, depth: 1.69, ...extra });
       const it = part(kit, name, cx, y, W, hit, draw, (p, input) => {
         if (!dead && !removed && !p.disabled && !snapshot.disabled && !disabled()) select(p, input);
       }, { kind: 'plate', noMat: true, depth: 1.69, ...extra });
