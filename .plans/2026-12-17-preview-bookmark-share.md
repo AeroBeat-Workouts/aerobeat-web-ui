@@ -1,23 +1,26 @@
 # Preview Bookmark and Share
 
-In progress — aerobeat-web-ui-fd27 / GitHub #423. Owner session-a07bbd2f-006c-4f3f-b7e9-2cfe5bfbd7f1. Goal cap: Maximum safe integer.
+Local review — aerobeat-web-ui-fd27 / GitHub #423. Owner session-a07bbd2f-006c-4f3f-b7e9-2cfe5bfbd7f1. Goal cap: Maximum safe integer. Tracker keys: game-bookmark, game-share, demo-bookmark, demo-share.
 
-Decision: keep Preview v3 layout and Report untouched. Reuse each host’s account action and share only the selected public content. No publication or test accounts. Next check: waiting for 467 CLEAR. Hold existing .browser.lock with flock -n during each Guest runner. SD root is /media/derrick/gambit-sdxc/aerobeat-bookmark-share. Game on port 4873: from game run node check.mjs desktop phone. Demo on 4874: from root run node demo-check.mjs. Use TMPDIR under SD. Demo uses Harbour Sprint and Neon Fern Rush because Vandalize is not in its sample catalog.
+Derrick’s Dec 17, 1:12 PM ET report: as Guest, Search → Vandalize by CookedChili → Preview had two inert actions. Bookmark should open the same sign-in destination as the header. Share should work on public songs and playlists from either provider without requiring an account.
 
-Current game d54ef258 supersedes b5437805. Coordinator confirmed private downloads must remain unlinked. The existing playlist and song descriptions explain why Share is disabled there. 123/123 focused game tests passed; private snapshots rebuilt integration-C819zxM1.js. BeatSaver returned Vandalize by CookedChili as map 2fe5f, 196 seconds, and its public page returned HTTP 200. Browser interaction is still pending.
+## Delivery
 
-Pushed assembly game b5437805 (fix/fd27-preview-game), Demo bb881f9c (fix/fd27-preview-bookmark-share). Game tests 122/122 passed and Demo coder delivered 20/20 source checks and a scratch Guest runner. Vite built integration-YUhJdmwP.js and index-DR0zxBb2.js. No browser evidence yet. Game uses the existing Account destination. BeatSaver Search shares its map and catalog playlists use their public provider page. AeroBeat retains its existing Preview links. No new storage or signed-in bookmark behavior. Demo already supported sharing; it now uses the same account destination as its header. No layout change.
+1. Linked the report and isolated topics on Pico SD at /media/derrick/gambit-sdxc/aerobeat-bookmark-share. Preview v3 UI base 7937638, game 6c4c0789, Demo 78a5d085. No layout or Report changes.
+2. Pushed assembly fix/fd27-preview-game through d54ef258 (includes b5437805) and fix/fd27-preview-bookmark-share at bb881f9c. Demo coder 8e5ed02e-6425-4fc1-841f-7b066d5a4297 handled Demo source and tests. Parent verified builds and browser journeys.
+3. Captured Guest desktop and touch-emulated phone on Spark-D with headless Chromium and software rendering under bb75’s CPU claim. Held the common browser.lock for each run. Copied and checksum-verified 24 PNGs and four journey.webm files in Cookie /home/derrick/aerobeat-review/preview-bookmark-share/ under game-desktop, game-phone, demo-desktop and demo-phone. Removed temporary Spark-D fd27 directory and stopped loopback servers.
+4. Independent review passed: 8a52d261-a1ec-4b3b-82f8-1b85e21024eb inspected both diffs, logs, runners, 24 PNGs and samples of all four videos. No actionable product changes. Updated the stale browser status. Game browser coverage is the Search wrapper’s playlist Share; individual game songs and private downloads were tested in source. No deployment. Coordinator owns integration; Latest requires Derrick’s approval.
 
-1. Link the report and checkpoint isolated SD topics from UI 7937638 and Demo 78a5d085. Confirm game base with 467.
-2. Repair Preview handlers and run focused regressions. Preserve signed-in saves, native target eligibility and stale selection guards.
-3. After 467 CLEAR, exercise Guest Search → Vandalize by CookedChili → Preview on desktop and phone, plus Demo. Check sign-in and actual shared content. Capture PNG and WebM for Cookie. Tracker keys: game-bookmark, game-share, demo-bookmark, demo-share; local builds only.
-4. Review current evidence independently, document behavior and gaps, push topics and report to bb75. Latest needs Derrick’s separate approval.
+## Diagnosis and repair
 
-## Diagnosis (6c4c0789)
-Problem: Guest Search → Vandalize → Preview. Observed symptom: Derrick reports both buttons inert. Expected: account screen and a shareable link.
-Root cause and evidence: selectSearchResult creates beatsaver-search. preview-share.js returns no callbacks outside aerobeat-api. preview-screen-model.js publishes saved:null and app.js supplies no setSaved. SDK preview-content.js:65 disables both native targets before any browser action. A missing clipboard can separately disable Share; it cannot explain Bookmark. No failed fixes attempted; f0a3d3b7 guards selection but does not lift the source restriction.
-Verification test: run focused host checks for Guest vs signed-in eligibility and real link payloads, then click both controls in the built product. Corrective action: use showAccountPlace like the header, preserve current selection checks, and use resolvable provider URLs. Remaining uncertainty: browser behavior and non-service catalog identities.
+The game created a beatsaver-search wrapper with no public playlist ID. preview-share.js only accepted aerobeat-api. preview-screen-model.js published saved:null and app.js omitted setSaved. SDK preview-content.js disabled both targets. Historical assembly f0a3d3b7 only guarded stale selection.
 
-Demo coder 8e5ed02e-6425-4fc1-841f-7b066d5a4297 verified running: diagnose and repair only Demo handlers and source tests. Parent owns game, builds, browser, review and commits.
+Guest Bookmark now opens each host’s existing Account action without saving. Signed-in saves are unchanged. The game shares the public map for Search, the provider page for BeatSaver playlists and songs, and the existing Preview link for AeroBeat service content. Private downloads remain unlinked with an explanation. Demo already supported both providers’ Share actions. Stale selections and cancelled shares remain guarded.
 
-References: Derrick’s Dec 17, 1:12 PM ET report in fd27; Preview v3 port #207; historical assembly f0a3d3b7 (Share only).
+## Verification and limits
+
+Game: 123/123 focused host and share tests passed. Local integration-C819zxM1.js: spark-game2.log desktop and spark-phone6.log phone both found CookedChili’s 196-second Vandalize via live Search. Share copied https://beatsaver.com/maps/2FE5F and Bookmark opened Account with Sign in. BeatSaver resolved the uppercase ID to 2fe5f and returned HTTP 200. The first harness expected lowercase; the assertion was corrected after checking the provider. Unrelated AeroBeat catalog and readiness requests failed on loopback. The game’s other provider paths and account variants were covered at source level, not through live signed-in sessions.
+
+Phone Search through Account used 390×844 touch after onboarding at 1366×768. Portrait Setup clipped Mouse during initial attempts. Follow-up aerobeat-web-ui-za9p asks for a physical phone check. No Setup change in this fix.
+
+Demo: 20/20 focused tests passed. Local index-DR0zxBb2.js: spark-demo2.log verified eight clipboard payloads for playlist and first song on both providers and both viewports. Guest Bookmark reached signin with the correct return ID and saved set unchanged four times. Demo uses Harbour Sprint and Neon Fern Rush because Vandalize is absent from its sample catalog. Allowed software rendering to settle before clicks. Browser evidence covers clipboard fallback, not native share sheets. No test accounts, installed acceptance or release.
