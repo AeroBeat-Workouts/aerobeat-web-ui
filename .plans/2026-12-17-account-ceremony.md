@@ -2,7 +2,7 @@
 
 In progress · aerobeat-web-ui-agyb · session-ca2d209b-d492-4504-a922-a6e7b474f997 · goal cap: Maximum safe integer
 
-Decision: prepare a local candidate only. Guest IWER actions passed. Next: capture the actual VR view and settled desktop and phone screens after browser clearance from 467. No real accounts, changes to age or consent policy, RC or Live. Derrick decides before 467 integrates.
+Decision: prepare a local candidate only. All six local journeys passed. Fresh review of the desktop, phone and emulated VR captures is underway. No real accounts, changes to age or consent policy, RC or Live. Derrick decides before 467 integrates.
 
 ## Work and references
 1. Confirm shared type and approved pre-shell style. Research worker ee3d8ea4-1ee6-46a1-94f3-56f726285e84 verified running: compare plans, Beads and code. Steward 839 linked UI #420. The worker found no post-code golden. Use the Setup hierarchy from xqm.37.41.12 (#259), metrics.js and setup.js: desktop/phone/VR H1 40/44/55, H2 32/34/45, BODY 24/28/38. Keep secondary detail at least 18/22/25. Hide the empty field and disabled voice/keyboard when the host offers only suggestions. Present each name as a full-width choice.
@@ -37,4 +37,9 @@ The local game (92097829 + 86abd9f) completed signup in emulated VR with a synth
 
 The browser screenshots were black during VR because the eye views render to a separate WebXR layer. The local runner now uses assembly’s captureVrSmokeFrame helper to save left-eye and stereo images. Syntax and helper extraction passed. Actual capture remains unverified.
 
-Resume after 12:30 PM ET maintenance and explicit 467 CLEAR. From /media/derrick/gambit-sdxc/aerobeat-ceremony/aerobeat-web-assembly run `bash scripts/ceremony-run-local.sh after iwer`, then `before iwer`, then both builds on desktop and phone. Release the browser immediately. Run `node scripts/ceremony-compare-local.cjs desktop phone iwer`, inspect the images and request fresh independent review.
+## Local comparison, 1:06 PM ET
+With 467 clearance, ran `bash scripts/ceremony-run-local.sh <before|after> <iwer|desktop|phone>` from /media/derrick/gambit-sdxc/aerobeat-ceremony/aerobeat-web-assembly. Released the browser after six successful runs. All six returned Home and saved each step once. Left-eye and stereo images now show the real WebXR layer. The desktop synthetic provider notice still overlaps the tracker. Phone and VR start from a verified identity, not an email redirect.
+
+`node scripts/ceremony-compare-local.cjs desktop phone iwer` compares 90147e31 to 86abd9f on assembly 92097829. Full-frame changed percentages for Birthday, confirmation, Handle, rights and checked rights respectively: desktop 0.54/2.53/18.41/15.29/15.56; phone 1.69/1.98/10.90/1.75/1.55; IWER 7.65/10.30/13.73/11.65/12.40. Changes include animated water, moving objects, random names and intended redesign. Values above 5% require inspection, not automatic acceptance. No approved post-code golden exists.
+
+Fresh QA c0ebc4fc-b382-4a6d-9352-776cab8943e0 verified running: inspect real before/after images, Setup references and logs for contrast, distortion, usable actions and consent. Next: address actionable findings before Derrick’s review.
