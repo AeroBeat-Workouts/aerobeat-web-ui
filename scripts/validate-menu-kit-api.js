@@ -4288,9 +4288,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               assert.deepEqual([...boardRedraws], ['preview-results-board'], 'Progress replacement redraws only the retained Scoreboard');
               assert.deepEqual(publishScore(ranked), audienceText(ranked, key));
             }
-            // Guest sign-in masks social rows, but never hides a supplied Personal best.
+            // Empty Guest audiences show distinct supplied copy, never the supplied Personal best.
             {
-              let guestModel = freezeHome({ ...model, initialPanel: 'results', progress: ranked });
+              let guestModel = freezeHome({ ...model, initialPanel: 'results', progress: { ...ranked, friends: [], global: [] } });
               const signIns = [], guest = createPreviewScreen({ kit: scoped, menu }, { model: guestModel, actions: { signIn: (...args) => signIns.push(args) } });
               const part = name => { const p = guest.parts.find(p => p.name === name); assert.ok(p); return p; };
               const tap = p => { for (const item of guest.parts) item.show = item.want; p.show = p.want = 1; assert.ok(p.target && !p.hidden && !p.disabled && !p.target.disabled); p.target.onSelect('ray'); };
@@ -4304,9 +4304,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   tap(part(`preview-results-${key}`));
                   assert.equal(signIns.length, 0, 'Guest audience tabs do not invoke sign-in');
                   const copy = ranked.audienceCopy[key];
-                  assert.equal(text(), `${copy.label} ${copy.detail}`, `${profile}/${key}: Guest fallback uses its own copy despite non-null best and supplied rows`);
+                  assert.equal(text(), `${copy.label} ${copy.detail}`, `${profile}/${key}: Guest empty audience uses its own copy despite non-null Personal best`);
                   const audienceCopy = { ...ranked.audienceCopy, [key]: { label: `${copy.label} now`, detail: `${copy.detail} Updated.` } };
-                  guestModel = freezeHome({ ...guestModel, progress: { ...ranked, audienceCopy } });
+                  guestModel = freezeHome({ ...guestModel, progress: { ...guestModel.progress, audienceCopy } });
                   redrawn.clear(); const start = uploads.length; guest.update(guestModel);
                   assert.deepEqual([...redrawn], ['preview-results-board']); assert.equal(uploads.length, start + 1);
                   assert.ok(held.every((p, i) => guest.parts[i] === p && p.target === targets[i]), 'Guest copy replacement retains current parts and targets');
