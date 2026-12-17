@@ -8,7 +8,11 @@ R2 built Dec 17 at 11:55 AM ET: UI 966f23e including fb24e1a, Assembly ab5ea182,
 
 Dec 17 at 12:39 PM ET: Guest phone 390×844 passed post-Miss layout at 3.338 s. See private `review/fever-gameplay/r2/phone.png`. Guest XR run 1797528981930 peaked at seven hits with 279 ms median frame spacing. It did not demonstrate Fever. Both browsers closed and 467 received RELEASE.
 
-Stop: no further browser runs. Derrick’s single 960×540 headset retry was used at 1:18 PM ET on Dec 17. Guest run 1797531505276 timed out after 35 seconds waiting for an actionable VR choice on Setup. There were no gameplay samples, video or new stills. Released to 467; bb75 received the result and earlier ordinary stills on Cookie. Only phone layout is verified. Resume with authorized evidence only. Verify tracker rows fever-cycle, fever-notes, fever-phone, fever-track, fever-shapes, fever-feedback and fever-timeline. Fresh independent review and private review/fever-gameplay/ handoff to bb75. No Latest, RC or Live. Document and push review changes only.
+Dec 17 1:22 PM ET: Derrick approved Latest via bb75. Supplier ranges sent to 467 for integration. No local retry. Run the usual Guest check only after publication and clearance from 467. No RC/Live.
+
+Setup bug UI qdtw: at 960×540 the VR card extends past the scroll viewport and is disabled until fully visible. The test waited without scrolling. The Guest runner now uses Down as needed. Native UI regression 50cf45c proved selection at both 960×540 and 1280×720. No game change. Browser verification remains pending.
+
+Earlier local result: Derrick’s single 960×540 headset retry was used at 1:18 PM ET on Dec 17. Guest run 1797531505276 timed out after 35 seconds waiting for an actionable VR choice on Setup. There were no gameplay samples, video or new stills. Released to 467; bb75 received the result and earlier ordinary stills on Cookie. Only phone layout is verified. Resume with authorized evidence only. Verify tracker rows fever-cycle, fever-notes, fever-phone, fever-track, fever-shapes, fever-feedback and fever-timeline. Fresh independent review and private review/fever-gameplay/ handoff to bb75. 467 owns Latest publication. Document and push review changes only.
 
 ## Round 1 history (superseded)
 
