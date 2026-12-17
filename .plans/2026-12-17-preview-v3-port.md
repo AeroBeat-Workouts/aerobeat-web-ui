@@ -5,6 +5,15 @@ Owner: session-06f3d9d1-7928-4bf7-9598-040351850733.
 Bead: aerobeat-web-ui-hqvv (GitHub #207). Design: aerobeat-web-ui-s1d (closed history).
 
 ## Current decision
+### Local scored completion accepted, December 17 at 5:12 PM ET
+The repaired local Game now completes a real selected BeatSaver playlist and shows the saved result on returning to Preview. Fresh independent review is GO for this local, same-device, same-session journey. Publication remains held for Derrick approval;467 owns publication and subsequent installed desktop/phone checks. No duplicate run or product edit is warranted.
+
+Actual build: Game e9579c5c plus combined SDK a0ead42d, entry integration-CHP9Eplj.js. Parent read score570-driver.log and actor output; opened current gameplay, Results and reentered Preview frames. The native game advances, awards600 points by0:09, then naturally completes Mr. Blue Sky at34,450 points, E/40.1%,3:42. Recorded Results→Home→Search→Preview ends with Personal Best34,450, completed check and1 completion for the same exact BeatSaver570 playlist. Native saved mine/last/completions agree; no page errors or unexpected remote writes. The actor moves only emulated controller poses;54 great hits and685 attempted notes follow the corrected nested authoredBeat event projection, not fabricated scores or completion.
+
+Fresh reviewer beab8766-2392-4625-8507-67b8ea0202d8 inspected all six supplied artifacts and12 faithful video frames: GO, no in-scope blocker. Both clips sample the actual journey rather than continuously record the whole song; intervening natural completion is supported by the runner/log/actor. Derivatives: `/media/derrick/gambit-sdxc/aerobeat-06f3/completion-570-review/`. Durable review: `review/preview-v3-real/completion-review.md`. Tiny raw timestamp readability is nonblocking follow-up aerobeat-web-ui-1nm8, recommended later. Browser-restart persistence, physical headset, new installed Latest, and signed-in social behavior remain unverified; no such credit is claimed.
+
+Combined SDK a0ead42d is owned by813 on review/813-r4-scoreboard. Parent verified its Preview renderer/contracts identical to own02cd60a with git diff exit0;813 reports full current validator PASS including3d930225. Earlier real desktop/phone audience six-state tests remain component regression evidence, not current combined installed proof. No repeat audience testing unless that runtime changes. Acceptance tracker in this session retains all18 required rows; current build advances honestly to this combined local artifact, so previous-build passes become stale rather than relabeled. The local Scoreboard row passes; installed Scoreboard remains pending. Next: Coordinatorbb75 obtains Derrick's publication decision,467 performs approved installation and actual desktop/phone retention/tab checks, then this Lead reviews affected artifacts and closes only supported delivery work. Historical accessibility/Ghost scope is unchanged.
+
 ### New Scoreboard playtest defect, December 17 at 3:02 PM ET
 Derrick via bb75: "Finishing a playlist does not update the Scoreboard on the left panel. None of the tabs on the scoreboard seem to be functional."
 
