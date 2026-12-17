@@ -5,6 +5,11 @@ Owner: session-06f3d9d1-7928-4bf7-9598-040351850733.
 Bead: aerobeat-web-ui-hqvv (GitHub #207). Design: aerobeat-web-ui-s1d (closed history).
 
 ## Current decision
+### Phone-spacing repair, December17 at1:27 PM ET
+Derrick via bb75: "in preview v3, on mobile on the 'Revised actual song override, no Reset' image, removing the 'Reset to playlist settings' button broke the formatting, the extra white space is being spread between the remaining options, lets instead keep the remaining options at the same white space margin as the Original version. After that, approved."
+
+Pack phone song options at the top using original fixed gaps; leave unused room at the bottom, not distributed between options. Check desktop unchanged, rebuild, recapture phone override, compare with preserved original, update Cookie side-by-side and hand new pin467. Human approval is conditional on this repair; no further human review requested. Earlier clean review missed this spacing issue and no longer supports current readiness. Coder118194ea verified running for minimal preview-content.js geometry and existing validator regression; parent owns records/captures.467 notified to hold Preview Latest intake until repair pin, browser slot requested after build. No Pico files or new rendering framework.
+
 ### Current delivery checkpoint, December17 at1:03 PM ET
 SDK a06eca0edec11beb19e2e5c3c456f3c4adde64b3 and Demo78a5d085b28e7f54de6757f58b2f05f144159508 are pushed. The SDK removes Coming, removes whole-logo inversion to restore the existing brand ink #0B4566 (C.ink), and removes the visible song Reset action. Optional difficulty masks, disabled native eligibility and atomic host publication remain intact. Full SDK validator passes (preview-v3-feedback-validator.log). Parent rebuilt the latest pair successfully as index-CejsbcnI.js (preview-v3-feedback-build.log); six existing Demo source suites pass24/24. These are source/local-build results, not current browser or installed acceptance.
 
