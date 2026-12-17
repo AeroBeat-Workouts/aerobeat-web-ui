@@ -37,7 +37,7 @@ function choiceGrid({ kit, menu = kit.menu }, model, title, getEntries, select) 
     const prior = current; current = candidate; prior?.remove();
   }
   function buildBody(initial) {
-    const entries = getEntries(initial);
+    let entries = getEntries(initial);
     let snapshot = initial, dead = false, stopTick;
     const before = new Set(kit.items), owned = [], motions = new Set(), scrollParts = new Set(), rows = [];
     const m = kit.metrics, L = kit.layout, { BODY, TEXT_MIN, H2, TARGET_MIN, TARGET_GAP } = m;
@@ -84,15 +84,16 @@ function choiceGrid({ kit, menu = kit.menu }, model, title, getEntries, select) 
         }
       });
       motion = scrollMotion(menu, offset, limit, value => { offset = value; }, placeRows, motions, panel, { axis: 'y', viewports: viewport, pixelsPerUnit: pitch, owner: panel, depth: 1.8 });
-      entries.forEach(({ id, label, disabled }, index) => {
+      entries.forEach(({ id, locked }, index) => {
         const row = Math.floor(index / cols), x = centre.x - inner / 2 + cell / 2 + (index % cols) * (cell + TARGET_GAP);
         const it = part(kit, `v2-settings-${id}`, x, top + TARGET_MIN / 2 + (row - offset) * pitch, cell, TARGET_MIN,
           (g, W, H) => {
             rowBackground(g, W, H);
-            text(g, label, W / 2, H / 2 + labelSize * 0.36, { size: labelSize, align: 'center', max: W - 18 });
+            text(g, entries[index].label, W / 2, H / 2 + labelSize * 0.36, { size: labelSize, align: 'center', max: W - 18 });
           }, (nativePart, input) => {
-            if (!dead && !removed && !disabled && !nativePart.disabled && !snapshot.disabled) select(id, nativePart, input);
-          }, { kind: 'plate', noMat: true, depth: 1.8 });
+            const live = entries[index];
+            if (!dead && !removed && !live.disabled && !live.locked && !nativePart.disabled && !snapshot.disabled) select(id, nativePart, input);
+          }, { kind: 'plate', noMat: true, depth: 1.8, locked: Boolean(locked) });
         it.settingId = id;
         it.scrollViewports = viewport;
         rows.push({ it, row, x, place: movingPart(ctx, it, viewport, scrollParts) });
@@ -120,15 +121,25 @@ function choiceGrid({ kit, menu = kit.menu }, model, title, getEntries, select) 
       matches(next) {
         const live = kit.layout, nextCentre = live.homeCentre;
         const nextEntries = getEntries(next);
-        return nextEntries.length === entries.length && entries.every(({ id, label, disabled }, i) =>
-          id === nextEntries[i].id && label === nextEntries[i].label && disabled === nextEntries[i].disabled)
+        return nextEntries.length === entries.length && entries.every(({ id }, i) => id === nextEntries[i].id)
           && kit.metrics.id === m.id && live.width === L.width && live.height === L.height
           && nextCentre.x === centre.x && nextCentre.top === centre.top && nextCentre.h === centre.h && nextCentre.w === centre.w
           && Boolean(snapshot.message) === Boolean(next.message);
       },
       update(next) {
         const repaint = snapshot.message !== next.message;
-        snapshot = next; if (repaint) panel.redraw(); motion.paint();
+        const previous = entries, oldSize = labelSize;
+        snapshot = next; entries = getEntries(next);
+        if (repaint) panel.redraw();
+        if (previous !== entries) {
+          labelSize = Math.min(BODY, ...entries.map(({ label }) => fitSize(label)));
+          rows.forEach(({ it }, i) => {
+            const { label, locked } = entries[i];
+            it.locked = Boolean(locked);
+            if (oldSize !== labelSize || previous[i].label !== label || previous[i].locked !== locked) it.redraw();
+          });
+        }
+        motion.paint();
       },
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }

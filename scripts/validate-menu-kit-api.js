@@ -3184,6 +3184,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         ink.length = 0; options.update(optionModel(false));
         assert.ok(ink.some(i => i.value === 'Obstacles off: On'));
         const enabledOption = options.parts.find(p => p.settingId === 'obstaclesOff');
+        assert.equal(enabledOption, oldOption); assert.equal(enabledOption.locked, false);
+        assert.equal(enabledOption.target.disabled, false);
         enabledOption.show = enabledOption.want = 1; enabledOption.target.onSelect('ray');
         assert.deepEqual(calls.at(-1), ['obstaclesOff', enabledOption, 'ray']);
         options.remove();
