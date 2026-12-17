@@ -4249,15 +4249,45 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             let live = { ...model, mode: 'host:mode-a' }; publish(live, []); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail'));
             live = { ...live, modes: live.modes.map((c, i) => i ? c : { ...c, detail: 'Updated host detail' }) }; publish(live, ['preview-mode-host:mode-a']); { const mode = seek('preview-mode-host:mode-a'); for (const t of menu.hands.targets) t.hover = false; mode.show = mode.want = 1; mode.target.hover = mode.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.ok(tip); assert.equal(painted(tip).text.map(t => t.value).join(' '), 'Updated host detail'); mode.target.hover = false; api.updateV2Common(scoped, .1); retain(); }
             narrow('results');
-            const board = find('preview-results-board'), boardParts = s.parts.slice();
+            const board = find('preview-results-board'), boardParts = s.parts.slice(), boardTargets = boardParts.map(p => p.target);
+            const retainBoard = () => assert.ok(boardParts.every((p, i) => s.parts[i] === p && p.target === boardTargets[i]), 'Scoreboard updates retain current native parts and targets');
+            const boardRedraws = new Set(); boardParts.forEach(p => { const fn = p.redraw; p.redraw = (...args) => { boardRedraws.add(p.name); return fn(...args); }; });
             const publishScore = progress => {
               live = { ...live, progress };
               const start = uploads.length; s.update(live);
-              assert.ok(boardParts.every((p, i) => s.parts[i] === p));
+              retainBoard();
               assert.equal(uploads.length, start + 1, 'Only Scoreboard uploads on progress change');
               return painted(board).text.map(t => t.value).filter(Boolean);
             };
             const emptyScore = ['Personal Best', 'No results yet', 'Finish this playlist to score.'];
+            // 1l3p: real native audience callbacks consume distinct supplied rankings, not host intents.
+            const ranked = freezeHome({ ...model.progress,
+              friends: [['Friend A', '41 000', false], ['You', '39 000', true]],
+              global: [['World A', '91 000', false], ['You', '89 000', true]] });
+            const refreshed = freezeHome({ ...ranked,
+              best: { ...ranked.best, value: '99 999', detail: 'Updated best day' },
+              friends: [['You', '42 000', true], ['Friend B', '40 000', false]],
+              global: [['World B', '95 000', false], ['You', '92 000', true]] });
+            const audienceText = (progress, key) => key === 'personal'
+              ? ['Personal Best', progress.best.value, progress.best.detail]
+              : progress[key].flatMap(([name, value], i) => [`${i + 1}   ${name}`, value]);
+            publishScore(ranked);
+            for (const key of ['personal', 'friends', 'global']) {
+              const beforeCalls = calls.length;
+              boardRedraws.clear(); select(find(`preview-results-${key}`)); retainBoard();
+              assert.deepEqual([...boardRedraws].sort(), ['preview-results-board', 'preview-results-friends', 'preview-results-global', 'preview-results-personal']);
+              assert.equal(calls.length, beforeCalls, 'Audience selection is local presentation, not a host intent');
+              assert.deepEqual(boardText(), audienceText(ranked, key), `${profile}/${key}: native tab displays its supplied audience`);
+              if (key !== 'personal') {
+                const ink = painted(board).text;
+                ranked[key].forEach((row, i) => assert.ok(ink.slice(i * 2, i * 2 + 2).every(t => t.color === (row[2] ? api.palette.highlight : api.palette.text)), 'Only supplied self rows receive the highlight'));
+              }
+              boardRedraws.clear();
+              assert.deepEqual(publishScore(refreshed), audienceText(refreshed, key), `${profile}/${key}: immutable progress replacement refreshes the selected audience`);
+              assert.deepEqual([...boardRedraws], ['preview-results-board'], 'Progress replacement redraws only the retained Scoreboard');
+              assert.deepEqual(publishScore(ranked), audienceText(ranked, key));
+            }
+            select(find('preview-results-personal'));
             assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, value: '54 321' } }), ['Personal Best', '54 321', 'Host best day']);
             assert.deepEqual(publishScore({ ...model.progress, best: null }), emptyScore);
             assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, detail: null } }), ['Personal Best', '98 765']);
