@@ -191,6 +191,9 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
               value = base + (limit - base) * (wait / (45000 + wait));
               if (Math.abs(value - fill) * initialNode.track.w < 0.25) return;
             }
+            // Import can block rendering for hundreds of milliseconds. Don't spend
+            // that whole interval on the first frame back.
+            if (limit != null) value = Math.min(value, (fill ?? 0) + 0.04);
           }
           if (value === fill) return;
           fill = value; it.redraw();
