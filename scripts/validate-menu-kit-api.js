@@ -2497,7 +2497,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               select(hero); assert.deepEqual(calls.at(-1), [selected.id, hero, 'pointer']);
               assert.equal(list.filter(p => !p.hidden && !p.peeking).length, 3, 'Three whole roulette covers');
               if (profile !== 'mobile') assert.equal(panel.w, homeKit.layout.columns([360, 760, 360])[1].w);
-              assert.equal(panel.carouselAxis, profile === 'mobile' ? 'y' : 'x');
+              assert.equal(panel.carouselAxis, 'x');
+              if (profile === 'mobile') {
+                assert.ok(Math.abs(strip.y + strip.h - (panel.y + panel.h / 2 - api.INNER)) < .01,
+                  'Phone roulette ends at the bottom inset');
+                assert.ok(hero.y + hero.h / 2 + homeKit.metrics.TARGET_GAP <= strip.y + .01,
+                  'Phone hero and its title clear the roulette');
+              }
               for (const p of list) {
                 if (profile === 'vr') assert.ok(p.panel === panel, `${p.name} stays on the workouts plane even outside the visible strip`);
                 assert.ok(Math.min(p.w, p.h) >= homeKit.metrics.TARGET_MIN);
@@ -2541,7 +2547,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const panel = find(s, 'v2-workouts'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
             const region = api.getScrollRegions(menu).find(r => r.owner === panel);
             assert.ok(region, `${profile}: actual Workouts panel owns its registered region`);
-            assert.equal(region.axis, profile === 'mobile' ? 'y' : 'x');
+            assert.equal(region.axis, 'x');
             for (const method of ['beginDrag', 'dragBy', 'endDrag', 'cancelDrag']) assert.equal(typeof region[method], 'function');
             const coordinate = p => region.axis === 'x' ? p.x : p.y, viewport = region.viewports[0];
             const leading = region.axis === 'x' ? viewport.x : viewport.y, center = leading + (region.axis === 'x' ? viewport.w : viewport.h) / 2;

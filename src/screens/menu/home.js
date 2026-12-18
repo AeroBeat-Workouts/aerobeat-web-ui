@@ -66,7 +66,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const m = kit.metrics, L = kit.layout, narrow = m.id === 'mobile';
     // Orientation is a live viewport fact, independent of the selected text profile.
     const isPortrait = () => !menu.xr.active && (globalThis.innerWidth ?? L.width) < (globalThis.innerHeight ?? L.height);
-    const portrait = isPortrait();
+    // Phones have a full-width Workouts panel: stack the roulette below the cover.
+    const portrait = !narrow && isPortrait();
     const { TEXT_MIN, BODY, H2, H3, TARGET_MIN, TARGET_GAP } = m;
     const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2), CARD_GAP = TARGET_GAP;
     const BAND_TOP = L.centre.top + (narrow ? NARROW.sectionH + L.centre.top - (L.headerY + L.headerH / 2) : 0);
@@ -249,14 +250,15 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const baselineSide = Math.max(TARGET_MIN, (baselineLength - 8 * CARD_GAP) / 9);
       const stripW = portrait ? Math.max(baselineSide, 2 * TARGET_MIN + TARGET_GAP) : innerW;
       const stripX = portrait ? left + innerW - stripW / 2 : 800;
-      const stripTop = portrait ? top : bottom - TARGET_MIN - TARGET_GAP - baselineSide;
-      const heroW = portrait ? innerW - stripW - TARGET_GAP : innerW;
-      const heroH = portrait ? innerH : stripTop - TARGET_GAP - top;
-      const heroX = portrait ? left + heroW / 2 : 800, heroY = top + heroH / 2;
       const endSpace = TARGET_MIN + TARGET_GAP;
       const available = (portrait ? innerH : innerW) - 2 * endSpace;
       // Three whole targets plus two decorative half covers and four gaps.
-      const side = Math.max(TARGET_MIN, Math.min(portrait ? stripW : bottom - stripTop, available / 4 - CARD_GAP));
+      const baselineTop = bottom - TARGET_MIN - TARGET_GAP - baselineSide;
+      const side = Math.max(TARGET_MIN, Math.min(portrait ? stripW : bottom - baselineTop, available / 4 - CARD_GAP));
+      const stripTop = portrait ? top : narrow ? bottom - side : baselineTop;
+      const heroW = portrait ? innerW - stripW - TARGET_GAP : innerW;
+      const heroH = portrait ? innerH : stripTop - TARGET_GAP - top;
+      const heroX = portrait ? left + heroW / 2 : 800, heroY = top + heroH / 2;
       const stride = side + CARD_GAP, visible = Math.min(3, cards.length);
       const stripLength = visible * stride - CARD_GAP;
       const peek = Math.max(0, Math.min(CARD_GAP + side / 2, (available - stripLength) / 2));
