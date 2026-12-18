@@ -2752,6 +2752,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         function checkInk(screen, name, axis) {
           const part = screen.parts.find(p => p.name === name);
           const cut = part.plateMat.params.get('uInkCut');
+          const bottom = part.plateMat.params.get('uArtBottom');
+          if (name === 'v2-hero' || name === 'search-result-0') {
+            assert.ok(bottom > 0 && bottom < part.h, `${name} artwork stops at the caption`);
+          } else if (name === 'v2-card-0-1') assert.equal(bottom, part.h, 'Thumbnail uses full artwork');
           const full = part.plateSize.map(n => Math.ceil(n * 2));
           assert.ok(cut[axis + 2] > 0, `${name} trims the overlay`);
           assert.deepEqual([part.canvas.width, part.canvas.height], full.map((n, i) => Math.round(n * (1 - cut[i + 2]))));

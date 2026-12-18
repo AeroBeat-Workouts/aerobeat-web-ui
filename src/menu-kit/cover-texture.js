@@ -3,7 +3,7 @@
 // coverRect and scrollFadeMask (top-left design pixels, not backing pixels).
 export const COVER_FACE = `
 uniform sampler2D uTex, uCover;
-uniform float uAlpha, uRadius;
+uniform float uAlpha, uRadius, uArtBottom;
 uniform vec2 uSize, uCrop;
 uniform vec4 uRect, uClip, uFade, uInkCut;
 varying vec2 vUv;
@@ -21,7 +21,8 @@ void main() {
   vec4 distanceToClip = vec4(p - uClip.xy, uClip.zw - p);
   vec4 fade = clamp(distanceToClip / max(uFade, vec4(0.0001)), 0.0, 1.0);
   float alpha = uAlpha * fade.x * fade.y * fade.z * fade.w;
-  float behind = mask * (1.0 - ink.a);
+  // Filtered caption edges are partly transparent; keep artwork out of them.
+  float behind = p.y < uArtBottom ? mask * (1.0 - ink.a) : 0.0;
   if ((ink.a + behind) * alpha < 0.01) discard;
   gl_FragColor = vec4(ink.rgb * ink.a + art * behind, ink.a + behind) * alpha;
 }`;

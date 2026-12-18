@@ -135,17 +135,17 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
       const art = hero ? p.heroArtwork ?? p.artwork : p.artwork;
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
-      const drawArt = bottom => {
+      const drawArt = (strip = 0) => {
         if (art) coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14,
-          focused ? undefined : { top: 44, bottom });
+          focused ? undefined : { top: 44, bottom: thumbnail ? 22 : strip + 6 }, strip);
       };
-      if (thumbnail) drawArt(22);
+      if (thumbnail) drawArt();
       else {
         // Keep the entire Hero title at BODY, including a supplied unbroken name.
         const title = p.minutes == null ? p.name : `${p.name} ● ${p.minutes} min`;
         const lines = hero ? heroTitleLines(g, title, W - 2 * INNER, size) : [clipped(g, p.name, W - 24, size)];
         const lineH = size * 1.25, strip = hero ? lines.length * lineH + 2 * INNER : Math.max(44, TEXT_MIN * 2 + 8);
-        drawArt(strip + 6);
+        drawArt(strip);
         g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
         lines.forEach((line, i) => text(g, line, hero ? INNER : 12,
           hero ? H - strip + INNER + size + i * lineH : H - strip / 2 + size * .36, { size, color: sc.text }));

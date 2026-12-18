@@ -16,7 +16,7 @@ function drawCover(g, W, H, record, metrics) {
   g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
   const line = size * 1.25, strip = 2 * line + 16;
   if (record.artwork) coverRect(g, record.artwork, 0, 0, W, H, record.artwork.coverTexture ? 16 : 14,
-    { top: 42, bottom: strip + 6 });
+    { top: 42, bottom: strip + 6 }, strip);
   const length = duration(record), suffix = length ? ` • ${length}` : '';
   const inner = W - 24;
   g.font = `700 ${size}px ${FONT}`;
