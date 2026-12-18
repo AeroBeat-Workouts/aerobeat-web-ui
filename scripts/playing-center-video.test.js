@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createPlayingScreen } from '../src/screens/menu/playing.js';
 import { palette } from '../src/menu-kit/index.js';
 
-function playing(choice, hostname = 'localhost', id = 'vr') {
+function playing(id = 'vr') {
   const kit = {
     metrics: { id, TEXT_MIN: 32, TARGET_MIN: 88, TARGET_GAP: 28 },
     layout: { top: 0, inset: 20, bottom: 900 }, items: [],
@@ -15,22 +15,13 @@ function playing(choice, hostname = 'localhost', id = 'vr') {
     }
   };
   const model = { pause: {}, glance: {}, playlistId: 'p', songId: 's' };
-  const previous = globalThis.location;
-  globalThis.location = { hostname, search: `?centerVideo=${choice}` };
-  try {
-    const screen = createPlayingScreen({ kit }, { model, actions: {} });
-    return { screen, model, ctx: kit.ctx, find: name => screen.parts.find(it => it.name === name) };
-  } finally {
-    if (previous === undefined) delete globalThis.location;
-    else globalThis.location = previous;
-  }
+  const screen = createPlayingScreen({ kit }, { model, actions: {} });
+  return { screen, model, ctx: kit.ctx, find: name => screen.parts.find(it => it.name === name) };
 }
 
-test('only loopback VR B enables the center player alongside the native cards', () => {
-  for (const args of [['A'], ['C'], [''], ['B', 'example.org'], ['B', 'localhost', 'flat']]) {
-    assert.equal(playing(...args).find('hud-center-video'), undefined);
-  }
-  const { find } = playing('B', '127.0.0.1');
+test('only VR places the center player alongside the native cards', () => {
+  assert.equal(playing('flat').find('hud-center-video'), undefined);
+  const { find } = playing();
   const player = find('hud-center-video');
   assert.deepEqual([player.x, player.y, player.w, player.h], [800, -74, 704, 396]);
   for (const name of ['hud-score', 'hud-song']) {
@@ -39,27 +30,22 @@ test('only loopback VR B enables the center player alongside the native cards', 
   }
 });
 
-test('B center video follows HUD yaw like the score without adding a player to A', () => {
-  for (const choice of ['A', 'B']) {
-    const { screen, model, ctx, find } = playing(choice);
-    for (const yaw of [30, 60, 90, 150, 210, 0]) {
-      ctx.cameraRotation = { yaw };
-      ctx.worldAt = (x, y, depth) => ({ yaw, x, y, depth });
-      screen.update(model);
-      const score = find('hud-score');
-      assert.deepEqual(score.base.position, ctx.worldAt(score.x, score.y, score.depth));
-      const player = find('hud-center-video');
-      if (choice === 'A') assert.equal(player, undefined);
-      else {
-        assert.deepEqual(player.base.position, ctx.worldAt(player.x, player.y, player.depth));
-        assert.deepEqual(player.root.rotation, ctx.cameraRotation);
-      }
-    }
+test('VR center video follows HUD yaw like the score', () => {
+  const { screen, model, ctx, find } = playing();
+  const score = find('hud-score');
+  const player = find('hud-center-video');
+  for (const yaw of [30, 60, 90, 150, 210, 0]) {
+    ctx.cameraRotation = { yaw };
+    ctx.worldAt = (x, y, depth) => ({ yaw, x, y, depth });
+    screen.update(model);
+    assert.deepEqual(score.base.position, ctx.worldAt(score.x, score.y, score.depth));
+    assert.deepEqual(player.base.position, ctx.worldAt(player.x, player.y, player.depth));
+    assert.deepEqual(player.root.rotation, ctx.cameraRotation);
   }
 });
 
 test('shared panel follows changing natural video dimensions without stretching', () => {
-  const { screen, model, find } = playing('B');
+  const { screen, model, find } = playing();
   const player = find('hud-center-video');
   const frame = { readyState: 1, videoWidth: 1920, videoHeight: 1080 };
   let origin, panel, image;
