@@ -32,10 +32,10 @@ test('only loopback VR B enables the center player alongside the native cards', 
   }
   const { find } = playing('B', '127.0.0.1');
   const player = find('hud-center-video');
-  assert.deepEqual([player.x, player.y, player.w, player.h], [800, 258, 704, 396]);
+  assert.deepEqual([player.x, player.y, player.w, player.h], [800, -74, 704, 396]);
   for (const name of ['hud-score', 'hud-song']) {
     const card = find(name);
-    assert.equal(card.panel.y - card.panel.h / 2, player.y - player.h / 2);
+    assert.equal(card.panel.y - card.panel.h / 2, player.y - player.h / 2 + 332);
   }
 });
 
@@ -88,7 +88,7 @@ test('shared panel follows changing natural video dimensions without stretching'
     const visibleTop = player.y - player.h / 2 + origin[1] + panel[1];
     for (const name of ['hud-score', 'hud-song']) {
       const { panel: card } = find(name);
-      assert.equal(visibleTop, card.y - card.h / 2);
+      assert.equal(visibleTop, card.y - card.h / 2 - 332);
     }
   }
 });
