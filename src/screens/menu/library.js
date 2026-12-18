@@ -13,7 +13,7 @@ export function createLibraryScreen(context, { model, actions }) {
     feed: current.loading ? { status: 'loading' } : current.error ? { status: 'error', detail: current.error } : { status: 'ready' },
     filters: { library: { options: feeds.map(([id, label]) => ({ id, label, selected: id === current.filter })) } },
   });
-  function requestQuery(value, part, input) {
+  function requestQuery(value, part, input, bounds) {
     let closed = false, cleanup;
     const close = () => {
       if (closed) return;
@@ -22,7 +22,7 @@ export function createLibraryScreen(context, { model, actions }) {
     };
     draft = value; screen.update(snapshot());
     try {
-      const end = actions.requestQuery({ value, part, input,
+      const end = actions.requestQuery({ value, part, input, bounds,
         onChange(next) { if (!closed) { draft = next.slice(0, 256); screen.update(snapshot()); } },
         onSubmit(next) { if (!closed) { const query = (next ?? draft).slice(0, 256); close(); actions.setQuery(query); } },
         onCancel: close });

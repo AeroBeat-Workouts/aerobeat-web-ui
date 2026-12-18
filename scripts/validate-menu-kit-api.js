@@ -1436,15 +1436,43 @@ try {
   const customInput = [...inputs][0];
   assert.equal(customInput.attributes['aria-label'], 'Country'); assert.equal(customInput.value, '123');
   customCleanup();
+  // gtj6w: the Quest system keyboard opens but never delivers text to the page,
+  // so VR Search uses the same world key panel as Name/Email and never focuses a DOM input.
   runtime.xr.active = true;
-  const beforeKeyboard = liveKit.items.size, stopSearch = request('xr');
-  assert.equal(inputs.size, 1);
-  const xrSearch = [...inputs][0];
-  assert.equal(xrSearch.type, 'search'); assert.equal(xrSearch.id, 'search-v2-input');
-  assert.equal(globalThis.document.activeElement, xrSearch, 'XR search focuses synchronously');
-  assert.equal(liveKit.items.size, beforeKeyboard, 'XR search adds no world keys');
-  stopSearch(); stopSearch(); assert.equal(inputs.size, 0);
+  const beforeKeyboard = liveKit.items.size, xrDrafts = [], xrSearches = [], xrCanceled = [];
+  const searchBounds = liveKit.layout.columns([500, 1020])[1];
+  const stopSearch = entry.requestQuery({ value: '', bounds: searchBounds, onChange: value => xrDrafts.push(value),
+    onSubmit: value => xrSearches.push(value), onCancel: value => xrCanceled.push(value) });
+  assert.equal(inputs.size, 0, 'XR Search creates no DOM input');
+  assert.equal(globalThis.document.activeElement, null, 'XR Search never focuses a DOM input');
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  const searchKeys = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'search-keyboard-done');
+  assert.equal(searchKeys.length, 30, 'XR Search shows the shared world key panel');
+  const searchKey = name => searchKeys.find(it => it.name === name);
+  assert.equal(searchKey('search-keyboard-done').label, 'Search');
+  for (const key of searchKeys) {
+    assert.ok(key.x - key.w / 2 >= searchBounds.left + 24 && key.x + key.w / 2 <= searchBounds.right - 24, `${key.name} stays in the results column`);
+    assert.ok(key.y - key.h / 2 >= searchBounds.top + 24 && key.y + key.h / 2 <= searchBounds.bottom - 24, `${key.name} is not clipped vertically`);
+  }
+  for (const ch of 'linkin_park') searchKey('key-' + ch).target.onSelect('ray');
+  assert.equal(xrDrafts.at(-1), 'linkin park', 'Key presses build the query live; _ is a space');
+  assert.equal(xrDrafts.length, 11); assert.deepEqual(xrSearches, [], 'Typing does not search');
+  searchKey('key-back').target.onSelect('ray'); searchKey('key-k').target.onSelect('ray');
+  assert.equal(globalThis.document.activeElement, null); assert.equal(inputs.size, 0);
+  searchKey('search-keyboard-done').target.onSelect('ray');
+  searchKey('search-keyboard-done').target.onSelect('ray');
+  stopSearch(); stopSearch();
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  assert.deepEqual(xrSearches, ['linkin park'], 'The Search key submits the final query exactly once');
+  assert.deepEqual(xrCanceled, []); assert.equal(liveKit.items.size, beforeKeyboard);
+  // Closing the panel (route/XR cleanup) keeps the host's query and never submits.
+  const stopClosed = entry.requestQuery({ value: 'keep', onSubmit: value => xrSearches.push(value), onCancel: value => xrCanceled.push(value) });
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  stopClosed(); for (let frame = 0; frame < 4; frame++) tick(.1);
+  assert.deepEqual(xrSearches, ['linkin park']); assert.deepEqual(xrCanceled, []); assert.equal(liveKit.items.size, beforeKeyboard);
   assert.equal(submitted.length, 2); assert.equal(canceled.length, 1);
+  // Flat native search: composition, change and soft-Enter commits.
+  runtime.xr.active = false;
   const drafts = [], commits = [];
   entry.requestQuery({ onChange: value => drafts.push(value), onSubmit: value => commits.push(value) });
   const ime = globalThis.document.activeElement;
@@ -1477,7 +1505,8 @@ try {
     field.dispatchEvent(new Event('blur'));
     assert.equal(inputs.size, 0);
   }
-  assert.deepEqual(xrCommits, ['dance', '', 'abcde', 'queen', 'rock', 'pop'], 'XR commits the final bounded DOM value once without an input event');
+  assert.deepEqual(xrCommits, ['dance', '', 'abcde', 'queen', 'rock', 'pop'], 'Native search commits the final bounded DOM value once without an input event');
+  runtime.xr.active = true;
   const stopKeyboard = entry.requestName({ value: '', onChange: value => changed.push(value), onSubmit: value => submitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const keyboardParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'name-keyboard-done');
@@ -3197,7 +3226,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const paging = { ...model(14), paging: { id: 'native-page:arbitrary', canPrevious: true, canNext: true, previousLabel: 'Host previous', nextLabel: 'Host next' } }; s.update(paging); capacity(14, true);
             for (const [key, action] of [['prev', 'prev'], ['next', 'next']]) { const p = find(`search-page-${key}`); select(p); assert.deepEqual(calls.at(-1), [action, paging.paging.id, p, 'ray']); assert.ok(p.w >= searchKit.metrics.TARGET_MIN && p.h >= searchKit.metrics.TARGET_MIN); assert.ok(p.y + p.h / 2 <= find('search-results').y + find('search-results').h / 2 - 24 + .5); const near = find(`search-results-${key === 'prev' ? 'up' : 'down'}`); assert.ok(key === 'prev' ? p.x + p.w / 2 <= near.x - near.w / 2 : p.x - p.w / 2 >= near.x + near.w / 2, 'Remote page targets do not overlap local scroll arrows'); }
             s.update({ ...paging, paging: { ...paging.paging, canPrevious: false, canNext: false } }); const n = calls.length; for (const key of ['prev', 'next']) { const p = find(`search-page-${key}`); assert.ok(p.disabled); select(p); } assert.equal(calls.length, n);
-            if (profile === 'mobile') select(find('search-tab-filters')); const field = find('search-field'); select(field); assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']); s.update({ ...paging, typing: true }); assert.equal(inputCleanups, 0);
+            if (profile === 'mobile') select(find('search-tab-filters')); const field = find('search-field'); select(field);
+            if (profile === 'vr') {
+              // gtj6w: VR Search asks for the world key panel over the (hidden) results column, never clipped.
+              const results = find('search-results'), keys = calls.at(-1)[4];
+              assert.deepEqual(calls.at(-1).slice(0, 4), ['query', searchModel.query, field, 'ray']);
+              assert.deepEqual([keys.x, keys.y, keys.w, keys.h], [results.x, results.y, results.w, results.h], 'VR key panel takes the results column');
+              api.keyboard({ ...searchKit, add: spec => spec }, { bounds: keys, onKey() {}, onDone() {} });
+            } else assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']);
+            s.update({ ...paging, typing: true }); assert.equal(inputCleanups, 0);
             s.remove(); s.remove(); assert.equal(inputCleanups, 1); const count = calls.length; select(field); assert.equal(calls.length, count); assert.ok(chrome.alive && !chrome.removing); assert.equal(updates.size, baseline);
             const more = [], page = (n, state = {}) => ({ ...model(n), paging: { id: 'query', canNext: true, ...state } });
             const stream = createSearchScreen({ kit: searchKit, menu }, { model: page(1), actions: { ...actions, loadMore: id => more.push(id) } });
@@ -4261,7 +4298,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const patch of [{ disabled: true }, { feed: { ...model.feed, status: 'loading' } }]) { s.update({ ...model, ...patch }); const n = calls.length; for (const p of s.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name) || /^search-results-(up|down)$/.test(p.name))) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); }
               s.update(model); assert.ok(s.parts.some(p => p.scrollList === 'results' && !p.hidden && !p.disabled), 'Flat results recover after loading');
             }
-            s.update({ ...model, typing: false }); narrow('filters'); const liveField = find('search-field'); select(liveField); assert.deepEqual(calls.at(-1), ['query', model.query, liveField, 'ray']); s.update({ ...model, typing: true }); assert.equal(cleanups, 0); s.remove(); s.remove(); assert.equal(cleanups, 1); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
+            s.update({ ...model, typing: false }); narrow('filters'); const liveField = find('search-field'); select(liveField); assert.deepEqual(calls.at(-1).slice(0, 4), ['query', model.query, liveField, 'ray']); assert.equal(calls.at(-1).length, menu.xr.active ? 5 : 4, 'Only XR Search passes key panel bounds'); s.update({ ...model, typing: true }); assert.equal(cleanups, 0); s.remove(); s.remove(); assert.equal(cleanups, 1); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
             const candidate = createSearchScreen({ kit: scoped, menu }, { model: { ...model, initialPanel: 'results' }, actions: {} }); for (const p of candidate.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name))) { assert.ok(p.disabled); const n = calls.length; select(p); assert.equal(calls.length, n); } candidate.remove(); assert.equal(updates.size, baseline);
           } finally { scoped.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);

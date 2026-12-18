@@ -13,7 +13,7 @@ const DONE_WIDTH = 220;
  * x/y optionally override that panel's centre, not the first key position.
  * All geometry is measured at the profile minimum before adding any targets.
  */
-export function keyboard(kit, { x, y, bounds, mode = 'query', onKey, onDone, doneName = 'keyboard-done' }) {
+export function keyboard(kit, { x, y, bounds, mode = 'query', onKey, onDone, doneName = 'keyboard-done', doneLabel = 'Done' }) {
   const metrics = kit.metrics ?? menuMetrics({}, kit.profile ?? 'vr');
   const panel = bounds ?? kit.layout?.centre ?? menuLayout({}, { profile: metrics.id }).centre;
   const cx = x ?? panel.x, cy = y ?? panel.y;
@@ -62,7 +62,7 @@ export function keyboard(kit, { x, y, bounds, mode = 'query', onKey, onDone, don
   });
   if (mode === 'email') bottom('key-@', '@', () => onKey('@'));
   // Reserve the same slot for direct callers that do not need a Done action.
-  if (onDone) bottom(doneName, 'Done', onDone);
+  if (onDone) bottom(doneName, doneLabel, onDone);
   else { left += bottomWidths[index++] + gap; }
   if (mode === 'email') bottom('key-.', '.', () => onKey('.'));
   bottom('key-back', '⌫', () => onKey('back'));
@@ -70,8 +70,10 @@ export function keyboard(kit, { x, y, bounds, mode = 'query', onKey, onDone, don
 }
 
 /**
- * Queries focus a native input synchronously within the caller's trusted action.
- * Only XR name and email requests use world keys. The caller owns state and
+ * Flat requests focus a native input synchronously within the caller's trusted action.
+ * Every XR request (Search, name, email) uses the world key panel: the Quest system
+ * keyboard opens but delivers no text to the page, so XR never focuses a DOM input.
+ * Query mode maps the panel's _ key to a space. The caller owns state and
  * route/XR transitions; replacing a request or disposing is silent.
  */
 export function createTextEntry(kit, menu) {
@@ -159,13 +161,14 @@ export function createTextEntry(kit, menu) {
     }
 
     active = cleanup;
-    if (menu.xr.active && (isName || isEmail)) {
+    if (menu.xr.active) {
       try {
         keys = keyboard(kit, { bounds, mode, onDone: submit,
-          doneName: isName ? 'name-keyboard-done' : 'email-keyboard-done',
+          doneName: isName ? 'name-keyboard-done' : isEmail ? 'email-keyboard-done' : 'search-keyboard-done',
+          doneLabel: isName || isEmail ? 'Done' : 'Search',
           onKey: key => {
             if (ended) return;
-            set(key === 'back' ? current.slice(0, -1) : current + key);
+            set(key === 'back' ? current.slice(0, -1) : current + (key === '_' && mode === 'query' ? ' ' : key));
           } });
       } catch (error) {
         cleanup();

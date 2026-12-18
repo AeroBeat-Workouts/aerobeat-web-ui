@@ -86,13 +86,19 @@ class UnitInput extends EventTarget {
 }
 try {
   globalThis.document = { createElement() { return new UnitInput(); }, body: { appendChild(input) { inputs.add(input); } } };
-  const xrKit = makeKit(), xrEntry = createTextEntry(xrKit, menu);
-  xrEntry.requestQuery({ mode: 'query', bounds: { w: 1 }, onSubmit: v => submits.push(v), onCancel: v => cancels.push(v) });
-  assert.equal(inputs.size, 1); assert.equal(xrKit.items.size, 0, 'XR search ignores world bounds');
-  const search = [...inputs][0];
-  assert.equal(search.type, 'search'); assert.equal(globalThis.document.activeElement, search);
-  xrKit.dispose(); search.dispatchEvent(new Event('blur'));
-  assert.equal(inputs.size, 0); assert.equal(submits.length, 2); assert.deepEqual(cancels, []);
+  // gtj6w: XR Search uses the world key panel inside its bounds and never a DOM input.
+  const xrKit = makeKit(), xrEntry = createTextEntry(xrKit, menu), xrChanges = [], xrSubmits = [];
+  assert.throws(() => xrEntry.requestQuery({ mode: 'query', bounds: { ...bounds, w: 1 } }), /requires at least 1023×423/);
+  xrEntry.requestQuery({ mode: 'query', bounds, value: 'a', onChange: v => xrChanges.push(v), onSubmit: v => xrSubmits.push(v), onCancel: v => cancels.push(v) });
+  assert.equal(inputs.size, 0, 'XR search creates no DOM input');
+  checkParts([...xrKit.items], bounds, xrKit.metrics);
+  const xrKey = name => [...xrKit.items].find(part => part.name === name);
+  xrKey('key-_').onSelect(); xrKey('key-b').onSelect();
+  assert.equal(xrChanges.at(-1), 'a b', 'Search _ key enters a space');
+  assert.equal(xrKey('search-keyboard-done').label, 'Search');
+  xrKey('search-keyboard-done').onSelect(); assert.deepEqual(xrSubmits, ['a b']);
+  assert.equal(xrKit.items.size, 0); xrKit.dispose();
+  assert.equal(submits.length, 2); assert.deepEqual(cancels, []);
   const desktopKit = makeKit(SIZE_PROFILES.DESKTOP), native = createTextEntry(desktopKit, { xr: { active: false } });
   const submitted = [], canceled = [];
   const event = (input, key, isComposing = false) => input.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key, isComposing }));
