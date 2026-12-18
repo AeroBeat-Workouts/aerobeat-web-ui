@@ -9,7 +9,6 @@ import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT, PAN
 import { drawCalibrationIcon } from './calibration-art.js';
 import { drawFullscreenIcon } from './fullscreen-art.js';
 import { drawShowSurroundingsIcon } from './surroundings-art.js';
-import { fitTooltip } from './tooltip-placement.js';
 import { BRAND_TYPOGRAPHY } from '../brand/index.js';
 
 /** Canvas font string shared by brand-role measurement and painting. */
@@ -330,7 +329,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   const disposeCallbacks = new Set();
   let disposed = false;
   let nextId = 0;
-  let tip = null;
+  let onPremiumNotice;
   let frameTime = 0;
   let drawnProfile = metrics().id;
   const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -496,7 +495,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
    * @param {string} [o.sub]
    * @param {string} [o.icon]
    * @param {(it: object) => void} [o.onSelect] Makes the part a target.
-   * @param {boolean} [o.locked] Completed selection shows the Premium prompt.
+   * @param {boolean} [o.locked] Explicit activation sends a Premium notice instead of selecting.
    * @param {boolean} [o.corner] Prominent white pill action.
    * @param {boolean} [o.overlay] Foreground UI ignores world depth, including future reskins.
    * @param {number} [o.pitchDegrees] VR panel pitch at the inward edge; positive for headers, negative for footers.
@@ -641,7 +640,10 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
           // Native mouse holds and camera wrists both emit dwell; only tracked wrists are webcam input.
           const origin = input === 'click' ? 'pointer' : input === 'ray' ? 'xr' : input === 'dwell' && menu.hands.tracking === true ? 'webcam' : input;
           if (origin === 'webcam' && !webcam()) return;
-          if (it.locked) { if (origin === 'pointer' || origin === 'xr') showTip(it); return; }
+          if (it.locked) {
+            if (origin === 'pointer' || origin === 'xr') onPremiumNotice?.('Part of AeroBeat Premium');
+            return;
+          }
           if (origin === 'webcam' && webcam()) it.inner.setLocalScale(1.06, 1.06, 1);
           it.flash = 1; o.onSelect(it, input);
         },
@@ -714,55 +716,6 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     }
   }
 
-  let onUpgrade = () => {};
-  function showTip(it) {
-    const { TEXT_MIN } = metrics();
-    if (!it.alive || it.removing || it.want < 1) return;
-    if (tip && tip.of === it) return;
-    hideTip();
-    // Native authored group; the existing update fits its complete live envelope.
-    const w = 400, h = 224, x = it.x, y = it.y;
-    const dim = add({ kind: 'plate', x: 800, y: 500, w: 9600, h: 6000, canvasScale: 0.0625, depth: 1, order: 400, noMat: true, overlay: true, name: 'premium-dim',
-      draw: (g, W, H) => { g.fillStyle = 'rgba(0,15,30,0.48)'; g.fillRect(0, 0, W, H); } });
-    const panel = add({ kind: 'panel', x, y, w, h, depth: (it.depth ?? 1.75) - 0.05, order: 410, overlay: true, name: 'premium-tip',
-      draw: (g) => {
-        crown(g, 38, 52, 16);
-        wrapLines(g, 'Part of AeroBeat Premium', w - 96, { size: TEXT_MIN, weight: 700 })
-          .forEach((line, i) => T(g, line, 70, 59 + i * 32, { size: TEXT_MIN, max: w - 96 }));
-      } });
-    const close = add({ kind: 'bubble', panel, x: x + w / 2 + 6, y: y - h / 2 - 6, w: 56, depth: (it.depth ?? 1.75) - 0.09, order: 430, icon: 'close', overlay: true, name: 'premium-close',
-      onSelect: () => hideTip() });
-    const btn = add({ kind: 'pill', x, y: y + 55, w: 200, h: 52, depth: (it.depth ?? 1.75) - 0.08, order: 420, accent: true, label: 'Upgrade', overlay: true, name: 'premium-upgrade',
-      onSelect: () => { hideTip(); onUpgrade(it); } });
-    for (const p of [dim, panel, btn, close]) p.revealPanel = panel;
-    // Keep this on the panel through its existing exit fade, not only while tip is open.
-    panel.premiumPlacement = { source: it, parts: [panel, btn, close] };
-    tip = { of: it, parts: [dim, panel, btn, close] };
-    tip.muted = menu.hands.targets.filter(t => t.name !== it.id && t.name !== btn.id && t.name !== close.id)
-      .map(target => ({ target, owner: [...items].find(part => part.id === target.name), disabled: target.disabled }));
-    for (const row of tip.muted) {
-      const { target, owner } = row;
-      // Count only this modal's claim; initially disabled owners can change while open.
-      row.externalMute = Boolean(target.disabled && owner && !owner.disabled && !owner.hidden && !owner.removing && !owner.nativeTargetMutes);
-      if (owner) { owner.nativeTargetMutes++; owner.syncTargetDisabled(); }
-      else target.disabled = true;
-      target.hover = false; target.arm = 0;
-    }
-  }
-  function hideTip() {
-    if (!tip) return;
-    for (const p of tip.parts) remove(p);
-    for (const { target, owner, disabled, externalMute } of tip.muted ?? []) {
-      if (owner) {
-        owner.nativeTargetMutes--;
-        if (menu.hands.targets.includes(target)) {
-          owner.syncTargetDisabled();
-          if (externalMute) target.disabled = true;
-        }
-      } else if (menu.hands.targets.includes(target)) target.disabled = disabled;
-    }
-    tip = null;
-  }
   function remove(it) {
     it.want = 0; it.removing = true; it.syncTargetDisabled();
     if (it.revealPanel === it) for (const member of items) {
@@ -792,28 +745,6 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     it.syncTargetDisabled();
   }
 
-  /** Fit the complete rendered Premium group, including its external close ball,
-   * native frame and hover/hold/reveal motion. Dim stays a full-screen scrim.
-   * Moving the native roots with their meshes preserves close/upgrade hit alignment.
-   */
-  function placePremium(panel) {
-    const { source, parts } = panel.premiumPlacement;
-    const origin = panel.root.getPosition().clone(), offsets = [];
-    for (const part of parts) for (const { instance } of part.renders) {
-      const { center, halfExtents: h } = instance.aabb;
-      for (const x of [-h.x, h.x]) for (const y of [-h.y, h.y]) for (const z of [-h.z, h.z]) {
-        offsets.push(new pc.Vec3(center.x + x, center.y + y, center.z + z).sub(origin));
-      }
-    }
-    const fit = fitTooltip(ctx, pc, source, panel.depth, origin, offsets, metrics().TARGET_GAP);
-    for (const part of parts) {
-      if (!fit) { setRendered(part, false); continue; }
-      const position = part.root.getPosition().clone().sub(origin).mulScalar(fit.scale).add(fit.position);
-      const scale = part.root.getLocalScale().clone().mulScalar(fit.scale);
-      part.root.setPosition(position); part.root.setLocalScale(scale);
-    }
-  }
-
   const tmp = new pc.Vec3();
   /** Per frame: group reveal, hover lift, hold band and flash. */
   function update(dt) {
@@ -823,10 +754,6 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     }
     if (frameMode(theme.border) > 0 && !isMotionPaused() && !(isReducedMotion?.() ?? motionQuery?.matches ?? false)) frameTime += dt;
     const env = theme.border ? environmentTexture() : null;
-    // Recompute from native geometry, never compound the prior viewport-fit scale.
-    for (const panel of items) if (panel.premiumPlacement) {
-      for (const part of panel.premiumPlacement.parts) part.root.setLocalScale(part.px, part.px, part.px);
-    }
     for (const it of items) if (it.revealPanel === it) {
       let step = dt;
       if (it.want > it.show && it.revealDelay > 0) {
@@ -892,7 +819,6 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
         m.setParameter('uFlash', it.flash);
       }
     }
-    for (const panel of items) if (panel.premiumPlacement && panel.show > 0.001 && !panel.hidden) placePremium(panel);
     sortParts();
   }
   const updateHandler = (dt) => update(Math.min(0.1, dt));
@@ -922,14 +848,14 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   globalThis.__mlTextBounds = textBounds;
 
   return {
-    ctx, pc, menu, uiLayer, add, deferInitialPaint, remove, items, hideTip, showTip, textBounds,
+    ctx, pc, menu, uiLayer, add, deferInitialPaint, remove, items, textBounds,
     get profile() { return metrics().id; },
     /** Shared presenters use the same host motion policy as native kit art. */
     get motionPaused() { return Boolean(isMotionPaused()); },
     get reducedMotion() { return Boolean(reducedMotion()); },
     get metrics() { return metrics(); },
     get layout() { return layout(); },
-    set onUpgrade(fn) { onUpgrade = fn; },
+    set onPremiumNotice(fn) { onPremiumNotice = fn; },
     /** Register cleanup for kit-owned helpers, such as hover tooltips. */
     onDispose(fn) { if (disposed) fn(); else disposeCallbacks.add(fn); return () => disposeCallbacks.delete(fn); },
     /** Detach updates and destroy this kit's entities, textures, materials and meshes. */
@@ -939,7 +865,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       menu.app.off('update', updateHandler);
       for (const fn of disposeCallbacks) fn();
       disposeCallbacks.clear();
-      hideTip();
+      onPremiumNotice = undefined;
       for (const it of [...items]) destroy(it);
       camera.layers = camera.layers.filter(id => id !== uiLayer.id);
       layers.remove(uiLayer);
@@ -951,7 +877,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       if (globalThis.__mlTextBounds === textBounds) delete globalThis.__mlTextBounds;
     },
     /** Remove every item except those flagged keep. */
-    clear(filter = () => true) { hideTip(); for (const it of items) if (!it.keep && filter(it)) remove(it); },
+    clear(filter = () => true) { for (const it of items) if (!it.keep && filter(it)) remove(it); },
     /** Reveal outer panels, carrying their complete content with them. */
     reveal(list, { delay = 0.12, stagger = 0.04 } = {}) {
       const parts = [...new Set(list)].filter(it => it?.alive && !it.removing);

@@ -6,7 +6,8 @@ import { createKit, glyph, hairline, toggle } from '../src/menu-kit/kit.js';
 import { SIZE_PROFILES, menuLayout } from '../src/menu-kit/metrics.js';
 import { setTheme } from '../src/menu-kit/themes.js';
 import { buildHomeV2Bars, header, button as barButton, part, disableTarget } from '../src/menu-kit/bars.js';
-import { headerUtilities, mountScrollInput } from '../src/menu-kit/index.js';
+import { mock } from 'node:test';
+import { showMenuToast, headerUtilities, mountScrollInput } from '../src/menu-kit/index.js';
 import { modalPopup } from '../src/menu-kit/controls.js';
 import { keyboard } from '../src/menu-kit/text-entry.js';
 import { hoverTip } from '../src/menu-kit/v2-common.js';
@@ -484,7 +485,7 @@ try {
     const utilityKit = createKit(menu, pc, { profile });
     const nativeBefore = new Set(menu.hands.targets);
     try {
-      const events = [], upgrades = [], utilities = Object.freeze([
+      const events = [], notices = [], utilities = Object.freeze([
         Object.freeze({ id: 'ar', icon: 'show-surroundings', selected: true, onSelect: (...args) => events.push(args) }),
         Object.freeze({ id: 'fullscreen', icon: 'fullscreen', disabled: true, locked: true, onSelect: (...args) => events.push(args) }),
         Object.freeze({ id: 'readonly', icon: 'volume' }),
@@ -527,16 +528,14 @@ try {
       assert.equal(ar.locked, true);
       full.update({ utilities: [{ id: 'ar', locked: true, selected: true }] });
       assert.deepEqual(paint(ar), paint(full[2]), 'Live crown and suppressed selected art match the normal header');
+      utilityKit.onPremiumNotice = message => notices.push(message);
       ar.set({ selectionDisabled: true }); ar.target.onSelect('click');
-      assert.ok(![...utilityKit.items].some(it => it.key === 'premium-tip' && !it.removing), 'Motion/selection guard precedes Premium');
+      assert.equal(notices.length, 0, 'Motion/selection guard precedes Premium');
       ar.set({ selectionDisabled: false });
-      utilityKit.onUpgrade = source => upgrades.push(source);
       ar.target.onSelect('dwell');
-      assert.ok(![...utilityKit.items].some(it => it.key === 'premium-tip' && !it.removing), 'Locked passive dwell never opens Upgrade');
+      assert.equal(notices.length, 0, 'Locked passive dwell never notifies');
       ar.target.onSelect('ray'); assert.equal(updatedEvents.length, 1, 'Locked utility never invokes protected host action');
-      for (let i = 0; i < 5; i++) tick();
-      const upgrade = [...utilityKit.items].find(it => it.key === 'premium-upgrade' && !it.removing);
-      assert.ok(upgrade); upgrade.target.onSelect('click'); assert.deepEqual(upgrades, [ar], 'Existing Upgrade route receives original utility');
+      assert.deepEqual(notices, ['Part of AeroBeat Premium']);
       only.update({ utilities: [{ id: 'ar', locked: false }] }); ar.target.onSelect('ray'); assert.deepEqual(updatedEvents.at(-1), [ar, 'ray']);
       assert.deepEqual([ar.target, ar.root, ...geometry(ar)], identity, 'Public updates retain native utility identity and geometry');
       assert.equal(only[1].target.disabled, true, 'Initial explicit disabled is retained until patched');
@@ -567,6 +566,20 @@ try {
       for (let i = 0; i < 5; i++) tick();
       retained.target.onSelect('ray'); assert.deepEqual(updatedEvents.at(-1), [retained, 'ray'], 'Normal bars use the same live callback/disabled binding');
       assert.deepEqual([retained, retained.target, retained.root, ...geometry(retained)], previous, 'Normal bar updates retain target and geometry after extraction');
+      mock.timers.enable({ apis: ['setTimeout'] });
+      try {
+        showMenuToast(utilityKit, 'First'); tick();
+        assert.equal(retained.root.enabled, false);
+        assert.equal(retained.target.disabled, true, 'A replaced header cannot intercept input');
+        mock.timers.tick(3000);
+        showMenuToast(utilityKit, 'Second');
+        mock.timers.tick(3999); tick();
+        assert.equal(retained.root.enabled, false, 'Repeat restarts the four-second timer');
+        mock.timers.tick(1);
+        for (let i = 0; i < 5; i++) tick();
+        assert.equal(retained.root.enabled, true);
+        assert.equal(retained.target.disabled, false, 'Header actions return after the toast');
+      } finally { mock.timers.reset(); }
       bars.dispose();
       for (const it of [...only, ...full, ...bars]) utilityKit.remove(it);
       for (let i = 0; i < 5; i++) tick();
@@ -589,19 +602,14 @@ try {
   const lockedSource = kit.add({ kind: 'plate', name: 'locked-boxing', x: 700, y: 400, w: 100, h: 80,
     locked: true, onSelect() { throw new Error('Locked source cannot request protected action'); } });
   tick();
+  const notices = [], itemCount = kit.items.size, targetCount = menu.hands.targets.length;
+  kit.onPremiumNotice = message => notices.push(message);
   lockedSource.target.onSelect('click');
-  assert.ok([...kit.items].some(it => it.key === 'premium-tip' && !it.removing));
-  assert.equal(guarded.disabled, false); assert.equal(guarded.target.disabled, true, 'Premium owns physical mute, not logical disabled');
-  disableTarget(menu, guarded, false);
-  assert.equal(guarded.target.disabled, true, 'Unrelated logical refresh cannot clear Premium mute');
-  guarded.target.onSelect('click'); assert.equal(guardedSelections, 0, 'Muted native dispatch cannot invoke CTA');
-  disableTarget(menu, guarded, true); disableTarget(menu, guarded, false);
-  assert.equal(guarded.target.disabled, true, 'Logical true-to-false remains muted until close');
-  initiallyDisabled.set({ disabled: false });
-  assert.equal(initiallyDisabled.target.disabled, true, 'Initially disabled target cannot escape an open Premium modal');
-  kit.showTip(lockedSource); // Reopening the same active tip must not stack a mute.
-  kit.hideTip(); kit.hideTip();
-  assert.equal(guarded.target.disabled, false); assert.equal(initiallyDisabled.target.disabled, false, 'Idempotent close restores current enabled state');
+  assert.deepEqual(notices, ['Part of AeroBeat Premium']);
+  assert.equal(kit.items.size, itemCount);
+  assert.equal(menu.hands.targets.length, targetCount);
+  assert.equal(guarded.target.disabled, false);
+  assert.equal(initiallyDisabled.target.disabled, true);
   guarded.target.onSelect('click'); assert.equal(guardedSelections, 1);
   initiallyDisabled.set({ disabled: true });
   let modalSelections = 0;
@@ -620,37 +628,20 @@ try {
   disableTarget(menu, guarded, true); moreDisabled.close();
   assert.equal(guarded.target.disabled, true, 'More close preserves current logical disabled');
   disableTarget(menu, guarded, false);
-  // Both existing modal owners may close in either order without releasing the other.
   const outerMore = modalPopup({ kit, menu }, { name: 'guard-more-outer', rows: [{ key: 'one', label: 'One' }], keepTargets: [lockedSource.id] });
   lockedSource.target.onSelect('click');
-  assert.equal(outerMore.parts[1].target.disabled, true, 'Premium mutes existing More control');
+  assert.equal(notices.length, 2);
+  assert.equal(outerMore.parts[1].target.disabled, false, 'Premium leaves More usable');
+  assert.equal(guarded.target.disabled, true, 'Premium preserves the More mute');
   outerMore.close();
-  assert.equal(guarded.target.disabled, true, 'Closing More first retains Premium ownership');
-  disableTarget(menu, guarded, true); disableTarget(menu, guarded, false);
-  kit.hideTip(); assert.equal(guarded.target.disabled, false, 'Last modal close restores current enabled state');
-  lockedSource.target.onSelect('click');
-  const innerMore = modalPopup({ kit, menu }, { name: 'guard-more-inner', rows: [{ key: 'one', label: 'One' }] });
-  kit.hideTip();
-  assert.equal(guarded.target.disabled, true, 'Closing Premium first retains More ownership');
-  disableTarget(menu, guarded, true); innerMore.close();
-  assert.equal(guarded.target.disabled, true, 'Last nested close preserves current disabled state');
-  disableTarget(menu, guarded, false);
+  assert.equal(guarded.target.disabled, false);
   guarded.target.disabled = true;
   const externallyMuted = modalPopup({ kit, menu }, { name: 'guard-external', rows: [{ key: 'one', label: 'One' }] });
   externallyMuted.close(); assert.equal(guarded.target.disabled, true, 'Existing independent physical mute survives modal close');
   guarded.set({ disabled: false });
-  lockedSource.target.onSelect('click');
-  disableTarget(menu, guarded, true); kit.hideTip();
-  assert.equal(guarded.target.disabled, true, 'Close preserves newly logical-disabled owner');
-  disableTarget(menu, guarded, false);
-  lockedSource.target.onSelect('click'); guarded.hidden = true; kit.hideTip();
-  assert.equal(guarded.target.disabled, true, 'Close does not resurrect hidden owner');
-  guarded.hidden = false; guarded.set({ disabled: false });
-  lockedSource.target.onSelect('click'); kit.remove(guarded); kit.hideTip();
-  assert.equal(guarded.target.disabled, true, 'Close does not resurrect removing owner');
-  tick(); assert.equal(menu.hands.targets.some(t => t.name === guarded.id), false);
-  lockedSource.target.onSelect('click'); kit.remove(initiallyDisabled); tick(); kit.hideTip();
-  assert.equal(menu.hands.targets.some(t => t.name === initiallyDisabled.id), false, 'Close skips destroyed native registration');
+  const cleanupMore = modalPopup({ kit, menu }, { name: 'guard-cleanup', rows: [{ key: 'one', label: 'One' }] });
+  kit.remove(guarded); kit.remove(initiallyDisabled); tick(); cleanupMore.close();
+  assert.equal(menu.hands.targets.some(t => t.name === guarded.id || t.name === initiallyDisabled.id), false, 'Close skips destroyed native registrations');
   kit.remove(lockedSource); tick();
   // Combined API363: clearing a direct hidden guard must not become a stale
   // 'external' mute on the next More open/close or Footer teardown.
@@ -806,42 +797,8 @@ try {
   place(800, 450);
   settingsRow.set({ disabled: true }); tick(); settingsRow.set({ disabled: false }); tick(); assertPolicy();
   settingsRow.locked = true; settingsRow.target.onSelect('click'); tick();
-  assert.ok([...kit.items].some(it => it.key === 'premium-tip'));
-  // The complete native Premium envelope must fit, not only its panel face.
-  const premiumMove = movingPart({ menu }, settingsRow, { x: 0, y: 0, w: 1600, h: 1000 });
-  for (const stereo of [false, true]) {
-    camera.setLocalEulerAngles(...(stereo ? [8, 12, 5] : [0, 0, 0]));
-    const nativeCamera = camera.camera.camera;
-    nativeCamera.xrViews = stereo ? [-.032, .032].map(x => ({ projMat: nativeCamera.projectionMatrix,
-      viewOffMat: new Mat4().mul2(new Mat4().setTranslate(-x, 0, 0), nativeCamera.viewMatrix) })) : null;
-    const views = stereo ? nativeCamera.xrViews : [{ projMat: nativeCamera.projectionMatrix, viewOffMat: nativeCamera.viewMatrix }];
-    for (const [x, y] of [[800, 450], [180, 64], [1420, 64], [180, 936], [1420, 936]]) {
-      premiumMove(x, y); for (let i = 0; i < 5; i++) tick();
-      const group = [...kit.items].filter(it => ['premium-tip', 'premium-close', 'premium-upgrade'].includes(it.key));
-      assert.equal(group.length, 3);
-      for (const view of views) {
-        const m = new Mat4().mul2(view.projMat, view.viewOffMat).data;
-        for (const member of group) {
-          assert.equal(member.root.enabled, true, 'A fitting Premium group stays visible');
-          if (member.target) assert.equal(member.target.entity, member.root, 'Fit moves the actual native hit root');
-        }
-        for (const member of group) for (const { instance } of member.renders) {
-          const { center: c, halfExtents: h } = instance.aabb;
-          for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
-            const p = new Vec3(c.x + sx * h.x, c.y + sy * h.y, c.z + sz * h.z);
-            const w = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15];
-            for (const axis of [0, 1, 2]) {
-              const projected = m[axis] * p.x + m[axis + 4] * p.y + m[axis + 8] * p.z + m[axis + 12];
-              assert.ok(w > 0 && Math.abs(projected) <= w + 1e-5,
-                `${member.key} full native mesh stays inside ${stereo ? 'both tracked eyes' : 'flat viewport'}`);
-            }
-          }
-        }
-      }
-      assertPolicy();
-    }
-  }
-  camera.camera.camera.xrViews = null; camera.setLocalEulerAngles(0, 0, 0); premiumMove(800, 450); tick();
+  assert.equal(notices.length, 3);
+  assertPolicy();
   for (const name of ['frutiger-aero--aero-aurora', 'frutiger-aqua']) { setTheme(name); tick(); assertPolicy(); }
   kit.reveal([settings, settingsRow, sibling], { delay: 0, stagger: 0 });
   for (let i = 0; i < 5; i++) tick();

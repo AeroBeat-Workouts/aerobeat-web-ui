@@ -79,6 +79,7 @@ export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect
 export { chevron as homeV2Chevron };
 export function calibrateIcon(g, x, y, ink, size = 32) { drawCalibrationIcon(g, x - size / 2, y - size / 2, size, ink); }
 
+export const MOUSE_WORKOUT_TOAST = 'Workouts require webcam or VR';
 const notices = new WeakMap();
 export function showMenuToast(kit, message) {
   notices.get(kit)?.(message);
@@ -114,7 +115,8 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   const utilityStride = utilitySize(m) + m.TARGET_GAP;
   const utilityWidth = utilities.length ? utilities.length * utilityStride + INNER : 0;
   const profileWidth = W - utilityWidth;
-  const out = [part(kit, 'v2-header-bg', 800, y, W, H, null, null, { pitchDegrees: 45 }),
+  const notice = headerToast(kit, W, H, m);
+  const out = [part(kit, 'v2-header-bg', 800, y, W, H, notice.draw, null, { pitchDegrees: 45 }),
     part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, H, (g, width) => {
       const compact = m.id === 'mobile' && utilities.length >= 4;
       const radius = m.id === 'vr' ? 48 : Math.max(19, m.ICON / 2), cx = (compact ? m.TARGET_GAP : INNER) + radius;
@@ -134,6 +136,7 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   hoverTip(kit, out[1], 'Personal Settings');
   const utilityParts = headerUtilities({ kit }, utilities);
   out.push(...utilityParts);
+  notice.bind(out);
   return Object.assign(out, { update(patch = {}) {
     utilityParts.update(patch);
     for (const item of out.slice(0, 2)) if (item.alive && !item.removing) item.redraw();
