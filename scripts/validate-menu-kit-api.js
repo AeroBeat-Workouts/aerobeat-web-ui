@@ -2735,19 +2735,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       const small = art(512), large = art(1024), selected = [];
       const params = (screen, name) => screen.parts.find(p => p.name === name).plateMat.params;
       try {
-        let loaded = null;
-        const cards = Array.from({ length: 7 }, (_, i) => ({ ...homeCard, id: `gpu-${i}`, artwork: small, completed: true,
-          heroArtwork() { selected.push(this.id); return loaded; } }));
+        const cards = Array.from({ length: 7 }, (_, i) => ({ ...homeCard, id: `gpu-${i}`, artwork: small, completed: true }));
         const model = { ...homeModel, rows: [{ id: 'gpu', cards }] };
-        const home = createHomeScreen({ kit, menu }, { model, actions: {} });
-        assert.deepEqual([...new Set(selected.splice(0))], ['gpu-0'], 'Only the centered hero requests larger art on initial paints');
+        const home = createHomeScreen({ kit, menu }, { model, actions: { heroChanged: id => selected.push(id) } });
+        assert.deepEqual(selected, ['gpu-0']);
         assert.equal(params(home, 'v2-hero').get('uCover'), small.coverTexture);
         const tile = params(home, 'v2-card-0-0');
         assert.deepEqual(tile.get('uCrop'), [.5, 1]);
         assert.ok(params(home, 'v2-card-0-2').get('uFade')[2] > 0, 'Partial roulette cover fades with ink');
-        const replace = art => { loaded = art; home.update(model); };
+        const replace = heroArtwork => home.update({ ...model, rows: [{ id: 'gpu', cards: [{ ...cards[0], heroArtwork }, ...cards.slice(1)] }] });
         replace(large);
-        assert.deepEqual([...new Set(selected)], ['gpu-0'], 'Only the centered hero requests larger art on refresh');
         assert.equal(params(home, 'v2-hero').get('uCover'), large.coverTexture);
         assert.equal(tile.get('uCover'), small.coverTexture);
         replace({ width: 256, height: 256 });
