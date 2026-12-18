@@ -2,6 +2,12 @@
 
 Latest verification in progress · aerobeat-web-ui-5vep · GitHub #426 · session-28e9355b-48f4-48bc-aee9-b7527c358fa6
 
+December 18, 1:43 PM ET: Resumed after the context failure. Re-handed unchanged 84d564bc to 467. Latest still serves the old 5e8ac126 icon and integration-BPSfkvfe.js, the same module captured on Spark-D. Next: when 467 serves 4039dd3d, verify Guest desktop and phone and capture the actual tab without overriding its icon. Report to bb75. Goal cap: Maximum safe integer.
+
+Derrick could not see the tab in the old page-only evidence. Replaced those Cookie copies in /home/derrick/aerobeat-review/logo/ with 01-tabs.png (unscaled Chromium crops), 02-preview.png (Latest initial playlist with only the icon link changed in the test browser), 03-icon-sizes.png (16/32/48 ICO and PNG) and README.txt. All four copies matched checksums. The crops match the original display pixels. This is a preview, not deployed proof. Tracker adds review. Fresh QA ddd6e40c-62fd-4bb1-838b-967a03210a73 confirmed running to inspect these images and instructions.
+
+## Earlier checks
+
 December 18: Latest is the review surface. The integration Lead (467) owns the final SDK pin and serving the game. No RC or Live changes. The December 17 inventory and local results follow below.
 
 Assembly branding/5vep-latest 84d564bc replays only the favicon change on 2609a820. The default SDK e3307663 lacked workoutGrade. Building with the requested 4a9e8d42 pin locally resolved it. The approved branding file, integration output and HTTP response matched exactly (4039dd3d, 9151 bytes). Chip Guest desktop and emulated phone opened the linked icon with no page exceptions. The unrelated local playlist warning remained. Cookie copies verified: /home/derrick/aerobeat-review/logo/5vep-r2/local/. Tracker adds latest-game.
