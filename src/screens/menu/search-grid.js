@@ -18,13 +18,13 @@ function drawCover(g, W, H, record, metrics) {
   const length = duration(record), suffix = length ? ` • ${length}` : '';
   const inner = W - 24, line = size * 1.25;
   g.font = `700 ${size}px ${FONT}`;
-  const wrap = suffix && g.measureText(record.name + suffix).width > inner;
+  const wrap = record.chartLabel || (suffix && g.measureText(record.name + suffix).width > inner);
   const strip = 2 * line + 16;
   g.fillStyle = ink.strip; g.fillRect(0, H - strip, W, strip);
   const style = { size, color: ink.text, max: inner };
   const y = H - strip + 8 + size + (wrap ? 0 : line / 2);
   text(g, clipped(g, record.name, inner, size) + (wrap ? '' : suffix), 12, y, style);
-  if (wrap) text(g, suffix.trimStart(), 12, y + line, style);
+  if (wrap) text(g, record.chartLabel ? record.chartLabel + suffix : suffix.trimStart(), 12, y + line, style);
   const x = W - 20, cy = 20;
   g.beginPath(); g.arc(x, cy, 16, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
   g.beginPath(); g.arc(x, cy, 11, 0, Math.PI * 2);
