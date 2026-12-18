@@ -43,7 +43,35 @@ export function createAuthoringScreen(context, { model, actions }) {
       row++;
     }
     function line(key, label, fn, options) { cell(key, label, fn, options); row++; }
-    line('title', tasks[s.task], null, { heading: true, align: 'left' });
+    function paged(items, list, stride, renderItem) {
+      if (previousList !== list) start = 0;
+      previousList = list;
+      const fits = Math.floor((count - row) / stride);
+      const limit = items.length > fits ? Math.max(1, Math.floor((count - row - 1) / stride)) : fits;
+      start = Math.min(start, Math.max(0, items.length - limit));
+      items.slice(start, start + limit).forEach((item, i) => renderItem(item, start + i));
+      if (items.length <= limit) return;
+      const jump = delta => { start = Math.max(0, start + delta * limit); screen.update(snapshot); };
+      const span = (width - gap) / 2;
+      cell('previous', 'Previous', start ? () => jump(-1) : null, { span });
+      cell('next', 'Next', start + limit < items.length ? () => jump(1) : null, { left: span + gap, span });
+    }
+    if (s.live && s.task !== 0) {
+      line('title', tasks[s.task], null, { heading: true, align: 'left' });
+      if (s.task === 3) line('upload', 'Upload Songs', actions.upload);
+      if (s.live.status) line('status', s.live.status, null, { align: 'left' });
+      if (s.task === 3) paged(s.live.uploads, 'uploads', 1, (item, n) => {
+        const failed = item.state === 'failed', span = Math.max(150, hit);
+        const label = `${item.state} · ${item.title}${item.error ? `\n${item.error}` : ''}`;
+        cell(`upload-${n}`, label, null, { align: 'left', span: failed ? width - span - gap : width });
+        if (failed) cell(`retry-${n}`, 'Retry', () => actions.retry(item.id), { left: width - span, span });
+        row++;
+      });
+      else s.samples.slice(0, count - row).forEach((item, i) => line(`item-${i}`, item.title, null, { align: 'left' }));
+      return;
+    }
+    if (s.live?.status) line('status', s.live.status, null, { align: 'left' });
+    else line('title', tasks[s.task], null, { heading: true, align: 'left' });
     if (s.task !== 0) {
       const hints = ['', 'Choose a playlist to edit', 'Choose a playlist to delete', 'Audio, cover art and song details', 'Choose a song to edit', 'Choose a song to delete'];
       line('hint', hints[s.task], null, { align: 'left' });
@@ -61,7 +89,8 @@ export function createAuthoringScreen(context, { model, actions }) {
       line('visibility', 'Visibility', null, { align: 'left' });
       choices(Object.keys(access).map(key => [key, key]), s.visibility, actions.visibility);
       line('access', access[s.visibility], null, { align: 'left' });
-      line('save', s.saved ? 'Draft saved · Not published' : s.songs.length ? 'Save draft' : 'Add a song to save', s.songs.length ? actions.save : null);
+      const saveLabel = s.live ? 'Save playlist' : s.saved ? 'Draft saved · Not published' : 'Save draft';
+      line('save', s.songs.length ? saveLabel : 'Add a song to save', s.songs.length ? actions.save : null);
       return;
     }
     const catalog = s.page === 'songs';
@@ -71,14 +100,9 @@ export function createAuthoringScreen(context, { model, actions }) {
     } else line('name', s.name, actions.rename, { align: 'left' });
     const items = catalog ? s.results : s.songs;
     const list = [s.page, s.query, s.provider].join(':');
-    if (previousList !== list) start = 0;
-    previousList = list;
-    if (!items.length) return line('empty', catalog ? 'No matching songs' : 'Add tracks from Songs', null);
-    const stride = catalog ? 1 : 2, fits = Math.floor((count - row) / stride);
-    const limit = items.length > fits ? Math.max(1, Math.floor((count - row - 1) / stride)) : fits;
-    start = Math.min(start, Math.max(0, items.length - limit));
-    items.slice(start, start + limit).forEach((item, i) => {
-      const n = start + i, span = Math.max(150, hit);
+    if (!items.length) line('empty', catalog ? 'No matching songs' : 'Add tracks from Songs', null);
+    paged(items, list, catalog ? 1 : 2, (item, n) => {
+      const span = Math.max(150, hit);
       const label = `${item.title} · ${item.artist}${kit.profile === 'mobile' ? '\n' : ' · '}${item.sourceLabel}`;
       cell(`track-${n}`, label, null, { align: 'left', span: catalog ? width - span - gap : width });
       if (catalog) line(`add-${n}`, item.added ? 'Remove' : 'Add', () => actions.add(item.id), { left: width - span, span, on: item.added });
@@ -93,12 +117,6 @@ export function createAuthoringScreen(context, { model, actions }) {
         row++;
       }
     });
-    if (items.length > limit) {
-      const jump = delta => { start = Math.max(0, start + delta * limit); screen.update(snapshot); };
-      const span = (width - gap) / 2;
-      cell('previous', 'Previous', start ? () => jump(-1) : null, { span });
-      cell('next', 'Next', start + limit < items.length ? () => jump(1) : null, { left: span + gap, span });
-    }
   }
   screen = createDualPanelScreen(context, { model: adapt(model), actions: { selectFilter: (_, id) => actions.task(id) } },
     { tabs: [{ key: 'filters', label: 'Create' }, { key: 'results', label: 'Workspace' }], render });
