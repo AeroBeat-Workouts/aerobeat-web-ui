@@ -80,6 +80,8 @@ export function setPalette(name) {
     tooltipFill: tokens.backing, tooltipOutline: tokens.border, tooltipText: tokens.text,
     kitSubText: tokens.muted,
   });
+  // Keep champagne gold for artwork; it is too faint for text on cream.
+  palette.highlightText = tokens && theme.baseId === 'new-years' ? '#896100' : palette.highlight;
   SOFT = palette.kitSubText;
   return true;
 }

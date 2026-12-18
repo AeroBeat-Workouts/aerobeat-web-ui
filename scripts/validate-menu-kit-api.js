@@ -680,6 +680,10 @@ for (const world of worlds) {
   assert.ok(world.description.trim(), `${world.id} needs a description`);
   assert.equal(world.gradient.length, 2);
 }
+assert.deepEqual(Object.fromEntries(worlds.map(row => [row.id, row.border])), {
+  'frutiger-aqua': null, 'winter-holidays': 'christmas-lights',
+  'new-years': 'gold-sparkle', 'frutiger-aero': 'white-lacquer',
+}, 'The four selectable worlds use their approved panel frames without selecting a study');
 const rows = api.themeList();
 assert.deepEqual(rows.filter(row => !row.adminOnly).map(row => row.id), baseIds);
 assert.equal(rows.length, 13); assert.equal(new Set(rows.map(row => row.id)).size, 13);
@@ -726,6 +730,7 @@ for (const [id, mode, values] of tokenCases) {
   api.setTheme(id); api.setPalette(mode);
   const [surface, text, muted, accent, border, backing] = values;
   assert.deepEqual(themeTokens(mode), { surface, text, muted, accent, border, backing });
+  assert.equal(api.palette.highlightText, id === 'new-years' ? '#896100' : accent, 'Only the New Year’s highlight ink differs from decorative gold');
   assert.deepEqual([api.palette.panelFill, api.palette.text, api.palette.mutedText, api.palette.highlight,
     api.palette.tooltipOutline, api.palette.tooltipFill], [surface, text, muted, accent, border, backing]);
   const controlSet = api.TOKEN_SETS[id === 'new-years' || (id === 'frutiger-aero' && mode === 'light') ? 'light' : 'dark'];
@@ -1620,6 +1625,7 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
   const paint = { font: '',
     save() { stack.push(this.font); }, restore() { this.font = stack.pop(); },
     scale() {}, beginPath() {}, closePath() {}, fillRect() {},
+    clip() {}, rect() {}, translate() {}, rotate() {}, ellipse() {},
     moveTo(...xy) { paths.push(['moveTo', ...xy]); }, lineTo(...xy) { paths.push(['lineTo', ...xy]); },
     fill() { fills.push(this.fillStyle); }, stroke() { strokes.push([this.strokeStyle, this.lineWidth]); },
     roundRect(...args) { rects.push(args); }, arc(...args) { arcs.push(args); },
