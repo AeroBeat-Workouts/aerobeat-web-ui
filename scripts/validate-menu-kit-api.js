@@ -5338,7 +5338,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 s.update({ ...noCover, videoFrame });
                 if (profile === 'vr') {
                   assert.equal(find('hud-song').h, compact.h, 'Centered video must not reserve album space');
-                  assert.equal(find('hud-center-video').y - find('hud-center-video').h / 2, panel.y - panel.h / 2 - 332);
+                  assert.equal(find('hud-center-video').y - find('hud-center-video').h / 2, panel.y - panel.h / 2);
                 } else {
                   assert.equal(find('hud-song').h, song.h);
                   mediaClip(painted(find('hud-song')), 16 / 9);

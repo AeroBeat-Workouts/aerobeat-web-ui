@@ -84,8 +84,7 @@ function buildPlaying(kit, menu, model, actions) {
     stat(W / 4, state.comboLabel, state.combo);
     if (state.multiplier != null) stat(3 * W / 4, state.multiplierLabel ?? 'Multiplier', state.multiplier);
   }
-  // Keep the VR video high enough to clear the lane sign by at least 10 px.
-  const screen = vr ? { width: 704, height: 396, y: top + 198 - 332 } : null;
+  const screen = vr ? { width: 704, height: 396, y: top + 198 } : null;
   // Playlist Complete ECG, scaled to fit between the artist and clock.
   const waves = [[.045, -.32, .039], [.121, 1, .046], [.205, -.55, .043], [.435, .25, .09], [.865, .18, .064]];
   function drawHeartbeat(g, x, y, width, fill, beat) {
