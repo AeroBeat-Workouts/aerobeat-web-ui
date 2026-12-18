@@ -9,7 +9,7 @@ import { buildHomeV2Bars, header, button as barButton, part, disableTarget } fro
 import { mock } from 'node:test';
 import { showMenuToast, headerUtilities, mountScrollInput } from '../src/menu-kit/index.js';
 import { modalPopup } from '../src/menu-kit/controls.js';
-import { keyboard } from '../src/menu-kit/text-entry.js';
+import { questKeyboard } from '../src/menu-kit/quest-keyboard.js';
 import { hoverTip } from '../src/menu-kit/v2-common.js';
 import { movingPart, scrollMotion, getScrollRegions } from '../src/menu-kit/scroll.js';
 import { sphereMesh, torusMesh, roundedBox } from '../../aerobeat-theme-frutiger-aqua/src/primitives.js';
@@ -776,7 +776,7 @@ try {
   const settingsRow = barButton(kit, 'settings-row', 800, 450, 300, 56, 'Settings', () => {});
   const sibling = barButton(kit, 'settings-sibling', 800, 550, 300, 56, 'Audio', () => {});
   const bars = buildHomeV2Bars({ kit, menu }, { utilities: [{ id: 'calibrate', icon: 'calibrate', label: 'Recalibrate', onSelect() {} }], onSelect() {} });
-  const keys = keyboard(kit, { bounds: { x: 800, y: 500, w: 760, h: 500, depth: 1.8 }, onKey() {}, onDone() {} });
+  const keys = questKeyboard(kit, { bounds: { x: 800, y: 500, w: 1300, h: 700, depth: 1.8 }, onKey() {}, onDone() {} });
   hoverTip(kit, settingsRow, 'Settings');
   const popup = modalPopup({ kit, menu }, { name: 'more', rows: [{ key: 'one', label: 'One' }], onSelect() {} });
   tick(); assertPolicy(); after(settingsRow, settings); after(sibling, settings); assert.notEqual(minOrder(settingsRow), minOrder(sibling));

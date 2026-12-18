@@ -6,7 +6,7 @@ export { bindMenuTheme } from './theme-bindings.js';
 export { BRAND_TYPOGRAPHY, BRAND_LOGO_URL, BRAND_PROVIDER_LOGO_URL, BRAND_FONT_URLS, loadBrandFonts } from '../brand/index.js';
 export { setTheme, themeList, themeWorlds } from './themes.js';
 export * from './kit.js';
-export { keyboard, createTextEntry } from './text-entry.js';
+export { createTextEntry } from './text-entry.js';
 export { questKeyboard } from './quest-keyboard.js';
 export { TOKEN_SETS, palette, setPalette, fillPanel, COVER_SCRIM } from './palette.js';
 export * from './v2-common.js';

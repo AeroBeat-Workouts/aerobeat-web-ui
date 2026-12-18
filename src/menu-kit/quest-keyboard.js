@@ -4,7 +4,7 @@ import { menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 import { rr, T, textFont } from './kit.js';
 
 // A floating clone of the Quest system keyboard, drawn with normal kit parts.
-// Same call contract as keyboard(): onKey(ch | 'back'), onDone, mode, doneName.
+// Call contract: onKey(ch | 'back'), onDone(value), onHide(value), mode, doneName (the hide key).
 // The keyboard also keeps its own readout value; Enter calls onDone(value).
 const LETTERS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm,.'];
 const HINTS = ['1234567890', '@#$&*()\'"', '%-+=/;:!?'];
@@ -18,7 +18,7 @@ const DOUBLE_SHIFT_MS = 400;
 const PRESS_MS = 120;
 
 /**
- * Bounds use centre coordinates: {x,y,w,h,depth?,inner?}, as keyboard().
+ * Bounds use centre coordinates: {x,y,w,h,depth?,inner?}; inner (default 24) is an inset on every edge.
  * Returns the slab plus every key part; remove them all to dismiss.
  * Optional value seeds the readout; maxLength caps it (onKey still fires).
  */
@@ -114,16 +114,19 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
   }
 
   // Hover is a brighter key: follow the host's native target hover each frame.
+  // Detach exactly once, when the keys are gone or the kit is disposed.
   const app = kit.menu?.app;
+  let attached = Boolean(app?.on), unregister = null;
+  const detach = () => { if (attached) { attached = false; app.off?.('update', onUpdate); } unregister?.(); unregister = null; };
   const onUpdate = () => {
-    if (keys.every(key => key.alive === false)) { app?.off?.('update', onUpdate); return; }
+    if (keys.every(key => key.alive === false)) { detach(); return; }
     for (const key of keys) {
       const hot = Boolean(key.target?.hover && !key.target?.disabled);
       if (hot !== Boolean(key.hot)) key.set({ hot });
     }
   };
-  app?.on?.('update', onUpdate);
-  kit.onDispose?.(() => app?.off?.('update', onUpdate));
+  if (attached) app.on('update', onUpdate);
+  unregister = kit.onDispose?.(detach) ?? null;
 
   function drawSlab(g, sw, sh, it) {
     const r = k * 0.42;
