@@ -59,7 +59,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const m = kit.metrics, L = kit.layout, narrow = m.id === 'mobile';
     // Orientation is a live viewport fact, independent of the selected text profile.
     const isPortrait = () => !menu.xr.active && (globalThis.innerWidth ?? L.width) < (globalThis.innerHeight ?? L.height);
-    const portrait = isPortrait();
+    // Phones have a full-width Workouts panel: stack the roulette below the cover.
+    const portrait = !narrow && isPortrait();
     const { TEXT_MIN, BODY, H2, H3, TARGET_MIN, TARGET_GAP } = m;
     const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2), CARD_GAP = TARGET_GAP;
     const BAND_TOP = L.centre.top + (narrow ? NARROW.sectionH + L.centre.top - (L.headerY + L.headerH / 2) : 0);
@@ -135,13 +136,14 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
       g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
       g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
-      if (p.artwork) coverRect(g, p.artwork, 0, 0, W, H);
+      if (p.artwork && !(narrow && hero)) coverRect(g, p.artwork, 0, 0, W, H);
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
       if (!thumbnail) {
         // Keep the entire Hero title at BODY, including a supplied unbroken name.
         const title = p.minutes == null ? p.name : `${p.name} ● ${p.minutes} min`;
         const lines = hero ? heroTitleLines(g, title, W - 2 * INNER, size) : [clipped(g, p.name, W - 24, size)];
         const lineH = size * 1.25, strip = hero ? lines.length * lineH + 2 * INNER : Math.max(44, TEXT_MIN * 2 + 8);
+        if (narrow && hero && p.artwork && H > strip) coverRect(g, p.artwork, 0, 0, W, H - strip);
         g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
         lines.forEach((line, i) => text(g, line, hero ? INNER : 12,
           hero ? H - strip + INNER + size + i * lineH : H - strip / 2 + size * .36, { size, color: sc.text }));
@@ -247,14 +249,15 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const baselineSide = Math.max(TARGET_MIN, (baselineLength - 8 * CARD_GAP) / 9);
       const stripW = portrait ? Math.max(baselineSide, 2 * TARGET_MIN + TARGET_GAP) : innerW;
       const stripX = portrait ? left + innerW - stripW / 2 : 800;
-      const stripTop = portrait ? top : bottom - TARGET_MIN - TARGET_GAP - baselineSide;
-      const heroW = portrait ? innerW - stripW - TARGET_GAP : innerW;
-      const heroH = portrait ? innerH : stripTop - TARGET_GAP - top;
-      const heroX = portrait ? left + heroW / 2 : 800, heroY = top + heroH / 2;
       const endSpace = TARGET_MIN + TARGET_GAP;
       const available = (portrait ? innerH : innerW) - 2 * endSpace;
       // Three whole targets plus two decorative half covers and four gaps.
-      const side = Math.max(TARGET_MIN, Math.min(portrait ? stripW : bottom - stripTop, available / 4 - CARD_GAP));
+      const baselineTop = bottom - TARGET_MIN - TARGET_GAP - baselineSide;
+      const side = Math.max(TARGET_MIN, Math.min(portrait ? stripW : bottom - baselineTop, available / 4 - CARD_GAP));
+      const stripTop = portrait ? top : narrow ? bottom - side : baselineTop;
+      const heroW = portrait ? innerW - stripW - TARGET_GAP : innerW;
+      const heroH = portrait ? innerH : stripTop - TARGET_GAP - top;
+      const heroX = portrait ? left + heroW / 2 : 800, heroY = top + heroH / 2;
       const stride = side + CARD_GAP, visible = Math.min(3, cards.length);
       const stripLength = visible * stride - CARD_GAP;
       const peek = Math.max(0, Math.min(CARD_GAP + side / 2, (available - stripLength) / 2));
