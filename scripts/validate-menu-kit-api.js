@@ -3551,8 +3551,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             let facts = freezeHome({ ...four, themes: themeModel.themes, reactive: { value: true, enabled: true, description } }); const screen = createThemeScreen({ kit: themeKit, menu }, { model: facts, actions }); screen.reveal({ delay: 0 }); const find = name => { const p = screen.parts.find(p => p.name === name); assert.ok(p, `Reactive/${profile}: ${name}`); return p; }, settle = sample => { for (let i = 0; i < 25; i++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
             for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
             const list = find('theme-list'), arrows = [find('theme-up'), find('theme-down')];
+            const viewport = find('theme-row-host-theme-0').scrollViewports[0];
             for (const p of arrows) {
               assert.equal(p.panel, list);
+              assert.ok(Math.abs(viewport.y + viewport.h + m.TARGET_GAP - (p.y - p.h / 2)) < .001,
+                `Theme/${profile}: crop and fade must reach the chevron gap`);
               assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN);
               assert.ok(Math.abs(p.y + p.h / 2 - (list.y + list.h / 2 - 24)) < .001, 'Theme controls stay pinned to the list bottom');
               for (const row of screen.parts.filter(r => r.name.startsWith('theme-row-') && !r.hidden && !r.disabled)) assert.ok(row.y + row.h / 2 + m.TARGET_GAP <= p.y - p.h / 2 + .001);

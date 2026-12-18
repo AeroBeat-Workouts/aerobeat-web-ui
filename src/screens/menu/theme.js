@@ -99,7 +99,9 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         const owner = panel('theme-list', list, (g) => {
           T(g, 'Theme', PAD, PAD + m.TARGET_MIN / 2 + m.H2 * 0.36, { size: m.H2, color: palette.text, max: inner });
         });
-        const viewport = { x: list.x - inner / 2, y: rowTop, w: inner, h: Math.max(0, visible * rowH + (visible - 1) * m.TARGET_GAP) };
+        // Page by whole rows, but let the next row fade right up to the chevron gap.
+        const viewport = { x: list.x - inner / 2, y: rowTop, w: inner,
+          h: Math.max(0, limit ? catalogBottom - m.TARGET_MIN - m.TARGET_GAP - rowTop : visible * pitch - m.TARGET_GAP) };
         offset = Math.max(0, Math.min(limit, offset));
         snapshot.themes.forEach((entry, index) => {
           const it = part(kit, `theme-row-${entry.id}`, list.x, rowTop + rowH / 2 + (index - offset) * pitch, inner, rowH, (g, W, H) => {
