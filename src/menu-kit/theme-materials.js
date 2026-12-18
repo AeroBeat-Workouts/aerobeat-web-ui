@@ -22,7 +22,7 @@ void main(){
 
 export const FRAME = `
 varying vec3 vNormal; varying vec3 vLocal; varying vec3 vWorld;
-uniform sampler2D uEnv; uniform sampler2D uFace; uniform vec2 uFrameSize; uniform float uInset;
+uniform sampler2D uEnv; uniform sampler2D uFace; uniform vec2 uFrameSize;
 uniform vec3 uColor; uniform float uMode; uniform float uTime;
 uniform float uAlpha; uniform float uFloor; uniform float uSink;
 float sd(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
@@ -30,10 +30,10 @@ float ring(vec2 p,float r){return 1.-smoothstep(${(STROKE_MIN / 2).toFixed(1)},$
 void main(){
  vec2 halfSize=uFrameSize*.5;
  // The slab front is ahead of the face: remove its center at every depth.
- if(sd(vLocal.xy,halfSize-uInset,18.-uInset)<0.)discard;
- // Seasonal paint and thin lacquer replace the generic outer glass.
+ if(sd(vLocal.xy,halfSize-10.,8.)<0.)discard;
+ // Seasonal paint replaces the generic outer glass; other styles keep their padded slab.
  bool sourceRim=sd(vLocal.xy,halfSize,18.)<=0.;
- if((uInset<10.||(uMode>.5&&uMode<2.5))&&!sourceRim)discard;
+ if(uMode>.5&&uMode<2.5&&!sourceRim)discard;
  vec2 p=vLocal.xy+halfSize;vec3 N=normalize(vNormal);
  float bevel=pow(1.-abs(N.z),.7);float light=.62+.38*max(dot(N,normalize(vec3(-.4,.7,1.))),0.);
  // Cheap environment sampling, not physical refraction.
@@ -117,8 +117,6 @@ const rr = (g, x, y, w, h, r) => {
   g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
 };
 
-export const frameInset = border => border === 'white-lacquer' ? 4 : 10;
-
 /** Paint once per content redraw, in actual part pixels. */
 export function paintFrame(g, W, H, border, edge = '#F6F9FC') {
   if (frameMode(border) >= 3) return;
@@ -132,7 +130,7 @@ export function paintFrame(g, W, H, border, edge = '#F6F9FC') {
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = gloss; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'source-over';
-    const width = frameInset(border), inset = width / 2;
+    const width = 4, inset = width / 2;
     rr(g, inset, inset, W - width, H - width, 18 - inset);
     const bevel = g.createLinearGradient(0, 0, 0, H);
     bevel.addColorStop(0, '#FFFFFF'); bevel.addColorStop(.68, edge); bevel.addColorStop(1, '#DBF2FF');

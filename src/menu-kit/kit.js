@@ -4,7 +4,7 @@
 import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, assertMenuThemeBound } from './theme-bindings.js';
 import { SOFT, palette } from './palette.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
-import { FRAME, FACE, frameMode, frameInset, paintFrame } from './theme-materials.js';
+import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
 import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT, PANEL_FRAME_OUTSET } from './metrics.js';
 import { drawCalibrationIcon } from './calibration-art.js';
 import { drawFullscreenIcon } from './fullscreen-art.js';
@@ -419,7 +419,10 @@ void main() {
     it.framed = framed;
     it.plateMat = framed ? it.framedPlateMat : it.nativePlateMat;
     setPartMaterial(it.plate, it.plateMat);
-    if (it.frameEntity) setPartMaterial(it.frameEntity, framed ? it.frameMat : it.nativeFrameMat);
+    if (it.frameEntity) {
+      it.frameEntity.enabled = !framed || theme.border !== 'white-lacquer';
+      setPartMaterial(it.frameEntity, framed ? it.frameMat : it.nativeFrameMat);
+    }
     if (framed) {
       const size = [...it.plateSize];
       const color = new pc.Color().fromString(themeTokens(palette.name)?.border ?? '#F6F9FC');
@@ -427,11 +430,9 @@ void main() {
       it.framedPlateMat.setParameter('uFrameSize', size);
       it.frameMat.setParameter('uColor', [color.r, color.g, color.b]);
       const mode = frameMode(theme.border);
-      const inset = frameInset(theme.border);
-      it.frameMat.setParameter('uInset', inset);
-      it.framedPlateMat.setParameter('uInset', inset);
-      // Opaque paint belongs on the exterior, not both visible slab caps.
-      it.frameMat.cull = inset < 10 || mode === 1 || mode === 2 ? pc.CULLFACE_BACK : pc.CULLFACE_NONE;
+      // Keep the thin stroke and fill coplanar: a raised slab separates them at oblique angles.
+      it.framedPlateMat.setParameter('uInset', theme.border === 'white-lacquer' ? 0 : 10);
+      it.frameMat.cull = mode === 1 || mode === 2 ? pc.CULLFACE_BACK : pc.CULLFACE_NONE;
       it.frameMat.setParameter('uMode', mode);
       it.frameMat.setParameter('uTime', frameTime);
       it.frameMat.setParameter('uEnv', environmentTexture());

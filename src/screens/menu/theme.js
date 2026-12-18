@@ -69,9 +69,15 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
       } else coverRect(g, null, x, y, w, h, 16);
     }
     function panel(name, slot, draw) { return part(kit, name, slot.x, (top + bottom) / 2, slot.w, bottom - top, draw, undefined, { v2Centre: true, frontFacing: m.id === 'vr' && slot === preview }); }
+    // The last step only travels the remaining distance, so the last card
+    // stops above the arrows rather than leaving a whole blank row below it.
+    const listHeight = limit ? catalogBottom - m.TARGET_MIN - m.TARGET_GAP - rowTop : visible * pitch - m.TARGET_GAP;
+    const lastStepSlack = Math.max(0, listHeight - (visible * pitch - m.TARGET_GAP));
+    const rowY = (index, value) => rowTop + rowH / 2 + (index - value) * pitch
+      + lastStepSlack * Math.max(0, value - limit + 1);
     function paintRows(value, busy = false) {
       bindings.forEach(({ it, place, index }) => {
-        place(list.x, rowTop + rowH / 2 + (index - value) * pitch, busy);
+        place(list.x, rowY(index, value), busy);
         if (browseBlocked(snapshot.themes[index])) disableTarget(menu, it, true);
       });
     }
@@ -101,10 +107,10 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         });
         // Page by whole rows, but let the next row fade right up to the chevron gap.
         const viewport = { x: list.x - inner / 2, y: rowTop, w: inner,
-          h: Math.max(0, limit ? catalogBottom - m.TARGET_MIN - m.TARGET_GAP - rowTop : visible * pitch - m.TARGET_GAP) };
+          h: Math.max(0, listHeight) };
         offset = Math.max(0, Math.min(limit, offset));
         snapshot.themes.forEach((entry, index) => {
-          const it = part(kit, `theme-row-${entry.id}`, list.x, rowTop + rowH / 2 + (index - offset) * pitch, inner, rowH, (g, W, H) => {
+          const it = part(kit, `theme-row-${entry.id}`, list.x, rowY(index, offset), inner, rowH, (g, W, H) => {
             const live = snapshot.themes[index];
             const focus = Number.isFinite(live.focusY) ? Math.max(0, Math.min(1, live.focusY)) : 0.5;
             art(g, live, 0, 0, W, H, focus);
