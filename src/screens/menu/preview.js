@@ -177,9 +177,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     if (Object.hasOwn(patch, 'song') && ui.song != null && patch.song !== ui.song && typeof actions.setSongPreview === 'function') {
       actions.setSongPreview(ui.song, false, part, input);
     }
-    const priorSong = ui.song;
     current.present(patch);
-    if (priorSong !== ui.song) actions.songEditorChanged?.(ui.song);
   }
   function buildBody(initial) {
     let view = initial, dead = false;

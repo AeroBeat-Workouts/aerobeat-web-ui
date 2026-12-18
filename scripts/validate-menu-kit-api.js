@@ -2763,17 +2763,21 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const library = createLibraryScreen({ kit, menu }, { model: { ...libraryModel, results: cards }, actions: {} });
         assert.equal(params(library, 'search-result-0').get('uCover'), small.coverTexture);
         library.remove();
-        const playlist = { ...previewModel.playlist, artwork: large, songs: [{ ...previewModel.playlist.songs[0], artwork: small }] };
-        const preview = createPreviewScreen({ kit, menu }, { model: { ...previewModel, playlist }, actions: { songEditorChanged: id => selected.push(id) } });
+        let songLarge = null, songReads = 0;
+        const playlist = { ...previewModel.playlist, artwork: small, largeArtwork: () => large,
+          songs: [{ ...previewModel.playlist.songs[0], artwork: small, largeArtwork() { songReads++; return songLarge; } }] };
+        const preview = createPreviewScreen({ kit, menu }, { model: { ...previewModel, playlist }, actions: {} });
+        assert.equal(songReads, 0, 'Song rows must not request large artwork');
         assert.equal(params(preview, 'preview-cover').get('uCover'), large.coverTexture);
         const row = params(preview, 'preview-song-host-song');
         assert.equal(row.get('uCover'), small.coverTexture);
         assert.deepEqual(row.get('uRect').slice(0, 2), [16, 12]);
         for (const part of preview.parts) part.show = part.want = 1;
         preview.parts.find(p => p.name === 'preview-song-host-song').target.onSelect('ray');
-        assert.equal(selected.at(-1), 'host-song');
+        assert.ok(songReads > 0);
         assert.equal(params(preview, 'preview-song-cover').get('uCover'), small.coverTexture);
-        preview.update({ ...previewModel, playlist: { ...playlist, songs: [{ ...playlist.songs[0], heroArtwork: large }] } });
+        songLarge = large;
+        preview.update({ ...previewModel, playlist });
         assert.equal(params(preview, 'preview-song-cover').get('uCover'), large.coverTexture);
         assert.equal(params(preview, 'preview-song-host-song').get('uCover'), small.coverTexture);
         preview.remove();

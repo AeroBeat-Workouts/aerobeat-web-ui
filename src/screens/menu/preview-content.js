@@ -100,7 +100,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     const h = Math.max(art, metaTop + metadataLines.length * pitch);
     return { art, beside, title, textX, metaTop, metadataLines, h };
   }
-  const headerArt = record => record.heroArtwork ?? record.artwork;
+  const headerArt = record => record.largeArtwork?.() ?? record.artwork;
   function header(kind, read, width) {
     const isPlaylist = kind === 'playlist', layout = headerLayout(read(), width, isPlaylist);
     return { height: layout.h, make: (x, y, W, H) => {

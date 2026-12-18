@@ -82,7 +82,7 @@ Home cards, Search/Library results, Preview playlists and songs, Pause and Betwe
 
 Optional Home `actions.heroChanged(playlistId)` reports the initial hero and settled changes. Publish a larger image or texture as `heroArtwork` on that card to upgrade only the hero; the roulette keeps `artwork`.
 
-Use 256-square textures for small covers and 512 for large ones. Preview takes the large cover in `playlist.artwork`. Optional `actions.songEditorChanged(songId)` reports user selection or `null` on close. Publish the selected song’s larger cover as `playlist.songs[].heroArtwork` for the editor. The list keeps `artwork`, which also serves as the editor fallback.
+Use 256-square textures for small covers and 512 for large ones. Preview reads optional `playlist.largeArtwork()` and `playlist.songs[].largeArtwork()` only for the corresponding header or open editor. Return the cached cover synchronously or null to fall back to `artwork`. Reads can repeat; call `update` when the texture arrives. Song rows always use `artwork`.
 
 Home combines supplied rows into one carousel and includes `today` if not already present. The hero follows the selected playlist and shows its name plus `minutes` when known. Three whole cards stay visible when available. Fading partial neighbors and moving cards cannot be selected. Completion marks reflect only supplied history.
 
