@@ -28,7 +28,7 @@
  * selectTheme is only a free browse/preview intent. switchTheme is the separate
  * explicit apply intent. Both run synchronously with actual native part/input.
  * Missing callbacks and supplied disabled flags gate their own targets. The
- * Switch control alone uses the kit Premium prompt and host onUpgrade when
+ * Switch control alone notifies the host via kit.onPremiumNotice when
  * locked, never protected switchTheme. Hosts own world/environment/palette/
  * reskin, persistence, fades, XR, playlist overrides and return routing.
  */

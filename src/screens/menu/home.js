@@ -42,16 +42,26 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     notifiedHero = id;
     if (id != null) actions.heroChanged?.(id);
   }
-  function install(next) {
+  // Give Community its own parts, scroll motions and bindings. A tab change
+  // must not replay the reveal animation or replace the carousel's targets.
+  let social;
+  function install(next, communityOnly = false) {
     const previousUI = { ...ui };
-    let candidate;
-    try { candidate = buildBody(next); if (revealed) candidate.reveal(revealOptions); }
-    catch (error) { candidate?.remove(); Object.assign(ui, previousUI); throw error; }
-    const old = current; current = candidate; old?.remove(); notifyHero();
+    let body, panel;
+    try {
+      if (!communityOnly) body = buildBody(next, false);
+      if (kit.metrics.id !== 'mobile' || ui.panel === 'community') panel = buildBody(next, true);
+      if (revealed) kit.reveal([...(body?.parts ?? []), ...(panel?.parts ?? [])], revealOptions);
+    } catch (error) {
+      body?.remove(); panel?.remove(); Object.assign(ui, previousUI); throw error;
+    }
+    if (body) { current?.remove(); current = body; }
+    social?.remove(); social = panel;
+    if (body) notifyHero();
   }
   function refresh() { if (!removed) install(current.model); }
 
-  function buildBody(initial) {
+  function buildBody(initial, communityOnly) {
     let snapshot = initial, dead = false, playlistCard = null;
     const before = new Set(kit.items), owned = [], motions = new Set(), scrollParts = new Set(), hoverCards = new Set(), bindings = [];
     const m = kit.metrics, L = kit.layout, narrow = m.id === 'mobile';
@@ -173,28 +183,53 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     let statsPanel, nextTwinkle = 0;
     function stats(x, W) {
-      const cx = W / 2, col = W > 400 ? 150 : 80, wide = W > 400;
+      const cx = W / 2, wide = W > 400, short = BAND_H < 620;
+      const gap = 12, tileW = (W - 2 * INNER - gap) / 2;
+      const gridTop = short ? 322 : 390;
+      const tileH = Math.min(m.id === 'vr' ? 130 : 111, Math.floor((BAND_H - gridTop - gap - (short ? 12 : INNER)) / 2));
+      const open = actions.openProgress ? (_, input) => invoke(actions.openProgress, statsPanel, input) : undefined;
       const days = wide ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-      statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, g => {
+      function drawProgress(g) {
         const p = snapshot.progress, done = p.completedDays, goal = p.goalDays;
-        text(g, 'My Goal', cx, 72, { size: H2, align: 'center' });
-        drawGoalRing(g, m, cx, 205, done, goal);
-        text(g, 'LEVEL', cx - col, 370, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
-        text(g, unknown(p.level), cx - col, 430, { size: H2, align: 'center' });
-        text(g, 'POINTS', cx + col, 370, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
+        text(g, 'My Goal', cx, short ? 36 : 54, { size: H2, align: 'center' });
+        drawGoalRing(g, m, cx, short ? 146 : 176, done, goal);
         const half = Math.max(...days.map(d => labelWidth(d, TEXT_MIN))) / 2, mark = Math.max(half, 16 + stroke(2) / 2) + 2;
         days.forEach((day, i) => {
           const dx = INNER + mark + i * (W - 2 * (INNER + mark)) / 6;
-          text(g, day, dx, 510, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
-          if (p.days[i] == null) text(g, '—', dx, 562, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
-          else check(g, dx, 555, p.days[i], 16, m);
+          const markY = gridTop - (short ? 25 : 34);
+          text(g, day, dx, short ? 270 : 316, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
+          if (p.days[i] == null) text(g, '—', dx, markY + 7, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
+          else check(g, dx, markY, p.days[i], 16, m);
         });
-      }, actions.openProgress ? (part, input) => invoke(actions.openProgress, part, input) : undefined),
-      () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, p.level, ...p.days]; });
-      const points = bind(part(kit, 'v2-points', x + col, 610 + dy, 150, 80,
-        (g, PW) => text(g, compactPoints(snapshot.progress.points), PW / 2, 58, { size: H2, align: 'center', max: PW - 12 }),
-        undefined, { kind: 'plate', noMat: true, depth: 1.7 }), () => [snapshot.progress.points]);
-      hoverTip(kit, points, () => `${snapshot.progress.points == null ? '—' : snapshot.progress.points.toLocaleString('en-US')} points`);
+      }
+
+      function stat(label, field, column, row, format, suffix = '') {
+        const read = () => snapshot.progress[field];
+        return bind(kit.add({ name: `v2-${label.toLowerCase()}`, kind: 'plate', noMat: true, depth: 1.7,
+          x: x + (column - .5) * (tileW + gap), y: BAND_TOP + gridTop + tileH / 2 + row * (tileH + gap),
+          w: tileW, h: tileH, onSelect: open,
+          draw(g, w, h, item) {
+            const value = read(), max = w - 12;
+            item.hidden = row === 1 && (!Number.isFinite(value) || value < 0);
+            item.syncTargetDisabled();
+            if (item.hidden) return;
+            rowBackground(g, w, h);
+            text(g, label, w / 2, h * .32, { size: TEXT_MIN, color: palette.mutedText, align: 'center', max });
+            let display = format(value) + suffix;
+            if (row === 1 && labelWidth(display, TEXT_MIN) > max) display = compactPoints(value) + suffix;
+            text(g, display, w / 2, h * .78, { size: fitSize(display, max, H2), align: 'center', max });
+          } }), () => [read()]);
+      }
+      const total = value => value.toLocaleString('en-US');
+      stat('LEVEL', 'level', 0, 0, unknown);
+      const points = stat('POINTS', 'points', 1, 0, compactPoints);
+      hoverTip(kit, points, () => `${snapshot.progress.points == null ? '—' : total(snapshot.progress.points)} points`);
+      const calories = stat('CALORIES', 'lifetimeEstimatedCalories', 0, 1, total);
+      hoverTip(kit, calories, 'Estimated calories burned', { height: tileH });
+      stat('TIME', 'lifetimeWorkoutMinutes', 1, 1, total, ' min');
+      // Native picking breaks equal overlaps by registration order. Let tiles win hover.
+      statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress, open),
+        () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }
     function feedState(name, x, width, read, retry = false) {
       bind(part(kit, name, x, bandMid() - 60, width, 300, (g, W) => {
@@ -330,7 +365,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       for (const [i, tab] of ['friends', 'activity'].entries()) button(kit, `v2-community-${tab}`, x + (i ? 1 : -1) * (tabW + TARGET_GAP) / 2, 262 + dy, tabW, TARGET_MIN,
         tab === 'friends' ? 'Friends' : 'Activity', (part, input) => {
           if (dead || removed || ui.community === tab) return;
-          ui.community = tab; invoke(actions.selectCommunity, tab, part, input); refresh();
+          ui.community = tab; invoke(actions.selectCommunity, tab, part, input);
+          if (!dead && !removed) install(current.model, true);
         }, ui.community === tab, true, { labelSize: fitSize('Activity', tabW - 18, H3) });
       part(kit, 'v2-community-divider', x, 262 + dy, TARGET_GAP, H3, (g, W, H) => {
         const width = stroke(2);
@@ -443,7 +479,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     let lastHoverAt = null;
     // Structural comparison uses only layout/content identities, never image serialization.
     function structure(s) {
-      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, ui.community, s.feed.status,
+      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status,
         ...s.rows.flatMap(r => [r.id, r.cards.length, ...r.cards.map(p => p.id)]), s.friends.status,
         ...s.friends.items.flatMap(p => [p.id, p.online]), s.activity.status,
         ...s.activity.items.flatMap(a => [a.id, a.playlist?.id, a.achievementId, a.achievementId ? a.event : null, a.achievementId ? a.name : null])];
@@ -467,16 +503,18 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       motions.clear(); scrollParts.clear(); hoverCards.clear(); bindings.length = 0;
     }
     try {
-      if (narrow) {
+      const slots = narrow ? null : L.columns([360, m.id === 'vr' ? 760 : Math.max(760, L.width - 2 * L.inset - 2 * L.columnGutter - 720), 360]);
+      if (communityOnly) {
+        const slot = slots ? slots[2] : L.centre;
+        community(slot.x, slot.w);
+      } else if (!slots) {
         panelSwitcher(ctx, { id: 'v2', selected: ui.panel,
           tabs: [{ key: 'stats', label: 'Progress' }, { key: 'workouts', label: 'Workouts' }, { key: 'community', label: 'Community' }],
           onSelect: tab => { if (!dead && !removed && ui.panel !== tab) { ui.panel = tab; invoke(actions.selectPanel, tab); refresh(); } } });
         if (ui.panel === 'stats') stats(L.centre.x, L.centre.w);
-        else if (ui.panel === 'community') community(L.centre.x, L.centre.w);
-        else workouts(L.centre.w);
+        else if (ui.panel !== 'community') workouts(L.centre.w);
       } else {
-        const slots = L.columns([360, m.id === 'vr' ? 760 : Math.max(760, L.width - 2 * L.inset - 2 * L.columnGutter - 720), 360]);
-        stats(slots[0].x, slots[0].w); workouts(slots[1].w); community(slots[2].x, slots[2].w);
+        stats(slots[0].x, slots[0].w); workouts(slots[1].w);
       }
       if (hoverCards.size) playlistCard = createPlaylistHover({ kit, menu, hoverCards });
       // hoverTip's keep:true singleton is kit-owned, shared with persistent bars.
@@ -502,7 +540,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         // Reapply clipping and authoritative disabled transitions, preserving native targets.
         for (const motion of motions) motion.paint();
       },
-      reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
+      remove };
   }
   // Some hosts supply today's daily separately from the archive.
   function withToday(next) {
@@ -511,12 +549,16 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const [first, ...rest] = rows;
     return { ...next, rows: [{ ...(first ?? { id: today.id }), cards: [today, ...(first?.cards ?? [])] }, ...rest] };
   }
-  current = buildBody(withToday(model));
-  notifyHero();
+  install(withToday(model));
   return {
-    get parts() { return current.parts; },
-    reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(input) { if (!removed) { const next = withToday(input); if (current.matches(next)) current.update(next); else install(next); } },
-    remove() { if (!removed) { removed = true; current.remove(); } },
+    get parts() { return social ? current.parts.concat(social.parts) : current.parts; },
+    reveal(options) { if (!removed) { kit.reveal(this.parts, options); revealed = true; revealOptions = options; } },
+    update(input) {
+      if (removed) return;
+      const next = withToday(input);
+      if (!current.matches(next)) install(next);
+      else { current.update(next); social?.update(next); }
+    },
+    remove() { if (!removed) { removed = true; current.remove(); social?.remove(); } },
   };
 }

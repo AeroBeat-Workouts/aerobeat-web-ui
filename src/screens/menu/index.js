@@ -1,6 +1,7 @@
 // @ts-check
 export { workoutGrade } from './workout-grade.js';
 // Native screen presenters only. No application boot, element registration or services.
+export { createDraft } from './create-draft.js';
 export { createIconSelectorScreen } from './icon-selector.js';
 export { createSettingsAchievementsScreen } from './settings-achievements.js';
 /** @typedef {import('./contracts.js').HomeModel} HomeModel */
@@ -34,6 +35,8 @@ export { createAccountPrivacyScreen } from './account-privacy.js';
 /** @typedef {import('./friends-contracts.js').FriendsModel} FriendsModel */
 /** @typedef {import('./friends-contracts.js').FriendsActions} FriendsActions */
 export { createFriendsScreen } from './friends.js';
+export { createSocialSettingsScreen } from './settings-social.js';
+export { createMultiplayerScreen, multiplayerOptionItems } from './multiplayer.js';
 /** @typedef {import('./audio-contracts.js').AudioModel} AudioModel */
 /** @typedef {import('./audio-contracts.js').AudioActions} AudioActions */
 export { createAudioScreen } from './audio.js';
@@ -182,6 +185,7 @@ export { createCameraMenuControlsScreen } from './camera-menu-controls.js';
 /** @typedef {import('./create-contracts.js').CreateModel} CreateModel */
 /** @typedef {import('./create-contracts.js').CreateActions} CreateActions */
 export { createCreateScreen } from './create.js';
+export { createAuthoringScreen } from './authoring.js';
 /** @typedef {import('./recordings-contracts.js').RecordingSlot} RecordingSlot */
 /** @typedef {import('./recordings-contracts.js').RecordingFeedback} RecordingFeedback */
 /** @typedef {import('./recordings-contracts.js').RecordingMoment} RecordingMoment */

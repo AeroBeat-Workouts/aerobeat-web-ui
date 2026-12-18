@@ -56,13 +56,15 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
       lists.push({ key, x, top: y, w: width, h, nodes, tops, scroll, stops, limit: stops.length - 1 });
     }
     if (s.view === 'more') {
-      const legal = s.legal.map(e => control(e, ENTRY_ACTION[e.kind]));
-      const personal = s.personal.map(e => control(e, ENTRY_ACTION[e.kind]));
+      // Sort each visible list, not the host's immutable snapshot. Phone has one list.
+      const entries = items => [...items].sort((a, b) => a.label.localeCompare(b.label, 'en'))
+        .map(e => control(e, ENTRY_ACTION[e.kind]));
       if (mobile) {
-        const nodes = [...personal, ...legal];
+        const nodes = entries([...s.legal, ...s.personal]);
         if (s.note) nodes.push(copy('data-review-note', [{ id: 'note', text: s.note, tone: 'muted' }], inner, { size: m.TEXT_MIN }));
         list('data-list', c.x, top, inner, bottom - top, nodes);
       } else {
+        const legal = entries(s.legal), personal = entries(s.personal);
         const colW = (inner - m.TARGET_GAP) / 2, rowTop = top + 64;
         headings.push({ text: s.legalTitle, x: PAD }, { text: s.personalTitle, x: PAD + colW + m.TARGET_GAP });
         const note = s.note ? copy('data-review-note', [{ id: 'note', text: s.note, tone: 'muted' }], inner, { size: m.TEXT_MIN }) : null;
@@ -120,16 +122,18 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
       } : undefined;
       const it = kit.add({ kind: 'plate', noMat: true, name: node.key, x, y, w: width, h: node.h, depth: 1.72,
         label: node.kind === 'control' ? node.control.label : undefined,
-        draw: (g, W, H, item) => {
+        draw: (g, W, H) => {
           const live = read();
           if (live.kind === 'control') {
-            const filled = live.primary && !item.disabled;
-            rr(g, 0, 0, W, H, 18); g.fillStyle = filled ? palette.cta : palette.rowFill; g.fill();
+            const unavailable = blocked(live), filled = live.primary && !unavailable;
+            if (!unavailable) {
+              rr(g, 0, 0, W, H, 18); g.fillStyle = filled ? palette.cta : palette.rowFill; g.fill();
+            }
             const label = live.control.label;
             measure.font = `700 ${m.BODY}px ${FONT}`;
             let size = m.BODY;
             while (size > m.TEXT_MIN && measure.measureText(label).width > W - 40) { size--; measure.font = `700 ${size}px ${FONT}`; }
-            fitText(g, label, W / 2, H / 2 + size * .36, { size, align: 'center', max: W - 24, color: filled ? palette.ctaText : item.disabled ? palette.mutedText : palette.text });
+            fitText(g, label, W / 2, H / 2 + size * .36, { size, align: 'center', max: W - 24, color: filled ? palette.ctaText : unavailable ? palette.mutedText : palette.text });
           } else {
             if (live.fill) { rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill(); }
             for (const line of live.lines) {

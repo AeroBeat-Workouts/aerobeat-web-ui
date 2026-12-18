@@ -11,7 +11,25 @@ export function createAvatarScreen({ kit, menu = kit.menu }, { model, actions })
   const editable = !model.disabled && typeof actions?.change === 'function';
   let value = model.value, mode = model.mode, drag;
   const listeners = new AbortController(), options = { capture: true, signal: listeners.signal };
-  const tick = () => actor?.tick(performance.now());
+  function press(o, d, source) {
+    if (!shown || dead || !actor || drag?.source || figure.target.disabled) return;
+    const p = menu.rayToDesign(o, d, figure.depth);
+    if (p && Math.abs(p.x - figure.x) <= figure.w / 2 && Math.abs(p.y - figure.y) <= figure.h / 2) {
+      drag = { source, x: p.x };
+    }
+  }
+  function tick() {
+    if (drag?.source) {
+      const ray = menu.xr.ray(drag.source);
+      const p = ray?.selecting && !figure.target.disabled && menu.rayToDesign(ray.o, ray.d, figure.depth);
+      if (!p) drag = null;
+      else {
+        actor.rotate((p.x - drag.x) * .012);
+        drag.x = p.x;
+      }
+    }
+    actor?.tick(performance.now());
+  }
   function change(next) {
     value = next; actions.change(value, mode); actor?.update(value, mode);
   }
@@ -25,7 +43,8 @@ export function createAvatarScreen({ kit, menu = kit.menu }, { model, actions })
       if (!image) return;
       const s = Math.min(W / image.width, H / image.height);
       g.drawImage(image, (W - image.width*s)/2, (H - image.height*s)/2, image.width*s, image.height*s);
-    }, undefined, plate);
+    // Native target for XR aim; the press listener follows the held source, not a click.
+    }, typeof actions?.createPreview === 'function' ? () => {} : undefined, plate);
     owned.push(figure);
     const width = Math.min((w - 48 - gap) / 2, 320);
     const buttons = ['flow', 'boxing'].map((key, i) => part(kit, `avatar-${key}`, x + (i ? 1 : -1)*(width + gap)/2, y, width, hit, (g,W,H) => {
@@ -86,6 +105,9 @@ export function createAvatarScreen({ kit, menu = kit.menu }, { model, actions })
     drag.x = p.x; e.preventDefault(); e.stopImmediatePropagation();
   }, options);
   canvas.addEventListener('lostpointercapture', e => { if (drag?.id === e.pointerId) drag = null; }, options);
+  if (typeof actions?.createPreview === 'function') {
+    listeners.signal.addEventListener('abort', menu.xr.onPress(press), { once: true });
+  }
   try { build(tab); } catch (error) { listeners.abort(); throw error; }
   return { get parts() { return owned.concat(controls?.parts ?? []); }, reveal,
     remove() { if (!dead) { dead = true; listeners.abort(); release({ actor, controls, owned }); } } };
