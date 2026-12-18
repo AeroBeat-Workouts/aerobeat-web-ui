@@ -35,7 +35,7 @@ export function drawGoalRing(g, m, x, y, done, target) {
     };
     digit(done, x - 46, palette.highlight);
     text(g, 'of', x, y + 13, { size: m.TEXT_MIN, color: palette.mutedText, weight: 400, align: 'center' });
-    digit(target, x + 46);
+    digit(target, x + 46, palette.text);
     text(g, 'DAYS', x, y + 63, { size: m.TEXT_MIN, color: palette.mutedText, align: 'center' });
   }
   g.restore();
