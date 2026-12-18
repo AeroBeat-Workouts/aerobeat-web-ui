@@ -5,6 +5,9 @@ Owner: session-06f3d9d1-7928-4bf7-9598-040351850733.
 Bead: aerobeat-web-ui-hqvv (GitHub #207). Design: aerobeat-web-ui-s1d (closed history).
 
 ## Current decision
+### Installed R4 audience check, December 17 at 7:37 PM ET
+Actual public manifests match467's R4 report: Game f1290cc2145de9dec6419ed0b0300a28dee31b80, Demo b7621de46c67a8ec2af780d87fbf0e8663bb7fd0, SDK c8d188ba01662996be3b5a0ab1c519e708ed7615. This confirms publication, not product acceptance. The hardware registry confirms bb75's assigned Spark-D CPU claim6986063645784f5686c58b918f5c90e1. The first nonblocking shared-lock attempt exited1 without launching a browser. bb75 then explicitly directed flock -w1800 behind467's R4 QA. Queued the existing actual Guest desktop/phone Personal→Friends→Global→Personal flow for both Latest consumers, with separate screenshot folders and captured exit codes. No score or completion injection, signed-in flow,570 playback, competing publication, or Pico browser/files.467 owns the one shared installed570 completion after Global lands. Next: collect the queued run, inspect actual audience screenshots/errors, obtain fresh affected review, then integrate467's separate completion evidence. Installed Scoreboard remains pending.
+
 ### Publication approved, December 17 at 6:13 PM ET
 Derrick via assigned Coordinatorbb75: "put scoreboard and end of playlist on latest." This explicitly clears the prior publication hold for the Scoreboard and end-of-playlist slice.467 is publishing; this Lead does not start a competing release. Approval is recorded on aerobeat-web-ui-1l3p/#436. Await467's exact installed build and actual desktop/phone Guest completion-retention and audience evidence, then review the affected artifacts before closing delivery. Local completion acceptance remains valid, but is not installed acceptance. The earlier hold statements below are historical, not a current stop.
 
