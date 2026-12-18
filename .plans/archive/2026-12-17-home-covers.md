@@ -1,8 +1,8 @@
 # Sharper Playlist of the Day covers without a slower Home
 
-Local candidate verified · aerobeat-web-ui-z0vt · #433 · Goal cap: Maximum safe integer
+Superseded Dec 18 · aerobeat-web-ui-z0vt · #433 · Goal cap: Maximum safe integer
 
-Only the large Home card loads the higher-resolution image. The thumbnail remains usable while it loads. No blocker remains for the candidate. Next: the integration owner can adopt both topic changes together and check the resulting release build when approved. Latest is unchanged.
+Do not integrate this separate loader. The shared cover loader in aerobeat-web-assembly-9c93t owns the 512 KTX2 Home hero and Latest checks. The original art, framing, overlays, fallback and selection requirements were handed to that owner. The results below describe only the earlier local candidate.
 
 ## Goal and diagnosis
 
