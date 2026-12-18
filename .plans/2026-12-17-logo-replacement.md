@@ -2,6 +2,8 @@
 
 Latest verification in progress · aerobeat-web-ui-5vep · GitHub #426 · session-28e9355b-48f4-48bc-aee9-b7527c358fa6
 
+December 18, 1:49 PM ET: Derrick approved the logo review, per bb75. The integration Lead has 84d564bc in the next batch. Independent QA ddd6e40c verified both Chromium crops and all requested sizes pixel for pixel. The full window shows the playlist landing, not Mouse/Webcam/VR setup. Keep the approved review as delivered; it does not prove setup or deployment. Close only after the served checks below.
+
 December 18, 1:43 PM ET: Resumed after the context failure. Re-handed unchanged 84d564bc to 467. Latest still serves the old 5e8ac126 icon and integration-BPSfkvfe.js, the same module captured on Spark-D. Next: when 467 serves 4039dd3d, verify Guest desktop and phone and capture the actual tab without overriding its icon. Report to bb75. Goal cap: Maximum safe integer.
 
 Derrick could not see the tab in the old page-only evidence. Replaced those Cookie copies in /home/derrick/aerobeat-review/logo/ with 01-tabs.png (unscaled Chromium crops), 02-preview.png (Latest initial playlist with only the icon link changed in the test browser), 03-icon-sizes.png (16/32/48 ICO and PNG) and README.txt. All four copies matched checksums. The crops match the original display pixels. This is a preview, not deployed proof. Tracker adds review. Fresh QA ddd6e40c-62fd-4bb1-838b-967a03210a73 confirmed running to inspect these images and instructions.
