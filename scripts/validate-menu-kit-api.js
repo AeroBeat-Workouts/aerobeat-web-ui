@@ -14,7 +14,7 @@ import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
 const originalPath2D = globalThis.Path2D;
 globalThis.Path2D = class { constructor(data) { this.data = data; } };
 
-const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'keyboard', 'createTextEntry', 'T', 'textFont', 'loadBrandFonts', 'rr', 'toggle', 'glyph', 'wrapLines',
+const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'questKeyboard', 'createTextEntry', 'T', 'textFont', 'loadBrandFonts', 'rr', 'toggle', 'glyph', 'wrapLines',
   'makeCanvas', 'mat', 'sunPill', 'coverDisc', 'coverRect', 'crown', 'crownBadge',
   'setPalette', 'fillPanel', 'hoverTip', 'scrollFadeMask', 'scrollViewport', 'part', 'button', 'rowBackground',
   'chevron', 'header', 'bottom', 'buildHomeV2Bars', 'avatar', 'check', 'clipped', 'movingPart', 'scrollMotion', 'getScrollRegions',
@@ -764,7 +764,7 @@ for (const shader of [FRAME, FACE]) {
   assert.match(shader, /gl_FragColor=vec4\(c\*a,a\)/);
 }
 assert.match(FACE, /vec2\(vUv\.x,1\.-vUv\.y\)/);
-assert.match(FACE, /sd\(p,uFrameSize\*\.5-10\.,8\.\)>0\.\)discard/);
+assert.match(FACE, /sd\(p,uFrameSize\*\.5-uInset,18\.-uInset\)>0\.\)discard/);
 assert.match(FRAME, /sd\(vLocal\.xy,halfSize-10\.,8\.\)<0\.\)discard/);
 assert.match(FRAME, /1\.-p\.y\/uFrameSize\.y/);
 assert.match(FRAME, /bool sourceRim=sd\(vLocal\.xy,halfSize,18\.\)<=0\./);
@@ -852,7 +852,8 @@ const pc = { Entity: UnitEntity, Vec3: UnitVec3, Mat4: mathPC.Mat4, ShaderMateri
 // Retain every recorder call; reuse equal primitive payloads within the native suite's heap budget.
 const textDraws = [], shapeDraws = [], fontWrites = [], fontpayloadcache = new Map(), shapepayloadcache = new Map();
 const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, clip() {}, rect() {},
-  stroke() {}, fillRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {}, drawImage() {},
+  stroke() {}, fillRect() {}, clearRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {},
+  drawImage(source) { assert.ok(!source?.coverTexture, 'GPU handles must never reach Canvas drawImage'); },
   arc(...args) { let payload = ['arc', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
   moveTo(...args) { let payload = ['moveTo', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
   lineTo(...args) { let payload = ['lineTo', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
@@ -951,6 +952,8 @@ try {
         assert.deepEqual(it.framedPlateMat.params.get('uFrameSize'), dimensions[i]);
         assert.equal(it.frameMat.params.get('uFace'), it.tex); assert.equal(it.plateMat.params.get('uTex'), it.tex);
         assert.equal(it.frameMat.blendType, 'premultiplied');
+        assert.equal(it.frameEntity.enabled, row.border !== 'white-lacquer');
+        assert.equal(it.framedPlateMat.params.get('uInset'), row.border === 'white-lacquer' ? 0 : 10);
         assert.equal(it.frameMat.cull, ['christmas-lights', 'gold-sparkle'].includes(row.border) ? pc.CULLFACE_BACK : pc.CULLFACE_NONE,
           'Seasonal paint renders exterior cap faces once; other frame styles retain their existing culling');
       }
@@ -1436,15 +1439,71 @@ try {
   const customInput = [...inputs][0];
   assert.equal(customInput.attributes['aria-label'], 'Country'); assert.equal(customInput.value, '123');
   customCleanup();
+  // gtj6w: the Quest system keyboard opens but never delivers text to the page, so every
+  // XR request uses the in-world Quest-style keyboard and never focuses a DOM input.
   runtime.xr.active = true;
-  const beforeKeyboard = liveKit.items.size, stopSearch = request('xr');
-  assert.equal(inputs.size, 1);
-  const xrSearch = [...inputs][0];
-  assert.equal(xrSearch.type, 'search'); assert.equal(xrSearch.id, 'search-v2-input');
-  assert.equal(globalThis.document.activeElement, xrSearch, 'XR search focuses synchronously');
-  assert.equal(liveKit.items.size, beforeKeyboard, 'XR search adds no world keys');
-  stopSearch(); stopSearch(); assert.equal(inputs.size, 0);
+  const handListeners = new Set();
+  runtime.hands.onState = fn => { handListeners.add(fn); return () => handListeners.delete(fn); };
+  const pressOn = name => { for (const fn of [...handListeners]) fn({ consumed: name ? { name } : null }); };
+  const qkeys = suffix => [...liveKit.items].filter(it => it.name === 'keyboard-slab' || it.name?.startsWith('key-') || it.name === 'keyboard-hide');
+  const checkKeys = (keys, bounds, label, inset = 24) => {
+    for (const [i, key] of keys.entries()) {
+      assert.ok(key.x - key.w / 2 >= bounds.left + inset - 1e-9 && key.x + key.w / 2 <= bounds.right - inset + 1e-9, `${label}: ${key.name} fits horizontally`);
+      assert.ok(key.y - key.h / 2 >= bounds.top + inset - 1e-9 && key.y + key.h / 2 <= bounds.bottom - inset + 1e-9, `${label}: ${key.name} is not clipped vertically`);
+      if (key.name === 'keyboard-slab') continue;
+      assert.ok(key.w >= liveKit.metrics.TARGET_MIN && key.h >= liveKit.metrics.TARGET_MIN, `${label}: ${key.name} minimum target`);
+      for (const other of keys.slice(i + 1)) if (other.name !== 'keyboard-slab') assert.ok(
+        Math.abs(key.x - other.x) + 1e-9 >= (key.w + other.w) / 2 + liveKit.metrics.TARGET_GAP
+        || Math.abs(key.y - other.y) + 1e-9 >= (key.h + other.h) / 2 + liveKit.metrics.TARGET_GAP, `${label}: ${key.name}/${other.name} gap`);
+    }
+  };
+  const beforeKeyboard = liveKit.items.size, xrDrafts = [], xrSearches = [], xrCanceled = [];
+  const searchBounds = liveKit.layout.columns([500, 1020])[1];
+  const field = { id: 'search-field-id', name: 'search-field' };
+  const stopSearch = entry.requestQuery({ value: 'daft', part: field, bounds: { x: searchBounds.x, y: searchBounds.y, w: searchBounds.w, h: searchBounds.h },
+    onChange: value => xrDrafts.push(value), onSubmit: value => xrSearches.push(value), onCancel: value => xrCanceled.push(value) });
+  assert.equal(inputs.size, 0, 'XR Search creates no DOM input');
+  assert.equal(globalThis.document.activeElement, null, 'XR Search never focuses a DOM input');
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  const searchKeys = qkeys();
+  assert.equal(searchKeys.find(it => it.name === 'keyboard-slab').text, 'daft', 'The keyboard readout starts from the existing query');
+  checkKeys(searchKeys, searchBounds, 'Search results column');
+  const searchKey = name => searchKeys.find(it => it.name === name);
+  pressOn(field.id); pressOn(null);
+  for (let i = 0; i < 4; i++) searchKey('key-back').target.onSelect('ray');
+  for (const ch of 'linkin park') searchKey(ch === ' ' ? 'key-space' : 'key-' + ch).target.onSelect('ray');
+  pressOn(searchKey('key-k').id); pressOn(field.id);
+  assert.equal(xrDrafts.at(-1), 'linkin park', 'Key presses build the query live');
+  assert.deepEqual(xrSearches, [], 'Typing does not search'); assert.deepEqual(xrCanceled, [], 'Own keys and the field keep focus');
+  assert.equal(globalThis.document.activeElement, null); assert.equal(inputs.size, 0);
+  searchKey('key-enter').target.onSelect('ray');
+  searchKey('key-enter').target.onSelect('ray');
+  stopSearch(); stopSearch();
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  assert.deepEqual(xrSearches, ['linkin park'], 'Enter submits the final query exactly once');
+  assert.deepEqual(xrCanceled, []); assert.equal(liveKit.items.size, beforeKeyboard); assert.equal(handListeners.size, 0);
+  // The hide key closes it keeping the value, without searching.
+  entry.requestQuery({ value: 'keep', onSubmit: value => xrSearches.push(value), onCancel: value => xrCanceled.push(value) });
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  qkeys().find(it => it.name === 'key-x').target.onSelect('ray');
+  qkeys().find(it => it.name === 'keyboard-hide').target.onSelect('ray');
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  assert.deepEqual(xrCanceled, ['keepx'], 'Hide keeps the typed value'); assert.deepEqual(xrSearches, ['linkin park']);
+  assert.equal(liveKit.items.size, beforeKeyboard); assert.equal(handListeners.size, 0);
+  // Focus leaves the field: a trigger press on any other target hides it, keeping the value.
+  entry.requestQuery({ value: 'away', part: field, onSubmit: value => xrSearches.push(value), onCancel: value => xrCanceled.push(value) });
+  pressOn(field.id); pressOn('v2-nav-home');
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  assert.deepEqual(xrCanceled, ['keepx', 'away'], 'Pressing another target hides the keyboard'); assert.deepEqual(xrSearches, ['linkin park']);
+  assert.equal(liveKit.items.size, beforeKeyboard); assert.equal(handListeners.size, 0);
+  // Route/XR cleanup is silent and keeps the host's query.
+  const stopClosed = entry.requestQuery({ value: 'keep', onSubmit: value => xrSearches.push(value), onCancel: value => xrCanceled.push(value) });
+  for (let frame = 0; frame < 4; frame++) tick(.1);
+  stopClosed(); for (let frame = 0; frame < 4; frame++) tick(.1);
+  assert.deepEqual(xrSearches, ['linkin park']); assert.deepEqual(xrCanceled, ['keepx', 'away']); assert.equal(liveKit.items.size, beforeKeyboard);
   assert.equal(submitted.length, 2); assert.equal(canceled.length, 1);
+  // Flat native search: composition, change and soft-Enter commits.
+  runtime.xr.active = false;
   const drafts = [], commits = [];
   entry.requestQuery({ onChange: value => drafts.push(value), onSubmit: value => commits.push(value) });
   const ime = globalThis.document.activeElement;
@@ -1477,76 +1536,43 @@ try {
     field.dispatchEvent(new Event('blur'));
     assert.equal(inputs.size, 0);
   }
-  assert.deepEqual(xrCommits, ['dance', '', 'abcde', 'queen', 'rock', 'pop'], 'XR commits the final bounded DOM value once without an input event');
-  const stopKeyboard = entry.requestName({ value: '', onChange: value => changed.push(value), onSubmit: value => submitted.push(value) });
-  for (let frame = 0; frame < 4; frame++) tick(.1);
-  const keyboardParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'name-keyboard-done');
-  assert.equal(keyboardParts.length, 30); assert.equal(inputs.size, 0, 'XR names use world parts, not a DOM input');
-  const worldKey = name => keyboardParts.find(it => it.name === name);
-  const q = worldKey('key-q'), done = worldKey('name-keyboard-done');
-  const keyboardMetrics = liveKit.metrics, keyboardBounds = liveKit.layout.centre;
-  const keyboardPitch = keyboardMetrics.TARGET_MIN + keyboardMetrics.TARGET_GAP;
-  assert.deepEqual([q.x, q.y, q.w, q.h, q.size, q.depth],
-    [keyboardBounds.x - 4.5 * keyboardPitch, keyboardBounds.y - 1.5 * keyboardPitch, keyboardMetrics.TARGET_MIN, keyboardMetrics.TARGET_MIN, keyboardMetrics.BODY, 1.8], 'Keys use the selected profile within the common centre');
-  assert.deepEqual([done.x, done.y, done.w, done.h, done.size, done.depth],
-    [keyboardBounds.x, keyboardBounds.y + 1.5 * keyboardPitch, 220, keyboardMetrics.TARGET_MIN, keyboardMetrics.BODY, 1.8], 'Done occupies the measured common utility row');
-  for (const key of keyboardParts) {
-    assert.ok(key.x - key.w / 2 >= keyboardBounds.left + 24 && key.x + key.w / 2 <= keyboardBounds.right - 24);
-    assert.ok(key.y - key.h / 2 >= keyboardBounds.top + 24 && key.y + key.h / 2 <= keyboardBounds.bottom - 24);
-    assert.equal(key.depth, 1.8, 'Keyboard shares the owning panel depth');
-  }
-  for (const [i, part] of keyboardParts.entries()) {
-    assert.ok(part.w >= keyboardMetrics.TARGET_MIN && part.h >= keyboardMetrics.TARGET_MIN);
-    for (const other of keyboardParts.slice(i + 1)) assert.ok(
-      Math.abs(part.x - other.x) + 1e-9 >= (part.w + other.w) / 2 + keyboardMetrics.TARGET_GAP
-      || Math.abs(part.y - other.y) + 1e-9 >= (part.h + other.h) / 2 + keyboardMetrics.TARGET_GAP,
-      `${part.name} and ${other.name} retain the approved target gap`);
-  }
-  q.target.onSelect('ray'); worldKey('key-_').target.onSelect('ray'); worldKey('key-back').target.onSelect('ray');
-  worldKey('key-digits').target.onSelect('ray'); assert.equal(q.label, '1');
-  q.target.onSelect('ray'); assert.equal(changed.at(-1), 'q1');
-  done.target.onSelect('ray'); stopKeyboard();
-  for (let frame = 0; frame < 4; frame++) tick(.1);
-  assert.equal(submitted.at(-1), 'q1'); assert.equal(liveKit.items.size, beforeKeyboard);
-
-  // Names/handles retain literal underscores.
+  assert.deepEqual(xrCommits, ['dance', '', 'abcde', 'queen', 'rock', 'pop'], 'Native search commits the final bounded DOM value once without an input event');
+  runtime.xr.active = true;
+  // Names keep literal underscores (Quest symbols page) and the supplied length limit.
+  const nameBounds = { x: 800, w: 1140, y: liveKit.layout.centre.bottom - 283, h: 566, inner: 0, depth: 1.8 };
   const namesChanged = [], namesSubmitted = [], namesCanceled = [];
-  const stopName = entry.requestQuery({ mode: 'name', value: 'ab', maxLength: 3,
+  const stopName = entry.requestQuery({ mode: 'name', value: 'ab', maxLength: 3, bounds: nameBounds,
     onChange: value => namesChanged.push(value), onSubmit: value => namesSubmitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
-  const nameParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'name-keyboard-done');
+  const nameParts = qkeys(); assert.equal(inputs.size, 0, 'XR names use world parts, not a DOM input');
+  checkKeys(nameParts, { left: nameBounds.x - nameBounds.w / 2, right: nameBounds.x + nameBounds.w / 2, top: nameBounds.y - nameBounds.h / 2, bottom: nameBounds.y + nameBounds.h / 2 }, 'Handle', 0);
+  assert.ok(nameParts.every(it => it.depth === 1.8), 'Keyboard shares the owning panel depth');
   const nameKey = name => nameParts.find(it => it.name === name);
-  nameKey('key-_').target.onSelect('ray');
-  assert.equal(namesChanged.at(-1), 'ab_', 'Name mode must not substitute a space for the literal handle underscore');
+  nameKey('key-symbols').target.onSelect('ray'); nameKey('key-shift').target.onSelect('ray');
+  assert.equal(namesChanged.at(-1), 'ab_', 'Name mode keeps a literal underscore');
   nameKey('key-q').target.onSelect('ray'); assert.equal(namesChanged.at(-1), 'ab_', 'Name mode retains the supplied length limit');
   nameKey('key-back').target.onSelect('ray'); assert.equal(namesChanged.at(-1), 'ab');
-  nameKey('key-digits').target.onSelect('ray'); nameKey('key-q').target.onSelect('ray');
-  assert.equal(namesChanged.at(-1), 'ab1', 'Name mode shares the normal digit-toggle keyboard');
-  assert.equal(nameParts.length, 30); nameKey('name-keyboard-done').target.onSelect('ray'); stopName(); stopName();
+  nameKey('key-q').target.onSelect('ray'); assert.equal(namesChanged.at(-1), 'ab1', 'The symbols page types digits');
+  nameKey('key-enter').target.onSelect('ray'); stopName(); stopName();
   for (let frame = 0; frame < 4; frame++) tick(.1);
   assert.deepEqual(namesSubmitted, ['ab1']); assert.equal(liveKit.items.size, beforeKeyboard);
-  // Email adds punctuation beside Done without changing Search or Handle keys.
+  // Email flanks the space bar with @ and . keys.
   const emailsChanged = [], emailsSubmitted = [], emailsCanceled = [];
-  const stopEmail = entry.requestQuery({ mode: 'email', value: 'a', maxLength: 8,
+  const stopEmail = entry.requestQuery({ mode: 'email', value: 'a', maxLength: 8, bounds: nameBounds,
     onChange: value => emailsChanged.push(value), onSubmit: value => emailsSubmitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
-  const emailParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'email-keyboard-done');
-  const emailKey = name => emailParts.find(it => it.name === name);
-  assert.equal(emailParts.length, 32); assert.equal(inputs.size, 0);
-  for (const [i, part] of emailParts.entries()) {
-    assert.ok(part.w >= keyboardMetrics.TARGET_MIN && part.h >= keyboardMetrics.TARGET_MIN);
-    for (const other of emailParts.slice(i + 1)) assert.ok(
-      Math.abs(part.x - other.x) + 1e-9 >= (part.w + other.w) / 2 + keyboardMetrics.TARGET_GAP
-      || Math.abs(part.y - other.y) + 1e-9 >= (part.h + other.h) / 2 + keyboardMetrics.TARGET_GAP,
-      `Email ${part.name} and ${other.name} retain the approved gap`);
-  }
-  for (const name of ['key-_', 'key-b', 'key-@', 'key-q', 'key-digits', 'key-q', 'key-.', 'key-c']) emailKey(name).target.onSelect('ray');
-  assert.equal(emailsChanged.at(-1), 'a_b@q1.c', 'Email retains literal underscore, punctuation and digits');
-  emailKey('key-x').target.onSelect('ray'); assert.equal(emailsChanged.at(-1), 'a_b@q1.c', 'Email retains the supplied length bound');
-  emailKey('key-back').target.onSelect('ray'); assert.equal(emailsChanged.at(-1), 'a_b@q1.');
-  emailKey('key-c').target.onSelect('ray'); emailKey('email-keyboard-done').target.onSelect('ray'); stopEmail(); stopEmail();
+  const emailParts = qkeys(), emailKey = name => emailParts.find(it => it.name === name);
+  assert.equal(inputs.size, 0); assert.ok(emailKey('key-email-at') && emailKey('key-email-dot'));
+  checkKeys(emailParts, { left: nameBounds.x - nameBounds.w / 2, right: nameBounds.x + nameBounds.w / 2, top: nameBounds.y - nameBounds.h / 2, bottom: nameBounds.y + nameBounds.h / 2 }, 'Email', 0);
+  for (const name of ['key-b', 'key-email-at', 'key-q', 'key-email-dot', 'key-c']) emailKey(name).target.onSelect('ray');
+  assert.equal(emailsChanged.at(-1), 'ab@q.c', 'Email types @ and .');
+  for (const name of ['key-x', 'key-y', 'key-z']) emailKey(name).target.onSelect('ray');
+  assert.equal(emailsChanged.at(-1), 'ab@q.cxy', 'Email retains the supplied length bound');
+  emailKey('key-back').target.onSelect('ray'); assert.equal(emailsChanged.at(-1), 'ab@q.cx');
+  emailKey('key-enter').target.onSelect('ray'); stopEmail(); stopEmail();
   for (let frame = 0; frame < 4; frame++) tick(.1);
-  assert.deepEqual(emailsSubmitted, ['a_b@q1.c']); assert.equal(liveKit.items.size, beforeKeyboard);
+  assert.deepEqual(emailsSubmitted, ['ab@q.cx']); assert.equal(liveKit.items.size, beforeKeyboard);
+  delete runtime.hands.onState;
   runtime.xr.active = false;
   entry.requestQuery({ mode: 'email', value: 'parent@example.org', label: 'Parent email', maxLength: 128,
     onChange: value => emailsChanged.push(value), onSubmit: value => emailsSubmitted.push(value) });
@@ -1556,7 +1582,7 @@ try {
   assert.equal(emailInput.attributes['aria-label'], 'Parent email');
   emailInput.value = 'a_b@q1.c'; emailInput.dispatchEvent(new Event('input'));
   assert.equal(emailsChanged.at(-1), 'a_b@q1.c');
-  keyEvent(emailInput, 'Enter'); assert.deepEqual(emailsSubmitted, ['a_b@q1.c', 'a_b@q1.c']); assert.equal(inputs.size, 0);
+  keyEvent(emailInput, 'Enter'); assert.deepEqual(emailsSubmitted, ['ab@q.cx', 'a_b@q1.c']); assert.equal(inputs.size, 0);
   entry.requestQuery({ mode: 'email', value: 'cancel@example.org', onCancel: value => emailsCanceled.push(value) });
   assert.equal([...inputs][0].attributes['aria-label'], 'Email'); keyEvent([...inputs][0], 'Escape');
   assert.deepEqual(emailsCanceled, ['cancel@example.org']); assert.equal(inputs.size, 0);
@@ -1584,7 +1610,7 @@ try {
   liveBars.update({ selected: 'one' });
   assert.equal(textures.length, disposedTextures, 'Dead bars do not redraw disposed parts');
   assert.equal(inputs.size, 0, 'Kit disposal removes active native input');
-  assert.equal(submitted.length, 3); assert.equal(canceled.length, 1, 'Disposal is silent');
+  assert.equal(submitted.length, 2); assert.equal(canceled.length, 1, 'Disposal is silent');
   assert.throws(() => request('late'), /disposed/);
   globalThis.document = canvasDocument;
   assert.equal(listeners.size, 0); assert.equal(runtime.hands.targets.length, 0); assert.equal(liveKit.items.size, 0);
@@ -2311,10 +2337,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           actions: { ...actions, openProgress: (...args) => goalCalls.push(args) } });
         if (profile !== 'mobile') {
           const stats = firstHome.parts.find(part => part.name === 'v2-stats');
-          assert.ok(stats?.target, 'My Goal has a native progress target');
-          stats.show = stats.want = 1; stats.target.onSelect('ray');
-          assert.deepEqual(goalCalls, [[stats, 'ray']]);
-          assert.ok(firstHome.parts.find(part => part.name === 'v2-points')?.target, 'Points retains its hover target');
+          assert.ok(stats && !stats.target, 'My Goal is display-only even when the host supplies openProgress');
         }
         assert.ok(firstHome.parts.length > 0);
         for (const method of ['reveal', 'update', 'remove']) assert.equal(typeof firstHome[method], 'function');
@@ -2383,30 +2406,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const totals = (lifetimeEstimatedCalories, lifetimeWorkoutMinutes) => progressHome.update({ ...homeModel,
           progress: { ...homeModel.progress, lifetimeEstimatedCalories, lifetimeWorkoutMinutes } });
         const labels = part => { ink.length = 0; part.redraw(); return ink.map(t => t.value); };
-        assert.ok(calories.hidden && time.hidden);
-        assert.ok(progressHome.parts.indexOf(calories) < progressHome.parts.indexOf(stats),
-          'Register Calories before the enclosing panel so native hover picks the tile first');
-        totals(12480, 1560);
-        assert.deepEqual(labels(calories), ['CALORIES', '12,480']);
-        assert.deepEqual(labels(time), ['TIME', '1,560 min']);
-        assert.ok(!calories.hidden && !time.hidden);
-        assert.ok(level.x === calories.x && points.x === time.x && level.x < points.x && level.y < calories.y);
+        for (const item of [stats, level, points, calories, time]) assert.ok(!item.target && !item.hidden);
+        assert.deepEqual(labels(time), ['TIME', '—']);
+        assert.deepEqual(labels(calories), ['CALORIES', '—']);
+        progressHome.update({ ...homeModel, progress: { ...homeModel.progress, level: 1, points: 1400000,
+          lifetimeEstimatedCalories: 5123.75, lifetimeWorkoutMinutes: 269.2 } });
+        assert.deepEqual(labels(level), ['LEVEL', '1']);
+        assert.deepEqual(labels(points), ['POINTS', '1.4m']);
+        assert.deepEqual(labels(calories), ['CALORIES', '5.1k']);
+        assert.deepEqual(labels(time), ['TIME', '4h:29m']);
+        assert.ok(level.x === time.x && points.x === calories.x && level.x < points.x && level.y < time.y);
         assert.ok(time.y + time.h / 2 <= stats.y + stats.h / 2);
         labels(stats);
         const week = ink.filter(t => ['M', 'MON', 'T', 'TUE', 'W', 'WED', 'THU', 'F', 'FRI', 'S', 'SAT', 'SUN'].includes(t.value));
         assert.equal(week.length, 7);
         assert.ok(week.every(t => t.y > ink.find(v => v.value === 'DAYS').y && stats.y - stats.h / 2 + t.y < level.y - level.h / 2));
-        calories.show = calories.want = 1;
-        for (const tick of updates) tick(.1);
-        calories.target.hover = calories.target.live = true;
-        api.updateV2Common(homeKit, .1);
-        const tip = [...homeKit.items].find(p => p.name === 'v2-tooltip');
-        assert.ok(!tip.hidden); assert.equal(labels(tip).join(' '), 'Estimated calories burned');
-        calories.target.onSelect('ray'); assert.ok(goalCalls.at(-1)?.[0] === stats && goalCalls.at(-1)[1] === 'ray');
-        totals(null, 0); assert.ok(calories.hidden && calories.target.disabled); assert.deepEqual(labels(time), ['TIME', '0 min']);
-        totals(0, null); assert.ok(time.hidden); assert.deepEqual(labels(calories), ['CALORIES', '0']);
-        totals('42', Infinity); assert.ok(calories.hidden && time.hidden);
-        totals(1234567890, 1234567890); assert.ok(labels(time)[1].endsWith(' min'));
+        totals(null, 0); assert.deepEqual(labels(calories), ['CALORIES', '—']); assert.deepEqual(labels(time), ['TIME', '0h:00m']);
+        totals(0, null); assert.deepEqual(labels(time), ['TIME', '—']); assert.deepEqual(labels(calories), ['CALORIES', '0']);
+        totals(42.16, 59.9); assert.equal(labels(calories)[1], '42.2'); assert.equal(labels(time)[1], '1h:00m');
+        totals(1234567890, 65); assert.equal(labels(calories)[1], '1.2b'); assert.equal(labels(time)[1], '1h:05m');
+        assert.deepEqual(goalCalls, []);
         progressHome.remove();
       } finally { homeKit.dispose(); }
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
@@ -2719,6 +2738,22 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.deepEqual(calls.at(-1), ['filter', 'popular']);
         }
         firstLibrary.update(libraryModel);
+        if (profile !== 'mobile') {
+          // gtj6w F2: hiding the keyboard (or leaving the field) keeps the typed text, like Search, and never searches.
+          let entry = null; const queries = [];
+          const typed = createLibraryScreen({ kit: libraryKit, menu }, { model: libraryModel, actions: { ...actions,
+            setQuery: q => queries.push(q), requestQuery: options => { entry = options; return () => {}; } } });
+          typed.reveal({ delay: 0 });
+          const field = typed.parts.find(part => part.name === 'search-field');
+          const select = () => { entry = null; field.show = field.want = 1; field.target.onSelect('ray'); assert.ok(entry, `${profile}: Library field opens text entry`); };
+          select(); entry.onChange('lib keep'); entry.onCancel('lib keep');
+          select(); assert.equal(entry.value, 'lib keep', `${profile}: Library keeps hidden-keyboard text for the next open`);
+          entry.onCancel('lib keep'); assert.deepEqual(queries, [], 'Hiding the Library keyboard does not search');
+          typed.update({ ...libraryModel, query: 'host query' });
+          select(); assert.equal(entry.value, 'host query', 'A new host query replaces the kept draft');
+          entry.onSubmit('lib done'); assert.deepEqual(queries, ['lib done']);
+          typed.remove();
+        }
         const candidate = createLibraryScreen({ kit: libraryKit, menu }, { model: libraryModel, actions: {} });
         candidate.reveal({ delay: 0 });
         const inactive = candidate.parts.find(part => part.name === 'search-result-0');
@@ -2749,6 +2784,87 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       modifiers: [{ id: 'host-modifier', label: 'Host option', selected: false, locked: false, disabled: false }],
       settings: { difficulty: 'auto', charts: 'aerobeat', chartsLocked: true, beatsaverAvailable: true }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
       progress: { label: 'Host progress', detail: 'Unknown score' }, start: { label: 'Start', enabled: true, reason: null }, busy: false, message: null, initialPanel: 'workout' });
+    function checkDisc(screen, model, name) {
+      const artwork = { width: 256, height: 256, coverTexture: {} };
+      artwork.coverTexture.self = artwork.coverTexture;
+      screen.update({ ...model, song: { ...model.song, artwork } });
+      const params = screen.parts.find(p => p.name === name).plateMat.params;
+      assert.equal(params.get('uCover'), artwork.coverTexture);
+      assert.equal(params.get('uRadius'), 34);
+      assert.deepEqual(params.get('uRect'), [20, 18, 68, 68]);
+      screen.update(model);
+    }
+    // Exercise real menu redraws with borrowed, non-serializable GPU objects.
+    {
+      const kit = api.createKit(menu, pc, { profile: 'desktop' });
+      const art = (width, height = 256) => {
+        const coverTexture = { destroy() { assert.fail('Host owns cover lifetime'); } };
+        coverTexture.self = coverTexture;
+        return { width, height, coverTexture };
+      };
+      const small = art(512), large = art(512, 512), selected = [];
+      const params = (screen, name) => screen.parts.find(p => p.name === name).plateMat.params;
+      try {
+        const cards = Array.from({ length: 7 }, (_, i) => ({ ...homeCard, id: `gpu-${i}`, artwork: small, completed: true }));
+        const model = { ...homeModel, rows: [{ id: 'gpu', cards }] };
+        const home = createHomeScreen({ kit, menu }, { model, actions: { heroChanged: id => selected.push(id) } });
+        assert.deepEqual(selected, ['gpu-0']);
+        function checkInk(screen, name, axis) {
+          const part = screen.parts.find(p => p.name === name);
+          const cut = part.plateMat.params.get('uInkCut');
+          const bottom = part.plateMat.params.get('uArtBottom');
+          if (name === 'v2-hero' || name === 'search-result-0') {
+            assert.ok(bottom > 0 && bottom < part.h, `${name} artwork stops at the caption`);
+          } else if (name === 'v2-card-0-1') assert.equal(bottom, part.h, 'Thumbnail uses full artwork');
+          const full = part.plateSize.map(n => Math.ceil(n * 2));
+          assert.ok(cut[axis + 2] > 0, `${name} trims the overlay`);
+          assert.deepEqual([part.canvas.width, part.canvas.height], full.map((n, i) => Math.round(n * (1 - cut[i + 2]))));
+        }
+        checkInk(home, 'v2-hero', 1);
+        checkInk(home, 'v2-card-0-1', 1);
+        const hero = home.parts.find(p => p.name === 'v2-hero');
+        hero.holdProgress = .5; hero.redraw();
+        assert.deepEqual(hero.plateMat.params.get('uInkCut'), [0, 0, 0, 0], 'Hold stroke needs the full face');
+        hero.holdProgress = 0; hero.redraw();
+        checkInk(home, 'v2-hero', 1);
+        assert.equal(params(home, 'v2-hero').get('uCover'), small.coverTexture);
+        const tile = params(home, 'v2-card-0-0');
+        assert.deepEqual(tile.get('uCrop'), [.5, 1]);
+        assert.ok(params(home, 'v2-card-0-2').get('uFade')[2] > 0, 'Partial roulette cover fades with ink');
+        const replace = heroArtwork => home.update({ ...model, rows: [{ id: 'gpu', cards: [{ ...cards[0], heroArtwork }, ...cards.slice(1)] }] });
+        replace(large);
+        assert.equal(params(home, 'v2-hero').get('uCover'), large.coverTexture);
+        assert.equal(tile.get('uCover'), small.coverTexture);
+        replace({ width: 256, height: 256 });
+        assert.ok(!params(home, 'v2-hero').has('uCover'), 'Image restores ordinary canvas material');
+        assert.equal(hero.canvas.height, Math.ceil(hero.h * 2), 'Fallback restores full canvas height');
+        home.remove();
+        const library = createLibraryScreen({ kit, menu }, { model: { ...libraryModel, results: cards }, actions: {} });
+        assert.equal(params(library, 'search-result-0').get('uCover'), small.coverTexture);
+        checkInk(library, 'search-result-0', 1);
+        library.remove();
+        let songLarge = null, songReads = 0;
+        const playlist = { ...previewModel.playlist, artwork: small, largeArtwork: () => large,
+          songs: [{ ...previewModel.playlist.songs[0], artwork: small, largeArtwork() { songReads++; return songLarge; } }] };
+        const preview = createPreviewScreen({ kit, menu }, { model: { ...previewModel, playlist }, actions: {} });
+        assert.equal(songReads, 0, 'Song rows must not request large artwork');
+        assert.equal(params(preview, 'preview-cover').get('uCover'), large.coverTexture);
+        checkInk(preview, 'preview-cover', 1);
+        checkInk(preview, 'preview-song-host-song', 0);
+        const row = params(preview, 'preview-song-host-song');
+        assert.equal(row.get('uCover'), small.coverTexture);
+        assert.deepEqual(row.get('uRect').slice(0, 2), [16, 12]);
+        for (const part of preview.parts) part.show = part.want = 1;
+        preview.parts.find(p => p.name === 'preview-song-host-song').target.onSelect('ray');
+        assert.ok(songReads > 0);
+        assert.equal(params(preview, 'preview-song-cover').get('uCover'), small.coverTexture);
+        songLarge = large;
+        preview.update({ ...previewModel, playlist });
+        assert.equal(params(preview, 'preview-song-cover').get('uCover'), large.coverTexture);
+        assert.equal(params(preview, 'preview-song-host-song').get('uCover'), small.coverTexture);
+        preview.remove();
+      } finally { kit.dispose(); }
+    }
     // qr76l: exercise the real wide VR reveal without forcing show/want.
     for (const scenario of ['cancel', 'stagger', 'long-frame']) {
       const cancel = scenario === 'cancel';
@@ -3197,7 +3313,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const paging = { ...model(14), paging: { id: 'native-page:arbitrary', canPrevious: true, canNext: true, previousLabel: 'Host previous', nextLabel: 'Host next' } }; s.update(paging); capacity(14, true);
             for (const [key, action] of [['prev', 'prev'], ['next', 'next']]) { const p = find(`search-page-${key}`); select(p); assert.deepEqual(calls.at(-1), [action, paging.paging.id, p, 'ray']); assert.ok(p.w >= searchKit.metrics.TARGET_MIN && p.h >= searchKit.metrics.TARGET_MIN); assert.ok(p.y + p.h / 2 <= find('search-results').y + find('search-results').h / 2 - 24 + .5); const near = find(`search-results-${key === 'prev' ? 'up' : 'down'}`); assert.ok(key === 'prev' ? p.x + p.w / 2 <= near.x - near.w / 2 : p.x - p.w / 2 >= near.x + near.w / 2, 'Remote page targets do not overlap local scroll arrows'); }
             s.update({ ...paging, paging: { ...paging.paging, canPrevious: false, canNext: false } }); const n = calls.length; for (const key of ['prev', 'next']) { const p = find(`search-page-${key}`); assert.ok(p.disabled); select(p); } assert.equal(calls.length, n);
-            if (profile === 'mobile') select(find('search-tab-filters')); const field = find('search-field'); select(field); assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']); s.update({ ...paging, typing: true }); assert.equal(inputCleanups, 0);
+            if (profile === 'mobile') select(find('search-tab-filters')); const field = find('search-field'); select(field);
+            if (profile === 'vr') {
+              // gtj6w: VR Search asks for the Quest-style keyboard over the (hidden) results column, never clipped.
+              const results = find('search-results'), keys = calls.at(-1)[4];
+              assert.deepEqual(calls.at(-1).slice(0, 4), ['query', searchModel.query, field, 'ray']);
+              assert.deepEqual([keys.x, keys.y, keys.w, keys.h], [results.x, results.y, results.w, results.h], 'VR key panel takes the results column');
+              api.questKeyboard({ metrics: searchKit.metrics, layout: searchKit.layout, add: spec => ({ ...spec, set() {} }) }, { bounds: keys, onKey() {}, onDone() {} });
+            } else assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']);
+            s.update({ ...paging, typing: true }); assert.equal(inputCleanups, 0);
             s.remove(); s.remove(); assert.equal(inputCleanups, 1); const count = calls.length; select(field); assert.equal(calls.length, count); assert.ok(chrome.alive && !chrome.removing); assert.equal(updates.size, baseline);
             const more = [], page = (n, state = {}) => ({ ...model(n), paging: { id: 'query', canNext: true, ...state } });
             const stream = createSearchScreen({ kit: searchKit, menu }, { model: page(1), actions: { ...actions, loadMore: id => more.push(id) } });
@@ -3217,7 +3341,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; if (saved.width === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = saved.width; if (saved.height === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = saved.height; }
     }
     console.log('Search reviewed-viewports/max-whole-row/native-reserve/BODY-switcher/paging/infinite-scroll/retained-input checks passed (source-only).');
-    const settingsIds = ['audio', 'avatar', 'camera-menu-controls', 'family', 'icon', 'data', 'multiplayer', 'privacy', 'safety', 'theme', 'themes', 'weekly'];
+    const settingsIds = ['achievements', 'audio', 'avatar', 'camera-menu-controls', 'family', 'friends', 'weekly', 'icon', 'data', 'multiplayer', 'privacy', 'theme', 'themes'];
     const settingsModel = freezeHome({ message: 'Ready' });
     const settingRows = screen => screen.parts.filter(part => part.name.startsWith('v2-settings-') && !/^v2-settings-(up|down)$/.test(part.name));
     for (const profile of ['desktop', 'mobile', 'vr']) {
@@ -3232,7 +3356,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(rows.every(part => part.target && !part.locked));
         assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite Settings geometry`);
         assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)));
-        const row = rows[0];
+        const row = rows.find(part => part.name === 'v2-settings-audio');
         row.show = row.want = 1; row.target.onSelect('ray');
         assert.deepEqual(calls, [['audio', row, 'ray']], 'Settings calls audio synchronously with only the native part and input');
         const original = screen.parts.slice(); screen.update(settingsModel); assert.deepEqual(screen.parts, original);
@@ -3551,8 +3675,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             let facts = freezeHome({ ...four, themes: themeModel.themes, reactive: { value: true, enabled: true, description } }); const screen = createThemeScreen({ kit: themeKit, menu }, { model: facts, actions }); screen.reveal({ delay: 0 }); const find = name => { const p = screen.parts.find(p => p.name === name); assert.ok(p, `Reactive/${profile}: ${name}`); return p; }, settle = sample => { for (let i = 0; i < 25; i++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
             for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
             const list = find('theme-list'), arrows = [find('theme-up'), find('theme-down')];
+            const viewport = find('theme-row-host-theme-0').scrollViewports[0];
             for (const p of arrows) {
               assert.equal(p.panel, list);
+              assert.ok(Math.abs(viewport.y + viewport.h + m.TARGET_GAP - (p.y - p.h / 2)) < .001,
+                `Theme/${profile}: crop and fade must reach the chevron gap`);
               assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN);
               assert.ok(Math.abs(p.y + p.h / 2 - (list.y + list.h / 2 - 24)) < .001, 'Theme controls stay pinned to the list bottom');
               for (const row of screen.parts.filter(r => r.name.startsWith('theme-row-') && !r.hidden && !r.disabled)) assert.ok(row.y + row.h / 2 + m.TARGET_GAP <= p.y - p.h / 2 + .001);
@@ -3577,7 +3704,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               choose(screen, 'theme-tab-list').target.onSelect('ray');
               for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
             }
-            const down = find('theme-down'), last = find('theme-row-host-theme-12'); assert.ok(!down.disabled && last.disabled && last.target.disabled, 'Thirteen-row catalog still requires real native paging'); let steps = 0; while (!find('theme-down').disabled) { assert.ok(steps++ < 160); choose(screen, 'theme-down').target.onSelect('ray'); const row = find('theme-row-host-theme-0'); assert.ok(row.disabled && row.target.disabled, 'Actual moving catalog row cannot receive input'); settle(); } assert.ok(!last.hidden && !last.disabled && !last.target.disabled); const clip = last.scrollViewports[0]; assert.ok(last.y - last.h / 2 >= clip.y - .001 && last.y + last.h / 2 <= clip.y + clip.h + .001, 'Last supplied row becomes wholly reachable through the real pager');
+            const down = find('theme-down'), last = find('theme-row-host-theme-12'); assert.ok(!down.disabled && last.disabled && last.target.disabled, 'Thirteen-row catalog still requires real native paging'); let steps = 0; while (!find('theme-down').disabled) { assert.ok(steps++ < 160); choose(screen, 'theme-down').target.onSelect('ray'); const row = find('theme-row-host-theme-0'); assert.ok(row.disabled && row.target.disabled, 'Actual moving catalog row cannot receive input'); settle(); } assert.ok(!last.hidden && !last.disabled && !last.target.disabled); const clip = last.scrollViewports[0]; assert.ok(last.y - last.h / 2 >= clip.y - .001 && Math.abs(last.y + last.h / 2 - clip.y - clip.h) <= .001, 'Last supplied row stops at the bottom of the real viewport');
             if (profile === 'mobile') { choose(screen, 'theme-tab-preview').target.onSelect('ray'); control = choose(screen, 'theme-reactive'); }
             const old = screen.parts.slice(), stale = control.target.onSelect, reveal = themeKit.reveal, remove = themeKit.remove; let staged = false, retired = 0; themeKit.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; themeKit.remove = p => { if (old.includes(p)) { assert.ok(staged); retired++; } return remove(p); }; try { screen.update(freezeHome({ ...facts, reactive: null })); } finally { themeKit.reveal = reveal; themeKit.remove = remove; } assert.ok(staged && retired === old.length && !screen.parts.some(p => p.name === 'theme-reactive')); n = requests.length; stale('ray'); assert.equal(requests.length, n);
             facts = freezeHome({ ...facts, reactive: { value: false, enabled: true } }); screen.update(facts); control = find('theme-reactive'); const held = screen.parts.slice(), heldTicks = updates.size, items = new Set(themeKit.items); themeKit.reveal = (parts, options) => { reveal(parts, options); throw new Error('Reactive reveal sentinel'); }; try { assert.throws(() => screen.update(freezeHome({ ...facts, reactive: null })), /Reactive reveal sentinel/); } finally { themeKit.reveal = reveal; } assert.ok(held.every((p, i) => screen.parts[i] === p && p.alive && !p.removing)); assert.ok([...themeKit.items].filter(p => !items.has(p)).every(p => p.removing || !p.alive)); assert.equal(updates.size, heldTicks);
@@ -4093,6 +4220,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     // Avatar controls drive the host preview; this exercises the adapter, not 3D pixels.
     {
       const saved = { device: menu.app.graphicsDevice, xr: menu.xr.active, conic: draw.createConicGradient, radial: draw.createRadialGradient };
+      const presses = new Set(), originalXR = menu.xr;
+      menu.xr = { ...originalXR, onPress(fn) { presses.add(fn); return () => presses.delete(fn); } };
       menu.app.graphicsDevice = { canvas: new EventTarget() };
       draw.createConicGradient = draw.createRadialGradient = () => ({ addColorStop() {} });
       try {
@@ -4143,7 +4272,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               select('tab-preview');
             }
             assert.deepEqual(renders.at(-1), calls.at(-1));
-            const figure = find('figure'); assert.ok(!figure.target);
+            const figure = find('figure'); assert.ok(figure.target); assert.equal(presses.size, 1);
             select('boxing'); assert.deepEqual(renders.at(-1), [calls.at(-1)[0], 'boxing']);
             select('flow'); assert.equal(renders.at(-1)[1], 'flow'); assert.equal(find('figure'), figure);
             const stale = find('boxing').target.onSelect, n = calls.length;
@@ -4165,7 +4294,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           } finally { kit.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
         }
-      } finally { menu.app.graphicsDevice = saved.device; menu.xr.active = saved.xr; draw.createConicGradient = saved.conic; draw.createRadialGradient = saved.radial; }
+        assert.equal(presses.size, 0, 'Avatar releases XR press handlers');
+      } finally { menu.app.graphicsDevice = saved.device; menu.xr = originalXR; draw.createConicGradient = saved.conic; draw.createRadialGradient = saved.radial; }
       console.log('Avatar editor choices, preview state and disposal passed (source-only).');
     }
     // Icon is now a separate Settings screen. The host owns entitlement and selection.
@@ -4261,7 +4391,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const patch of [{ disabled: true }, { feed: { ...model.feed, status: 'loading' } }]) { s.update({ ...model, ...patch }); const n = calls.length; for (const p of s.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name) || /^search-results-(up|down)$/.test(p.name))) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); }
               s.update(model); assert.ok(s.parts.some(p => p.scrollList === 'results' && !p.hidden && !p.disabled), 'Flat results recover after loading');
             }
-            s.update({ ...model, typing: false }); narrow('filters'); const liveField = find('search-field'); select(liveField); assert.deepEqual(calls.at(-1), ['query', model.query, liveField, 'ray']); s.update({ ...model, typing: true }); assert.equal(cleanups, 0); s.remove(); s.remove(); assert.equal(cleanups, 1); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
+            s.update({ ...model, typing: false }); narrow('filters'); const liveField = find('search-field'); select(liveField); assert.deepEqual(calls.at(-1).slice(0, 4), ['query', model.query, liveField, 'ray']); assert.equal(calls.at(-1).length, menu.xr.active ? 5 : 4, 'Only XR Search passes key panel bounds'); s.update({ ...model, typing: true }); assert.equal(cleanups, 0); s.remove(); s.remove(); assert.equal(cleanups, 1); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
             const candidate = createSearchScreen({ kit: scoped, menu }, { model: { ...model, initialPanel: 'results' }, actions: {} }); for (const p of candidate.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name))) { assert.ok(p.disabled); const n = calls.length; select(p); assert.equal(calls.length, n); } candidate.remove(); assert.equal(updates.size, baseline);
           } finally { scoped.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
@@ -5057,6 +5187,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             try {
               const chrome = scoped.add({ name: 'workout-host-chrome', kind: 'plate', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host'); const baseline = updates.size, before = new Set(updates), calls = [], actions = Object.fromEntries((kind === 'pause' ? [...pauseKeys.map(([key]) => key), 'decreaseAudio', 'increaseAudio'] : ['playAgain', 'home']).map(key => [key, (...args) => calls.push([key, ...args])]));
               const s = create({ kit: scoped, menu }, { model, actions }); s.reveal({ delay: 0 });
+              if (kind === 'pause') checkDisc(s, model, 'pause-song');
               // Pause/Results reveal and staged reflows start owners SHOW0; settle current visibility before native input only.
               const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
               const arrow = direction => s.parts.find(p => p.name === (kind === 'pause' ? `pause-body-${direction}` : `results-${direction}`));
@@ -5176,6 +5307,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const kit = webcam ? { __proto__: scoped, ctx: { ...scoped.ctx, camera: { camera: { fov: 48, aspectRatio: 1.6 } },
                 pxAt: depth => 2 * depth * Math.tan(20 * Math.PI / 180) / 1000 } } : scoped;
               const s = create({ kit, menu }, { model, actions }); s.reveal({ delay: 0 });
+              if (kind === 'between') checkDisc(s, model, 'between-song');
               // Playing/Between staged owners remain SHOW0 without kit ticks; settle CURRENT visibility before native input.
               const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
               const arrow = direction => s.parts.find(p => p.name === (kind === 'playing' ? `hud-${direction}` : `between-body-${direction}`)), footer = () => s.parts.filter(p => p.target && p !== arrow('up') && p !== arrow('down'));
@@ -5317,6 +5449,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 targeted(model, profile === 'vr' ? [] : ['hud-feedback-right']);
                 const videoFrame = { videoWidth: 1280, videoHeight: 720, readyState: 2 };
                 const videoChanges = profile === 'vr' ? ['hud-center-video', 'hud-song'] : ['hud-song'];
+                const artwork = { width: 512, height: 512, coverTexture: {} };
+                targeted({ ...model, artwork, videoFrame: { readyState: 1 } }, videoChanges);
+                assert.equal(song.plateMat.params.get('uCover'), artwork.coverTexture);
+                targeted({ ...model, artwork, videoFrame }, videoChanges);
+                if (profile === 'vr') {
+                  assert.equal(song.plateMat.params.get('uCover'), artwork.coverTexture);
+                  painted(find('hud-center-video'));
+                } else {
+                  mediaClip(painted(song), 16 / 9);
+                  assert.ok(!song.plateMat.params.has('uCover'));
+                }
+                assert.equal(images.at(-1)[0], videoFrame);
+                targeted(model, videoChanges); assert.equal(images.at(-1)[0], model.artwork);
                 targeted({ ...model, videoFrame }, videoChanges);
                 if (profile === 'vr') {
                   mediaClip(painted(song), 1);
@@ -5939,7 +6084,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             data.reveal({ delay: 0 }); for (const part of data.parts) part.show = part.want;
             assert.equal(find(data, 'multiplayer-panel').w, profile === 'desktop' ? 1300 : pageKit.layout.centre.w); controlBounds(data);
             const entries = data.parts.filter(p => p.controlId), duplicate = entries.filter(p => p.controlId === 'host:legal/duplicate'); assert.equal(duplicate.length, 2); assert.notEqual(duplicate[0].target.name, duplicate[1].target.name);
-            if (profile === 'mobile') assert.ok(find(data, 'host:sharing').y < duplicate[0].y, 'Narrow More preserves personal-first source order'); else { assert.ok(duplicate[0].x < pageKit.layout.centre.x && find(data, 'host:sharing').x > pageKit.layout.centre.x); }
+            const personal = ['delete', 'download', 'sharing'].map(id => find(data, `host:${id}`));
+            const legal = [duplicate[0], find(data, 'host:policy'), duplicate[1]];
+            const ordered = parts => parts.every((part, i) => !i || parts[i - 1].y < part.y);
+            if (profile === 'mobile') {
+              assert.ok(ordered([personal[0], personal[1], legal[0], legal[1], personal[2], legal[2]]), 'Narrow More combines both lists alphabetically');
+            } else {
+              assert.ok(legal.every(p => p.x < pageKit.layout.centre.x) && personal.every(p => p.x > pageKit.layout.centre.x));
+              assert.ok(ordered(legal) && ordered(personal), 'More sorts each column alphabetically');
+            }
             const seen = new Set(); let moreMoves = 0; const kinds = { legal: 'openLegal', policy: 'openPolicy', sharing: 'openSharing', download: 'openDownload', deletion: 'openDeletion' };
             while (true) {
               for (const p of entries) { const n = calls.length; select(p); if (complete(p)) { seen.add(p); const row = [...moreModel.legal, ...moreModel.personal].find(row => row.id === p.controlId); assert.deepEqual(calls.at(-1), [kinds[row.kind], row.id, p, 'ray']); } else { assert.ok(p.hidden || p.disabled); assert.equal(calls.length, n); } }
@@ -6472,4 +6625,40 @@ console.log('Six filter glyphs pass shape/ink/profile-floor/translation/state re
   } finally { api.TEXT_BOX.current = previous; }
 }
 console.log('Show Surroundings dotted headset SVG/ink/fit/profile-floor/state regressions passed (source-only).');
+{
+  // Quest-style keyboard: layout rows, !123, one-shot shift/caps lock, backspace and Enter.
+  const metrics = api.SIZE_PROFILES.VR, items = new Set(), handlers = new Set();
+  const qkit = { metrics, layout: api.menuLayout({}, { profile: 'vr' }), items,
+    menu: { app: { on: (e, fn) => handlers.add(fn), off: (e, fn) => handlers.delete(fn) } },
+    add(o) { const part = { ...o, alive: true, target: o.onSelect ? { hover: false } : undefined, set(p) { Object.assign(this, p); } }; items.add(part); return part; },
+    remove(part) { part.alive = false; items.delete(part); }, onDispose() { return () => {}; } };
+  const typed = [], done = [];
+  const parts = api.questKeyboard(qkit, { value: 'linkin', onKey: ch => typed.push(ch), onDone: v => done.push(v) });
+  const byName = name => parts.find(p => p.name === name);
+  const tap = name => byName(name).onSelect(byName(name), 'ray');
+  const rows = [...new Set(parts.filter(p => p.onSelect).map(p => p.y))].sort((a, b) => a - b)
+    .map(y => parts.filter(p => p.onSelect && p.y === y).sort((a, b) => a.x - b.x).map(p => p.name === 'key-space' ? 'space' : p.label || p.icon));
+  assert.deepEqual(rows, [[...'qwertyuiop', 'back'], [...'asdfghjkl', 'enter'], ['shift', ...'zxcvbnm,.', 'shift'], ['!123', 'space', 'hide']]);
+  assert.equal(byName('keyboard-slab').text, 'linkin');
+  assert.equal(byName('key-q').hint, '1'); assert.equal(byName('key-a').hint, '@'); assert.equal(byName('key-.').hint, '?');
+  assert.ok(byName('key-a').x - byName('key-q').x > 0.4 * (metrics.TARGET_MIN + metrics.TARGET_GAP), 'Row 2 is offset by half a key');
+  assert.ok(byName('key-enter').w > 1.5 * metrics.TARGET_MIN && byName('key-enter').tone === 'enter');
+  for (const p of parts) assert.ok(p.w >= metrics.TARGET_MIN && p.h >= metrics.TARGET_MIN, p.name);
+  tap('key-space'); tap('key-shift'); assert.equal(byName('key-p').label, 'P');
+  tap('key-p'); assert.equal(byName('key-a').label, 'a', 'Shift is one-shot');
+  tap('key-a'); tap('key-back'); tap('key-r');
+  assert.deepEqual(typed, [' ', 'P', 'a', 'back', 'r']); assert.equal(byName('keyboard-slab').text, 'linkin Pr');
+  tap('key-shift'); tap('key-shift'); assert.equal(byName('key-shift').shift, 'lock', 'Double shift is caps lock');
+  tap('key-k'); tap('key-k'); assert.deepEqual(typed.slice(-2), ['K', 'K']); tap('key-shift'); assert.equal(byName('key-k').label, 'k');
+  tap('key-symbols'); assert.equal(byName('key-symbols').label, 'ABC');
+  assert.deepEqual(['key-q', 'key-p', 'key-a', 'key-z'].map(n => byName(n).label), ['1', '0', '@', '%']);
+  tap('key-q'); assert.equal(typed.at(-1), '1'); tap('key-symbols'); assert.equal(byName('key-q').label, 'q');
+  byName('key-k').target.hover = true; for (const fn of handlers) fn(0.016); assert.ok(byName('key-k').hot, 'Hover brightens the key');
+  tap('key-enter'); assert.deepEqual(done, ['linkin PrKK1'], 'Enter calls onDone with the final value');
+  const email = api.questKeyboard({ ...qkit, items: new Set() }, { mode: 'email', onKey: ch => typed.push(ch), onDone() {}, doneName: 'email-keyboard-done' });
+  assert.deepEqual(email.filter(p => p.y === byName('key-space').y).sort((a, b) => a.x - b.x).map(p => p.name),
+    ['key-symbols', 'key-email-at', 'key-space', 'key-email-dot', 'email-keyboard-done']);
+  assert.throws(() => api.questKeyboard(qkit, { bounds: { x: 800, y: 500, w: 600, h: 400 }, onKey() {} }), /Keyboard bounds insufficient/);
+  console.log('Quest keyboard layout/!123/shift/caps/backspace/Enter/hover checks passed (source-only).');
+}
 if (originalPath2D === undefined) delete globalThis.Path2D; else globalThis.Path2D = originalPath2D;

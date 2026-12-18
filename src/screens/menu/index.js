@@ -35,6 +35,11 @@ export { createAccountPrivacyScreen } from './account-privacy.js';
 /** @typedef {import('./friends-contracts.js').FriendsModel} FriendsModel */
 /** @typedef {import('./friends-contracts.js').FriendsActions} FriendsActions */
 export { createFriendsScreen } from './friends.js';
+export { createSocialSettingsScreen } from './settings-social.js';
+export { createMultiplayerScreen, multiplayerOptionItems } from './multiplayer.js';
+export { createSettingsMultiplayerScreen } from './settings-multiplayer.js';
+export { buildSettingsPage } from './settings-page.js';
+export { buildThemeCollection, themeRewardCatalog } from './theme-collection.js';
 /** @typedef {import('./audio-contracts.js').AudioModel} AudioModel */
 /** @typedef {import('./audio-contracts.js').AudioActions} AudioActions */
 export { createAudioScreen } from './audio.js';

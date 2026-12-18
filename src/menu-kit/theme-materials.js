@@ -5,13 +5,13 @@ import { strokeWidth, STROKE_MIN } from './metrics.js';
 
 /** Native content coordinates and premultiplied reveal/sinking, clipped to the rim opening. */
 export const FACE = `
-uniform sampler2D uTex; uniform vec2 uFrameSize;
+uniform sampler2D uTex; uniform vec2 uFrameSize; uniform float uInset;
 uniform float uAlpha; uniform float uSink; uniform float uFloor;
 varying vec2 vUv; varying vec3 vWorld;
 float sd(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
 void main(){
   vec2 p=(vUv-.5)*uFrameSize;
-  if(sd(p,uFrameSize*.5-10.,8.)>0.)discard;
+  if(sd(p,uFrameSize*.5-uInset,18.-uInset)>0.)discard;
   vec4 t=texture2D(uTex,vec2(vUv.x,1.-vUv.y));
   float under=clamp((uFloor-vWorld.y)/uSink,0.,1.);
   vec3 c=mix(t.rgb,vec3(0.1804,0.7882,0.8118),min(under*4.,1.)*.6);
@@ -82,10 +82,13 @@ void main(){
  }else if(uMode>.5){
   // Static texels carry the green wire, colored bulbs and white highlights.
   vec3 paint=texture2D(uFace,paintUv).rgb;
-  float i=floor(along/27.);float brightest=max(paint.r,paint.g);
-  float bulb=smoothstep(.43,.55,brightest);
-  float tw=.48+.52*(.5+.5*sin(uTime*2.8+i*1.7+(vertical?1.:0.)));
-  c=paint*light*mix(1.,.55+tw*.8,bulb)+refl*.035;
+  // Center each phase on the painted bulb, including top-down canvas Y.
+  float pos=vertical?uFrameSize.y-p.y:p.x;
+  float i=floor((pos-20.)/27.+.5);
+  float bulb=smoothstep(.43,.55,max(paint.r,paint.g));
+  float tw=.5+.5*sin(uTime*3.6+i*2.4+(vertical?1.:0.));
+  float flash=tw*tw*tw;
+  c=mix(paint*light,paint*(.42+.85*flash)+vec3(.22*flash),bulb)+refl*.035;
  }else{
   // Nonanimated R3 styles also live on the ring, not the clipped-away face edge.
   c=texture2D(uFace,paintUv).rgb*light+refl*.055;
@@ -114,11 +117,27 @@ const rr = (g, x, y, w, h, r) => {
   g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
 };
 
-/** Paint once per content redraw, in actual part pixels. Never paints content. */
-export function paintFrame(g, W, H, border) {
+/** Paint once per content redraw, in actual part pixels. */
+export function paintFrame(g, W, H, border, edge = '#F6F9FC') {
   if (frameMode(border) >= 3) return;
-  const t = { borderStyle: border, seconds: 0 };
   g.save(); rr(g, 0, 0, W, H, 18); g.clip();
+  if (border === 'white-lacquer') {
+    // Frutiger.js glass/gloss, Biagio Scaglia (see THIRD_PARTY_NOTICES.md).
+    // Tint the existing surface, never fill transparent holes or move content.
+    const gloss = g.createLinearGradient(0, 0, 0, H);
+    gloss.addColorStop(0, edge + '2B'); gloss.addColorStop(.45, edge + '08');
+    gloss.addColorStop(1, 'rgba(14,165,233,.06)');
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = gloss; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'source-over';
+    const width = 4, inset = width / 2;
+    rr(g, inset, inset, W - width, H - width, 18 - inset);
+    const bevel = g.createLinearGradient(0, 0, 0, H);
+    bevel.addColorStop(0, '#FFFFFF'); bevel.addColorStop(.68, edge); bevel.addColorStop(1, '#DBF2FF');
+    g.lineWidth = width; g.strokeStyle = bevel;
+    g.shadowColor = edge + '99'; g.shadowBlur = 6; g.stroke();
+    g.restore(); return;
+  }
   g.beginPath(); g.rect(0, 0, W, H);
   g.roundRect(10, 10, W - 20, H - 20, 8); g.clip('evenodd');
   const rim = (color, width, inset = width / 2) => {
@@ -144,17 +163,16 @@ export function paintFrame(g, W, H, border) {
     g.beginPath(); g.moveTo(x - radius, y); g.lineTo(x + radius, y);
     g.moveTo(x, y - radius); g.lineTo(x, y + radius); g.stroke();
   };
-  switch (t.borderStyle) {
+  switch (border) {
     case 'christmas-lights': {
       rim('#0B522E', 3, 5);
       const bulbs = ['#FF4051', '#61EC78', '#FFD65C'];
       ornaments(27, (x, y, i, angle) => {
-        const glow = .56 + .44 * (.5 + .5 * Math.sin(t.seconds * 2.8 + i * 1.7));
         g.save(); g.translate(x, y); g.rotate(angle);
         g.fillStyle = '#18442C'; g.fillRect(-2, -4, 4, 3);
-        g.globalAlpha = glow; g.fillStyle = bulbs[i % 3];
+        g.fillStyle = bulbs[i % 3];
         g.beginPath(); g.ellipse(0, 1, 3.6, 4.2, 0, 0, Math.PI * 2); g.fill();
-        g.globalAlpha = .7 * glow; g.fillStyle = '#FFFFFF';
+        g.globalAlpha = .7; g.fillStyle = '#FFFFFF';
         g.beginPath(); g.arc(-1, -.5, 1.1, 0, Math.PI * 2); g.fill(); g.restore();
       });
       break;
@@ -189,11 +207,6 @@ export function paintFrame(g, W, H, border) {
       });
       break;
     }
-    case 'white-lacquer':
-      rim('#B1BED1', 10, 5);
-      rim(gradient([[0, '#FFFFFF'], [.4, '#FFFFFF'], [.55, '#E2E8EF'], [.7, '#FFFFFF'], [1, '#B9C8DB']]), 7, 4.5);
-      rim('#FFFFFF', 2, 1.5); rim('#899EBB', 1, 9.2);
-      break;
     case 'chrome-cobalt':
       rim('#1647BC', 10, 5);
       rim(gradient([[0, '#FFFFFF'], [.12, '#BBC9DE'], [.24, '#526783'], [.35, '#F4FAFF'], [.49, '#9CADC4'], [.5, '#283F62'], [.61, '#FFFFFF'], [.8, '#8296B2'], [1, '#F8FCFF']]), 6, 4);

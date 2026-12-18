@@ -1,10 +1,10 @@
 // @ts-check
 // One approved order. Hosts own eligibility and supply only working destinations.
 const settings = [
-  ['audio', 'Audio'], ['avatar', 'Avatar'], ['camera-menu-controls', 'Camera Menu Controls'],
-  ['family', 'Family'], ['icon', 'Icon'], ['data', 'More'], ['multiplayer', 'Multiplayer'],
-  ['privacy', 'Privacy'], ['safety', 'Safety'], ['theme', 'Theme'],
-  ['themes', 'Themes & achievements'], ['weekly', 'Weekly goal'],
+  ['achievements', 'Achievements'], ['audio', 'Audio'], ['avatar', 'Avatar'],
+  ['camera-menu-controls', 'Camera Menu Controls'], ['family', 'Family'], ['friends', 'Friends'],
+  ['weekly', 'Goal'], ['icon', 'Icon'], ['data', 'More'], ['multiplayer', 'Multiplayer'],
+  ['privacy', 'Privacy'], ['theme', 'Theme'], ['themes', 'Theme collection'],
 ];
 import { part, text, rowBackground, chevron, disableTarget, movingPart,
   scrollMotion, attachScrollTicker, INNER, FONT, palette, wrapLines } from '../../menu-kit/index.js';

@@ -6,26 +6,27 @@ const feeds = [['recent', 'Recent'], ['bookmarks', 'Bookmarks'], ['daily', 'Dail
 
 /** Library uses Search's field, single-choice list, grid, motion and phone tabs. */
 export function createLibraryScreen(context, { model, actions }) {
-  let current = model, draft = null, removed = false;
+  // draft is the field text; a hidden VR keyboard keeps it (like Search) until the host query changes.
+  let current = model, draft = null, typing = false, removed = false;
   const snapshot = () => ({
-    query: draft ?? current.query, typing: draft !== null, initialFilter: 'library', initialRow: current.row,
+    query: draft ?? current.query, typing, initialFilter: 'library', initialRow: current.row,
     libraryFilter: current.filter, results: current.results,
     feed: current.loading ? { status: 'loading' } : current.error ? { status: 'error', detail: current.error } : { status: 'ready' },
     filters: { library: { options: feeds.map(([id, label]) => ({ id, label, selected: id === current.filter })) } },
   });
-  function requestQuery(value, part, input) {
+  function requestQuery(value, part, input, bounds) {
     let closed = false, cleanup;
-    const close = () => {
+    const close = (keep = false) => {
       if (closed) return;
-      closed = true; draft = null; cleanup?.();
+      closed = true; typing = false; if (!keep) draft = null; cleanup?.();
       if (!removed) screen.update(snapshot());
     };
-    draft = value; screen.update(snapshot());
+    draft = value; typing = true; screen.update(snapshot());
     try {
-      const end = actions.requestQuery({ value, part, input,
+      const end = actions.requestQuery({ value, part, input, bounds,
         onChange(next) { if (!closed) { draft = next.slice(0, 256); screen.update(snapshot()); } },
         onSubmit(next) { if (!closed) { const query = (next ?? draft).slice(0, 256); close(); actions.setQuery(query); } },
-        onCancel: close });
+        onCancel(next) { if (!closed) { draft = (next ?? draft).slice(0, 256); close(true); } } });
       if (typeof end === 'function') { if (closed) end(); else cleanup = end; }
     } catch (error) { close(); throw error; }
     return close;
@@ -37,6 +38,6 @@ export function createLibraryScreen(context, { model, actions }) {
     openResult: actions.openResult,
   } });
   return { get parts() { return screen.parts; }, reveal: screen.reveal,
-    update(next) { current = next; screen.update(snapshot()); },
+    update(next) { if (!typing && next.query !== current.query) draft = null; current = next; screen.update(snapshot()); },
     remove() { removed = true; screen.remove(); } };
 }

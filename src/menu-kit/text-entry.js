@@ -1,78 +1,15 @@
 // @ts-check
 
-import { menuMetrics, menuLayout } from './metrics.js';
-
-// The approved world-space keyboard: big keys for wrists and rays.
-// onKey(ch) gets a character or 'back'; the digits toggle is handled here.
-const KEY_ROWS = ['qwertyuiop', 'asdfghjkl_', 'zxcvbnm'];
-const DIGITS = '1234567890';
-const DONE_WIDTH = 220;
-/**
- * Bounds use centre coordinates: {x,y,w,h,depth?,inner?}. inner is an inset
- * on every edge (default 24). Omitted bounds use the owning kit's centre panel.
- * x/y optionally override that panel's centre, not the first key position.
- * All geometry is measured at the profile minimum before adding any targets.
- */
-export function keyboard(kit, { x, y, bounds, mode = 'query', onKey, onDone, doneName = 'keyboard-done' }) {
-  const metrics = kit.metrics ?? menuMetrics({}, kit.profile ?? 'vr');
-  const panel = bounds ?? kit.layout?.centre ?? menuLayout({}, { profile: metrics.id }).centre;
-  const cx = x ?? panel.x, cy = y ?? panel.y;
-  const { w, h, inner = 24, depth = kit.layout?.centre?.depth ?? 1.8 } = panel;
-  const { TARGET_MIN: target, TARGET_GAP: gap, BODY: size } = metrics;
-  const pitch = target + gap, utility = Math.max(target, size * 3.2);
-  const doneWidth = Math.max(target, DONE_WIDTH * target / 75);
-  const bottomWidths = [utility, ...(mode === 'email' ? [target] : []), doneWidth,
-    ...(mode === 'email' ? [target] : []), utility];
-  const bottomWidth = bottomWidths.reduce((sum, width) => sum + width, 0) + (bottomWidths.length - 1) * gap;
-  const requiredWidth = Math.max(10 * target + 9 * gap, bottomWidth) + 2 * inner;
-  const requiredHeight = 4 * target + 3 * gap + 2 * inner;
-  if (![cx, cy, w, h, inner, depth].every(Number.isFinite) || inner < 0 || depth <= 0) {
-    throw new RangeError('Keyboard bounds require finite x/y/w/h, nonnegative inner and positive depth');
-  }
-  if (w < requiredWidth || h < requiredHeight) {
-    throw new RangeError(`Keyboard bounds insufficient: requires at least ${requiredWidth}×${requiredHeight} design pixels including ${inner}px inner inset; received ${w}×${h} (${metrics.id})`);
-  }
-  let digits = false;
-  const keys = [];
-  const firstY = cy - 1.5 * pitch;
-  const add = (name, label, px, py, width, onSelect) => {
-    const key = kit.add({ kind: 'pill', name, label, x: px, y: py, w: width, h: target, size, depth, onSelect });
-    keys.push(key);
-    return key;
-  };
-  KEY_ROWS.forEach((row, ri) => [...row].forEach((ch, ci) => {
-    const shown = () => (digits && ri === 0 ? DIGITS[ci] : ch);
-    const key = add('key-' + ch, ch, cx - (row.length - 1) * pitch / 2 + ci * pitch,
-      firstY + ri * pitch, target, () => onKey(shown()));
-    key.shown = shown;
-  }));
-  // Utilities and Done share one measured row; email punctuation flanks Done.
-  let left = cx - bottomWidth / 2;
-  let index = 0;
-  const bottom = (name, label, onSelect) => {
-    const width = bottomWidths[index++];
-    const key = add(name, label, left + width / 2, firstY + 3 * pitch, width, onSelect);
-    left += width + gap;
-    return key;
-  };
-  const dig = bottom('key-digits', '123', () => {
-    digits = !digits;
-    for (const key of keys) if (key.shown) key.set({ label: key.shown() });
-    dig.set({ label: digits ? 'abc' : '123' });
-  });
-  if (mode === 'email') bottom('key-@', '@', () => onKey('@'));
-  // Reserve the same slot for direct callers that do not need a Done action.
-  if (onDone) bottom(doneName, 'Done', onDone);
-  else { left += bottomWidths[index++] + gap; }
-  if (mode === 'email') bottom('key-.', '.', () => onKey('.'));
-  bottom('key-back', '⌫', () => onKey('back'));
-  return keys;
-}
+import { questKeyboard } from './quest-keyboard.js';
 
 /**
- * Queries focus a native input synchronously within the caller's trusted action.
- * Only XR name and email requests use world keys. The caller owns state and
- * route/XR transitions; replacing a request or disposing is silent.
+ * Flat requests focus a native input synchronously within the caller's trusted action.
+ * Every XR request (Search, name, email) uses the in-world Quest-style keyboard: the
+ * Quest system keyboard opens but delivers no text to the page, so XR never focuses a
+ * DOM input. Like the system keyboard, Enter submits; the hide key, or a trigger press
+ * on any other target than its keys and the opening field, closes it through onCancel
+ * with the current value. The caller owns state and route/XR transitions; replacing
+ * a request or disposing is silent.
  */
 export function createTextEntry(kit, menu) {
   let disposed = false;
@@ -87,7 +24,7 @@ export function createTextEntry(kit, menu) {
   }
 
   /** Start one request and return its idempotent, silent cleanup callback. */
-  function requestQuery({ value = '', onChange, onSubmit, onCancel, mode = 'query', label = mode === 'name' ? 'Name' : mode === 'email' ? 'Email' : 'Search', maxLength = 32, bounds }) {
+  function requestQuery({ value = '', part, onChange, onSubmit, onCancel, mode = 'query', label = mode === 'name' ? 'Name' : mode === 'email' ? 'Email' : 'Search', maxLength = 32, bounds }) {
     if (disposed) throw new Error('Text entry is disposed');
     const isName = mode === 'name', isEmail = mode === 'email';
     active?.();
@@ -95,6 +32,7 @@ export function createTextEntry(kit, menu) {
     let ended = false;
     let input = null;
     let keys = [];
+    let unwatch = null;
     const keyboardEvents = ['keydown', 'keyup', 'keypress'];
     let composition;
     const queryEvents = { search: submit, change: submit, beforeinput: softEnter,
@@ -112,8 +50,14 @@ export function createTextEntry(kit, menu) {
         input.remove();
         input = null;
       }
+      unwatch?.(); unwatch = null;
       for (const key of keys) kit.remove(key);
       keys = [];
+    }
+    function hide() {
+      if (ended) return;
+      cleanup();
+      onCancel?.(current);
     }
     function set(value) {
       current = value.slice(0, maxLength);
@@ -159,19 +103,29 @@ export function createTextEntry(kit, menu) {
     }
 
     active = cleanup;
-    if (menu.xr.active && (isName || isEmail)) {
+    if (menu.xr.active) {
       try {
-        keys = keyboard(kit, { bounds, mode, onDone: submit,
-          doneName: isName ? 'name-keyboard-done' : 'email-keyboard-done',
-          onKey: key => {
-            if (ended) return;
-            set(key === 'back' ? current.slice(0, -1) : current + key);
-          } });
+        keys = questKeyboard(kit, { bounds, mode, value: current, maxLength, doneName: 'keyboard-hide',
+          onKey: key => { if (!ended) set(key === 'back' ? current.slice(0, -1) : current + key); },
+          onDone: submit, onHide: hide });
       } catch (error) {
         cleanup();
         throw error;
       }
       kit.reveal(keys, { delay: 0 });
+      // Focus leaves the field on a fresh trigger press on any other target. The
+      // opening press is still consumed on the first frame, so it is the baseline.
+      // The field may be rebuilt while typing, so match it by part name.
+      const own = new Set([...keys.map(key => key.id), part?.id].filter(Boolean));
+      const isOwn = id => own.has(id) || Boolean(part?.name && [...kit.items].some(it => it.id === id && it.name === part.name));
+      let seeded = false, last = null;
+      unwatch = menu.hands?.onState?.(state => {
+        const hit = state.consumed?.name ?? null;
+        if (!seeded) { seeded = true; last = hit; return; }
+        if (hit === last) return;
+        last = hit;
+        if (hit && !isOwn(hit)) hide();
+      }) ?? null;
     } else {
       input = document.createElement('input');
       Object.assign(input, { type: isName ? 'text' : isEmail ? 'email' : 'search', id: isName ? 'name-entry-input' : isEmail ? 'email-entry-input' : 'search-v2-input', autocomplete: 'off', spellcheck: false, maxLength, value: current });
