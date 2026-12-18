@@ -82,7 +82,7 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
       tile.hidden = !icon;
       disableTarget(menu, tile, !eligible(icon, paid));
       // The artwork is muted separately; preserve full contrast on the lock.
-      tile.fade = paid && model.premium !== true ? 1 / 0.45 : 1;
+      tile.fade = icon?.disabled || (paid && model.premium !== true) ? 1 / 0.45 : 1;
       if (icon) tile.redraw();
     }
   }
@@ -92,7 +92,8 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
     const w = (grid.w - 2 * pad - 2 * gap) / 3, h = (band - titleH - gap) / 2;
     gridPanel = panel('grid', grid, () => mobile ? '' : category.label, (g, W) => {
       const y = start + titleH / 2;
-      label(g, 'Free', pad, y, m.BODY, W - 2 * pad);
+      label(g, category.freeLabel ?? 'Free', pad, y, m.BODY, W - 2 * pad);
+      if (!category.premium.length) return;
       glyph(g, 'crown', pad + 16, y + band, 14, palette.text);
       label(g, 'Premium', pad + 40, y + band, m.BODY, W - 2 * pad - 40);
     });
@@ -104,7 +105,7 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
         const y = top + start + (paid ? band : 0) + titleH + Math.floor(i / 3) * (h + gap) + h / 2;
         const tile = part(kit, `icon-${tier}-${i}`, x, y, w, h, (g, W, H) => {
           const icon = entry(); if (!icon) return;
-          const selected = icon.id === model.selected, locked = paid && !model.premium;
+          const selected = icon.id === model.selected, locked = icon.disabled || (paid && !model.premium);
           background(g, W, H, selected);
           g.save(); if (locked) g.globalAlpha *= 0.68;
           icon.draw(g, W / 2, H / 2, Math.min(W, H) * 0.41); g.restore();
@@ -125,7 +126,8 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
   function buildProfile() {
     preview = panel('profile', profile, () => 'Profile preview', (g, W, H) => {
       const { name, sessions, streak } = model.profile, inner = W - 2 * pad;
-      const body = H - header - pad - min - gap, mid = header + body / 2;
+      const footer = H - pad - min - (actions?.openAvatar ? min + gap : 0);
+      const body = footer - header - gap, mid = header + body / 2;
       const r = Math.min(inner * 0.3, (body - m.H2 - m.BODY - 68) / 2);
       const y = mid - (m.H2 + m.BODY + 32) / 2;
       g.save(); g.translate(pad, header); rowBackground(g, inner, body); g.restore();
@@ -134,10 +136,18 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
       catalog.find(icon => icon.id === model.selected)?.draw(g, W / 2, y, r);
       label(g, name, W / 2, y + r + 30 + m.H2 / 2, m.H2, inner - 24, 'center');
       label(g, model.premium ? 'Premium' : 'Free', W / 2, y + r + 42 + m.H2 + m.BODY / 2, m.BODY, inner, 'center', palette.highlight);
-      g.save(); g.translate(pad, H - pad - min); rowBackground(g, inner, min);
+      g.save(); g.translate(pad, footer); rowBackground(g, inner, min);
       label(g, `${sessions} sessions`, inner / 4, min / 2, m.TEXT_MIN, inner / 2 - 16, 'center');
       label(g, `${streak} day streak`, inner * 0.75, min / 2, m.TEXT_MIN, inner / 2 - 16, 'center'); g.restore();
     });
+    if (actions?.openAvatar) {
+      const shortcut = part(kit, 'icon-avatar', profile.x, c.bottom - pad - min / 2, profile.w - 2 * pad, min,
+        (g, W, H) => {
+          rowBackground(g, W, H);
+          label(g, 'Avatar', W / 2, H / 2, m.BODY, W - 2 * pad, 'center');
+        }, () => { if (!dead) actions.openAvatar(); }, plate);
+      shortcut.panel = preview;
+    }
   }
   function clear() {
     for (const item of owned) { disableTarget(menu, item, true); kit.remove(item); }
