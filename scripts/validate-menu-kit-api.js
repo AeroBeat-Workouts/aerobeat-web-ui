@@ -2742,6 +2742,22 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.deepEqual(calls.at(-1), ['filter', 'popular']);
         }
         firstLibrary.update(libraryModel);
+        if (profile !== 'mobile') {
+          // gtj6w F2: hiding the keyboard (or leaving the field) keeps the typed text, like Search, and never searches.
+          let entry = null; const queries = [];
+          const typed = createLibraryScreen({ kit: libraryKit, menu }, { model: libraryModel, actions: { ...actions,
+            setQuery: q => queries.push(q), requestQuery: options => { entry = options; return () => {}; } } });
+          typed.reveal({ delay: 0 });
+          const field = typed.parts.find(part => part.name === 'search-field');
+          const select = () => { entry = null; field.show = field.want = 1; field.target.onSelect('ray'); assert.ok(entry, `${profile}: Library field opens text entry`); };
+          select(); entry.onChange('lib keep'); entry.onCancel('lib keep');
+          select(); assert.equal(entry.value, 'lib keep', `${profile}: Library keeps hidden-keyboard text for the next open`);
+          entry.onCancel('lib keep'); assert.deepEqual(queries, [], 'Hiding the Library keyboard does not search');
+          typed.update({ ...libraryModel, query: 'host query' });
+          select(); assert.equal(entry.value, 'host query', 'A new host query replaces the kept draft');
+          entry.onSubmit('lib done'); assert.deepEqual(queries, ['lib done']);
+          typed.remove();
+        }
         const candidate = createLibraryScreen({ kit: libraryKit, menu }, { model: libraryModel, actions: {} });
         candidate.reveal({ delay: 0 });
         const inactive = candidate.parts.find(part => part.name === 'search-result-0');
