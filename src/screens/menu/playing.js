@@ -190,6 +190,8 @@ function buildPlaying(kit, menu, model, actions) {
       for (const item of hudItems) {
         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));
       }
+      // Unlike the side cards, the standalone video has no panel to rotate it.
+      player?.root.setRotation(kit.ctx.cameraRotation);
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
       if (changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
