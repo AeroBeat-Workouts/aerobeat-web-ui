@@ -58,6 +58,10 @@ The raw SVG is exported as `@aerobeat/web-ui/brand/logo.svg`; `BRAND_LOGO_URL` i
 
 The focused producer check is `npm run check:brand:browser`. Build without launching a browser using `BRAND_BUILD_ONLY=1`; run the emitted HTML on an assigned browser host with `BRAND_BUILT_DIR` and `BRAND_BUILT_HTML`, plus its existing `PLAYWRIGHT_MODULE`/`CHROMIUM_PATH` when needed. This is actual public-font/Canvas/asset proof, not a normal mock/game journey. Do not launch browsers on Pico; use the Coordinator's assigned host.
 
+## Home progress
+
+Home shows Monday through Sunday below My Goal, then Level and Points. Supply numeric `progress.lifetimeEstimatedCalories` and `progress.lifetimeWorkoutMinutes` for the second row. Time uses total minutes, not hours or weekly progress. Null or omitted values hide only the corresponding tile; zero remains visible. Hover Calories for “Estimated calories burned”. Selecting the panel or a tile calls `openProgress` when supplied.
+
 ## Native screen presenters (additive)
 
 `createComingSoonScreen({ kit }, { model })` from `@aerobeat/web-ui/screens` draws the Lobby construction hat panel. The host owns Back and navigation. At mount, `model.name` sets the part prefix and `x`, `y`, `w`, `h` can override the profile’s centre layout. `update({ title, message })` replaces the displayed copy without remounting. Omitted fields default to “Lobby” and “Something new is on the way.”

@@ -169,28 +169,50 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     let statsPanel, nextTwinkle = 0;
     function stats(x, W) {
-      const cx = W / 2, col = W > 400 ? 150 : 80, wide = W > 400;
+      const cx = W / 2, wide = W > 400, short = BAND_H < 620;
+      const gap = 12, tileW = (W - 2 * INNER - gap) / 2;
+      const gridTop = short ? 322 : 390;
+      const tileH = Math.min(m.id === 'vr' ? 130 : 111, Math.floor((BAND_H - gridTop - gap - (short ? 12 : INNER)) / 2));
+      const open = actions.openProgress ? (_, input) => invoke(actions.openProgress, statsPanel, input) : undefined;
       const days = wide ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
       statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, g => {
         const p = snapshot.progress, done = p.completedDays, goal = p.goalDays;
-        text(g, 'My Goal', cx, 72, { size: H2, align: 'center' });
-        drawGoalRing(g, m, cx, 205, done, goal);
-        text(g, 'LEVEL', cx - col, 370, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
-        text(g, unknown(p.level), cx - col, 430, { size: H2, align: 'center' });
-        text(g, 'POINTS', cx + col, 370, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
+        text(g, 'My Goal', cx, short ? 36 : 54, { size: H2, align: 'center' });
+        drawGoalRing(g, m, cx, short ? 146 : 176, done, goal);
         const half = Math.max(...days.map(d => labelWidth(d, TEXT_MIN))) / 2, mark = Math.max(half, 16 + stroke(2) / 2) + 2;
         days.forEach((day, i) => {
           const dx = INNER + mark + i * (W - 2 * (INNER + mark)) / 6;
-          text(g, day, dx, 510, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
-          if (p.days[i] == null) text(g, '—', dx, 562, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
-          else check(g, dx, 555, p.days[i], 16, m);
+          const markY = gridTop - (short ? 25 : 34);
+          text(g, day, dx, short ? 270 : 316, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
+          if (p.days[i] == null) text(g, '—', dx, markY + 7, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
+          else check(g, dx, markY, p.days[i], 16, m);
         });
-      }, actions.openProgress ? (part, input) => invoke(actions.openProgress, part, input) : undefined),
-      () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, p.level, ...p.days]; });
-      const points = bind(part(kit, 'v2-points', x + col, 610 + dy, 150, 80,
-        (g, PW) => text(g, compactPoints(snapshot.progress.points), PW / 2, 58, { size: H2, align: 'center', max: PW - 12 }),
-        undefined, { kind: 'plate', noMat: true, depth: 1.7 }), () => [snapshot.progress.points]);
-      hoverTip(kit, points, () => `${snapshot.progress.points == null ? '—' : snapshot.progress.points.toLocaleString('en-US')} points`);
+      }, open), () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
+
+      function stat(label, field, column, row, format, suffix = '') {
+        const read = () => snapshot.progress[field];
+        return bind(kit.add({ name: `v2-${label.toLowerCase()}`, kind: 'plate', noMat: true, depth: 1.7,
+          x: x + (column - .5) * (tileW + gap), y: BAND_TOP + gridTop + tileH / 2 + row * (tileH + gap),
+          w: tileW, h: tileH, onSelect: open,
+          draw(g, w, h, item) {
+            const value = read(), max = w - 12;
+            item.hidden = row === 1 && (!Number.isFinite(value) || value < 0);
+            item.syncTargetDisabled();
+            if (item.hidden) return;
+            rowBackground(g, w, h);
+            text(g, label, w / 2, h * .32, { size: TEXT_MIN, color: palette.mutedText, align: 'center', max });
+            let display = format(value) + suffix;
+            if (row === 1 && labelWidth(display, TEXT_MIN) > max) display = compactPoints(value) + suffix;
+            text(g, display, w / 2, h * .78, { size: fitSize(display, max, H2), align: 'center', max });
+          } }), () => [read()]);
+      }
+      const total = value => value.toLocaleString('en-US');
+      stat('LEVEL', 'level', 0, 0, unknown);
+      const points = stat('POINTS', 'points', 1, 0, compactPoints);
+      hoverTip(kit, points, () => `${snapshot.progress.points == null ? '—' : total(snapshot.progress.points)} points`);
+      const calories = stat('CALORIES', 'lifetimeEstimatedCalories', 0, 1, total);
+      hoverTip(kit, calories, 'Estimated calories burned');
+      stat('TIME', 'lifetimeWorkoutMinutes', 1, 1, total, ' min');
     }
     function feedState(name, x, width, read, retry = false) {
       bind(part(kit, name, x, bandMid() - 60, width, 300, (g, W) => {
