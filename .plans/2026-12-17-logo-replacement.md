@@ -1,8 +1,10 @@
 # Replace the old AeroBeat swish
 
-Local work complete · aerobeat-web-ui-5vep · GitHub #426 · session-28e9355b-48f4-48bc-aee9-b7527c358fa6
+Latest verification in progress · aerobeat-web-ui-5vep · GitHub #426 · session-28e9355b-48f4-48bc-aee9-b7527c358fa6
 
-December 17: the approved wrist trace replaces the swish on the branding and assembly topics. Inventory sent to bb75 before changes. Next: Coordinator integrates the two topics and verifies the served favicon after an approved rollout. No rollout until Derrick approves.
+December 18: Latest is the review surface. The integration Lead (467) owns the final SDK pin and serving the game. No RC or Live changes. The December 17 inventory and local results follow below.
+
+Assembly branding/5vep-latest 84d564bc replays only the favicon change on 2609a820. The default SDK e3307663 lacked workoutGrade. Building with the requested 4a9e8d42 pin locally resolved it. The approved branding file, integration output and HTTP response matched exactly (4039dd3d, 9151 bytes). Chip Guest desktop and emulated phone opened the linked icon with no page exceptions. The unrelated local playlist warning remained. Cookie copies verified: /home/derrick/aerobeat-review/logo/5vep-r2/local/. Handed to 467. Next: check both served Latest pages, review evidence independently and report to bb75. Tracker adds latest-game.
 
 1. Linked and claimed the tickets.
 2. Inventory game, Demo, SDK, website, email and app icons. Website/email research ad8b2e88-a72b-4fa5-8348-f1f447ce70ee confirmed running. Preview Chart belongs to 06f3.
