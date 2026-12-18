@@ -6587,8 +6587,8 @@ console.log('Six filter glyphs pass shape/ink/profile-floor/translation/state re
 {
   const svg = readFileSync(new URL('../src/menu-kit/assets/show-surroundings-icon.svg', import.meta.url), 'utf8');
   assert.equal(api.SHOW_SURROUNDINGS_ICON_SVG, svg);
-  assert.match(svg, /fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 8\.37"/);
-  const visor = 'M32 18H52A10 10 0 0 1 62 28V36A10 10 0 0 1 52 46H39.5A7.5 7.5 0 0 0 24.5 46H12A10 10 0 0 1 2 36V28A10 10 0 0 1 12 18Z';
+  assert.match(svg, /fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 8\.37"/);
+  const visor = 'M32 16.5H50.5A10 10 0 0 1 60.5 26.5V37.5A10 10 0 0 1 50.5 47.5H39.5A7.5 7.5 0 0 0 24.5 47.5H13.5A10 10 0 0 1 3.5 37.5V26.5A10 10 0 0 1 13.5 16.5Z';
   assert.deepEqual(api.SHOW_SURROUNDINGS_ICON_PATHS, [visor]);
   assert.ok(Object.isFrozen(api.SHOW_SURROUNDINGS_ICON_PATHS));
   const previous = api.TEXT_BOX.current;
@@ -6615,7 +6615,7 @@ console.log('Six filter glyphs pass shape/ink/profile-floor/translation/state re
           assert.deepEqual(scales, [[scale, scale]], 'Uniform scale preserves artwork proportions');
           const ink = mode === 'painter' ? 'caller-stroke' : mode === 'custom-ink-glyph' ? '#FF0000' : api.C.ink;
           assert.deepEqual(commands, [
-            [visor, ink, api.strokeWidth(4 * scale, metrics) / scale, 'round', [0, 8.37], 0, .4],
+            [visor, ink, api.strokeWidth(7 * scale, metrics) / scale, 'round', [0, 8.37], 0, .4],
           ], 'Canvas strokes the dotted headset with the current ink and profile floor');
           assert.deepEqual(keys.map(key => paint[key]), state, 'Caller canvas state restored');
           assert.equal(stack.length, 0, 'Painter and glyph save/restore balanced');
