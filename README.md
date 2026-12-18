@@ -60,7 +60,7 @@ The focused producer check is `npm run check:brand:browser`. Build without launc
 
 ## Home progress
 
-Home shows Monday through Sunday below My Goal, then Level and Points. Supply numeric `progress.lifetimeEstimatedCalories` and `progress.lifetimeWorkoutMinutes` for the second row. Time uses total minutes, not hours or weekly progress. Null or omitted values hide only the corresponding tile; zero remains visible. Hover Calories for “Estimated calories burned”. Selecting the panel or a tile calls `openProgress` when supplied.
+Home’s My Goal panel is read-only. Below Monday through Sunday, the first row shows Level and Points. The second shows Time (`progress.lifetimeWorkoutMinutes`, rounded to minutes and displayed as `4h:29m`) and estimated Calories (`progress.lifetimeEstimatedCalories`). Numbers use at most one decimal and short suffixes such as `1.4m` and `5.1k`. A dash marks missing data; zero remains visible.
 
 ## Native screen presenters (additive)
 

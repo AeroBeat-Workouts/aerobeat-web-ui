@@ -2327,10 +2327,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           actions: { ...actions, openProgress: (...args) => goalCalls.push(args) } });
         if (profile !== 'mobile') {
           const stats = firstHome.parts.find(part => part.name === 'v2-stats');
-          assert.ok(stats?.target, 'My Goal has a native progress target');
-          stats.show = stats.want = 1; stats.target.onSelect('ray');
-          assert.deepEqual(goalCalls, [[stats, 'ray']]);
-          assert.ok(firstHome.parts.find(part => part.name === 'v2-points')?.target, 'Points retains its hover target');
+          assert.ok(stats && !stats.target, 'My Goal is display-only even when the host supplies openProgress');
         }
         assert.ok(firstHome.parts.length > 0);
         for (const method of ['reveal', 'update', 'remove']) assert.equal(typeof firstHome[method], 'function');
@@ -2399,30 +2396,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const totals = (lifetimeEstimatedCalories, lifetimeWorkoutMinutes) => progressHome.update({ ...homeModel,
           progress: { ...homeModel.progress, lifetimeEstimatedCalories, lifetimeWorkoutMinutes } });
         const labels = part => { ink.length = 0; part.redraw(); return ink.map(t => t.value); };
-        assert.ok(calories.hidden && time.hidden);
-        assert.ok(progressHome.parts.indexOf(calories) < progressHome.parts.indexOf(stats),
-          'Register Calories before the enclosing panel so native hover picks the tile first');
-        totals(12480, 1560);
-        assert.deepEqual(labels(calories), ['CALORIES', '12,480']);
-        assert.deepEqual(labels(time), ['TIME', '1,560 min']);
-        assert.ok(!calories.hidden && !time.hidden);
-        assert.ok(level.x === calories.x && points.x === time.x && level.x < points.x && level.y < calories.y);
+        for (const item of [stats, level, points, calories, time]) assert.ok(!item.target && !item.hidden);
+        assert.deepEqual(labels(time), ['TIME', '—']);
+        assert.deepEqual(labels(calories), ['CALORIES', '—']);
+        progressHome.update({ ...homeModel, progress: { ...homeModel.progress, level: 1, points: 1400000,
+          lifetimeEstimatedCalories: 5123.75, lifetimeWorkoutMinutes: 269.2 } });
+        assert.deepEqual(labels(level), ['LEVEL', '1']);
+        assert.deepEqual(labels(points), ['POINTS', '1.4m']);
+        assert.deepEqual(labels(calories), ['CALORIES', '5.1k']);
+        assert.deepEqual(labels(time), ['TIME', '4h:29m']);
+        assert.ok(level.x === time.x && points.x === calories.x && level.x < points.x && level.y < time.y);
         assert.ok(time.y + time.h / 2 <= stats.y + stats.h / 2);
         labels(stats);
         const week = ink.filter(t => ['M', 'MON', 'T', 'TUE', 'W', 'WED', 'THU', 'F', 'FRI', 'S', 'SAT', 'SUN'].includes(t.value));
         assert.equal(week.length, 7);
         assert.ok(week.every(t => t.y > ink.find(v => v.value === 'DAYS').y && stats.y - stats.h / 2 + t.y < level.y - level.h / 2));
-        calories.show = calories.want = 1;
-        for (const tick of updates) tick(.1);
-        calories.target.hover = calories.target.live = true;
-        api.updateV2Common(homeKit, .1);
-        const tip = [...homeKit.items].find(p => p.name === 'v2-tooltip');
-        assert.ok(!tip.hidden); assert.equal(labels(tip).join(' '), 'Estimated calories burned');
-        calories.target.onSelect('ray'); assert.ok(goalCalls.at(-1)?.[0] === stats && goalCalls.at(-1)[1] === 'ray');
-        totals(null, 0); assert.ok(calories.hidden && calories.target.disabled); assert.deepEqual(labels(time), ['TIME', '0 min']);
-        totals(0, null); assert.ok(time.hidden); assert.deepEqual(labels(calories), ['CALORIES', '0']);
-        totals('42', Infinity); assert.ok(calories.hidden && time.hidden);
-        totals(1234567890, 1234567890); assert.ok(labels(time)[1].endsWith(' min'));
+        totals(null, 0); assert.deepEqual(labels(calories), ['CALORIES', '—']); assert.deepEqual(labels(time), ['TIME', '0h:00m']);
+        totals(0, null); assert.deepEqual(labels(time), ['TIME', '—']); assert.deepEqual(labels(calories), ['CALORIES', '0']);
+        totals(42.16, 59.9); assert.equal(labels(calories)[1], '42.2'); assert.equal(labels(time)[1], '1h:00m');
+        totals(1234567890, 65); assert.equal(labels(calories)[1], '1.2b'); assert.equal(labels(time)[1], '1h:05m');
+        assert.deepEqual(goalCalls, []);
         progressHome.remove();
       } finally { homeKit.dispose(); }
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
