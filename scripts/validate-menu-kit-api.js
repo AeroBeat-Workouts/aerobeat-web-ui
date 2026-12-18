@@ -2724,15 +2724,25 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       modifiers: [{ id: 'host-modifier', label: 'Host option', selected: false, locked: false, disabled: false }],
       settings: { difficulty: 'auto', charts: 'aerobeat', chartsLocked: true, beatsaverAvailable: true }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
       progress: { label: 'Host progress', detail: 'Unknown score' }, start: { label: 'Start', enabled: true, reason: null }, busy: false, message: null, initialPanel: 'workout' });
+    function checkDisc(screen, model, name) {
+      const artwork = { width: 256, height: 256, coverTexture: {} };
+      artwork.coverTexture.self = artwork.coverTexture;
+      screen.update({ ...model, song: { ...model.song, artwork } });
+      const params = screen.parts.find(p => p.name === name).plateMat.params;
+      assert.equal(params.get('uCover'), artwork.coverTexture);
+      assert.equal(params.get('uRadius'), 34);
+      assert.deepEqual(params.get('uRect'), [20, 18, 68, 68]);
+      screen.update(model);
+    }
     // Exercise real menu redraws with borrowed, non-serializable GPU objects.
     {
       const kit = api.createKit(menu, pc, { profile: 'desktop' });
-      const art = width => {
+      const art = (width, height = 256) => {
         const coverTexture = { destroy() { assert.fail('Host owns cover lifetime'); } };
         coverTexture.self = coverTexture;
-        return { width, height: 256, coverTexture };
+        return { width, height, coverTexture };
       };
-      const small = art(512), large = art(1024), selected = [];
+      const small = art(512), large = art(512, 512), selected = [];
       const params = (screen, name) => screen.parts.find(p => p.name === name).plateMat.params;
       try {
         const cards = Array.from({ length: 7 }, (_, i) => ({ ...homeCard, id: `gpu-${i}`, artwork: small, completed: true }));
@@ -2754,11 +2764,18 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(params(library, 'search-result-0').get('uCover'), small.coverTexture);
         library.remove();
         const playlist = { ...previewModel.playlist, artwork: large, songs: [{ ...previewModel.playlist.songs[0], artwork: small }] };
-        const preview = createPreviewScreen({ kit, menu }, { model: { ...previewModel, playlist }, actions: {} });
+        const preview = createPreviewScreen({ kit, menu }, { model: { ...previewModel, playlist }, actions: { songEditorChanged: id => selected.push(id) } });
         assert.equal(params(preview, 'preview-cover').get('uCover'), large.coverTexture);
         const row = params(preview, 'preview-song-host-song');
         assert.equal(row.get('uCover'), small.coverTexture);
         assert.deepEqual(row.get('uRect').slice(0, 2), [16, 12]);
+        for (const part of preview.parts) part.show = part.want = 1;
+        preview.parts.find(p => p.name === 'preview-song-host-song').target.onSelect('ray');
+        assert.equal(selected.at(-1), 'host-song');
+        assert.equal(params(preview, 'preview-song-cover').get('uCover'), small.coverTexture);
+        preview.update({ ...previewModel, playlist: { ...playlist, songs: [{ ...playlist.songs[0], heroArtwork: large }] } });
+        assert.equal(params(preview, 'preview-song-cover').get('uCover'), large.coverTexture);
+        assert.equal(params(preview, 'preview-song-host-song').get('uCover'), small.coverTexture);
         preview.remove();
       } finally { kit.dispose(); }
     }
@@ -5073,6 +5090,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             try {
               const chrome = scoped.add({ name: 'workout-host-chrome', kind: 'plate', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host'); const baseline = updates.size, before = new Set(updates), calls = [], actions = Object.fromEntries((kind === 'pause' ? [...pauseKeys.map(([key]) => key), 'decreaseAudio', 'increaseAudio'] : ['playAgain', 'home']).map(key => [key, (...args) => calls.push([key, ...args])]));
               const s = create({ kit: scoped, menu }, { model, actions }); s.reveal({ delay: 0 });
+              if (kind === 'pause') checkDisc(s, model, 'pause-song');
               // Pause/Results reveal and staged reflows start owners SHOW0; settle current visibility before native input only.
               const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
               const arrow = direction => s.parts.find(p => p.name === (kind === 'pause' ? `pause-body-${direction}` : `results-${direction}`));
@@ -5192,6 +5210,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const kit = webcam ? { __proto__: scoped, ctx: { ...scoped.ctx, camera: { camera: { fov: 48, aspectRatio: 1.6 } },
                 pxAt: depth => 2 * depth * Math.tan(20 * Math.PI / 180) / 1000 } } : scoped;
               const s = create({ kit, menu }, { model, actions }); s.reveal({ delay: 0 });
+              if (kind === 'between') checkDisc(s, model, 'between-song');
               // Playing/Between staged owners remain SHOW0 without kit ticks; settle CURRENT visibility before native input.
               const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
               const arrow = direction => s.parts.find(p => p.name === (kind === 'playing' ? `hud-${direction}` : `between-body-${direction}`)), footer = () => s.parts.filter(p => p.target && p !== arrow('up') && p !== arrow('down'));
@@ -5332,7 +5351,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 }
                 targeted(model, profile === 'vr' ? [] : ['hud-feedback-right']);
                 const videoFrame = { videoWidth: 1280, videoHeight: 720, readyState: 2 };
-                targeted({ ...model, videoFrame }, ['hud-song']); mediaClip(painted(song), 16 / 9); assert.equal(images.at(-1)[0], videoFrame);
+                const artwork = { width: 512, height: 512, coverTexture: {} };
+                targeted({ ...model, artwork, videoFrame: { readyState: 1 } }, ['hud-song']);
+                assert.equal(song.plateMat.params.get('uCover'), artwork.coverTexture);
+                targeted({ ...model, artwork, videoFrame }, ['hud-song']); mediaClip(painted(song), 16 / 9); assert.equal(images.at(-1)[0], videoFrame);
+                assert.ok(!song.plateMat.params.has('uCover'));
                 targeted(model, ['hud-song']); assert.equal(images.at(-1)[0], model.artwork);
                 identical({ ...model, glance: { ...model.glance }, feedback: { ...model.feedback }, pause: { ...model.pause }, difficulty: { ...model.difficulty, dots: [...model.difficulty.dots] } });
                 live = { ...live, score: '654' }; targeted(live, ['hud-score']); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, profile === 'vr' ? [] : ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, []); assert.equal(panel.fade, .4); assert.equal(pause.fade, .5); assert.equal(feedback.fade, profile === 'vr' ? 0 : .2); assert.deepEqual(feedback.inner.scale, profile === 'vr' ? [1, 1, 1] : [1.1, 1.1, 1]); live = { ...live, progress: .61 }; targeted(live, ['hud-song']); live = { ...live, pause: { ...live.pause, enabled: false } }; targeted(live, ['hud-pause']); const denied = calls.length; if (profile === 'vr') assert.ok(!pause.target); else select(pause); assert.equal(calls.length, denied); identical({ ...live, glance: { ...live.glance }, feedback: { ...live.feedback } });

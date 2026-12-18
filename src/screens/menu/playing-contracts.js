@@ -8,7 +8,7 @@
  * playlistId:string|null,songId:string|null,title:string|null,mode?:string,
  * artist:string|null,time:string|null,videoFrame?:CanvasImageSource|null,
  * playfield?:Readonly<{left:number,right:number}>|null,
- * artwork:CanvasImageSource|null,progress:number|null,difficulty:PlayingDifficulty|null,
+ * artwork:import('./contracts.js').CoverArtwork|null,progress:number|null,difficulty:PlayingDifficulty|null,
  * scoreLabel:string|null,score:string|null,comboLabel:string|null,combo:string|null,
  * multiplier?:string|null,multiplierLabel?:string|null,beatPhase?:number|null,feverIntensity?:number|null,
  * feedback?:PlayingFeedback|null,feedbackBySide?:Readonly<{left:PlayingFeedback|null,right:PlayingFeedback|null}>,

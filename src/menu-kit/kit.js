@@ -118,7 +118,8 @@ export function sunPill(g, s, x, y, size = TEXT_BOX.current?.metrics?.TEXT_MIN ?
 export function hairline(g, x, y, w) { g.fillStyle = 'rgba(11,69,102,0.16)'; g.fillRect(x, y, w, strokeWidth(1.2, TEXT_BOX.current?.metrics)); }
 export function coverDisc(g, img, cx, cy, r) {
   g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
-  if (img) { const k = Math.max(2 * r / img.width, 2 * r / img.height); g.drawImage(img, cx - img.width * k / 2, cy - img.height * k / 2, img.width * k, img.height * k); }
+  if (img?.coverTexture) coverRect(g, img, cx - r, cy - r, 2 * r, 2 * r, r);
+  else if (img) { const k = Math.max(2 * r / img.width, 2 * r / img.height); g.drawImage(img, cx - img.width * k / 2, cy - img.height * k / 2, img.width * k, img.height * k); }
   else { g.fillStyle = C.lagoon; g.fill(); }
   g.restore();
   g.lineWidth = strokeWidth(1.2, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.30)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();

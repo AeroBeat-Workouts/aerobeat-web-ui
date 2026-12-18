@@ -100,6 +100,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     const h = Math.max(art, metaTop + metadataLines.length * pitch);
     return { art, beside, title, textX, metaTop, metadataLines, h };
   }
+  const headerArt = record => record.heroArtwork ?? record.artwork;
   function header(kind, read, width) {
     const isPlaylist = kind === 'playlist', layout = headerLayout(read(), width, isPlaylist);
     return { height: layout.h, make: (x, y, W, H) => {
@@ -124,9 +125,9 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       }, undefined, () => { const r = read(); return [r.name, r.title, r.creator, r.artist, r.length, r.unavailableReason, ...sourceValues(r.source)]; });
       const cover = plate(isPlaylist ? 'preview-cover' : 'preview-song-cover', left + layout.art / 2, top + layout.art / 2,
         layout.art, layout.art, (g, W, H) => {
-          const r = read(); coverRect(g, r.artwork, 0, 0, W, H, 12);
+          const r = read(); coverRect(g, headerArt(r), 0, 0, W, H, 12);
           if (!isPlaylist) historyCircle(g, W, 0, r.playedBefore);
-        }, undefined, () => [read().artwork, isPlaylist ? read().completed : read().playedBefore]);
+        }, undefined, () => [headerArt(read()), isPlaylist ? read().completed : read().playedBefore]);
       return [words, cover];
     } };
   }
@@ -250,8 +251,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   function compactHeader(x, y, width) {
     const art = 2 * target, beside = width - art - gap;
     plate('preview-song-cover', x - (width - art) / 2, y, art, art, (g, W, H) => {
-      coverRect(g, song().artwork, 0, 0, W, H, 12); historyCircle(g, W, 0, song().playedBefore);
-    }, undefined, () => [song().artwork, song().playedBefore]);
+      coverRect(g, headerArt(song()), 0, 0, W, H, 12); historyCircle(g, W, 0, song().playedBefore);
+    }, undefined, () => [headerArt(song()), song().playedBefore]);
     plate('preview-song-editor-header', x + (art + gap) / 2, y, beside, art, (g, W) => {
       const r = song(), label = sourceText(r.source), logo = r.source?.logo;
       text(g, r.title, 0, 34, { size: 34, max: W });
