@@ -34,7 +34,7 @@
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
  * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
- * @typedef {ReadonlyArray<readonly [string,string,boolean]>} PreviewRankings
+ * @typedef {ReadonlyArray<readonly [string,string,boolean,number?]>} PreviewRankings
  * @typedef {Readonly<{kind:'scores',name?:string,completions?:string,last:PreviewScoreCell|null,best:PreviewScoreCell|null,friends?:PreviewRankings,global?:PreviewRankings,audienceCopy?:Partial<Record<'friends'|'global',PreviewProgressCopy>>}>} PreviewProgressScores
  * @typedef {PreviewProgressCopy|PreviewProgressScores} PreviewProgress
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
@@ -62,9 +62,11 @@
  * Source is the resolved chart source, not the requested Charts preference.
  * Progress/start copy includes real guest/readiness/error/preparation truth.
  * Legacy progress label/detail (with omitted kind or kind:'copy') is unchanged.
- * kind:'scores' shows the supplied personal best or an empty state. Friends and
- * Global accept ranked [name, score, isSelf] tuples with host-formatted values.
- * Optional audienceCopy supplies independent Friends/Global empty or unavailable
+ * kind:'scores' shows the supplied personal best or an empty state. Friends uses
+ * [name, score, isSelf]. Global shows the first ten [handle, formattedPoints,
+ * false, explicitRank] in host order, including ties, even for Guests. Omitted
+ * ranks use one-based position for existing three-field display tuples.
+ * Optional audienceCopy supplies independent Friends/Global loading, empty or error
  * label/detail copy. It does not replace available ranked rows or Personal best.
  * The host supplies authentication, service availability and device-local facts.
  * No sample scores, clock or saved-state inference.

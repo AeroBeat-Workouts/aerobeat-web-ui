@@ -4417,6 +4417,23 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.equal(text(), `${audienceCopy[key].label} ${audienceCopy[key].detail}`, 'Immutable audienceCopy replacement refreshes the selected Guest fallback');
                   redrawn.clear(); const unchanged = uploads.length; guest.update(guestModel); assert.equal(uploads.length, unchanged); assert.equal(redrawn.size, 0);
                 }
+                const publicBoard = part('preview-results-board');
+                assert.equal(publicBoard.target.disabled, true, 'Guest Global is not a sign-in target');
+                const global = Array.from({ length: 11 }, (_, i) => [`Athlete${i}`, i < 2 ? '100,000' : `9${10 - i},000`, false, i < 2 ? 1 : i + 1]);
+                guest.update(freezeHome({ ...guestModel, progress: { ...ranked, global } }));
+                const publicInk = painted(publicBoard).text;
+                assert.deepEqual(publicInk.map(t => t.value), global.slice(0, 10).flatMap(([name, points, , rank]) => [`${rank}   ${name}`, points]), `${profile}: Guest sees top ten in supplied order with ties`);
+                assert.ok(publicInk.every(t => t.size >= m.TEXT_MIN && t.color === api.palette.text));
+                assert.ok(publicBoard.h >= 10 * m.TEXT_MIN, `${profile}: room for ten lines at the text floor`);
+                assert.equal(publicBoard.target.disabled, true);
+                for (const label of ['Loading', 'No scores', 'Unavailable']) {
+                  const copy = { label, detail: 'Global scores' };
+                  guest.update(freezeHome({ ...guestModel, progress: { ...ranked, global: [], audienceCopy: { global: copy } } }));
+                  assert.equal(text(), `${label} ${copy.detail}`);
+                }
+                tap(part('preview-results-friends'));
+                assert.equal(text(), 'No results yet', 'Guest cannot see supplied Friends rows');
+                assert.equal(signIns.length, 0);
                 tap(part('preview-results-personal'));
                 assert.equal(text(), audienceText(ranked, 'personal').join(' '), 'Guest audience copy never replaces the supplied Personal best');
                 const board = part('preview-results-board'); tap(board); assert.deepEqual(signIns, [[board, 'ray']], 'Existing Guest board sign-in callback is preserved');
