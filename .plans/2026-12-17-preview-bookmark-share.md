@@ -1,6 +1,12 @@
 # Preview Bookmark and Share
 
-Dec 18: bb75 assigned Latest review. Replay Game on 2609a820 and Demo on adb14347 with UI 4a9e8d42 unchanged. Coder ae041c3a-deae-4f25-a6ce-e20df96cfa5a verified running for Demo replay and build. Parent owns Game and Guest checks on Chip under bb75's lock. Send both to 467 for publication, then check installed actions and document results below. No layout changes.
+Dec 18, 1:04 PM ET — Waiting for 467 to publish #423. The usage limit cleared. Both development manifests and status reports still identify Game eab954d2 and Demo adb14347 with UI 9a77d359. Neither integration branch includes the fix. No installed pass claimed.
+
+1. Complete: replayed Game on 2609a820 and Demo on adb14347 with UI 4a9e8d42 unchanged. Demo coder ae041c3a-deae-4f25-a6ce-e20df96cfa5a finished.
+2. Complete: local Guest checks and review; captures on Cookie.
+3. Complete: pushed both branches and handed to 467, who queued publication after VR checks.
+4. In progress: confirm publication on latest-game/integration.html and latest-ui/ (not the stable latest/ alias), then notify bb75.
+5. Pending: recheck the assigned Chip claim and browser lock. Run the prepared Guest checks in fd27-dec18/served against both hosts. Confirm pins before and after, save evidence to Cookie, update tracker and plan, coordinate closure with the steward and report to bb75.
 
 Both assembly topics pushed and sent to 467: fix/fd27-latest-game 79296958 (includes 9cfe7a23; kept provider icons beside the private notice) and fix/fd27-latest-demo 9371326b (kept scoreboard tests and sign-in). Game host and Share 129/129 after including design/integration-research fixtures. Demo preview-choice 11/11. Game default snapshot e3307663 lacked workoutGrade; built locally with 4a9e8d42, leaving the final pin to 467.
 
