@@ -43,7 +43,7 @@ export function button(kit, name, x, y, w, h, label, onSelect, selected = false,
   return part(kit, name, x, y, Math.max(m.TARGET_MIN, w), Math.max(m.TARGET_MIN, h), (g, W, H) => {
     if (!tab) rowBackground(g, W, H);
     if (selected && !tab) { const line = strokeWidth(2, m); rr(g, line / 2, line / 2, W - line, H - line, 13); g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke(); }
-    text(g, label, W / 2, H / 2 + size * .36, { size, align: 'center', color: selected ? palette.highlight : palette.text, max: W - 18 });
+    text(g, label, W / 2, H / 2 + size * .36, { size, align: 'center', color: selected ? palette.highlightText : palette.text, max: W - 18 });
   }, onSelect, { kind: 'plate', noMat: true, depth: 1.8 });
 }
 export function disableTarget(menu, it, disabled) {
@@ -79,6 +79,36 @@ export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect
 export { chevron as homeV2Chevron };
 export function calibrateIcon(g, x, y, ink, size = 32) { drawCalibrationIcon(g, x - size / 2, y - size / 2, size, ink); }
 
+const notices = new WeakMap();
+export function showMenuToast(kit, message) {
+  notices.get(kit)?.(message);
+}
+
+export function headerToast(kit, W, H, m) {
+  let toast = '', timer;
+  return {
+    draw(g) {
+      if (!toast) return false;
+      text(g, toast, W / 2, H / 2 + m.H2 * .36, { size: m.H2, align: 'center', max: W - 2 * INNER, color: palette.highlight });
+      return true;
+    },
+    bind(out) {
+      function replaceHeader(message) {
+        if (!out[0].alive || out[0].removing) return;
+        toast = message;
+        for (const item of out.slice(1)) item.toastMuted = Boolean(message);
+        out[0].redraw();
+        kit.reveal(out, { delay: 0 });
+      }
+      notices.set(kit, message => {
+        clearTimeout(timer);
+        replaceHeader(message);
+        timer = setTimeout(() => replaceHeader(''), 4000);
+      });
+    }
+  };
+}
+
 export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
   const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY, H = layout.headerH;
   const utilityStride = utilitySize(m) + m.TARGET_GAP;
@@ -99,7 +129,7 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
       // The first utility already has a full target gap outside the account plate.
       const max = width - left - (compact ? 0 : INNER);
       text(g, account.label ?? '', left, nameY, { size: nameSize, max });
-      text(g, account.subLabel ?? '', left, subY, { size: subSize, color: palette.highlight, max });
+      text(g, account.subLabel ?? '', left, subY, { size: subSize, color: palette.highlightText, max });
     }, account.onSelect, { kind: 'plate', noMat: true, depth: 1.8 })];
   hoverTip(kit, out[1], 'Personal Settings');
   const utilityParts = headerUtilities({ kit }, utilities);
@@ -231,7 +261,7 @@ export function bottom(ctx, narrow, options = {}) {
   for (const item of layout.items) {
     const it = part(kit, `v2-nav-${item.key}`, item.x, y, item.w, targetH, (g, W, H) => {
       const selected = options.selected === item.key || (item.key === 'more' && (rows.some(row => row.key === options.selected) || isMoreOpen()));
-      const ink = selected ? palette.highlight : palette.text;
+      const ink = selected ? palette.highlightText : palette.text;
       const contentH = icon + 8 + layout.size;
       const top = (H - contentH) / 2;
       navIcon(g, item.icon, W / 2, top + icon / 2, ink, m);

@@ -48,9 +48,30 @@ function buildPlaying(kit, menu, model, actions) {
     if (line == null) return;
     fitText(g, line, x, y, { size, max: width, weight, align: 'center', color });
   }
+  // Quantize the pulse so duplicate display updates don't upload the plate again.
+  function pulse(snapshot) {
+    if (!Number.isFinite(snapshot.beatPhase)) return 0;
+    return fever(snapshot) * Math.round(10 * (1 - snapshot.beatPhase) ** 3);
+  }
+  function fever({ feverIntensity, multiplier }) {
+    return Number.isFinite(feverIntensity) ? opacity(feverIntensity) : Number(multiplier === 'x8' || multiplier === '×8');
+  }
+  function rainbow(g, center, width) {
+    const ink = g.createLinearGradient(center - width / 2, 0, center + width / 2, 0);
+    ['#ff8585', '#ffbb65', '#fff36b', '#76ffb5', '#74eaff', '#b4a3ff', '#ff99ec']
+      .forEach((color, i) => ink.addColorStop(i / 6, color));
+    return ink;
+  }
+  function feverText(g, line, x, y, size, width, color, intensity, span, weight = 700) {
+    if (intensity < 1) text(g, line, x, y, size, width, color, weight);
+    if (!intensity) return;
+    g.save(); g.globalAlpha = intensity;
+    text(g, line, x, y, size, width, rainbow(g, x, Math.min(width, span)), weight);
+    g.restore();
+  }
   function drawScore(g, W) {
     text(g, state.scoreLabel, W / 2, 57, meta, W - 48);
-    text(g, state.score, W / 2, 157, 96, W - 48, palette.text);
+    feverText(g, state.score, W / 2, 157, 96 + pulse(state), W - 48, palette.text, fever(state), (state.score?.length ?? 1) * 54);
     const stat = (x, label, value) => {
       text(g, label, x, 212, meta, W / 2 - 26);
       text(g, value, x, 282, 60, W / 2 - 26, palette.highlight);
@@ -62,6 +83,26 @@ function buildPlaying(kit, menu, model, actions) {
   const review = vr && ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname)
     ? new URLSearchParams(globalThis.location.search).get('centerVideo') : null;
   const screen = review === 'B' ? { width: 704, height: 396, y: top + 198 } : null;
+  // Playlist Complete ECG, scaled to fit between the artist and clock.
+  const waves = [[.045, -.32, .039], [.121, 1, .046], [.205, -.55, .043], [.435, .25, .09], [.865, .18, .064]];
+  function drawHeartbeat(g, x, y, width, fill, beat) {
+    const ink = g.createLinearGradient(x, y, x + width, y);
+    for (let i = 0; i <= 12; i++) ink.addColorStop(i / 12, `hsl(${325 - i * 26},98%,69%)`);
+    g.save();
+    g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = ink;
+    g.shadowColor = '#62F4F6'; g.shadowBlur = 10 * beat;
+    g.beginPath(); g.moveTo(x, y);
+    for (let i = 1; i <= 256; i++) {
+      const phase = (i % 64) / 64;
+      let value = 0;
+      for (const [center, height, spread] of waves) value += height * Math.exp(-(((phase - center) / spread) ** 2));
+      g.lineTo(x + width * i / 256, y - (12 + 10 * beat) * value);
+    }
+    g.stroke();
+    g.fillStyle = ink; g.fillRect(x, y - 3, fill, 6);
+    g.beginPath(); g.arc(x + fill, y, 9, 0, Math.PI * 2); g.strokeStyle = palette.text; g.stroke();
+    g.restore();
+  }
   let measuredTitle, lines = [];
   function drawSong(g, W) {
     const frame = screen ? null : state.videoFrame, media = frame && (frame.readyState == null || frame.readyState >= 2) ? frame : state.artwork;
@@ -89,9 +130,19 @@ function buildPlaying(kit, menu, model, actions) {
     else lines.forEach((line, i) => text(g, line, W / 2, y - (lines.length - 1 - i) * pitch, m.TEXT_MIN, width, palette.text));
     text(g, state.artist, W / 2, y + meta * 1.25, meta, width);
     const track = y + meta * 1.25 + 23;
-    rr(g, 24, track, width, 10, 5); g.fillStyle = palette.progressTrack; g.fill();
     const fill = width * opacity(state.progress);
-    if (fill) { rr(g, 24, track, fill, 10, Math.min(5, fill / 2)); g.fillStyle = palette.highlight; g.fill(); }
+    const intensity = fever(state);
+    g.save();
+    if (intensity < 1) {
+      g.globalAlpha = 1 - intensity;
+      rr(g, 24, track, width, 10, 5); g.fillStyle = palette.progressTrack; g.fill();
+      if (fill) { rr(g, 24, track, fill, 10, Math.min(5, fill / 2)); g.fillStyle = palette.highlight; g.fill(); }
+    }
+    if (intensity) {
+      g.globalAlpha = intensity;
+      drawHeartbeat(g, 24, track + 5, width, fill, pulse(state) / 10);
+    }
+    g.restore();
     text(g, state.time, W / 2, track + meta + 23, vr ? 46 : meta, width);
     const row = track + 2.4 * meta + 28, label = state.difficulty?.label;
     const dots = (state.difficulty?.dots ?? []).filter(active => active != null);
@@ -136,9 +187,17 @@ function buildPlaying(kit, menu, model, actions) {
     // At 20 m the flat song card crosses the water at Level. Keep world depth for hands.
     const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong, vr ? 20 : 12);
     const pause = part(kit, 'hud-pause', left(), top + scoreH + gap + pauseH / 2, w, pauseH, (g, W, H) => {
-      glyph(g, 'pause', 32, H / 2, 13, palette.text);
-      text(g, state.pause.label, W / 2 + 14, H / 2 + meta * .35, meta, W - 96, palette.text);
-    }, (it, input) => {
+      if (vr) {
+        g.save(); g.translate(44, H / 2);
+        g.lineWidth = 5; g.lineCap = 'round'; g.strokeStyle = palette.text;
+        g.beginPath(); g.moveTo(0, -31); g.lineTo(0, -13);
+        g.moveTo(-9, -22); g.lineTo(0, -13); g.lineTo(9, -22); g.stroke();
+        g.beginPath(); g.moveTo(-16, 0); g.lineTo(16, 0);
+        g.moveTo(0, 0); g.lineTo(0, 16); g.moveTo(-21, 23);
+        g.quadraticCurveTo(0, 9, 21, 23); g.stroke(); g.restore();
+      } else glyph(g, 'pause', 32, H / 2, 13, palette.text);
+      text(g, state.pause.label, W / 2 + (vr ? 32 : 14), H / 2 + meta * .35, meta, W - 96, palette.text);
+    }, vr ? undefined : (it, input) => {
       if (removed || !it.alive || it.removing || it.hidden || it.disabled || blocked()) return;
       actions.pause?.(state.playlistId, state.songId, it, input);
     }, { depth: vr ? score.panel.depth : 1.55, panel: vr ? score.panel : undefined, frontFacing: true, label: state.pause.label });
@@ -155,14 +214,16 @@ function buildPlaying(kit, menu, model, actions) {
         undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY(), 14), order: 21, hudPlate: true, panel: false });
       return { side, feedback };
     });
+    function rainbowWord(snapshot, f) { return f?.label && f.label !== 'Miss' ? fever(snapshot) : 0; }
     function drawWord(g, W, H, side) {
       // In VR the renderer owns the hit words, including their animation.
       const f = grade(state, side); if (vr || !f?.label) return;
-      const color = f.tone === 'muted' ? palette.mutedText : f.tone === 'text' ? palette.text : palette.highlight;
       g.save(); g.font = `800 84px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      const intensity = rainbowWord(state, f), span = intensity && g.measureText(f.label).width;
+      const color = f.tone === 'muted' ? palette.mutedText : f.tone === 'text' ? palette.text : palette.highlight;
       g.lineJoin = 'round'; g.lineWidth = strokeWidth(12, m); g.strokeStyle = palette.panelFill;
       g.strokeText(f.label, W / 2, H / 2 + 31); g.restore();
-      text(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, 800);
+      feverText(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, intensity, span, 800);
     }
     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
     const hudItems = [score.panel, score.plate, song.panel, song.plate, pause];
@@ -185,18 +246,21 @@ function buildPlaying(kit, menu, model, actions) {
         feedback.hidden = !show; feedback.fade = show ? opacity(f.opacity) : 0;
         feedback.inner.setLocalScale(show ? f.scale : 1, show ? f.scale : 1, 1);
         feedback.feedbackLabel = vr ? '' : f?.label ?? '';
-        if (!vr && (previous?.label !== f?.label || previous?.tone !== f?.tone)) feedback.redraw();
+        if (!vr && (previous?.label !== f?.label || previous?.tone !== f?.tone
+          || rainbowWord(old, previous) !== rainbowWord(state, f))) feedback.redraw();
       }
       for (const item of hudItems) {
         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));
       }
       // Unlike the side cards, the standalone video has no panel to rotate it.
       player?.root.setRotation(kit.ctx.cameraRotation);
+      if (player && (state.videoFrame || old.videoFrame)) player.redraw();
+      pause.gestureHold = opacity(state.pause.holdProgress);
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
-      if (changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
-      if (player && (state.videoFrame || old.videoFrame)) player.redraw();
-      if ((!player && state.videoFrame) || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
+      const feverChanged = fever(old) !== fever(state) || pulse(old) !== pulse(state);
+      if (feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
+      if ((!player && state.videoFrame) || feverChanged || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
     }
     update(model);
     return { profile: m.id, parts, update, reveal(options) { if (!removed) kit.reveal(parts, options); }, remove };

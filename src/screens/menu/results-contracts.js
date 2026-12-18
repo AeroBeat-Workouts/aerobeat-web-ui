@@ -5,8 +5,14 @@
  *
  * @typedef {Readonly<{id:string,label:string,value:string|null,emphasis?:boolean}>} ResultsStat
  * @typedef {Readonly<{available:boolean|null,disabled?:boolean,label?:string}>} ResultsCapability
+ * Completed workout only. Both accuracies are unrounded percentages (0–100).
+ * Final letters, score, elapsed seconds and song order come from the host.
+ * @typedef {Readonly<{name:string,seconds:number,score:number,accuracy:number,grade:string,
+ * maxCombo:number,hits:number,misses:number,calories?:number,
+ * allFever:boolean,songs:ReadonlyArray<Readonly<{title:string,accuracy:number,score:number,
+ * keptFever:boolean,feverIntervals:ReadonlyArray<readonly [number,number]>}>>}>} ResultsWorkout
  * @typedef {Readonly<{
- * playlistId:string|null,title?:string|null,status?:string|null,
+ * playlistId:string|null,title?:string|null,status?:string|null,workout?:ResultsWorkout|null,
  * stats:ReadonlyArray<ResultsStat>,accountLine?:string|null,friendLine?:string|null,
  * playAgain:ResultsCapability,home?:ResultsCapability,busy?:boolean,disabled?:boolean
  * }>} ResultsModel

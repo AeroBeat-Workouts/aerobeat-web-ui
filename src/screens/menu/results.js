@@ -3,6 +3,8 @@
 import { part, T, FONT, rr, glyph, wrapLines, palette, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
+import { animateWorkout, workoutRows } from './results-workout.js';
+
 const PAD = 25;
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -14,10 +16,12 @@ const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function createResultsScreen({ kit, menu = kit.menu }, { model, actions }) {
   let current, removed = false, revealed = false, revealOptions, offset = 0;
   const measure = document.createElement('canvas').getContext('2d');
+  const progress = { value: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 1 : 0 };
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre;
     // The source workout centre is 900, not the wider Settings page or generic 760 centre.
-    const w = m.id === 'mobile' ? c.w : Math.min(900, L.width - 2 * L.inset, m.id === 'vr' ? c.w : 900);
+    const cap = s.workout ? (m.id === 'vr' ? 1800 : 1380) : 900;
+    const w = m.id === 'mobile' ? c.w : Math.min(cap, L.width - 2 * L.inset, m.id === 'vr' ? c.w : cap);
     const inner = w - 2 * PAD, nodes = [], controls = [];
     function lines(value, width, size, weight = 400) {
       if (value == null || value === '') return [];
@@ -39,12 +43,17 @@ export function createResultsScreen({ kit, menu = kit.menu }, { model, actions }
       const h = Math.max(minimum, baseline + (ink.length - 1) * size * 1.3 + size * .3);
       nodes.push({ key, x: c.x, w: inner, h, gap: 0, lines: ink.map((text, i) => ({ text, size, weight, tone, x: 0, y: baseline + i * size * 1.3 })) });
     }
-    copy('results-title', s.title, m.H2, 700, 'text', 54, 37 + Math.max(0, m.H2 - 32));
-    copy('results-status', s.status, m.TEXT_MIN, 400, 'muted', 71, 29 + Math.max(0, m.TEXT_MIN - 18));
+    const workout = s.workout && workoutRows(s, m, c.x, inner, lines);
+    if (workout) nodes.push(...workout.rows);
+    else {
+      copy('results-title', s.title, m.H2, 700, 'text', 54, 37 + Math.max(0, m.H2 - 32));
+      copy('results-status', s.status, m.TEXT_MIN, 400, 'muted', 71, 29 + Math.max(0, m.TEXT_MIN - 18));
+    }
     const cols = m.id === 'mobile' ? (inner >= 2 * (6 * m.BODY + 40) + PAD ? 2 : 1) : 3;
     const cellW = (inner - (cols - 1) * PAD) / cols;
-    for (let start = 0; start < s.stats.length; start += cols) {
-      const row = s.stats.slice(start, start + cols).map(stat => {
+    const stats = workout ? s.stats.filter(stat => !['score', 'songs'].includes(stat.id)) : s.stats;
+    for (let start = 0; start < stats.length; start += cols) {
+      const row = stats.slice(start, start + cols).map(stat => {
         const label = lines(stat.label, cellW - 40, m.TEXT_MIN), value = lines(stat.value, cellW - 40, m.BODY, 700);
         const labelBottom = 38 + (label.length - 1) * m.TEXT_MIN * 1.25;
         const valueTop = Math.max(88, labelBottom + m.TEXT_MIN * .3 + m.BODY);
@@ -63,7 +72,7 @@ export function createResultsScreen({ kit, menu = kit.menu }, { model, actions }
     copy('results-friend', s.friendLine, m.TEXT_MIN, 400, 'text');
     if (nodes.length > accountStart) nodes[accountStart].gap = 12;
     const buttonW = (inner - PAD) / 2;
-    for (const key of s.home ? ['home', 'playAgain'] : ['playAgain']) {
+    for (const key of workout && s.home ? ['home'] : s.home ? ['home', 'playAgain'] : ['playAgain']) {
       const capability = s[key], label = capability.label ?? (key === 'home' ? 'Home' : 'Play again');
       const ink = lines(label, buttonW - 80, m.BODY, 700);
       controls.push({ key, label, lines: ink, w: buttonW, h: Math.max(m.TARGET_MIN, ink.length * m.BODY * 1.25 + 24) });
@@ -71,8 +80,12 @@ export function createResultsScreen({ kit, menu = kit.menu }, { model, actions }
     const footerH = Math.max(...controls.map(control => control.h));
     controls.forEach((control, i) => { control.h = footerH; control.x = controls.length === 1 ? c.x : c.x + (i ? 1 : -1) * (buttonW + PAD) / 2; control.y = c.bottom - PAD - footerH / 2; });
     const top = c.top + PAD, bottom = c.bottom - PAD - footerH - m.TARGET_GAP;
-    let total = 0;
-    const tops = nodes.map((node, i) => { if (i) total += nodes[i - 1].gap; const at = total; total += node.h; return at; });
+    let total = workout?.height ?? 0;
+    const tops = nodes.map((node, i) => {
+      if (node.top != null) return node.top;
+      if (i) total += nodes[i - 1].gap ?? 0;
+      const at = total; total += node.h; return at;
+    });
     const room = bottom - top, scroll = total > room + .5;
     const h = Math.max(1, Math.min(total || 1, room - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0)));
     const limit = Math.max(0, total - h), stops = [0];
@@ -102,7 +115,13 @@ export function createResultsScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function make(read, x, y, width, height, key, filled = false) {
       const it = kit.add({ kind: 'plate', noMat: true, name: key, x, y, w: width, h: height, depth: 1.72,
-        draw: (g, W, H) => { if (filled) { rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill(); } paintLines(g, read().lines); } });
+        draw: (g, W, H) => {
+          const node = read();
+          if (node.draw) return node.draw(g, W, H, progress);
+          if (filled) { rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill(); }
+          paintLines(g, node.lines);
+        } });
+      if (key === 'results-workout' && progress.value < 1) animateWorkout(it, motions, progress, read());
       it.panel = panel; bindings.push({ it, read, previous: JSON.stringify(read()) }); return it;
     }
     function remove() {

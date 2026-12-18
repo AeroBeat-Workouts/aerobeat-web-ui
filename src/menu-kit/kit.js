@@ -784,6 +784,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   // Only a change in rendered eligibility may release a native mute. A normal
   // visible frame must not overwrite an independent host mute.
   function setRendered(it, visible) {
+    if (it.toastMuted) visible = false;
     // Scroll masks own `hidden` and can change it between reveal ticks.
     it.root.enabled = visible && !it.hidden;
     if (!it.target || Boolean(it.renderMuted) === !visible) return;
@@ -867,7 +868,8 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
         }
         if (slot.value !== before) repaint = true;
       }
-      const holdProgress = Math.round(hold * 100) / 100;
+      // The HUD's pause gesture shares the pointer hold border without arming a target.
+      const holdProgress = Math.round(Math.max(hold, it.gestureHold ?? 0) * 100) / 100;
       if ((it.holdProgress ?? 0) !== holdProgress) { it.holdProgress = holdProgress; repaint = true; }
       if (repaint) it.redraw();
       const bump = 1 + 0.06 * clamp01((hold - 0.8) / 0.2);

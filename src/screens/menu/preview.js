@@ -20,7 +20,7 @@ const modeStarted = (choices, prior, choice) => selectedMix(choices) ? !selected
 const presentedModeSelected = (choices, choice) => Boolean(choice.selected ||
   (selectedMix(choices) && ['flow', 'boxing'].includes(modeIcon(choice))));
 
-const TABS = [{ key: 'modifiers', label: 'Modifiers' }, { key: 'workout', label: 'Settings' }, { key: 'playlist', label: 'Playlist' }];
+const TABS = [{ key: 'results', label: 'Scoreboard' }, { key: 'workout', label: 'Settings' }, { key: 'playlist', label: 'Playlist' }];
 const HANDS = [{ value: 'off', label: 'Off', tip: 'Two Handed (default)' },
   { value: 'left', label: 'Left', tip: 'Left Handed Mode' }, { value: 'right', label: 'Right', tip: 'Right Handed Mode' }];
 const LANES = [{ value: 'off', label: 'Off', tip: 'Only the center lane appears in front of you' },
@@ -51,9 +51,7 @@ const modifierTip = c => isSeated(c) ? 'Adjusts the workout for playing in a sea
   : c.kind === 'lane-changes' ? LANES.find(option => option.value === c.lane)?.tip ?? c.reason ?? ''
     : MODIFIER_COPY[c.kind]?.tip ?? c.reason ?? c.detail ?? c.label;
 const DIFFICULTIES = ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'];
-const CHARTS = ['aerobeat', 'beatsaver'];
 const chartLabel = value => ({ aerobeat: 'AeroBeat', beatsaver: 'BeatSaver' })[value];
-const nextDifficulty = value => value === 'auto' ? 1 : value === 5 ? 'auto' : value + 1;
 
 /**
  * @param {{kit:object,menu?:object}} context Existing native kit/runtime only.
@@ -63,7 +61,8 @@ const nextDifficulty = value => value === 'auto' ? 1 : value === 5 ? 'auto' : va
 export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
   const initialSong = model.playlist.songs.find(s => s.id === model.initialSongId);
-  const ui = { tab: initialSong ? 'playlist' : model.initialPanel ?? 'workout', song: initialSong?.id ?? null, overlay: null, offsets: {} };
+  let audience = 'personal';
+  const ui = { tab: initialSong ? 'playlist' : model.initialPanel ?? 'results', song: initialSong?.id ?? null, overlay: null, offsets: {} };
   const measure = document.createElement('canvas').getContext('2d');
   function wholeLines(value, width, size, weight = 700) {
     if (value == null || value === '') return [];
@@ -161,24 +160,6 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       return positioned;
     });
   }
-  function scoreLayout(progress, width, m) {
-    const cellW = (width - 40 - m.TARGET_GAP) / 2;
-    const cells = [progress.last, progress.best].map(cell => {
-      if (!cell) return null;
-      let size = m.BODY;
-      measure.font = `700 ${size}px ${FONT}`;
-      while (size > m.TEXT_MIN && measure.measureText(cell.value ?? '').width > cellW) { size--; measure.font = `700 ${size}px ${FONT}`; }
-      return { label: wrapLines(measure, cell.label, cellW, { size: m.TEXT_MIN, weight: 700 }),
-        detail: cell.detail ? wrapLines(measure, cell.detail, cellW, { size: m.TEXT_MIN, weight: 400 }) : [], size };
-    });
-    const labelH = Math.max(0, ...cells.map(cell => cell?.label.length ?? 0)) * m.TEXT_MIN * 1.3;
-    const hasValue = [progress.last, progress.best].some(cell => cell?.value != null);
-    const valueTop = 20 + labelH + (hasValue ? 8 : 0), detailTop = valueTop + (hasValue ? m.BODY * 1.2 : 0) + 6;
-    const detailH = Math.max(0, ...cells.map(cell => cell?.detail.length ?? 0)) * m.TEXT_MIN * 1.3;
-    return { cells, cellW, valueTop, detailTop, h: Math.max(m.TARGET_MIN, detailTop + detailH + 20) };
-  }
-  const progressValues = p => p.kind === 'scores' ? ['scores', ...[p.last, p.best].flatMap(cell => [cell?.label, cell?.value, cell?.detail])]
-    : [p.kind, p.label, p.detail];
   function install(next) {
     const saved = { tab: ui.tab, song: ui.song, overlay: ui.overlay, offsets: { ...ui.offsets } };
     let candidate;
@@ -267,10 +248,6 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       });
       return bind(part(kit, name, x, y, w, h, draw, select, { kind: 'plate', noMat: true, depth: 1.7 }), read, disabled, state);
     }
-    function copy(g, title, detail, W, H) {
-      text(g, title, 20, detail ? H / 2 - 3 : H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, max: W - 40 });
-      if (detail) text(g, detail, 20, H / 2 + TEXT_MIN + 5, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 40 });
-    }
     function panel(name, x, w, title, detail = () => '', read = () => []) {
       return bind(part(kit, name, x, (top + bottom) / 2, w, height, (g, W) => {
         const label = title();
@@ -334,34 +311,56 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         homeV2Chevron(ctx, `${name}-down`, x + (TARGET_MIN + TARGET_GAP) / 2, arrowY, 'down', false, () => motion.move(step))];
       motion.reset(ui.offsets[name] ?? 0);
     }
-    function setting(name, read, action, charts = false) {
-      return (x, y, w, h) => {
-        const locked = () => charts && (read().difficulty === 'auto' || read().chartsLocked);
-        const blocked = () => charts && (locked() || !CHARTS.includes(read().charts));
-        const values = () => charts ? [read().charts, locked(), view.busy] : [read().difficulty, view.busy];
-        const it = plate(name, x, y, w, h, (g, W, H) => {
-          rowBackground(g, W, H);
-          const settings = read();
-          const labelY = H / 2 + TEXT_MIN * .36;
-          text(g, charts ? 'Charts' : 'Difficulty', 20, labelY, { size: TEXT_MIN, max: W / 2 - 24 });
-          const value = charts ? chartLabel(settings.charts) ?? '—' : DIFFICULTIES[settings.difficulty === 'auto' ? 0 : settings.difficulty];
-          text(g, value, W - 20, labelY, { size: TEXT_MIN, align: 'right', max: W / 2 - 24 });
-          if (!charts) for (let k = 0; k < 5; k++) {
-            g.beginPath(); g.arc(W / 2 + (k - 2) * 26, H / 2, 9, 0, Math.PI * 2);
-            g.strokeStyle = palette.disabled; g.lineWidth = strokeWidth(2, m); g.stroke();
-            if (settings.difficulty !== 'auto' && k < settings.difficulty) { g.fillStyle = palette.highlight; g.fill(); }
-          }
-        }, (p, input) => {
-          if (p.disabled || locked()) return;
-          invoke(action, charts ? CHARTS[(CHARTS.indexOf(read().charts) + 1) % CHARTS.length] : nextDifficulty(read().difficulty), p, input);
-        }, values, () => view.busy || !action || blocked());
-        if (charts) hoverTip(kit, it, () => locked() ? 'Auto difficulty uses AeroBeat charts' : 'Choose charts', { width: 460 });
-        return [it];
-      };
+    function setting(name, read, action) {
+      return (x,y,w,h) => [plate(name,x,y,w,h,(g,W,H) => {
+        rowBackground(g,W,H);
+        const {difficulty:d}=read(), y=H/2+TEXT_MIN*.36;
+        text(g,'Difficulty',16,y,{size:TEXT_MIN,max:W/2-77});
+        text(g,`${DIFFICULTIES[d==='auto'?0:d]} ● ${chartLabel(read().charts)??'AeroBeat'}`,W-16,y,{size:TEXT_MIN,align:'right',max:W*.56-77});
+        for(let k=0;k<5;k++) {
+          g.beginPath(); g.arc(W*.44+(k-2)*24,H/2,8,0,Math.PI*2);
+          g.strokeStyle=palette.disabled; g.lineWidth=strokeWidth(2,m); g.stroke();
+          if(k<d){g.fillStyle=palette.highlight;g.fill();}
+        }
+      },(p,input)=>selectPresentation({overlay:{kind:'difficulty'}},p,input),()=>[read().difficulty,read().charts],()=>view.busy||!action)];
     }
-    function simple(name, title, detail, action, read, disabled = () => false, state = () => []) {
-      return (x, y, w, h) => [plate(name, x, y, w, h, (g, W, H) => { rowBackground(g, W, H); copy(g, title(), detail(), W, H); },
-        action ? (p, input) => { if (!p.disabled) invoke(action, p, input); } : undefined, read, disabled, state)];
+    function chooseDifficulty(x,w) {
+      const track=song();
+      const settings = () => song()?.settings ?? view.settings;
+      const blocked = (provider, level) => view.busy || typeof (track ? actions.setSongChoice : actions.setChoice) !== 'function'
+        || (provider === 'beatsaver' && (settings().beatsaverAvailable !== true
+          || (settings().beatsaverDifficulties !== undefined && !settings().beatsaverDifficulties.includes(level))));
+      panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
+      const W=w-48, gap=TARGET_GAP, cell=(W-gap)/2, h=TARGET_MIN;
+      const specs=[];
+      for(const provider of ['aerobeat','beatsaver']) {
+        const logo=()=>view.playlist.providerIcons?.[provider];
+        specs.push({height:Math.max(TARGET_MIN,Math.ceil(H2*1.6)),make:(x,y,W,H)=>{
+          const label=plate('provider-'+provider,x,y,W,H,g=>{
+            // Preserve the shared provider asset's dark-ink backing and white mark.
+            coverRect(g,logo(),0,(H-H2*1.12)/2,H2*1.12,H2*1.12,0);
+            text(g,chartLabel(provider),H2*1.5,H/2+H2*.35,{size:H2,max:W-H2*1.5});
+          },undefined,()=>[logo()]);
+          hoverTip(kit,label,provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level":"Charts hand curated by the BeatSaver community",{width:440});
+          return [label];
+        }});
+        const levels=provider==='aerobeat'?[0,1,2,3,4,5]:[2,3,4,5];
+        for(let row=0;row<levels.length;row+=2) specs.push({height:h,make:(x,y)=>levels.slice(row,row+2).map((level,j)=>{
+          const value=level||'auto';
+          const selected=()=>settings().charts===provider&&settings().difficulty===value;
+          return plate(`${provider}-${level}`,x+(j-.5)*(cell+gap),y,cell,h,(g,W,H)=>{
+            rowBackground(g,W,H);text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider, level)?palette.disabled:selected()?palette.highlight:palette.text});
+          },(p,input)=>{
+            if (p.disabled || blocked(provider, level)) return;
+            selectPresentation({ overlay: null }, p, input);
+            if (track) invoke(actions.setSongChoice, track.id, value, provider, p, input);
+            else invoke(actions.setChoice, value, provider, p, input);
+          }, () => [blocked(provider, level),selected()], () => blocked(provider, level));
+        })});
+      }
+      // Native floors and gaps take priority over squeezing all rows into a short panel.
+      list('preview-difficulty-options',x,w,top+78,specs,h,'difficulty',{bottom:bottom-h-gap});
+      plate('difficulty-back',x,bottom-24-h/2,W,h,(g,W,H)=>{rowBackground(g,W,H);text(g,'Back',W/2,H/2+BODY*.36,{size:BODY,align:'center'});},(p,input)=>selectPresentation({overlay:null},p,input));
     }
     function theme(x, y, W, H) {
       const it = plate('preview-theme', x, y, W, H, (g, W, H) => {
@@ -377,8 +376,86 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       hoverTip(kit, it, () => `Use the theme for this playlist : ${view.theme.name}`);
       return [it];
     }
-    function modifiers(x, w) {
-      const group = panel('preview-modifiers', x, w, () => 'Modifiers');
+    function results(x, w) {
+      panel('preview-results', x, w, () => 'Scoreboard');
+      const inner = w - 48, start = top + 80, step = (inner + TARGET_GAP) / 3;
+      const bodyTop = start + TARGET_MIN + TARGET_GAP, bodyH = bottom - bodyTop - 24;
+      const boardDisabled = () => view.busy || Boolean(actions.signIn && audience === 'global');
+      const tabs = ['Personal', 'Friends', 'Global'].map((label, i) => {
+        const key = label.toLowerCase();
+        const tab = plate(`preview-results-${key}`, x + (i - 1) * step, start + TARGET_MIN / 2,
+          step - TARGET_GAP, TARGET_MIN, (g, W, H) => {
+            const active = key === audience;
+            if (active) rowBackground(g, W, H);
+            text(g, label, W / 2, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, align: 'center',
+              color: active ? palette.highlight : palette.text, max: W - 4 });
+            if (active) { g.fillStyle = palette.highlight; g.fillRect(12, H - m.STROKE_MIN, W - 24, m.STROKE_MIN); }
+          }, () => {
+            audience = key;
+            disableTarget(menu, board, boardDisabled());
+            // Global is read-only for guests, not unavailable. Keep its text at full opacity.
+            board.fade = actions.signIn && audience === 'global' ? 1 / .45 : 1;
+            tabs.forEach(t => t.redraw());
+            board.redraw();
+          });
+        tab.label = label;
+        return tab;
+      });
+      const board = plate('preview-results-board', x, bodyTop + bodyH / 2, inner, bodyH, (g, W, H) => {
+        const progress = view.progress;
+        const rows = audience === 'global' ? progress.global?.slice(0, 10) : audience === 'friends' && !actions.signIn ? progress.friends : null;
+        if (!rows?.length) {
+          const h = Math.min(H, TEXT_MIN * 18);
+          rowBackground(g, W, h);
+          const center = (label, y, size, color) => text(g, label, W / 2, y * h, { size, color, align: 'center', max: W - 24 });
+          const audienceCopy = audience !== 'personal' ? progress.audienceCopy?.[audience] : null;
+          const copy = audienceCopy ?? (progress.kind !== 'scores' && !progress.empty ? progress : null);
+          if (copy) {
+            const title = wholeLines(copy.label, W - 24, BODY);
+            const detail = wholeLines(copy.detail, W - 24, TEXT_MIN);
+            const titleH = title.length * BODY * 1.3, detailH = detail.length * TEXT_MIN * 1.3;
+            const copyTop = Math.max(12, (h - titleH - TARGET_GAP - detailH) / 2);
+            title.forEach((line, i) => text(g, line, W / 2, copyTop + BODY + i * BODY * 1.3,
+              { size: BODY, color: palette.text, align: 'center' }));
+            detail.forEach((line, i) => text(g, line, W / 2, copyTop + titleH + TARGET_GAP + TEXT_MIN + i * TEXT_MIN * 1.3,
+              { size: TEXT_MIN, color: palette.mutedText, align: 'center' }));
+          } else if (audience !== 'personal') {
+            center('No results yet', .5, BODY, palette.text);
+          } else {
+            const done = view.playlist.completed === true;
+            g.save();g.translate(W/2,h*.205);g.scale(h*.011,h*.011);
+            g.beginPath();g.arc(0,0,16,0,Math.PI*2);g.fillStyle=palette.panelFill;g.fill();
+            g.beginPath();g.arc(0,0,11,0,Math.PI*2);g.strokeStyle=done?palette.highlight:palette.mutedText;g.lineWidth=2.4;g.stroke();
+            if(done){g.fillStyle=palette.highlight;g.fill();g.strokeStyle=palette.panelFill;g.beginPath();g.moveTo(-6,0);g.lineTo(-1.5,5);g.lineTo(7,-6);g.stroke();}
+            g.restore();
+            center(progress.name ? `${progress.name} ● Personal Best` : 'Personal Best', .45, BODY, palette.text);
+            if (progress.best?.value != null || done) {
+              center(progress.best?.value ?? 'Completed', .66, m.H1, palette.highlight);
+              center(progress.best?.detail ?? view.playlist.completedOn ?? '', .77, TEXT_MIN, palette.mutedText);
+              center(progress.completions ?? '', .92, BODY, palette.text);
+            } else {
+              center('No results yet', .65, H2, palette.text);
+              center('Finish this playlist to score.', .8, TEXT_MIN, palette.mutedText);
+            }
+          }
+          return;
+        }
+        const gap = Math.max(0, Math.min(TARGET_GAP / 2, H / rows.length - TEXT_MIN * 1.25));
+        const h = Math.min(rowH, (H + gap) / rows.length - gap);
+        rows.forEach(([name, score, self, rank], i) => {
+          g.save(); g.translate(0, i * (h + gap)); rowBackground(g, W, h);
+          const color = self ? palette.highlight : palette.text, y = h / 2 + TEXT_MIN * .36;
+          g.font = `700 ${TEXT_MIN}px ${FONT}`;
+          const scoreWidth = Math.min(g.measureText(score).width, W / 2 - 16);
+          text(g, `${rank ?? i + 1}   ${name}`, 16, y, { size: TEXT_MIN, color, max: W - 32 - scoreWidth - 8 });
+          text(g, score, W - 16, y, { size: TEXT_MIN, align: 'right', color, max: W / 2 - 16 });
+          g.restore();
+        });
+      }, actions.signIn ? (p, input) => invoke(actions.signIn, p, input) : undefined,
+      () => [view.progress, view.playlist.completed, view.playlist.completedOn, view.busy], boardDisabled);
+      if (actions.signIn && audience === 'global') board.fade = 1 / .45;
+    }
+    function modifierRows(w, group) {
       const specs = view.modifiers.map((_, i) => {
         const read = () => view.modifiers[i], layout = modifierLayout(read(), w - 48, m);
         const unavailable = (hoverTarget = false) => {
@@ -421,21 +498,15 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               selectionDisabled: lane && (blocked || unavailable()) }];
           };
           const it = plate(`preview-mod-${read().id}${split ? '-copy' : ''}`, x, y, W, H, (g, W, H) => {
-            rowBackground(g, W, H); const c = read(), copy = modifierLayout(c, W, m), pitch = TEXT_MIN * 1.3;
-            copy.titles.forEach((line, j) => text(g, line, 20, copy.titleTop + TEXT_MIN * (.95 + j * 1.3), { size: TEXT_MIN }));
-            if (c.kind === 'one-handed' || c.kind === 'lane-changes') {
-              const lane = c.kind === 'lane-changes';
-              const option = (lane ? LANES : HANDS).find(option => option.value === (lane ? c.lane : c.hand));
-              text(g, option?.label ?? '—', copy.controlX, copy.valueTop + TEXT_MIN * .95,
-                { size: TEXT_MIN, align: 'center', color: palette.text });
-              if (lane && c.locked) {
-                const { cx, cy, r } = lockBadgeLayout(W, H, m);
-                crownBadge(g, cx, cy, r);
-              }
-            } else if (c.kind === 'playback-speed') {
-              if (RATES.includes(c.rate)) text(g, `${c.rate}×`, copy.controlX, copy.valueTop + TEXT_MIN * .95,
-                { size: TEXT_MIN, align: 'center', color: palette.text });
-            } else if (!c.locked) toggle(g, copy.controlX - 27, (H - 30) / 2, c.selected);
+            rowBackground(g, W, H);
+            const c = read();
+            const value = c.kind === 'one-handed' ? HANDS.find(v => v.value === c.hand)?.label ?? '—'
+              : c.kind === 'lane-changes' ? LANES.find(v => v.value === c.lane)?.label ?? '—'
+              : c.kind === 'playback-speed' ? (RATES.includes(c.rate) ? `${c.rate}×` : '—') : null;
+            text(g, modifierTitle(c), W / 2, H * .37, { size: TEXT_MIN, align: 'center', max: W - 18 });
+            if (value) text(g, value, W / 2, H * .81, { size: TEXT_MIN, color: palette.highlight, align: 'center', max: W - 16 });
+            else toggle(g, W / 2 - 27, H * .7 - 15, c.selected, { locked: c.locked });
+            if (c.locked && c.kind === 'lane-changes') crownBadge(g, W - 23, H * .7, 16);
           }, split ? undefined : select, values, () => unavailable(true), state);
           if (!split) target = it;
           else {
@@ -451,11 +522,18 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         };
         return layout.h === rowH ? make : { height: layout.h, make };
       });
-      list('preview-modifiers', x, w, top + 98, [
-        ...specs.filter((_, i) => accessibility(view.modifiers[i])),
-        ...(hasTheme(view.theme) ? [{ make: theme, height: themeLayout(w - 48, m).h }] : []),
-        ...specs.filter((_, i) => !accessibility(view.modifiers[i])),
-      ], rowH, 'preview-modifiers', { peek: true });
+      const heading={height:H2*1.4,make:(x,y,W,H)=>[plate('preview-modifiers',x,y,W,H,g=>text(g,'Modifiers',0,H2,{size:H2,max:W}))]};
+      const order=[...specs.keys()].sort((i,j)=>Number(accessibility(view.modifiers[j]))-Number(accessibility(view.modifiers[i])));
+      const rows=[heading];
+      for (let i = 0; i < order.length; i += 2) {
+        const pair = order.slice(i, i + 2);
+        rows.push({ height: Math.max(rowH, TEXT_MIN * 2.7 + 36), make: (x, y, W, H, viewport) => pair.flatMap((idx, j) => {
+          const width = (W - TARGET_GAP) / 2, spec = specs[idx];
+          return (spec.make ?? spec)(x + (j - .5) * (width + TARGET_GAP), y, width, H, viewport);
+        }) });
+      }
+      if(hasTheme(view.theme))rows.push({make:theme,height:themeLayout(w-48,m).h});
+      return rows;
     }
     // One native builder/painter/intent path, always inside Settings.
     function modes(x, y, W, H) {
@@ -500,40 +578,22 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         });
     }
     function workout(x, w) {
-      panel('preview-workout', x, w, () => 'Settings', () => view.message ?? '', () => [view.message]);
-      const scores = (x, y, W, H) => [plate('preview-progress', x, y, W, H, (g, width, h) => {
-        rowBackground(g, width, h);
-        const p = view.progress, layout = scoreLayout(p, width, m);
-        [p.last, p.best].forEach((cell, i) => {
-          if (!cell) return;
-          const sx = 20 + i * (layout.cellW + TARGET_GAP), lines = layout.cells[i];
-          lines.label.forEach((line, j) => text(g, line, sx, 20 + TEXT_MIN * (.95 + j * 1.3),
-            { size: TEXT_MIN, color: palette.mutedText, max: layout.cellW }));
-          if (cell.value != null) text(g, cell.value, sx, layout.valueTop + lines.size * .95, { size: lines.size, max: layout.cellW });
-          lines.detail.forEach((line, j) => text(g, line, sx, layout.detailTop + TEXT_MIN * (.95 + j * 1.3),
-            { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: layout.cellW }));
-        });
-      }, undefined, () => progressValues(view.progress))];
-      const inner = w - 48;
+      const group = panel('preview-workout', x, w, () => 'Settings', () => view.message ?? '', () => [view.message]);
       list('preview-workout', x, w, top + 98, [{ make: modes, height: modeGeometry.h },
-        setting('preview-difficulty', () => view.settings, actions.setDifficulty),
-        setting('preview-charts', () => view.settings, actions.setCharts, true),
-        view.progress.kind === 'scores' ? { make: scores, height: scoreLayout(view.progress, inner, m).h }
-          : simple('preview-progress', () => view.progress.label, () => view.progress.detail, actions.signIn, () => progressValues(view.progress))]);
+        setting('preview-difficulty', () => view.settings, actions.setChoice),
+        ...modifierRows(w, group)], rowH, 'preview-workout', { peek: true });
     }
     function closeSong(p, input) {
       selectPresentation({ song: null, overlay: null }, p, input);
     }
-    const content = createPreviewContent({ kit, menu, actions, ui, plate, list, setting, simple, invoke,
+    const content = createPreviewContent({ kit, menu, actions, ui, plate, list, setting, invoke,
       frame: (name, x, y, w, h) => bind(part(kit, name, x, y, w, h), () => []),
       view: () => view, song, selectPresentation, closeSong, wholeLines, titleLayout });
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
     const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), ...s.modes.map(modeIcon), hasTheme(s.theme), '|', ...s.modifiers.map(c => c.id),
       '|', ...s.modifiers.map(c => c.kind), ...s.modifiers.map(accessibility), '|', ...s.playlist.songs.map(c => c.id),
       '|', modePresentation(s).above, ...modePresentation(s).records.flatMap(record => [record.w, record.h, record.art, record.textW]),
-      '|', ...s.modifiers.map(c => modifierLayout(c, slots[0].w - 48, m).h),
-      '|', s.progress.kind === 'scores' ? 'scores' : 'copy',
-      s.progress.kind === 'scores' ? scoreLayout(s.progress, workoutInner, m).h : rowH];
+      '|', ...s.modifiers.map(c => modifierLayout(c, workoutInner, m).h)];
     const shape = structure(view);
     let playlistShape = content.playlistShape(view, playlistInner);
     function refresh(outgoingBase = null) {
@@ -570,7 +630,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         try {
           inScope(candidate, () => {
             const x = narrow ? slots[0].x : slots[1].x, w = narrow ? slots[0].w : slots[1].w;
-            if (kind.endsWith('-description')) content.description(x, w, top, bottom);
+            if (kind==='difficulty') chooseDifficulty(x,w);
+            else if (kind.endsWith('-description')) content.description(x, w, top, bottom);
             else if (kind.endsWith('-report')) content.report(x, w, top, bottom);
             else content.editor(x, w, top, bottom);
           });
@@ -592,7 +653,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           modesTop = section.y + section.h / 2 + L.gap + 2 * PANEL_FRAME_OUTSET;
         }
         top = modesTop; height = bottom - top;
-        if (narrow && ui.tab === 'modifiers') modifiers(slots[0].x, slots[0].w);
+        if (narrow && ui.tab === 'results') results(slots[0].x, slots[0].w);
         if (!narrow || ui.tab === 'playlist') content.playlist(narrow ? slots[0].x : slots[2].x, narrow ? slots[0].w : slots[2].w, top, bottom);
       });
     }
@@ -643,9 +704,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     try {
       buildBase(baseScope);
-      // Charts can reflow playlist source badges. Keep the wide Modifiers panel
-      // and its scroll position alive across playlist-only replacement.
-      if (!narrow) buildLaterPanel(makeScope(), () => modifiers(slots[0].x, slots[0].w));
+      if (!narrow) buildLaterPanel(makeScope(), () => results(slots[0].x, slots[0].w));
       buildLaterPanel(settingsScope, () => workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w));
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) { owned.push(it); baseScope.parts.push(it); }
       renderOverlay();

@@ -3,6 +3,7 @@
 import { C, FONT, T, rr, glyph, sunPill, wrapLines } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { isNarrow } from './v2-common.js';
+import { headerToast, showMenuToast } from './bars.js';
 import { menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 import { drawCalibrationArt } from './calibration-art.js';
 
@@ -184,14 +185,16 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
   const { homeCentre: { w }, headerH, trackerY: y } = geo, n = steps.length;
   const index = steps.findIndex(s => s.id === step);
   const cell = (w - INNER * 2) / n, left = 800 - w / 2 + INNER, cy = 38 + (headerH - 102) / 2;
+  const toast = headerToast(kit, w, headerH, metrics);
   const bar = surface(kit, 'ob-tracker', 800, y, w, headerH, (g) => {
+    if (toast.draw(g)) return;
     g.lineWidth = strokeWidth(2, metrics); g.lineCap = 'round';
     for (let i = 0; i < n - 1; i++) {
       g.beginPath(); g.moveTo(INNER + cell * (i + 0.5) + 25, cy); g.lineTo(INNER + cell * (i + 1.5) - 25, cy);
       g.strokeStyle = i < index ? palette.highlight : palette.divider; g.stroke();
     }
     if (geo.narrow && index >= 0) T(g, `Step ${index + 1} of ${n} · ${steps[index].label}`, w / 2, 86,
-      { size: TEXT_MIN, align: 'center', color: palette.highlight, max: w - 48 });
+      { size: TEXT_MIN, align: 'center', color: palette.highlightText, max: w - 48 });
   }, { pitchDegrees: 45 });
   const stepParts = steps.map((s, i) => {
     const stepState = i < index ? 'done' : i === index ? 'current' : 'todo';
@@ -205,13 +208,15 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
           g.beginPath(); g.moveTo(cx - 5, cy); g.lineTo(cx - 1, cy + 4); g.lineTo(cx + 6, cy - 5); g.stroke();
         } else {
           g.lineWidth = strokeWidth(2.5, metrics); g.strokeStyle = stepState === 'current' ? palette.highlight : palette.disabled; g.stroke();
-          T(g, String(i + 1), cx, cy + 8, { size: TEXT_MIN, align: 'center', color: stepState === 'current' ? palette.highlight : palette.mutedText });
+          T(g, String(i + 1), cx, cy + 8, { size: TEXT_MIN, align: 'center', color: stepState === 'current' ? palette.highlightText : palette.mutedText });
         }
         if (!geo.narrow) T(g, s.label, cx, cy + 44, { size: TEXT_MIN, align: 'center', max: W - 8,
-          color: stepState === 'current' ? palette.highlight : stepState === 'done' ? palette.text : palette.mutedText });
+          color: stepState === 'current' ? palette.highlightText : stepState === 'done' ? palette.text : palette.mutedText });
       } });
   });
-  return [bar, ...stepParts];
+  const parts = [bar, ...stepParts];
+  toast.bind(parts);
+  return parts;
 }
 
 /** Builds the top tracker and Back/Next bar. A null step omits the tracker.
@@ -232,6 +237,8 @@ export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext =
     : onboardingButton(kit, 'ob-next', 800 + dx, geo.navY, bw, bh, nextLabel, () => onNext?.(), { labelSize, icon: 'next', iconSide: 'right', primary: true, enabled: Boolean(canNext) });
   return {
     parts: [...top, bar, ...(back ? [back] : []), ...(next ? [next] : [])], tracker: top[0] ?? null, back, next, geometry: geo,
+    /** @param {string} message */
+    toast(message) { if (top.length) showMenuToast(kit, message); },
     /** @param {boolean} enabled */
     setCanNext(enabled) { if (next?.alive && !next.removing && next.disabled === Boolean(enabled)) setOnboardingEnabled(kit, next, Boolean(enabled)); },
   };

@@ -27,23 +27,23 @@ export function createAgeNoticeScreen({ kit, menu = kit.menu }, { model }) {
   }
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.centre, width = c.w - 80;
-    const headlinePitch = Math.round(m.H3 * 1.25), secondary = Math.max(m.TEXT_MIN, Math.round((m.BODY + m.TEXT_MIN) / 2));
-    let headline = wrap(s.headline, width, m.H3, 700);
+    const headlinePitch = Math.round(m.H1 * 1.25), secondary = m.BODY;
+    let headline = wrap(s.headline, width, m.H1, 700);
     // Canonical balanced wrapping: narrow only while retaining the line count.
     for (let room = c.w - 100; room > 200 && headline.length > 1; room -= 20) {
-      const next = wrap(s.headline, room, m.H3, 700);
+      const next = wrap(s.headline, room, m.H1, 700);
       if (next.length > headline.length) break;
       headline = next;
     }
-    const detail = wrap(s.detail, width, secondary, 400);
-    function node(key, copy, baseline, size, pitch, weight, muted) {
+    const detail = wrap(s.detail, width, secondary, 700);
+    function node(key, copy, baseline, size, pitch) {
       const first = size * .95 + 8;
       return { key, copy, top: baseline - first, h: first + Math.max(0, copy.length - 1) * pitch + size * .3 + 8,
-        first, size, pitch, weight, muted };
+        first, size, pitch };
     }
-    const nodes = [node('age-notice-headline', headline, 190, m.H3, headlinePitch, 700, false),
+    const nodes = [node('age-notice-headline', headline, 190, m.H1, headlinePitch),
       node('age-notice-detail', detail, 190 + Math.max(0, headline.length - 1) * headlinePitch + 28 + secondary,
-        secondary, Math.round(secondary * 1.3), 400, true)];
+        secondary, Math.round(secondary * 1.3))];
     const start = 25, contentEnd = Math.max(...nodes.map(n => n.top + n.h));
     const scroll = contentEnd > c.h - 25;
     const viewH = Math.max(m.TARGET_MIN, Math.min(contentEnd - start, c.h - 50 - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0)));
@@ -81,7 +81,7 @@ export function createAgeNoticeScreen({ kit, menu = kit.menu }, { model }) {
           draw: (g, W) => {
             const value = read();
             value.copy.forEach((line, i) => T(g, line, W / 2, value.first + i * value.pitch,
-              { size: value.size, weight: value.weight, align: 'center', color: value.muted ? palette.mutedText : palette.text }));
+              { size: value.size, weight: 700, align: 'center', color: palette.text }));
           } });
         it.scrollViewports = [viewport];
         bindings.push({ it, index, signature, previous: signature(), move: movingPart({ kit, menu }, it, viewport, moving) });
