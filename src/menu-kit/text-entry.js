@@ -73,6 +73,15 @@ export function keyboard(kit, { x, y, bounds, mode = 'query', onKey, onDone, don
  * Queries focus a native input synchronously within the caller's trusted action.
  * Only XR name and email requests use world keys. The caller owns state and
  * route/XR transitions; replacing a request or disposing is silent.
+ *
+ * Quest system keyboard (session.isSystemKeyboardSupported): the XR menu selects
+ * on selectstart, but Quest only opens the keyboard for focus() inside the XR
+ * "select" event (trigger release), so focus waits for menu.xr.runAfterSelect.
+ * Text then arrives only through input events (no keys), and the session goes
+ * visible-blurred until Done/dismiss blurs the input. The request commits once on
+ * blur, change, a newline, Enter or the session becoming visible again. Each
+ * opening starts a new native edit, so the old query and results stay until
+ * non-empty text arrives; closing without text cancels instead of re-searching.
  */
 export function createTextEntry(kit, menu) {
   let disposed = false;
@@ -97,6 +106,9 @@ export function createTextEntry(kit, menu) {
     let keys = [];
     const keyboardEvents = ['keydown', 'keyup', 'keypress'];
     let composition;
+    const xrSession = menu.app?.xr?.session;
+    const systemKeyboard = mode === 'query' && Boolean(menu.xr.active) && xrSession?.isSystemKeyboardSupported === true;
+    let typed = false, keyboardShown = false;
     const queryEvents = { search: submit, change: submit, beforeinput: softEnter,
       compositionstart: startComposition, compositionupdate: previewComposition, compositionend: change };
 
@@ -109,6 +121,7 @@ export function createTextEntry(kit, menu) {
         input.removeEventListener('blur', submit);
         for (const [type, handler] of Object.entries(queryEvents)) input.removeEventListener(type, handler);
         for (const type of keyboardEvents) input.removeEventListener(type, keyEvent);
+        if (systemKeyboard) xrSession.removeEventListener?.('visibilitychange', sessionVisibility);
         input.remove();
         input = null;
       }
@@ -127,18 +140,43 @@ export function createTextEntry(kit, menu) {
     function previewComposition(event) {
       if (composition) set(composition.prefix + event.data + composition.suffix);
     }
+    // A query keyboard may deliver Enter as a trailing newline in the value.
+    const bounded = () => {
+      const raw = input.value, line = mode === 'query' ? raw.search(/[\r\n]/) : -1;
+      return { value: (line < 0 ? raw : raw.slice(0, line)).slice(0, maxLength), enter: line >= 0 };
+    };
     function change() {
       if (ended) return;
-      const value = input.value.slice(0, maxLength);
+      const { value, enter } = bounded();
       if (input.value !== value) input.value = value;
+      // A reopened system keyboard starts a new edit; keep the old query until text arrives.
+      if (systemKeyboard && !typed && !value) { if (enter) submit(); return; }
+      if (systemKeyboard) typed = true;
       if (value !== current) set(value);
+      if (enter) submit();
     }
     function submit() {
       if (ended) return;
       // A system keyboard can commit its final value without an intermediate input event.
-      if (input) current = input.value.slice(0, maxLength);
+      if (input) {
+        const { value } = bounded();
+        if (systemKeyboard && !typed && value) typed = value !== current;
+        if (!systemKeyboard || typed) current = value;
+      }
       cleanup();
-      onSubmit?.(current);
+      if (systemKeyboard && !typed) onCancel?.(current);
+      else onSubmit?.(current);
+    }
+    function sessionVisibility() {
+      if (ended) return;
+      if (xrSession.visibilityState !== 'visible') keyboardShown = true;
+      else if (keyboardShown) submit();
+    }
+    function focusSystemKeyboard() {
+      if (ended || !input) return;
+      input.focus({ preventScroll: true });
+      // Without focus no keyboard (or blur) can follow; release the field so it can be retried.
+      if (document.activeElement !== input) { cleanup(); onCancel?.(current); }
     }
     function softEnter(event) {
       if (event.isComposing || !['insertLineBreak', 'insertParagraph'].includes(event.inputType)) return;
@@ -174,19 +212,27 @@ export function createTextEntry(kit, menu) {
       kit.reveal(keys, { delay: 0 });
     } else {
       input = document.createElement('input');
-      Object.assign(input, { type: isName ? 'text' : isEmail ? 'email' : 'search', id: isName ? 'name-entry-input' : isEmail ? 'email-entry-input' : 'search-v2-input', autocomplete: 'off', spellcheck: false, maxLength, value: current });
+      Object.assign(input, { type: isName || systemKeyboard ? 'text' : isEmail ? 'email' : 'search', id: isName ? 'name-entry-input' : isEmail ? 'email-entry-input' : 'search-v2-input', autocomplete: 'off', spellcheck: false, maxLength, value: current });
       input.enterKeyHint = isName || isEmail ? 'done' : 'search';
       if (mode === 'query') {
         for (const [type, handler] of Object.entries(queryEvents)) input.addEventListener(type, handler);
       }
       if (isEmail) input.inputMode = 'email';
       input.setAttribute('aria-label', label);
-      input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
+      // Quest opens its keyboard only for a rendered input; the 2D page is not shown in VR.
+      input.style.cssText = systemKeyboard
+        ? 'position:fixed;left:0;top:0;width:320px;height:40px;font-size:16px;opacity:1;z-index:2147483647;pointer-events:none;'
+        : 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
       input.addEventListener('input', change);
       input.addEventListener('blur', submit);
       for (const type of keyboardEvents) input.addEventListener(type, keyEvent);
       document.body.appendChild(input);
-      input.focus({ preventScroll: true });
+      if (systemKeyboard) {
+        xrSession.addEventListener?.('visibilitychange', sessionVisibility);
+        // The XR menu selects on selectstart; focus must run in the following "select".
+        if (typeof menu.xr.runAfterSelect === 'function') menu.xr.runAfterSelect(focusSystemKeyboard);
+        else focusSystemKeyboard();
+      } else input.focus({ preventScroll: true });
     }
     return cleanup;
   }

@@ -1486,6 +1486,51 @@ try {
     assert.equal(inputs.size, 0);
   }
   assert.deepEqual(xrCommits, ['dance', '', 'abcde', 'queen', 'rock', 'pop'], 'XR commits the final bounded DOM value once without an input event');
+  // Quest system keyboard (gtj6w): focus waits for the XR "select" (trigger release); text arrives
+  // only as input events with no keydown, and Done/dismiss blurs and returns the session to visible.
+  {
+    const session = Object.assign(new EventTarget(), { isSystemKeyboardSupported: true, visibilityState: 'visible' });
+    const afterSelect = [], release = () => afterSelect.splice(0).forEach(fn => fn());
+    const setVisibility = state => { session.visibilityState = state; session.dispatchEvent(new Event('visibilitychange')); };
+    runtime.app.xr = { session }; runtime.xr.runAfterSelect = fn => afterSelect.push(fn);
+    const qDrafts = [], qCommits = [], qCancels = [];
+    const open = value => entry.requestQuery({ value, maxLength: 32, onChange: v => qDrafts.push(v),
+      onSubmit: v => qCommits.push(v), onCancel: v => qCancels.push(v) });
+    open('old');
+    const field = [...inputs][0];
+    assert.equal(field.type, 'text'); assert.equal(field.id, 'search-v2-input');
+    assert.notEqual(globalThis.document.activeElement, field, 'System keyboard focus waits for the XR select event');
+    assert.equal(afterSelect.length, 1); release();
+    assert.equal(globalThis.document.activeElement, field, 'XR select focuses the connected input synchronously');
+    setVisibility('visible-blurred');
+    field.value = 'n'; field.dispatchEvent(new Event('input'));
+    field.value = 'neon'; field.dispatchEvent(new Event('input'));
+    assert.deepEqual(qDrafts, ['n', 'neon'], 'Mirror every system keyboard input event');
+    field.dispatchEvent(new Event('blur')); setVisibility('visible');
+    assert.deepEqual(qCommits, ['neon'], 'Input then blur with no keydown searches once with the final value');
+    assert.equal(inputs.size, 0);
+    open('neon'); release(); setVisibility('visible-blurred'); setVisibility('visible');
+    assert.deepEqual(qCommits, ['neon'], 'Reopening without new text keeps the query and does not search again');
+    assert.deepEqual(qCancels, ['neon']); assert.equal(inputs.size, 0);
+    open('neon'); release(); setVisibility('visible-blurred');
+    [...inputs][0].value = ''; [...inputs][0].dispatchEvent(new Event('input'));
+    assert.deepEqual(qDrafts, ['n', 'neon'], 'A new edit session cannot clear the query before text arrives');
+    [...inputs][0].value = 'rock'; [...inputs][0].dispatchEvent(new Event('input'));
+    setVisibility('visible');
+    assert.deepEqual(qCommits, ['neon', 'rock'], 'Session visible again commits when no blur arrives');
+    open('rock'); release();
+    [...inputs][0].value = 'pop\n'; [...inputs][0].dispatchEvent(new Event('input'));
+    assert.deepEqual(qCommits, ['neon', 'rock', 'pop'], 'A trailing newline commits without the newline');
+    open('pop'); release(); const changed = [...inputs][0];
+    changed.value = 'jazz'; changed.dispatchEvent(new Event('change')); changed.dispatchEvent(new Event('blur'));
+    assert.deepEqual(qCommits, ['neon', 'rock', 'pop', 'jazz'], 'Change commits once with the final value');
+    open('jazz'); [...inputs][0].focus = () => {}; release();
+    assert.equal(inputs.size, 0, 'A refused focus releases the field'); assert.deepEqual(qCancels, ['neon', 'jazz']);
+    session.isSystemKeyboardSupported = false; open('flat');
+    assert.equal([...inputs][0].type, 'search'); assert.equal(globalThis.document.activeElement, [...inputs][0], 'Without system keyboard support XR keeps the immediate native focus');
+    assert.equal(afterSelect.length, 0); request('done');
+    delete runtime.app.xr; delete runtime.xr.runAfterSelect;
+  }
   const stopKeyboard = entry.requestName({ value: '', onChange: value => changed.push(value), onSubmit: value => submitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const keyboardParts = [...liveKit.items].filter(it => it.name?.startsWith('key-') || it.name === 'name-keyboard-done');
