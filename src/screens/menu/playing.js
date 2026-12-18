@@ -1,5 +1,5 @@
 // @ts-check
-import { part, coverRect, fitText, wrapLines, FONT, rr, glyph, palette, strokeWidth, disableTarget } from '../../menu-kit/index.js';
+import { part, coverRect, fillPanel, fitText, wrapLines, FONT, rr, glyph, palette, strokeWidth, disableTarget } from '../../menu-kit/index.js';
 
 const opacity = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
 
@@ -79,6 +79,8 @@ function buildPlaying(kit, menu, model, actions) {
     stat(W / 4, state.comboLabel, state.combo);
     if (state.multiplier != null) stat(3 * W / 4, state.multiplierLabel ?? 'Multiplier', state.multiplier);
   }
+  // Keep the VR video high enough to clear the lane sign by at least 10 px.
+  const screen = vr ? { width: 704, height: 396, y: top + 198 - 332 } : null;
   // Playlist Complete ECG, scaled to fit between the artist and clock.
   const waves = [[.045, -.32, .039], [.121, 1, .046], [.205, -.55, .043], [.435, .25, .09], [.865, .18, .064]];
   function drawHeartbeat(g, x, y, width, fill, beat) {
@@ -101,7 +103,7 @@ function buildPlaying(kit, menu, model, actions) {
   }
   let measuredTitle, lines = [];
   function drawSong(g, W) {
-    const frame = state.videoFrame, media = frame && (frame.readyState == null || frame.readyState >= 2) ? frame : state.artwork;
+    const frame = screen ? null : state.videoFrame, media = frame && (frame.readyState == null || frame.readyState >= 2) ? frame : state.artwork;
     const width = W - 48;
     // The plate width is fixed for this screen. Don't rewrap on every video frame.
     if (measuredTitle !== state.title) {
@@ -169,6 +171,19 @@ function buildPlaying(kit, menu, model, actions) {
       const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, hudPlate: true });
       return { panel, plate };
     }
+    const player = screen && part(kit, 'hud-center-video', 800, screen.y, screen.width, screen.height, (g, W, H) => {
+      const frame = state.videoFrame;
+      if (!frame?.videoWidth || !frame.videoHeight || frame.readyState < 2) return;
+      const pad = 24;
+      const scale = Math.min((W - 2 * pad) / frame.videoWidth, (H - 2 * pad) / frame.videoHeight);
+      const width = frame.videoWidth * scale, height = frame.videoHeight * scale;
+      g.save();
+      g.translate((W - width) / 2 - pad, 0);
+      fillPanel(g, width + 2 * pad, height + 2 * pad);
+      rr(g, pad, pad, width, height, 28); g.clip();
+      g.drawImage(frame, pad, pad, width, height);
+      g.restore();
+    }, undefined, { kind: 'plate', noMat: true, panel: false, frontFacing: true, hudPlate: true, depth: depth(800, screen.y) });
     const score = group('hud-panel', 'hud-score', left(), scoreH, drawScore);
     // At 20 m the flat song card crosses the water at Level. Keep world depth for hands.
     const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong, vr ? 20 : 12);
@@ -212,6 +227,8 @@ function buildPlaying(kit, menu, model, actions) {
       feverText(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, intensity, span, 800);
     }
     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
+    const hudItems = [score.panel, score.plate, song.panel, song.plate, pause];
+    if (player) hudItems.push(player);
     function update(next) {
       if (removed) return;
       const old = state; state = next;
@@ -233,15 +250,18 @@ function buildPlaying(kit, menu, model, actions) {
         if (!vr && (previous?.label !== f?.label || previous?.tone !== f?.tone
           || rainbowWord(old, previous) !== rainbowWord(state, f))) feedback.redraw();
       }
-      for (const item of [score.panel, score.plate, song.panel, song.plate, pause]) {
+      for (const item of hudItems) {
         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));
       }
+      // Unlike the side cards, the standalone video has no panel to rotate it.
+      player?.root.setRotation(kit.ctx.cameraRotation);
+      if (player && (state.videoFrame || old.videoFrame)) player.redraw();
       pause.gestureHold = opacity(state.pause.holdProgress);
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
       const feverChanged = fever(old) !== fever(state) || pulse(old) !== pulse(state);
       if (feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
-      if (state.videoFrame || feverChanged || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
+      if ((!player && state.videoFrame) || feverChanged || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
     }
     update(model);
     return { profile: m.id, parts, update, reveal(options) { if (!removed) kit.reveal(parts, options); }, remove };
