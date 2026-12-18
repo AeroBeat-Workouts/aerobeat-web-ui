@@ -1,12 +1,14 @@
 # Fever — gameplay round 3
 
-**Dec 17, 6:13 PM ET — Derrick via bb75: “put fever on latest.”** Latest only. 467 confirmed Game 3bf9de2b, Demo 5ccd7870 and SDK c8aa5cd9. Next: verify the Demo controller ray after calibration and use a phone camera clip that lowers hands after calibration. Await Derrick’s Quest Pro Mix and easing verdict. No RC or Live.
+**Dec 17, 6:13 PM ET — Derrick via bb75: “put fever on latest.”** Latest only. 467 confirmed Game 3bf9de2b, Demo 5ccd7870 and SDK c8aa5cd9. Await supported Demo input guidance and Derrick’s Quest Pro Mix and easing verdict. No RC or Live.
+
+**7:59 PM ET R4 follow-up:** Phone layout passed on Game f1290cc2. Guest tapped Resume after the held T-pose paused play at 2.029 s. A Miss at 3.373 s showed score 0, combo 0 and ×1 clear of both notes. Demo b7621de4 showed Calibrated! and enabled Next. No target registered hover at any of 11 controller pitches from −25° to +25° around the projected center. This is an emulation gap, not a confirmed product defect. No further runs under the bounded Spark-D assignment. Scratch removed. Evidence: `/media/derrick/gambit-sdxc/aerobeat-92/fever294/vr4/` (phone0.png, phone1.png, aim-ob-next.png).
 
 **7:50 PM ET cumulative R4 check:** 467 confirmed Game f1290cc2, Demo b7621de4 and SDK c8d188ba. On Spark-D Guest Demo the settled Home card opened Flow Preview. Workout correctly refused Mouse. Emulated Quest entered VR and enabled Next after calibration; the right controller never registered hover on Next. Phone Game at 390×844 reached Playing via the Playlist tab, then paused at 2.049 s with the held T-pose before any score. No completion, override, or installed ×8 proof. Spark-D scratch removed. Local evidence under `/media/derrick/gambit-sdxc/aerobeat-92/fever294/`: `demo4/demo6.png`, `vr4/demo2.png`, `vr4/playing.png`, `vr4/failed.png`. Tracker keys latest-game-fever and latest-demo-fever remain pending.
 
 **7:25 PM ET installed check:** Pico released to 467. Fresh Guest with no overrides or selected playlist. Game at 960×540: two Down clicks revealed VR. Emulated Quest 3 entered Flow with 341 notes. The 60-second wait for combo 3 expired. In 141 samples over 64 song seconds the peak was 2; final Miss showed ×1 and zero intensity. No installed Fever claim. Demo mouse onboarding reached Guest Home mid-transition after two Next clicks; wait for the Home card instead of sampling once. Evidence: `/media/derrick/gambit-sdxc/aerobeat-92/fever294/guest-1797553233905/` (setup-2.png, trace.json, nav-3.png).
 
-Owner session-ca010869-8681-4c6d-8e62-e388edf20df5: UI 5bvm #294, Assembly cuck7 #1822, gameplay f67 #19, renderer pyw #42. Tracker adds fever-mix and fever-ease. Local XWLQ7jOo: 8/10 current; phone and Setup evidence predates R3. No installed R3 pass. Goal cap: Maximum safe integer.
+Owner session-ca010869-8681-4c6d-8e62-e388edf20df5: UI 5bvm #294, Assembly cuck7 #1822, gameplay f67 #19, renderer pyw #42. Tracker adds fever-mix and fever-ease. Local XWLQ7jOo: 8/12 current. Separate installed passes: Setup on R3 and phone layout on R4. Neither proves installed Fever. Goal cap: Maximum safe integer.
 
 ## Round 3 history
 
