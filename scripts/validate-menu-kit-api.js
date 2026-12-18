@@ -4439,20 +4439,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.ok(ink('-board').includes('No results yet'), 'A song named Playlist never inherits the playlist check');
                 tap('-global');
                 preview.update({ ...next, busy: true }); tap('-right'); assert.deepEqual(steps, [[-1], [1]]);
-                const song = { ...next, progress: { ...next.progress, boardTitle: 'Mr. Blue Sky', boardCanCycle: false } };
-                preview.update(song);
+                preview.update({ ...next, progress: { ...next.progress, boardTitle: 'Mr. Blue Sky', boardCanCycle: false } });
                 assert.deepEqual(ink(''), ['Mr. Blue Sky']); assert.ok(!item('-left') && !item('-right'));
                 assert.deepEqual(ink('-board'), ['1   B', '200']);
-                for (const tab of ['-global', '-friends']) {
-                  tap(tab);
-                  preview.update({ ...song, progress: { ...song.progress, personalOnly: true } });
-                  assert.ok(item('-personal') && !item('-friends') && !item('-global'));
-                  assert.deepEqual(ink('-board'), ['Personal Best', '98 765', 'Latest', '12 345']);
-                  date('best', 'Host best day'); date(0, null);
-                  preview.update({ ...song, progress: { ...song.progress, personalOnly: false } });
-                  assert.ok(item('-friends') && item('-global'));
-                }
-                tap('-global'); assert.deepEqual(ink('-board'), ['1   B', '200']);
               } finally { preview.remove(); }
             }
             // Empty Guest audiences show distinct supplied copy, never the supplied Personal best.

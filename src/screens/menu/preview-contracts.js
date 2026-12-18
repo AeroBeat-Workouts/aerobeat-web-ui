@@ -36,7 +36,7 @@
  * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
  * @typedef {ReadonlyArray<readonly [string,string,boolean,number?,(string|null)?]>} PreviewRankings
  * @typedef {Readonly<{kind:'scores',name?:string,completions?:string,last:PreviewScoreCell|null,best:PreviewScoreCell|null,friends?:PreviewRankings,global?:PreviewRankings,audienceCopy?:Partial<Record<'friends'|'global',PreviewProgressCopy>>}>} PreviewProgressScores
- * @typedef {(PreviewProgressCopy|PreviewProgressScores) & Readonly<{boardTitle?:string,boardCanCycle?:boolean,playlistBoard?:boolean,personalOnly?:boolean}>} PreviewProgress
+ * @typedef {(PreviewProgressCopy|PreviewProgressScores) & Readonly<{boardTitle?:string,boardCanCycle?:boolean,playlistBoard?:boolean}>} PreviewProgress
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
@@ -62,8 +62,6 @@
  * Source is the resolved chart source, not the requested Charts preference.
  * Progress/start copy includes real guest/readiness/error/preparation truth.
  * Legacy progress label/detail (with omitted kind or kind:'copy') is unchanged.
- * Set personalOnly:true for private or unlisted uploads to reset the selection
- * to Personal and omit Friends and Global. False or omitted keeps all tabs.
  * boardTitle replaces Scoreboard. Only boardCanCycle:true adds arrows. The host
  * starts on song one and cycles [Playlist, song one, ...] via onBoardStep(delta)
  * without changing playback or settings. Search supplies a title but no cycling.
