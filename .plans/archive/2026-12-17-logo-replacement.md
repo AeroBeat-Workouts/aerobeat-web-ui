@@ -1,6 +1,16 @@
 # Replace the old AeroBeat swish
 
-Latest verification in progress · aerobeat-web-ui-5vep · GitHub #426 · session-28e9355b-48f4-48bc-aee9-b7527c358fa6
+Latest verified · aerobeat-web-ui-5vep · GitHub #426 · session-28e9355b-48f4-48bc-aee9-b7527c358fa6
+
+## Final verification · December 18
+
+Correction: `/review/latest/` was a legacy route, not the current Game. The current manifest at `/review/latest-game/latest.json` confirmed Game 93459c1b. Demo 1f706b90 shares UI 1c752f17. No RC, Live or historical deployment was changed.
+
+Chip Guest desktop and emulated phone opened `/review/latest-game/integration.html` and `/review/latest-ui/` without page errors. Game linked the exact approved 9151-byte ICO (4039dd3d). Demo loaded the approved SVG (11aa7e45) and suppresses the tab icon. The site supplier matched locally. The tracker records game, demo, site, latest-game and review.
+
+Spark-D captured unmodified Chromium with Webcam, VR and Mouse visible. All 16×16 icon pixels matched the approved preview; two pixels differed outside the icon in the browser frame. Cookie `/home/derrick/aerobeat-review/logo/02-latest-game.png` supersedes the playlist preview. Three PNGs and the revised README passed checksum checks. Evidence retained on Pico under `/media/derrick/gambit-sdxc/aerobeat-logo/r2/` (served.png, served93459/, served93459.log, served-tab.log). Removed owned Chip and Spark-D scratch. Fresh served QA 3e7d727f-492c-41cd-ae54-0e6385408821 was confirmed running and completed independent review of the capture script, logs, both native images and eight Guest PNGs. No branding changes requested. The icon matched all 256 pixels. Phone proof is emulation, not physical phone chrome.
+
+## Review history (superseded by served checks above)
 
 December 18, 1:49 PM ET: Derrick approved the logo review, per bb75. The integration Lead has 84d564bc in the next batch. Independent QA ddd6e40c verified both Chromium crops and all requested sizes pixel for pixel. The full window shows the playlist landing, not Mouse/Webcam/VR setup. Keep the approved review as delivered; it does not prove setup or deployment. Close only after the served checks below.
 
