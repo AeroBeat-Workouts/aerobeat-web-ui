@@ -125,7 +125,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       }, undefined, () => { const r = read(); return [r.name, r.title, r.creator, r.artist, r.length, r.unavailableReason, ...sourceValues(r.source)]; });
       const cover = plate(isPlaylist ? 'preview-cover' : 'preview-song-cover', left + layout.art / 2, top + layout.art / 2,
         layout.art, layout.art, (g, W, H) => {
-          const r = read(); coverRect(g, headerArt(r), 0, 0, W, H, 12);
+          const r = read(); coverRect(g, headerArt(r), 0, 0, W, H, 12, { top: isPlaylist ? 1 : 42, bottom: 1 });
           if (!isPlaylist) historyCircle(g, W, 0, r.playedBefore);
         }, undefined, () => [headerArt(read()), isPlaylist ? read().completed : read().playedBefore]);
       return [words, cover];
@@ -166,7 +166,9 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const it = plate(`preview-song-${read().id}${split ? '-copy' : ''}`, editX, editY, layout.editW, layout.copyH, (g, W, H) => {
         const r = read(), tx = 16 + layout.art + gap;
         // The measured copy uses the reserved edit width, never the audio target.
-        rowBackground(g, W, H); coverRect(g, r.artwork, 16, 12, layout.art, layout.art, 12);
+        // Between the rounded left edge and history badge, every column is identical.
+        rowBackground(g, W, H); coverRect(g, r.artwork, 16, 12, layout.art, layout.art, 12,
+          { left: 16 + 18, right: W - (16 + layout.art) + (typeof r.playedBefore === 'boolean' ? 42 : 18) });
         historyCircle(g, 16 + layout.art, 12, r.playedBefore);
         const { title, artist, creator, logo, reserve } = rowCopy(r, layout.textW);
         paintLines(g, title, tx, 12, layout.textW, 700);

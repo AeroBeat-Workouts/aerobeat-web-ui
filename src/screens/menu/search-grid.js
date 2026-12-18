@@ -14,12 +14,13 @@ function drawCover(g, W, H, record, metrics) {
   g.save();
   rr(g, 0, 0, W, H, 16); g.clip();
   g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
-  if (record.artwork) coverRect(g, record.artwork, 0, 0, W, H, record.artwork.coverTexture ? 16 : 14);
+  const line = size * 1.25, strip = 2 * line + 16;
+  if (record.artwork) coverRect(g, record.artwork, 0, 0, W, H, record.artwork.coverTexture ? 16 : 14,
+    { top: 42, bottom: strip + 6 });
   const length = duration(record), suffix = length ? ` • ${length}` : '';
-  const inner = W - 24, line = size * 1.25;
+  const inner = W - 24;
   g.font = `700 ${size}px ${FONT}`;
   const wrap = suffix && g.measureText(record.name + suffix).width > inner;
-  const strip = 2 * line + 16;
   g.fillStyle = ink.strip; g.fillRect(0, H - strip, W, strip);
   const style = { size, color: ink.text, max: inner };
   const y = H - strip + 8 + size + (wrap ? 0 : line / 2);

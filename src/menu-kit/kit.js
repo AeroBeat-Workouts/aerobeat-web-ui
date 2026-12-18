@@ -3,7 +3,7 @@
 // frame; depth is metres from the eye. Theme shaders and meshes remain host-owned.
 import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, assertMenuThemeBound } from './theme-bindings.js';
 import { SOFT, palette } from './palette.js';
-import { COVER_FACE, coverLayer } from './cover-texture.js';
+import { COVER_FACE, coverLayer, packCoverInk } from './cover-texture.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
 import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
 import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT, PANEL_FRAME_OUTSET } from './metrics.js';
@@ -124,12 +124,13 @@ export function coverDisc(g, img, cx, cy, r) {
   g.restore();
   g.lineWidth = strokeWidth(1.2, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.30)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
 }
-export function coverRect(g, img, x, y, w, h, r = 14) {
+export function coverRect(g, img, x, y, w, h, r = 14, inkBands = undefined) {
   g.save(); rr(g, x, y, w, h, r); g.clip();
   if (img?.coverTexture && TEXT_BOX.current) {
     // Cut out the row fill, leaving subsequent labels and badges above the art.
     g.clearRect(x, y, w, h);
     TEXT_BOX.current.cover = coverLayer(img, x, y, w, h, r, TEXT_BOX.current);
+    TEXT_BOX.current.inkBands = inkBands;
   } else if (img) { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k); }
   else { g.fillStyle = C.lagoon; g.fillRect(x, y, w, h); }
   g.restore();
@@ -607,6 +608,9 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       } finally {
         it.toggleSlots.length = drawBox.toggleIndex;
         TEXT_BOX.current = previousBox;
+      }
+      if (drawBox.inkBands && !it.framed && !it.locked && !(it.holdProgress > 0)) {
+        c = packCoverInk(c, drawBox.cover, drawBox.inkBands);
       }
       const old = it.tex;
       it.canvas = c; it.tex = ctx.texture(c, { mips: true });

@@ -2749,6 +2749,20 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const model = { ...homeModel, rows: [{ id: 'gpu', cards }] };
         const home = createHomeScreen({ kit, menu }, { model, actions: { heroChanged: id => selected.push(id) } });
         assert.deepEqual(selected, ['gpu-0']);
+        function checkInk(screen, name, axis) {
+          const part = screen.parts.find(p => p.name === name);
+          const cut = part.plateMat.params.get('uInkCut');
+          const full = part.plateSize.map(n => Math.ceil(n * 2));
+          assert.ok(cut[axis + 2] > 0, `${name} trims the overlay`);
+          assert.deepEqual([part.canvas.width, part.canvas.height], full.map((n, i) => Math.round(n * (1 - cut[i + 2]))));
+        }
+        checkInk(home, 'v2-hero', 1);
+        checkInk(home, 'v2-card-0-1', 1);
+        const hero = home.parts.find(p => p.name === 'v2-hero');
+        hero.holdProgress = .5; hero.redraw();
+        assert.deepEqual(hero.plateMat.params.get('uInkCut'), [0, 0, 0, 0], 'Hold stroke needs the full face');
+        hero.holdProgress = 0; hero.redraw();
+        checkInk(home, 'v2-hero', 1);
         assert.equal(params(home, 'v2-hero').get('uCover'), small.coverTexture);
         const tile = params(home, 'v2-card-0-0');
         assert.deepEqual(tile.get('uCrop'), [.5, 1]);
@@ -2759,9 +2773,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(tile.get('uCover'), small.coverTexture);
         replace({ width: 256, height: 256 });
         assert.ok(!params(home, 'v2-hero').has('uCover'), 'Image restores ordinary canvas material');
+        assert.equal(hero.canvas.height, Math.ceil(hero.h * 2), 'Fallback restores full canvas height');
         home.remove();
         const library = createLibraryScreen({ kit, menu }, { model: { ...libraryModel, results: cards }, actions: {} });
         assert.equal(params(library, 'search-result-0').get('uCover'), small.coverTexture);
+        checkInk(library, 'search-result-0', 1);
         library.remove();
         let songLarge = null, songReads = 0;
         const playlist = { ...previewModel.playlist, artwork: small, largeArtwork: () => large,
@@ -2769,6 +2785,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const preview = createPreviewScreen({ kit, menu }, { model: { ...previewModel, playlist }, actions: {} });
         assert.equal(songReads, 0, 'Song rows must not request large artwork');
         assert.equal(params(preview, 'preview-cover').get('uCover'), large.coverTexture);
+        checkInk(preview, 'preview-cover', 1);
+        checkInk(preview, 'preview-song-host-song', 0);
         const row = params(preview, 'preview-song-host-song');
         assert.equal(row.get('uCover'), small.coverTexture);
         assert.deepEqual(row.get('uRect').slice(0, 2), [16, 12]);
