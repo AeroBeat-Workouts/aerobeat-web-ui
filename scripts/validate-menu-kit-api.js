@@ -14,7 +14,7 @@ import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
 const originalPath2D = globalThis.Path2D;
 globalThis.Path2D = class { constructor(data) { this.data = data; } };
 
-const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'keyboard', 'createTextEntry', 'T', 'textFont', 'loadBrandFonts', 'rr', 'toggle', 'glyph', 'wrapLines',
+const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'keyboard', 'questKeyboard', 'createTextEntry', 'T', 'textFont', 'loadBrandFonts', 'rr', 'toggle', 'glyph', 'wrapLines',
   'makeCanvas', 'mat', 'sunPill', 'coverDisc', 'coverRect', 'crown', 'crownBadge',
   'setPalette', 'fillPanel', 'hoverTip', 'scrollFadeMask', 'scrollViewport', 'part', 'button', 'rowBackground',
   'chevron', 'header', 'bottom', 'buildHomeV2Bars', 'avatar', 'check', 'clipped', 'movingPart', 'scrollMotion', 'getScrollRegions',
@@ -6485,6 +6485,42 @@ console.log('Six filter glyphs pass shape/ink/profile-floor/translation/state re
       }
     }
   } finally { api.TEXT_BOX.current = previous; }
+}
+{
+  // Quest-style keyboard: layout rows, !123, one-shot shift/caps lock, backspace and Enter.
+  const metrics = api.SIZE_PROFILES.VR, items = new Set(), handlers = new Set();
+  const qkit = { metrics, layout: api.menuLayout({}, { profile: 'vr' }), items,
+    menu: { app: { on: (e, fn) => handlers.add(fn), off: (e, fn) => handlers.delete(fn) } },
+    add(o) { const part = { ...o, alive: true, target: o.onSelect ? { hover: false } : undefined, set(p) { Object.assign(this, p); } }; items.add(part); return part; },
+    remove(part) { part.alive = false; items.delete(part); }, onDispose() { return () => {}; } };
+  const typed = [], done = [];
+  const parts = api.questKeyboard(qkit, { value: 'linkin', onKey: ch => typed.push(ch), onDone: v => done.push(v) });
+  const byName = name => parts.find(p => p.name === name);
+  const tap = name => byName(name).onSelect(byName(name), 'ray');
+  const rows = [...new Set(parts.filter(p => p.onSelect).map(p => p.y))].sort((a, b) => a - b)
+    .map(y => parts.filter(p => p.onSelect && p.y === y).sort((a, b) => a.x - b.x).map(p => p.name === 'key-space' ? 'space' : p.label || p.icon));
+  assert.deepEqual(rows, [[...'qwertyuiop', 'back'], [...'asdfghjkl', 'enter'], ['shift', ...'zxcvbnm,.', 'shift'], ['!123', 'space', 'hide']]);
+  assert.equal(byName('keyboard-slab').text, 'linkin');
+  assert.equal(byName('key-q').hint, '1'); assert.equal(byName('key-a').hint, '@'); assert.equal(byName('key-.').hint, '?');
+  assert.ok(byName('key-a').x - byName('key-q').x > 0.4 * (metrics.TARGET_MIN + metrics.TARGET_GAP), 'Row 2 is offset by half a key');
+  assert.ok(byName('key-enter').w > 1.5 * metrics.TARGET_MIN && byName('key-enter').tone === 'enter');
+  for (const p of parts) assert.ok(p.w >= metrics.TARGET_MIN && p.h >= metrics.TARGET_MIN, p.name);
+  tap('key-space'); tap('key-shift'); assert.equal(byName('key-p').label, 'P');
+  tap('key-p'); assert.equal(byName('key-a').label, 'a', 'Shift is one-shot');
+  tap('key-a'); tap('key-back'); tap('key-r');
+  assert.deepEqual(typed, [' ', 'P', 'a', 'back', 'r']); assert.equal(byName('keyboard-slab').text, 'linkin Pr');
+  tap('key-shift'); tap('key-shift'); assert.equal(byName('key-shift').shift, 'lock', 'Double shift is caps lock');
+  tap('key-k'); tap('key-k'); assert.deepEqual(typed.slice(-2), ['K', 'K']); tap('key-shift'); assert.equal(byName('key-k').label, 'k');
+  tap('key-symbols'); assert.equal(byName('key-symbols').label, 'ABC');
+  assert.deepEqual(['key-q', 'key-p', 'key-a', 'key-z'].map(n => byName(n).label), ['1', '0', '@', '%']);
+  tap('key-q'); assert.equal(typed.at(-1), '1'); tap('key-symbols'); assert.equal(byName('key-q').label, 'q');
+  byName('key-k').target.hover = true; for (const fn of handlers) fn(0.016); assert.ok(byName('key-k').hot, 'Hover brightens the key');
+  tap('key-enter'); assert.deepEqual(done, ['linkin PrKK1'], 'Enter calls onDone with the final value');
+  const email = api.questKeyboard({ ...qkit, items: new Set() }, { mode: 'email', onKey: ch => typed.push(ch), onDone() {}, doneName: 'email-keyboard-done' });
+  assert.deepEqual(email.filter(p => p.y === byName('key-space').y).sort((a, b) => a.x - b.x).map(p => p.name),
+    ['key-symbols', 'key-email-at', 'key-space', 'key-email-dot', 'email-keyboard-done']);
+  assert.throws(() => api.questKeyboard(qkit, { bounds: { x: 800, y: 500, w: 600, h: 400 }, onKey() {} }), /Keyboard bounds insufficient/);
+  console.log('Quest keyboard layout/!123/shift/caps/backspace/Enter/hover checks passed (source-only).');
 }
 console.log('Show Surroundings exact SVG/paths/circle/white/fit/profile-floor/state regressions passed (source-only).');
 if (originalPath2D === undefined) delete globalThis.Path2D; else globalThis.Path2D = originalPath2D;
