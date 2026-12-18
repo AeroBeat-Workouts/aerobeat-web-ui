@@ -136,14 +136,13 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
       g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
       g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
-      if (p.artwork && !(narrow && hero)) coverRect(g, p.artwork, 0, 0, W, H);
+      if (p.artwork) coverRect(g, p.artwork, 0, 0, W, H);
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
       if (!thumbnail) {
         // Keep the entire Hero title at BODY, including a supplied unbroken name.
         const title = p.minutes == null ? p.name : `${p.name} ● ${p.minutes} min`;
         const lines = hero ? heroTitleLines(g, title, W - 2 * INNER, size) : [clipped(g, p.name, W - 24, size)];
         const lineH = size * 1.25, strip = hero ? lines.length * lineH + 2 * INNER : Math.max(44, TEXT_MIN * 2 + 8);
-        if (narrow && hero && p.artwork && H > strip) coverRect(g, p.artwork, 0, 0, W, H - strip);
         g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
         lines.forEach((line, i) => text(g, line, hero ? INNER : 12,
           hero ? H - strip + INNER + size + i * lineH : H - strip / 2 + size * .36, { size, color: sc.text }));
