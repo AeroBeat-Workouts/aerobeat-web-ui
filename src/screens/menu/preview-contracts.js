@@ -34,9 +34,9 @@
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
  * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
- * @typedef {ReadonlyArray<readonly [string,string,boolean,number?]>} PreviewRankings
+ * @typedef {ReadonlyArray<readonly [string,string,boolean,number?,(string|null)?]>} PreviewRankings
  * @typedef {Readonly<{kind:'scores',name?:string,completions?:string,last:PreviewScoreCell|null,best:PreviewScoreCell|null,friends?:PreviewRankings,global?:PreviewRankings,audienceCopy?:Partial<Record<'friends'|'global',PreviewProgressCopy>>}>} PreviewProgressScores
- * @typedef {PreviewProgressCopy|PreviewProgressScores} PreviewProgress
+ * @typedef {(PreviewProgressCopy|PreviewProgressScores) & Readonly<{boardTitle?:string,boardCanCycle?:boolean}>} PreviewProgress
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
@@ -62,10 +62,13 @@
  * Source is the resolved chart source, not the requested Charts preference.
  * Progress/start copy includes real guest/readiness/error/preparation truth.
  * Legacy progress label/detail (with omitted kind or kind:'copy') is unchanged.
- * kind:'scores' shows the supplied personal best or an empty state. Friends uses
- * [name, score, isSelf]. Global shows the first ten [handle, formattedPoints,
- * false, explicitRank] in host order, including ties, even for Guests. Omitted
- * ranks use one-based position for existing three-field display tuples.
+ * boardTitle replaces Scoreboard. Only boardCanCycle:true adds arrows. The host
+ * starts on song one and cycles [Playlist, song one, ...] via onBoardStep(delta)
+ * without changing playback or settings. Search supplies a title but no cycling.
+ * Titled boards show best and latest values, with score cell detail as hover-only
+ * date. Rankings use [name, score, isSelf, rank?, formattedDate?]. Global shows
+ * ten in host order, including ties, even for Guests. Dates are hover-only.
+ * Omitted ranks use one-based position for existing three-field display tuples.
  * Optional audienceCopy supplies independent Friends/Global loading, empty or error
  * label/detail copy. It does not replace available ranked rows or Personal best.
  * The host supplies authentication, service availability and device-local facts.
@@ -151,6 +154,7 @@
  * setPlaybackRate?:(id:string,value:1|1.25|0.75,part:object,input:unknown)=>void,
  * setChoice?:(value:PreviewDifficulty,provider:PreviewCharts,part:object,input:unknown)=>void,
  * setUseTheme?:(enabled:boolean,part:object,input:unknown)=>void,
+ * onBoardStep?:(delta:-1|1)=>void,
  * signIn?:(part:object,input:unknown)=>void,
  * setSaved?:(playlistId:string,saved:boolean,part:object,input:unknown)=>void,
  * start?:(playlistId:string,part:object,input:unknown)=>void,

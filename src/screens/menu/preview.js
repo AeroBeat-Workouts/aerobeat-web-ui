@@ -377,10 +377,42 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       return [it];
     }
     function results(x, w) {
-      panel('preview-results', x, w, () => 'Scoreboard');
-      const inner = w - 48, start = top + 80, step = (inner + TARGET_GAP) / 3;
+      const title = () => view.progress.boardTitle?.trim();
+      const titled = Boolean(title()), cycle = titled && view.progress.boardCanCycle === true;
+      const inner = w - 48, step = (inner + TARGET_GAP) / 3;
+      const header = cycle ? Math.max(80, TARGET_MIN + TARGET_GAP + 8) : 80;
+      const start = top + header, mid = cycle ? (header - TARGET_GAP + 8) / 2 : 40;
+      if (!titled) panel('preview-results', x, w, () => 'Scoreboard');
+      else {
+        const titleW = cycle ? w - 2 * (12 + TARGET_MIN + 8) : inner;
+        bind(part(kit, 'preview-results', x, (top + bottom) / 2, w, height, (g, W) => {
+          const { size, lines } = titleLayout(title(), titleW, m);
+          const count = Math.min(lines.length, Math.max(1, Math.floor((header - 8) / (size * 1.3))));
+          for (let i = 0; i < count; i++) {
+            const line = i === count - 1 && lines.length > count ? lines.slice(i).join(' ') : lines[i];
+            text(g, line, W / 2, mid + (i - (count - 1) / 2) * size * 1.3 + size * .36,
+              { size, align: 'center', max: titleW });
+          }
+        }), () => [title()]);
+        if (cycle) for (const [direction, delta] of [['left', -1], ['right', 1]]) {
+          const disabled = () => view.busy || typeof actions.onBoardStep !== 'function';
+          const arrow = homeV2Chevron(ctx, `preview-results-${direction}`, x + delta * (w / 2 - 12 - TARGET_MIN / 2),
+            top + mid, direction, disabled(), () => invoke(actions.onBoardStep, delta));
+          bind(arrow, () => [], disabled);
+        }
+      }
       const bodyTop = start + TARGET_MIN + TARGET_GAP, bodyH = bottom - bodyTop - 24;
       const boardDisabled = () => view.busy || Boolean(actions.signIn && audience === 'global');
+      const rankings = () => audience === 'global' ? view.progress.global
+        : audience === 'friends' && !actions.signIn ? view.progress.friends : null;
+      const personalH = Math.min(bodyH, TEXT_MIN * 18);
+      const attempts = [{ key: 'best', label: 'Personal Best', y: .32 }, { key: 'last', label: 'Latest', y: .72 }];
+      // A titled board keeps ten stable slots, so a date always tracks its painted score.
+      function rowLayout(count) {
+        const gap = Math.max(0, Math.min(TARGET_GAP / 2, bodyH / count - TEXT_MIN * 1.25));
+        return { gap, h: Math.min(rowH, (bodyH + gap) / count - gap) };
+      }
+      const slots = rowLayout(10), tips = [];
       const tabs = ['Personal', 'Friends', 'Global'].map((label, i) => {
         const key = label.toLowerCase();
         const tab = plate(`preview-results-${key}`, x + (i - 1) * step, start + TARGET_MIN / 2,
@@ -392,6 +424,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             if (active) { g.fillStyle = palette.highlight; g.fillRect(12, H - m.STROKE_MIN, W - 24, m.STROKE_MIN); }
           }, () => {
             audience = key;
+            for (const tip of tips) disableTarget(menu, tip.part, tip.disabled());
             disableTarget(menu, board, boardDisabled());
             // Global is read-only for guests, not unavailable. Keep its text at full opacity.
             board.fade = actions.signIn && audience === 'global' ? 1 / .45 : 1;
@@ -403,7 +436,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       });
       const board = plate('preview-results-board', x, bodyTop + bodyH / 2, inner, bodyH, (g, W, H) => {
         const progress = view.progress;
-        const rows = audience === 'global' ? progress.global?.slice(0, 10) : audience === 'friends' && !actions.signIn ? progress.friends : null;
+        const rows = titled || audience === 'global' ? rankings()?.slice(0, 10) : rankings();
         if (!rows?.length) {
           const h = Math.min(H, TEXT_MIN * 18);
           rowBackground(g, W, h);
@@ -421,6 +454,17 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               { size: TEXT_MIN, color: palette.mutedText, align: 'center' }));
           } else if (audience !== 'personal') {
             center('No results yet', .5, BODY, palette.text);
+          } else if (titled) {
+            if (!attempts.some(({ key }) => progress[key]?.value != null)) {
+              center('No results yet', .5, BODY, palette.text);
+            }
+            for (const { key, label, y } of attempts) {
+              const value = progress[key]?.value;
+              if (value == null) continue;
+              center(key === 'best' && progress.name ? `${progress.name} ● ${label}` : label, y - .16, BODY, palette.text);
+              center(value, y, m.H1, palette.highlight);
+            }
+            center(progress.completions ?? '', .92, TEXT_MIN, palette.text);
           } else {
             const done = view.playlist.completed === true;
             g.save();g.translate(W/2,h*.205);g.scale(h*.011,h*.011);
@@ -440,8 +484,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           }
           return;
         }
-        const gap = Math.max(0, Math.min(TARGET_GAP / 2, H / rows.length - TEXT_MIN * 1.25));
-        const h = Math.min(rowH, (H + gap) / rows.length - gap);
+        const { gap, h } = titled ? slots : rowLayout(rows.length);
         rows.forEach(([name, score, self, rank], i) => {
           g.save(); g.translate(0, i * (h + gap)); rowBackground(g, W, h);
           const color = self ? palette.highlight : palette.text, y = h / 2 + TEXT_MIN * .36;
@@ -454,6 +497,24 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       }, actions.signIn ? (p, input) => invoke(actions.signIn, p, input) : undefined,
       () => [view.progress, view.playlist.completed, view.playlist.completedOn, view.busy], boardDisabled);
       if (actions.signIn && audience === 'global') board.fade = 1 / .45;
+      if (!titled) return;
+      // Informational plates use the kit's hover-only path, not selectable buttons.
+      function dateTip(id, cx, cy, width, height, date) {
+        const disabled = () => view.busy || !date()?.trim();
+        const part = plate(`preview-results-date-${id}`, cx, bodyTop + cy, width, height,
+          undefined, undefined, () => [], disabled);
+        hoverTip(kit, part, date);
+        disableTarget(menu, part, disabled());
+        tips.push({ part, disabled });
+      }
+      for (const { key, y } of attempts) {
+        dateTip(key, x, personalH * y - m.H1 * .36, inner * .75, m.H1 * 1.2, () =>
+          audience === 'personal' && view.progress[key]?.value != null ? view.progress[key].detail : null);
+      }
+      for (let i = 0; i < 10; i++) {
+        dateTip(i, x + inner / 4, i * (slots.h + slots.gap) + slots.h / 2, inner / 2, slots.h,
+          () => rankings()?.[i]?.[4]);
+      }
     }
     function modifierRows(w, group) {
       const specs = view.modifiers.map((_, i) => {
@@ -590,7 +651,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       frame: (name, x, y, w, h) => bind(part(kit, name, x, y, w, h), () => []),
       view: () => view, song, selectPresentation, closeSong, wholeLines, titleLayout });
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
-    const structure = s => [s.playlist.id, ...s.modes.map(c => c.id), ...s.modes.map(modeIcon), hasTheme(s.theme), '|', ...s.modifiers.map(c => c.id),
+    const structure = s => [s.playlist.id, Boolean(s.progress.boardTitle?.trim()), s.progress.boardCanCycle === true, ...s.modes.map(c => c.id), ...s.modes.map(modeIcon), hasTheme(s.theme), '|', ...s.modifiers.map(c => c.id),
       '|', ...s.modifiers.map(c => c.kind), ...s.modifiers.map(accessibility), '|', ...s.playlist.songs.map(c => c.id),
       '|', modePresentation(s).above, ...modePresentation(s).records.flatMap(record => [record.w, record.h, record.art, record.textW]),
       '|', ...s.modifiers.map(c => modifierLayout(c, workoutInner, m).h)];

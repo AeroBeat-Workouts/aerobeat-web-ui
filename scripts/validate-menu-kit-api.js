@@ -4392,6 +4392,52 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               assert.deepEqual([...boardRedraws], ['preview-results-board'], 'Progress replacement redraws only the retained Scoreboard');
               assert.deepEqual(publishScore(ranked), audienceText(ranked, key));
             }
+            // xyquq: the host owns board selection. Dates are native hover-only information.
+            for (const guest of [false, true]) {
+              const steps = [], extra = guest ? { signIn: () => steps.push('signIn') } : {};
+              const global = Array.from({ length: 11 }, (_, i) => [`World${i}`, '98,750', false, 1, `Day ${i}`]);
+              let next = freezeHome({ ...model, initialPanel: 'results', progress: { ...ranked, boardTitle: 'Girly Cupid', boardCanCycle: true,
+                global, friends: [['Friend', '96,200', false, 1, 'Yesterday']] } });
+              const preview = createPreviewScreen({ kit: scoped, menu }, { model: next, actions: {
+                ...extra, onBoardStep: (...args) => steps.push(args), start: () => steps.push('start'), selectMode: () => steps.push('mode') } });
+              const item = suffix => preview.parts.find(p => p.name === `preview-results${suffix}`);
+              const ink = suffix => painted(item(suffix)).text.map(t => t.value).filter(Boolean);
+              const tap = suffix => { const p = item(suffix); p.show = p.want = 1; p.target.onSelect('ray'); };
+              const date = (key, expected) => {
+                const p = item(`-date-${key}`);
+                assert.equal(p.target.disabled, !expected);
+                if (!expected) return;
+                for (const t of menu.hands.targets) t.hover = false;
+                p.show = p.want = 1; p.target.live = p.target.hover = true;
+                api.updateV2Common(scoped, .1);
+                const tip = [...scoped.items].find(q => q.name === 'v2-tooltip');
+                assert.ok(!tip.hidden); assert.equal(painted(tip).text.map(t => t.value).join(' '), expected);
+                p.target.onSelect('ray'); p.target.hover = false; api.updateV2Common(scoped, .1);
+              };
+              try {
+                preview.reveal({ delay: 0 });
+                assert.deepEqual(ink(''), ['Girly Cupid']);
+                assert.deepEqual(ink('-board'), ['Personal Best', '98 765', 'Latest', '12 345']);
+                date('best', 'Host best day'); date('last', 'Host last day'); date(0, null);
+                tap('-friends'); date('best', null); date(0, guest ? null : 'Yesterday');
+                assert.equal(ink('-board').includes('1   Friend'), !guest);
+                tap('-global'); date(9, 'Day 9');
+                assert.equal(ink('-board').length, 20); assert.ok(!item('-date-10'));
+                assert.ok(item('-date-9').y + item('-date-9').h / 2 <= item('-board').y + item('-board').h / 2 + .01);
+                for (const side of ['-left', '-right']) {
+                  const p = item(side), tab = item('-global');
+                  assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && tab.y - tab.h / 2 - p.y - p.h / 2 >= m.TARGET_GAP - .01);
+                  tap(side);
+                }
+                assert.deepEqual(steps, [[-1], [1]]); assert.deepEqual(ink(''), ['Girly Cupid']);
+                next = freezeHome({ ...next, progress: { ...next.progress, boardTitle: 'Playlist', global: [['B', '200', false, 1]] } });
+                preview.update(next); assert.deepEqual(ink(''), ['Playlist']); assert.deepEqual(ink('-board'), ['1   B', '200']); date(0, null);
+                preview.update({ ...next, busy: true }); tap('-right'); assert.deepEqual(steps, [[-1], [1]]);
+                preview.update({ ...next, progress: { ...next.progress, boardTitle: 'Mr. Blue Sky', boardCanCycle: false } });
+                assert.deepEqual(ink(''), ['Mr. Blue Sky']); assert.ok(!item('-left') && !item('-right'));
+                assert.deepEqual(ink('-board'), ['1   B', '200']);
+              } finally { preview.remove(); }
+            }
             // Empty Guest audiences show distinct supplied copy, never the supplied Personal best.
             {
               let guestModel = freezeHome({ ...model, initialPanel: 'results', progress: { ...ranked, friends: [], global: [] } });
