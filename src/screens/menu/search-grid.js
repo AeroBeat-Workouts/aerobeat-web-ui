@@ -14,7 +14,7 @@ function drawCover(g, W, H, record, metrics) {
   g.save();
   rr(g, 0, 0, W, H, 16); g.clip();
   g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
-  if (record.artwork) coverRect(g, record.artwork, 0, 0, W, H);
+  if (record.artwork) coverRect(g, record.artwork, 0, 0, W, H, record.artwork.coverTexture ? 16 : 14);
   const length = duration(record), suffix = length ? ` • ${length}` : '';
   const inner = W - 24, line = size * 1.25;
   g.font = `700 ${size}px ${FONT}`;

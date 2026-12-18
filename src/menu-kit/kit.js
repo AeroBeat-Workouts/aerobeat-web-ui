@@ -3,6 +3,7 @@
 // frame; depth is metres from the eye. Theme shaders and meshes remain host-owned.
 import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, assertMenuThemeBound } from './theme-bindings.js';
 import { SOFT, palette } from './palette.js';
+import { COVER_FACE, coverLayer } from './cover-texture.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
 import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
 import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT, PANEL_FRAME_OUTSET } from './metrics.js';
@@ -124,7 +125,11 @@ export function coverDisc(g, img, cx, cy, r) {
 }
 export function coverRect(g, img, x, y, w, h, r = 14) {
   g.save(); rr(g, x, y, w, h, r); g.clip();
-  if (img) { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k); }
+  if (img?.coverTexture && TEXT_BOX.current) {
+    // Cut out the row fill, leaving subsequent labels and badges above the art.
+    g.clearRect(x, y, w, h);
+    TEXT_BOX.current.cover = coverLayer(img, x, y, w, h, r, TEXT_BOX.current);
+  } else if (img) { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k); }
   else { g.fillStyle = C.lagoon; g.fillRect(x, y, w, h); }
   g.restore();
 }
@@ -401,7 +406,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       it.mats.push(it.frameMat, it.framedPlateMat);
     }
     it.framed = framed;
-    it.plateMat = framed ? it.framedPlateMat : it.nativePlateMat;
+    it.plateMat = it.hasCover ? it.coverMat : framed ? it.framedPlateMat : it.nativePlateMat;
     setPartMaterial(it.plate, it.plateMat);
     if (it.frameEntity) setPartMaterial(it.frameEntity, framed ? it.frameMat : it.nativeFrameMat);
     if (framed) {
@@ -605,6 +610,23 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       const old = it.tex;
       it.canvas = c; it.tex = ctx.texture(c, { mips: true });
       it.pendingPaint = null;
+      // Keep the ordinary material for image fallback. Only a GPU cover needs
+      // the second sampler; the host retains ownership across redraw/removal.
+      if (drawBox.cover) {
+        if (!it.coverMat) {
+          it.coverMat = material('cover', COVER_FACE, { params: { uSink: 1 } });
+          it.mats.push(it.coverMat);
+        }
+        for (const [key, value] of Object.entries(drawBox.cover)) it.coverMat.setParameter(key, value);
+        it.coverMat.setParameter('uTex', it.tex);
+      } else if (it.coverMat) {
+        it.coverMat.setParameter('uCover', null);
+        it.coverMat.setParameter('uTex', null);
+      }
+      if (!!it.hasCover !== !!drawBox.cover) {
+        it.hasCover = !!drawBox.cover;
+        reskinPart(it);
+      }
       it.nativePlateMat.setParameter('uTex', it.tex);
       it.framedPlateMat?.setParameter('uTex', it.tex);
       it.frameMat?.setParameter('uFace', it.tex);

@@ -852,7 +852,8 @@ const pc = { Entity: UnitEntity, Vec3: UnitVec3, Mat4: mathPC.Mat4, ShaderMateri
 // Retain every recorder call; reuse equal primitive payloads within the native suite's heap budget.
 const textDraws = [], shapeDraws = [], fontWrites = [], fontpayloadcache = new Map(), shapepayloadcache = new Map();
 const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, clip() {}, rect() {},
-  stroke() {}, fillRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {}, drawImage() {},
+  stroke() {}, fillRect() {}, clearRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {},
+  drawImage(source) { assert.ok(!source?.coverTexture, 'GPU handles must never reach Canvas drawImage'); },
   arc(...args) { let payload = ['arc', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
   moveTo(...args) { let payload = ['moveTo', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
   lineTo(...args) { let payload = ['lineTo', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
@@ -2723,6 +2724,44 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       modifiers: [{ id: 'host-modifier', label: 'Host option', selected: false, locked: false, disabled: false }],
       settings: { difficulty: 'auto', charts: 'aerobeat', chartsLocked: true, beatsaverAvailable: true }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
       progress: { label: 'Host progress', detail: 'Unknown score' }, start: { label: 'Start', enabled: true, reason: null }, busy: false, message: null, initialPanel: 'workout' });
+    // Exercise real menu redraws with borrowed, non-serializable GPU objects.
+    {
+      const kit = api.createKit(menu, pc, { profile: 'desktop' });
+      const art = width => {
+        const coverTexture = { destroy() { assert.fail('Host owns cover lifetime'); } };
+        coverTexture.self = coverTexture;
+        return { width, height: 256, coverTexture };
+      };
+      const small = art(512), large = art(1024), selected = [];
+      const params = (screen, name) => screen.parts.find(p => p.name === name).plateMat.params;
+      try {
+        const cards = Array.from({ length: 7 }, (_, i) => ({ ...homeCard, id: `gpu-${i}`, artwork: small, completed: true }));
+        const model = { ...homeModel, rows: [{ id: 'gpu', cards }] };
+        const home = createHomeScreen({ kit, menu }, { model, actions: { heroChanged: id => selected.push(id) } });
+        assert.deepEqual(selected, ['gpu-0']);
+        assert.equal(params(home, 'v2-hero').get('uCover'), small.coverTexture);
+        const tile = params(home, 'v2-card-0-0');
+        assert.deepEqual(tile.get('uCrop'), [.5, 1]);
+        assert.ok(params(home, 'v2-card-0-2').get('uFade')[2] > 0, 'Partial roulette cover fades with ink');
+        const replace = heroArtwork => home.update({ ...model, rows: [{ id: 'gpu', cards: [{ ...cards[0], heroArtwork }, ...cards.slice(1)] }] });
+        replace(large);
+        assert.equal(params(home, 'v2-hero').get('uCover'), large.coverTexture);
+        assert.equal(tile.get('uCover'), small.coverTexture);
+        replace({ width: 256, height: 256 });
+        assert.ok(!params(home, 'v2-hero').has('uCover'), 'Image restores ordinary canvas material');
+        home.remove();
+        const library = createLibraryScreen({ kit, menu }, { model: { ...libraryModel, results: cards }, actions: {} });
+        assert.equal(params(library, 'search-result-0').get('uCover'), small.coverTexture);
+        library.remove();
+        const playlist = { ...previewModel.playlist, artwork: large, songs: [{ ...previewModel.playlist.songs[0], artwork: small }] };
+        const preview = createPreviewScreen({ kit, menu }, { model: { ...previewModel, playlist }, actions: {} });
+        assert.equal(params(preview, 'preview-cover').get('uCover'), large.coverTexture);
+        const row = params(preview, 'preview-song-host-song');
+        assert.equal(row.get('uCover'), small.coverTexture);
+        assert.deepEqual(row.get('uRect').slice(0, 2), [16, 12]);
+        preview.remove();
+      } finally { kit.dispose(); }
+    }
     // qr76l: exercise the real wide VR reveal without forcing show/want.
     for (const scenario of ['cancel', 'stagger', 'long-frame']) {
       const cancel = scenario === 'cancel';

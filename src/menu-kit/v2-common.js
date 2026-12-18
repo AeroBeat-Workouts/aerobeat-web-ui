@@ -1,6 +1,6 @@
 // @ts-check
 // Shared menu artwork. No service calls or permission changes.
-import { T, FONT, rr, wrapLines } from './kit.js';
+import { T, FONT, rr, wrapLines, TEXT_BOX } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { TEXT_MIN, menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 import { fitTooltip } from './tooltip-placement.js';
@@ -206,6 +206,16 @@ export function scrollViewport(g, W, H, viewport, {
  * axis x = left/right, y = top/bottom; start/end can disable a limit's fade.
  */
 export function scrollFadeMask(g, W, H, viewport, { axis = 'y', edge = 18, start = true, end = true } = {}) {
+  const cover = TEXT_BOX.current?.cover;
+  if (cover) {
+    // Fade the composed face once, not just the transparent ink on top.
+    const { x, y, w, h } = viewport, i = axis === 'x' ? 0 : 1;
+    const width = Math.min(edge, .49 * (i ? h : w));
+    cover.uClip = [x, y, x + w, y + h];
+    cover.uFade[i] = start ? width : 0;
+    cover.uFade[i + 2] = end ? width : 0;
+    return;
+  }
   if ((!start && !end) || edge <= 0) return;
   const { x, y, w, h } = viewport, length = axis === 'x' ? w : h;
   if (length <= 0) return;
