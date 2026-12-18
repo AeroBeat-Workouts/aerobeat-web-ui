@@ -393,6 +393,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           }, () => {
             audience = key;
             disableTarget(menu, board, boardDisabled());
+            // Global is read-only for guests, not unavailable. Keep its text at full opacity.
+            board.fade = actions.signIn && audience === 'global' ? 1 / .45 : 1;
             tabs.forEach(t => t.redraw());
             board.redraw();
           });
@@ -451,6 +453,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         });
       }, actions.signIn ? (p, input) => invoke(actions.signIn, p, input) : undefined,
       () => [view.progress, view.playlist.completed, view.playlist.completedOn, view.busy], boardDisabled);
+      if (actions.signIn && audience === 'global') board.fade = 1 / .45;
     }
     function modifierRows(w, group) {
       const specs = view.modifiers.map((_, i) => {
