@@ -44,7 +44,7 @@ export function createAvatarScreen({ kit, menu = kit.menu }, { model, actions })
       const s = Math.min(W / image.width, H / image.height);
       g.drawImage(image, (W - image.width*s)/2, (H - image.height*s)/2, image.width*s, image.height*s);
     // Native target for XR aim; the press listener follows the held source, not a click.
-    }, typeof actions?.createPreview === 'function' ? () => {} : undefined, plate);
+    }, typeof actions?.createPreview === 'function' ? () => {} : undefined, { ...plate, live: true });
     owned.push(figure);
     const width = Math.min((w - 48 - gap) / 2, 320);
     const buttons = ['flow', 'boxing'].map((key, i) => part(kit, `avatar-${key}`, x + (i ? 1 : -1)*(width + gap)/2, y, width, hit, (g,W,H) => {

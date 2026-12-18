@@ -4234,9 +4234,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         for (const profile of ['desktop', 'mobile', 'vr']) {
           menu.xr.active = profile === 'vr';
           const kit = api.createKit(menu, pc, { profile }), calls = [], renders = [];
-          let destroyed = 0;
+          let destroyed = 0, previewFrame;
           const value = freezeHome({ style: 'A', helmet: true, shoes: true, pads: true, color: '#ffffff', effect: 'none' });
-          const actions = { change: (v, mode) => calls.push([v, mode]), createPreview: () => ({
+          const actions = { change: (v, mode) => calls.push([v, mode]), createPreview: redraw => (previewFrame = redraw, {
             update: (v, mode) => renders.push([v, mode]), tick() {}, rotate() {}, destroy() { destroyed++; }
           }) };
           try {
@@ -4279,6 +4279,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             assert.deepEqual(renders.at(-1), calls.at(-1));
             const figure = find('figure'); assert.ok(figure.target); assert.equal(presses.size, 1);
+            // rofj3: preview frames re-upload into one texture; no per-frame mipmapped texture.
+            { const tex = figure.tex; let uploads = 0; tex.setSource = () => { uploads++; };
+              const frame = { width: 840, height: 1080 };
+              for (let i = 0; i < 3; i++) previewFrame(frame);
+              assert.equal(figure.tex, tex, `${profile}: live preview keeps its texture`); assert.equal(uploads, 3); assert.equal(tex.destroyed, 0); }
             select('boxing'); assert.deepEqual(renders.at(-1), [calls.at(-1)[0], 'boxing']);
             select('flow'); assert.equal(renders.at(-1)[1], 'flow'); assert.equal(find('figure'), figure);
             const stale = find('boxing').target.onSelect, n = calls.length;
