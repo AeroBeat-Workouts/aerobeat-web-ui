@@ -1,5 +1,11 @@
 # Preview Bookmark and Share
 
+Dec 18: bb75 assigned Latest review. Replay Game on 2609a820 and Demo on adb14347 with UI 4a9e8d42 unchanged. Coder ae041c3a-deae-4f25-a6ce-e20df96cfa5a verified running for Demo replay and build. Parent owns Game and Guest checks on Chip under bb75's lock. Send both to 467 for publication, then check installed actions and document results below. No layout changes.
+
+Both assembly topics pushed and sent to 467: fix/fd27-latest-game 79296958 (includes 9cfe7a23; kept provider icons beside the private notice) and fix/fd27-latest-demo 9371326b (kept scoreboard tests and sign-in). Game host and Share 129/129 after including design/integration-research fixtures. Demo preview-choice 11/11. Game default snapshot e3307663 lacked workoutGrade; built locally with 4a9e8d42, leaving the final pin to 467.
+
+Chip local 4/4: integration-DRYAXft9 desktop Guest Search Vandalize copied map 2FE5F and opened Account with Sign in. Demo index-C2wp-Qzg desktop and phone copied eight playlist/song links across both providers and opened sign-in four times without saving. Cookie /home/derrick/aerobeat-review/fd27-dec18/ holds the captures and logs. Reviewer e1f91e7f-56cb-4f34-9cba-8ad0ea6d88b7 verified running, then returned GO on both diffs, Guest logs, 20 PNGs and three videos. No product changes requested. Clipboard reads verify payloads, not native share sheets. Installed Latest pending. No change to user docs or layout.
+
 Local review — aerobeat-web-ui-fd27 / GitHub #423. Owner session-a07bbd2f-006c-4f3f-b7e9-2cfe5bfbd7f1. Goal cap: Maximum safe integer. Tracker keys: game-bookmark, game-share, demo-bookmark, demo-share.
 
 Derrick’s Dec 17, 1:12 PM ET report: as Guest, Search → Vandalize by CookedChili → Preview had two inert actions. Bookmark should open the same sign-in destination as the header. Share should work on public songs and playlists from either provider without requiring an account.
