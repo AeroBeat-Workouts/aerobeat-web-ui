@@ -1526,6 +1526,27 @@ try {
     assert.deepEqual(qCommits, ['neon', 'rock', 'pop', 'jazz'], 'Change commits once with the final value');
     open('jazz'); [...inputs][0].focus = () => {}; release();
     assert.equal(inputs.size, 0, 'A refused focus releases the field'); assert.deepEqual(qCancels, ['neon', 'jazz']);
+    // A keyboard overlay takes window focus: the input blurs while the page has no focus.
+    // That blur keeps the edit open (text still arrives); regaining window focus commits once.
+    {
+      const win = new EventTarget(), savedWindow = globalThis.window;
+      let pageFocus = true;
+      globalThis.window = win; globalThis.document.hasFocus = () => pageFocus;
+      open('jazz'); release(); const overlay = [...inputs][0];
+      pageFocus = false; overlay.dispatchEvent(new Event('blur'));
+      assert.equal(inputs.size, 1, 'Window focus loss in XR keeps the system keyboard input');
+      overlay.value = 'muse'; overlay.dispatchEvent(new Event('input'));
+      assert.equal(qDrafts.at(-1), 'muse', 'Text typed after the overlay blur still reaches the field');
+      pageFocus = true; win.dispatchEvent(new Event('focus'));
+      assert.deepEqual(qCommits, ['neon', 'rock', 'pop', 'jazz', 'muse'], 'Regaining window focus commits once with the final value');
+      assert.equal(inputs.size, 0); win.dispatchEvent(new Event('focus'));
+      assert.deepEqual(qCommits, ['neon', 'rock', 'pop', 'jazz', 'muse'], 'Late focus after commit is ignored');
+      open('muse'); release(); const plain = [...inputs][0];
+      plain.value = 'abba'; plain.dispatchEvent(new Event('input')); plain.dispatchEvent(new Event('blur'));
+      assert.deepEqual(qCommits.at(-1), 'abba', 'A blur while the page keeps focus still commits immediately');
+      delete globalThis.document.hasFocus;
+      if (savedWindow === undefined) delete globalThis.window; else globalThis.window = savedWindow;
+    }
     session.isSystemKeyboardSupported = false; open('flat');
     assert.equal([...inputs][0].type, 'search'); assert.equal(globalThis.document.activeElement, [...inputs][0], 'Without system keyboard support XR keeps the immediate native focus');
     assert.equal(afterSelect.length, 0); request('done');

@@ -78,7 +78,9 @@ export function keyboard(kit, { x, y, bounds, mode = 'query', onKey, onDone, don
  * on selectstart, but Quest only opens the keyboard for focus() inside the XR
  * "select" event (trigger release), so focus waits for menu.xr.runAfterSelect.
  * Text then arrives only through input events (no keys), and the session goes
- * visible-blurred until Done/dismiss blurs the input. The request commits once on
+ * visible-blurred until Done/dismiss blurs the input. The keyboard also takes window
+ * focus, which blurs the input; in XR such a blur (document.hasFocus() false) keeps
+ * the edit open until the window regains focus. The request commits once on
  * blur, change, a newline, Enter or the session becoming visible again. Each
  * opening starts a new native edit, so the old query and results stay until
  * non-empty text arrives; closing without text cancels instead of re-searching.
@@ -109,6 +111,10 @@ export function createTextEntry(kit, menu) {
     const xrSession = menu.app?.xr?.session;
     const systemKeyboard = mode === 'query' && Boolean(menu.xr.active) && xrSession?.isSystemKeyboardSupported === true;
     let typed = false, keyboardShown = false;
+    // In XR the system keyboard is a separate surface: showing it takes window focus, so the
+    // input gets a blur while it stays document.activeElement. That blur must not end the edit.
+    const xrQuery = mode === 'query' && Boolean(menu.xr.active);
+    let focusOwner = null;
     const queryEvents = { search: submit, change: submit, beforeinput: softEnter,
       compositionstart: startComposition, compositionupdate: previewComposition, compositionend: change };
 
@@ -118,7 +124,9 @@ export function createTextEntry(kit, menu) {
       if (active === cleanup) active = null;
       if (input) {
         input.removeEventListener('input', change);
-        input.removeEventListener('blur', submit);
+        input.removeEventListener('blur', blurred);
+        focusOwner?.removeEventListener('focus', regained);
+        focusOwner = null;
         for (const [type, handler] of Object.entries(queryEvents)) input.removeEventListener(type, handler);
         for (const type of keyboardEvents) input.removeEventListener(type, keyEvent);
         if (systemKeyboard) xrSession.removeEventListener?.('visibilitychange', sessionVisibility);
@@ -166,6 +174,22 @@ export function createTextEntry(kit, menu) {
       cleanup();
       if (systemKeyboard && !typed) onCancel?.(current);
       else onSubmit?.(current);
+    }
+    function blurred() {
+      if (ended) return;
+      const doc = input?.ownerDocument ?? globalThis.document, win = doc?.defaultView ?? globalThis.window;
+      // Window focus loss (keyboard overlay): keep the input and commit when the page gets focus back.
+      if (xrQuery && win?.addEventListener && typeof doc?.hasFocus === 'function' && !doc.hasFocus()) {
+        if (!focusOwner) { focusOwner = win; win.addEventListener('focus', regained); }
+        return;
+      }
+      submit();
+    }
+    function regained() {
+      if (ended) return;
+      focusOwner?.removeEventListener('focus', regained);
+      focusOwner = null;
+      submit();
     }
     function sessionVisibility() {
       if (ended) return;
@@ -224,7 +248,7 @@ export function createTextEntry(kit, menu) {
         ? 'position:fixed;left:0;top:0;width:320px;height:40px;font-size:16px;opacity:1;z-index:2147483647;pointer-events:none;'
         : 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
       input.addEventListener('input', change);
-      input.addEventListener('blur', submit);
+      input.addEventListener('blur', blurred);
       for (const type of keyboardEvents) input.addEventListener(type, keyEvent);
       document.body.appendChild(input);
       if (systemKeyboard) {
