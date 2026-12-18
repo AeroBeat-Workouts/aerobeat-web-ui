@@ -36,7 +36,7 @@
  * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
  * @typedef {ReadonlyArray<readonly [string,string,boolean,number?,(string|null)?]>} PreviewRankings
  * @typedef {Readonly<{kind:'scores',name?:string,completions?:string,last:PreviewScoreCell|null,best:PreviewScoreCell|null,friends?:PreviewRankings,global?:PreviewRankings,audienceCopy?:Partial<Record<'friends'|'global',PreviewProgressCopy>>}>} PreviewProgressScores
- * @typedef {(PreviewProgressCopy|PreviewProgressScores) & Readonly<{boardTitle?:string,boardCanCycle?:boolean}>} PreviewProgress
+ * @typedef {(PreviewProgressCopy|PreviewProgressScores) & Readonly<{boardTitle?:string,boardCanCycle?:boolean,playlistBoard?:boolean}>} PreviewProgress
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,

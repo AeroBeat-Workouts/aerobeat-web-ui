@@ -4432,6 +4432,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.deepEqual(steps, [[-1], [1]]); assert.deepEqual(ink(''), ['Girly Cupid']);
                 next = freezeHome({ ...next, progress: { ...next.progress, boardTitle: 'Playlist', global: [['B', '200', false, 1]] } });
                 preview.update(next); assert.deepEqual(ink(''), ['Playlist']); assert.deepEqual(ink('-board'), ['1   B', '200']); date(0, null);
+                tap('-personal');
+                const complete = { ...next, playlist: { ...next.playlist, completed: true }, progress: { ...next.progress, playlistBoard: true, best: null, last: null } };
+                preview.update(complete); assert.ok(ink('-board').includes('Completed'));
+                preview.update({ ...complete, progress: { ...complete.progress, playlistBoard: false } });
+                assert.ok(ink('-board').includes('No results yet'), 'A song named Playlist never inherits the playlist check');
+                tap('-global');
                 preview.update({ ...next, busy: true }); tap('-right'); assert.deepEqual(steps, [[-1], [1]]);
                 preview.update({ ...next, progress: { ...next.progress, boardTitle: 'Mr. Blue Sky', boardCanCycle: false } });
                 assert.deepEqual(ink(''), ['Mr. Blue Sky']); assert.ok(!item('-left') && !item('-right'));

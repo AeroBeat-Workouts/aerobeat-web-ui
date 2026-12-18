@@ -454,24 +454,32 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               { size: TEXT_MIN, color: palette.mutedText, align: 'center' }));
           } else if (audience !== 'personal') {
             center('No results yet', .5, BODY, palette.text);
-          } else if (titled) {
-            if (!attempts.some(({ key }) => progress[key]?.value != null)) {
-              center('No results yet', .5, BODY, palette.text);
-            }
-            for (const { key, label, y } of attempts) {
-              const value = progress[key]?.value;
-              if (value == null) continue;
-              center(key === 'best' && progress.name ? `${progress.name} ● ${label}` : label, y - .16, BODY, palette.text);
-              center(value, y, m.H1, palette.highlight);
-            }
-            center(progress.completions ?? '', .92, TEXT_MIN, palette.text);
           } else {
             const done = view.playlist.completed === true;
-            g.save();g.translate(W/2,h*.205);g.scale(h*.011,h*.011);
-            g.beginPath();g.arc(0,0,16,0,Math.PI*2);g.fillStyle=palette.panelFill;g.fill();
-            g.beginPath();g.arc(0,0,11,0,Math.PI*2);g.strokeStyle=done?palette.highlight:palette.mutedText;g.lineWidth=2.4;g.stroke();
-            if(done){g.fillStyle=palette.highlight;g.fill();g.strokeStyle=palette.panelFill;g.beginPath();g.moveTo(-6,0);g.lineTo(-1.5,5);g.lineTo(7,-6);g.stroke();}
-            g.restore();
+            if (!titled || progress.playlistBoard) {
+              const scale = titled ? h * .005 : h * .011;
+              g.save(); g.translate(titled && progress.completions ? W * .12 : W / 2, h * (titled ? .895 : .205)); g.scale(scale, scale);
+              g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
+              g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.strokeStyle = done ? palette.highlight : palette.mutedText; g.lineWidth = 2.4; g.stroke();
+              if (done) {
+                g.fillStyle = palette.highlight; g.fill(); g.strokeStyle = palette.panelFill;
+                g.beginPath(); g.moveTo(-6, 0); g.lineTo(-1.5, 5); g.lineTo(7, -6); g.stroke();
+              }
+              g.restore();
+            }
+            if (titled) {
+              if (!attempts.some(({ key }) => progress[key]?.value != null)) {
+                center(progress.playlistBoard && done ? 'Completed' : 'No results yet', .5, BODY, palette.text);
+              }
+              for (const { key, label, y } of attempts) {
+                const value = progress[key]?.value;
+                if (value == null) continue;
+                center(key === 'best' && progress.name ? `${progress.name} ● ${label}` : label, y - .16, BODY, palette.text);
+                center(value, y, m.H1, palette.highlight);
+              }
+              center(progress.completions ?? '', .92, TEXT_MIN, palette.text);
+              return;
+            }
             center(progress.name ? `${progress.name} ● Personal Best` : 'Personal Best', .45, BODY, palette.text);
             if (progress.best?.value != null || done) {
               center(progress.best?.value ?? 'Completed', .66, m.H1, palette.highlight);
