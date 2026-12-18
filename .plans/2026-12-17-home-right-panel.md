@@ -2,6 +2,14 @@
 
 Ready for integration; Latest not authorized or tested · aerobeat-web-ui-mhny / #425 · session-1916e207-b959-47b5-9d19-a0b68fb43901 · Maximum safe integer rounds.
 
+## December 18 — 5xrbr / mhny #425
+
+Rebased all six patches unchanged onto UI `4a9e8d42` for `fix/mhny-latest-b`. Product commit `d148cab20f7b708a46267c859e15e183849a8be5`. Next: integration owner to check the rebuilt game and Demo. Earlier browser results below apply only to the previous base.
+
+Syntax and diff checks passed. The isolated renderer lacked PlayCanvas, so run `NODE_PATH="$PWD/../demo-570/node_modules" node scripts/validate-menu-kit-api.js`. Both Home groups passed, including retained parts across tab switches. The suite then stopped at line 5305: the HUD repainted `hud-center-video` as well as the expected `hud-song`. The unchanged base reproduced this at line 5296. No HUD changes or browser runs in this rebase.
+
+## December 17 — original topic
+
 1. Claimed and linked. Both neighboring Leads report no overlap. Base 90147e3.
 2. Done: e39f776 isolates Community ownership. The new identity check failed on the old desktop Home. The full validate-menu-kit-api.js suite now passes. No route or design changes.
    Demo preparation: verified child bd9262d3-b70a-41ec-9006-f5ca723578bf located compatible 6cc437ca. Both Demo and Assembly 92097829 built with this UI. The first Assembly attempt refreshed shared generated snapshots; notified their owner and switched to private staging before rebuilding.
