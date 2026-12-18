@@ -2,6 +2,9 @@
 import { part, fitText, wrapLines, FONT, rr, glyph, palette, strokeWidth, disableTarget } from '../../menu-kit/index.js';
 
 const opacity = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+function songMedia({ videoFrame, artwork }) {
+  return videoFrame && (videoFrame.readyState == null || videoFrame.readyState >= 2) ? videoFrame : artwork;
+}
 
 /**
  * @param {{kit:object,menu?:object}} context
@@ -14,7 +17,8 @@ export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }
     reveal(next) { if (!removed) { current.reveal(next); revealed = true; options = next; } },
     update(next) {
       if (removed) return;
-      if (current.profile === kit.metrics.id && model.playlistId === next.playlistId && model.songId === next.songId) return current.update(next);
+      if (current.profile === kit.metrics.id && model.playlistId === next.playlistId && model.songId === next.songId
+        && current.hasMedia === Boolean(songMedia(next))) return current.update(next);
       const candidate = buildPlaying(kit, menu, next, actions);
       try { if (revealed) candidate.reveal(options); }
       catch (error) { candidate.remove(); throw error; }
@@ -36,7 +40,8 @@ function buildPlaying(kit, menu, model, actions) {
   const w = vr ? 480 : Math.min(480, field.left - 60, 1540 - field.right);
   const gap = Math.max(28, m.TARGET_GAP), top = L.top + L.inset + 40;
   const scoreH = 312, pauseH = Math.max(88, m.TARGET_MIN);
-  const artH = Math.min(w - 48, Math.max(180, L.bottom - L.inset - top - 130 - 5 * meta));
+  const hasMedia = Boolean(songMedia(model));
+  const artH = hasMedia ? Math.min(w - 48, Math.max(180, L.bottom - L.inset - top - 130 - 5 * meta)) : 0;
   const songH = artH + 130 + 5 * meta;
   const left = () => field.left - gap - w / 2;
   const right = () => field.right + gap + w / 2;
@@ -101,7 +106,7 @@ function buildPlaying(kit, menu, model, actions) {
   }
   let measuredTitle, lines = [];
   function drawSong(g, W) {
-    const frame = state.videoFrame, media = frame && (frame.readyState == null || frame.readyState >= 2) ? frame : state.artwork;
+    const frame = state.videoFrame, media = songMedia(state);
     const width = W - 48;
     // The plate width is fixed for this screen. Don't rewrap on every video frame.
     if (measuredTitle !== state.title) {
@@ -121,7 +126,8 @@ function buildPlaying(kit, menu, model, actions) {
         g.drawImage(media, (W - sw * scale) / 2, 24 + (mediaRoom - sh * scale) / 2, sw * scale, sh * scale); g.restore();
       }
     }
-    const y = artH + 46 + title;
+    // Wrapped titles normally borrow space from the art. Keep their first line inset without it.
+    const y = Math.max(artH + 46 + title, 24 + (lines.length - 1) * pitch + m.TEXT_MIN);
     if (lines.length <= 1) text(g, state.title, W / 2, y, title, width, palette.text);
     else lines.forEach((line, i) => text(g, line, W / 2, y - (lines.length - 1 - i) * pitch, m.TEXT_MIN, width, palette.text));
     text(g, state.artist, W / 2, y + meta * 1.25, meta, width);
@@ -241,7 +247,7 @@ function buildPlaying(kit, menu, model, actions) {
       if (state.videoFrame || feverChanged || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
     }
     update(model);
-    return { profile: m.id, parts, update, reveal(options) { if (!removed) kit.reveal(parts, options); }, remove };
+    return { profile: m.id, hasMedia, parts, update, reveal(options) { if (!removed) kit.reveal(parts, options); }, remove };
   } catch (error) {
     for (const it of kit.items) if (!before.has(it) && !it.keep && !parts.includes(it)) parts.push(it);
     remove(); throw error;

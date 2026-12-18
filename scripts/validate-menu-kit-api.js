@@ -5318,6 +5318,22 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 targeted({ ...boosted, multiplier: 'x4' }, feverChanges);
                 s.update({ ...model, multiplier: null });
                 assert.ok(!painted(find('hud-score')).text.some(t => ['Multiplier', 'x4', 'x8'].includes(t.value)));
+                // Same song: a missing cover removes the media area, not the title or progress.
+                const noCover = { ...model, artwork: null, videoFrame: null };
+                s.update(noCover);
+                const compact = find('hud-song'), compactPanel = find('hud-song-panel');
+                assert.equal(compact.h, compactPanel.h);
+                assert.equal(compactPanel.y - compactPanel.h / 2, panel.y - panel.h / 2);
+                assert.ok(compact.h < song.h && compact.h <= 320, 'no reserved album space');
+                assert.ok(painted(compact).text.some(t => t.value === model.artist));
+                s.update({ ...noCover, title: dailyTitle });
+                assert.ok(painted(find('hud-song')).text.every(t => t.y >= m.TEXT_MIN && t.y < compact.h));
+                s.update({ ...noCover, videoFrame });
+                assert.equal(find('hud-song').h, song.h);
+                mediaClip(painted(find('hud-song')), 16 / 9);
+                s.update(model);
+                assert.equal(find('hud-song-panel').h, songPanel.h);
+                mediaClip(painted(find('hud-song')), 1);
                 const nulls = { ...model, playlist: null, title: null, artist: null, position: null, time: null, next: null, artwork: null, progress: null, difficulty: null, scoreLabel: null, score: null, comboLabel: null, combo: null, feedback: null }; s.update(nulls); const start = images.length, empty = painted(find('hud-song')); assert.equal(images.length, start); assert.equal(empty.text.length, 0); assert.ok(!empty.shapes.some(shape => shape.path.some(p => p.kind === 'arc'))); assert.equal(painted(find('hud-score')).text.length, 0); assert.ok(find('hud-feedback').hidden); identical({ ...nulls });
                 for (const progress of [null, NaN, Infinity, 0]) { s.update({ ...model, progress }); assert.ok(!painted(find('hud-song')).shapes.some(shape => shape.op === 'fill' && shape.color === api.palette.highlight && shape.path.some(p => p.kind === 'rect' && p.h === 10))); }
                 for (const patch of [{ playlistId: null }, { playlistId: '' }, { songId: null }, { songId: '' }, { busy: true }, { busy: null }, { busy: undefined }, { disabled: true }, { disabled: null }, { disabled: undefined }, ...[{ enabled: false }, { enabled: null }, { enabled: undefined }, { disabled: true }, { disabled: null }, { disabled: undefined }].map(p => ({ pause: { ...model.pause, ...p } }))]) { s.update({ ...model, ...patch }); const p = find('hud-pause'), count = calls.length; if (profile === 'vr') assert.ok(!p.target); else { assert.ok(p.disabled && p.target.disabled); select(p); } assert.equal(calls.length, count); }
