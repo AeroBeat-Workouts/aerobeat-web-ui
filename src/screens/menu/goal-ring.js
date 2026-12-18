@@ -29,9 +29,13 @@ export function drawGoalRing(g, m, x, y, done, target) {
     star(g, x + 35, y - 39, 4, 8 + 11 * pulse, 3, '#fff');
     star(g, x - 45, y + 23, 4, 15 - 9 * pulse, 3, '#fff');
   } else {
-    text(g, String(done ?? '—'), x - 46, y + 23, { size: 72, color: palette.highlight, align: 'center' });
+    const digit = (value, cx, color) => {
+      if (value == null) text(g, '—', cx, y + 6, { size: 30, color, align: 'center' });
+      else text(g, String(value), cx, y + 23, { size: 72, color, align: 'center' });
+    };
+    digit(done, x - 46, palette.highlight);
     text(g, 'of', x, y + 13, { size: m.TEXT_MIN, color: palette.mutedText, weight: 400, align: 'center' });
-    text(g, String(target ?? '—'), x + 46, y + 23, { size: 72, align: 'center' });
+    digit(target, x + 46);
     text(g, 'DAYS', x, y + 63, { size: m.TEXT_MIN, color: palette.mutedText, align: 'center' });
   }
   g.restore();
