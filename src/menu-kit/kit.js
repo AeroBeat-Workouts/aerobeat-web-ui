@@ -536,6 +536,7 @@ void main() {
    * @param {number} [o.order]
    * @param {number} [o.canvasScale]
    * @param {boolean} [o.noMat]
+   * @param {boolean} [o.live] Frequently repainted art: reuse one texture without mipmaps.
    * @param {boolean} [o.keep]
    * @param {boolean} [o.hidden]
    * @param {Array<{x:number,y:number,w:number,h:number}>|{x:number,y:number,w:number,h:number}} [o.scrollViewports] Live design-frame crop for the complete painted face.
@@ -634,7 +635,10 @@ void main() {
         c = packCoverInk(c, drawBox.cover, drawBox.inkBands);
       }
       const old = it.tex;
-      it.canvas = c; it.tex = ctx.texture(c, { mips: true });
+      it.canvas = c;
+      // Live art (e.g. the avatar preview) re-uploads into the same texture; no mip rebuild per frame.
+      if (o.live && old?.setSource && old.width === c.width && old.height === c.height) old.setSource(c);
+      else it.tex = ctx.texture(c, { mips: !o.live });
       it.pendingPaint = null;
       // Keep the ordinary material for image fallback. Only a GPU cover needs
       // the second sampler; the host retains ownership across redraw/removal.
@@ -656,7 +660,7 @@ void main() {
       it.nativePlateMat.setParameter('uTex', it.tex);
       it.framedPlateMat?.setParameter('uTex', it.tex);
       it.frameMat?.setParameter('uFace', it.tex);
-      if (old) old.destroy();
+      if (old && old !== it.tex) old.destroy();
     };
     // Logical eligibility and temporary modal ownership share this native handle.
     it.nativeTargetMutes = 0;
