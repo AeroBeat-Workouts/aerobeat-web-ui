@@ -17,12 +17,13 @@
  * initialPanel?:SearchPanel,initialFilter?:SearchFilterKey
  * }>} SearchModel
  *
- * Flat typing keeps results live. XR typing reserves their space for the keyboard.
+ * Flat typing keeps results live. XR typing reserves their space for the keyboard:
+ * requestQuery's optional fourth argument is that space as world key panel bounds.
  * requestQuery returns silent idempotent cleanup, retained across results changes.
  * openResult resolves the clicked ID directly, without an intermediate selection.
  * To restore Search, remember the filter and row alongside the host's existing query.
  * @typedef {Readonly<{
- * requestQuery?:(value:string,part:object,input:unknown)=>(()=>void)|void,
+ * requestQuery?:(value:string,part:object,input:unknown,bounds?:{x:number,y:number,w:number,h:number})=>(()=>void)|void,
  * selectFilter?:(filter:SearchFilterKey,optionId:string,part:object,input:unknown)=>void,
  * rememberPosition?:(filter:SearchFilterKey,row:number)=>void,
  * toggleBookmark?:(id:string,part:object,input:unknown)=>void,
