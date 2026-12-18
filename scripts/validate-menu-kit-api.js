@@ -5674,8 +5674,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         { id: 'two-hand-hold', label: 'Two-Hand Hold', description: 'Hold both hands on a target to select.', enabled: true },
         { id: 'point-swipe', label: 'Point & Swipe', description: 'Point with either hand, then swipe down to select.', enabled: true },
         { id: 'one-hand-hold', label: 'One-Hand Hold', description: 'Hold one hand a little longer to select.', enabled: true },
-        { id: 'wrist-confirm-left', label: 'Left Wrist + Confirm', description: 'Fill with your left wrist. Confirm at bottom right.', enabled: true },
-        { id: 'wrist-confirm-right', label: 'Right Wrist + Confirm', description: 'Fill with your right wrist. Confirm at bottom left.', enabled: true }
+        { id: 'wrist-confirm-left', label: 'Left Wrist + Confirm', description: 'Fill with your left wrist. Confirm at bottom left.', enabled: true },
+        { id: 'wrist-confirm-right', label: 'Right Wrist + Confirm', description: 'Fill with your right wrist. Confirm at bottom right.', enabled: true }
       ] });
       const createModel = freezeHome({ title: 'Host builder', subtitle: 'Host catalog facts', capable: true, enabled: true, query: 'Host query', queryControl: { label: 'Host search', enabled: true }, typing: false, providerTitle: 'Host Provider', providerId: null, providers: [{ id: 'provider:a?', label: 'Host A', enabled: true }, { id: 'provider:b?', label: 'Host B', enabled: true }], resultsTitle: 'Host songs', resultsMessage: 'Host supplied result note', resultsStatus: 'ready', results: [{ providerId: 'provider:a?', id: 'song:same?', title: 'Host track', subtitle: 'Host artist', providerLabel: 'Host A', selected: false, action: { label: 'Host Add', enabled: true } }, { providerId: 'provider:b?', id: 'song:same?', title: 'Host other', subtitle: null, providerLabel: 'Host B', selected: true, action: { label: 'Host Remove', enabled: true } }], playlist: { id: null, name: 'Host draft', summary: 'Host mixed songs', message: null, songs: [{ providerId: 'provider:a?', id: 'song:same?', title: 'Host track', subtitle: null, providerLabel: 'Host A', upEnabled: true, downEnabled: true, removeEnabled: true }, { providerId: 'provider:b?', id: 'song:same?', title: 'Host other', subtitle: 'Host artist', providerLabel: 'Host B', upEnabled: true, downEnabled: true, removeEnabled: true }, { providerId: 'provider:a?', id: 'song:same?', title: 'Host repeat', subtitle: null, providerLabel: 'Host A', upEnabled: true, downEnabled: true, removeEnabled: true }], rename: { label: 'Host Rename', enabled: true }, save: { label: 'Host Save', enabled: true } } });
       const recordingsModel = freezeHome({ capability: 'available', status: 'ready', disabled: false, tab: 'library', slots: Array.from({ length: 4 }, (_, i) => ({ id: `host:slot/${i}?`, recordingId: i ? null : 'host:recording?', title: `Host slot ${i}`, detail: i ? null : 'Host saved detail', selected: i === 0, disabled: false })), selected: { id: 'host:recording?', title: 'Host workout', detail: 'Host supplied detail', viewsLabel: null, scoreLabel: null, feedback: [], moments: [{ id: 'host:moment/first?', timeLabel: 'Host time', detail: 'Host moment detail', disabled: false }, { id: 'host:moment/next?', timeLabel: null, detail: 'Host next moment', disabled: false }], frame: null, positionLabel: null, durationLabel: null, progress: null, playing: null, watchDisabled: false, playDisabled: false, seekDisabled: false, deleteDisabled: false }, slotsLabel: 'Host slots', emptyTitle: 'Host nothing saved', emptyDetail: 'Host empty detail', manageTitle: 'Host manage', manageDetail: null, deleteConfirmation: null });
@@ -5828,24 +5828,21 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   if (profile === 'desktop') {
                     const confirm = api.createWristConfirm(scoped);
                     const bounds = { left: 100, top: 120, right: 1100, bottom: 800 };
-                    const update = (primary, filled, center) => confirm.update({ primary, filled, bounds, center });
+                    const update = (primary, filled) => confirm.update({ primary, filled, bounds });
                     assert.equal(update('left', false), null);
-                    assert.deepEqual(update('left', true), { side: 'right', left: 656, top: 558, right: 944, bottom: 702 });
-                    const pill = [...scoped.items].find(p => p.name === 'wrist-confirm');
-                    assert.ok(!pill.target && !pill.hidden); copy(pill, 'Confirm');
-                    assert.equal(update('left', false), null); assert.ok(pill.hidden);
+                    assert.deepEqual(update('left', true), { side: 'left', left: 140, top: 668, right: 348, bottom: 760 });
+                    const prompt = [...scoped.items].find(p => p.name === 'wrist-confirm');
+                    assert.equal(prompt.kind, 'panel');
+                    assert.ok(!prompt.target && !prompt.hidden); copy(prompt, 'Confirm');
+                    assert.equal(update('left', false), null); assert.ok(prompt.hidden);
                     bounds.bottom = 720;
-                    assert.deepEqual(update('right', true), { side: 'left', left: 256, top: 498, right: 544, bottom: 642 });
-                    assert.deepEqual([pill.x, pill.y, pill.hidden], [400, 570, false]);
-                    assert.deepEqual(update('right', true, { x: 350, y: 500 }), { side: 'left', left: 206, top: 428, right: 494, bottom: 572 });
-                    assert.deepEqual([pill.x, pill.y], [350, 500]);
-                    assert.deepEqual(update('right', true, { x: 0, y: 900 }), { side: 'left', left: 100, top: 576, right: 388, bottom: 720 });
-                    assert.deepEqual([pill.x, pill.y], [244, 648]);
+                    assert.deepEqual(update('right', true), { side: 'right', left: 852, top: 588, right: 1060, bottom: 680 });
+                    assert.deepEqual([prompt.x, prompt.y, prompt.hidden], [956, 634, false]);
                     bounds.right = 500; bounds.top = 520;
-                    assert.deepEqual(update('right', true), { side: 'left', left: 120, top: 620, right: 320, bottom: 720 });
-                    assert.ok(pill.hidden || !pill.alive, 'Retired Confirm must not linger outside recalibrated bounds');
+                    assert.deepEqual(update('right', true), { side: 'right', left: 292, top: 612, right: 460, bottom: 680 });
+                    assert.ok(prompt.hidden || !prompt.alive, 'Retired Confirm must not linger outside recalibrated bounds');
                     const resized = [...scoped.items].find(p => p.name === 'wrist-confirm' && !p.removing);
-                    assert.deepEqual([resized.w, resized.h, resized.x, resized.y], [200, 100, 220, 670]);
+                    assert.deepEqual([resized.w, resized.h, resized.x, resized.y], [200, 100, 376, 646]);
                     confirm.remove(); confirm.remove(); assert.ok(resized.removing || !resized.alive);
                     assert.ok(resized.hidden || !resized.alive, 'Exit clears Confirm immediately');
                   }

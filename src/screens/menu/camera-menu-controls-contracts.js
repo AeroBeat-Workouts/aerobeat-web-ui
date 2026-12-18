@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * @typedef {'two-hand-hold'|'point-swipe'|'one-hand-hold'|'wrist-confirm-left'|'wrist-confirm-right'} CameraMenuControlId
+ * @typedef {'mouse-only'|'two-hand-hold'|'point-swipe'|'one-hand-hold'|'wrist-confirm-left'|'wrist-confirm-right'} CameraMenuControlId
  * @typedef {Readonly<{
  * id:CameraMenuControlId,label:string|null,description:string|null,enabled:boolean|null
  * }>} CameraMenuControlOption

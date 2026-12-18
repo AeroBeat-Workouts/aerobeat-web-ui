@@ -2,6 +2,7 @@
 // Host-owned camera, same world: narrow menu panels use the original tabs framing.
 import { isNarrow, narrowFramedScreens } from './v2-common.js';
 import { menuLayout } from './metrics.js';
+import { CONFIRM_CLEARANCE } from './wrist-confirm.js';
 
 /**
  * Attach flat-menu framing to an existing runtime. The host must supply visibility
@@ -32,7 +33,8 @@ export function attachMenuFraming(menu, nav, { isMenuVisible, framedScreens = na
     if (!isNarrow(menu) || !framedScreens.has(nav.current)) { reset(); return; }
     narrowed = true;
     const layout = menuLayout(menu);
-    const fitHeight = Math.max(layout.height, layout.width / (innerWidth / innerHeight));
+    const confirm = menu.hands?.tracking && menu.hands.webcamControlMode?.startsWith('wrist-confirm-');
+    const fitHeight = Math.max(layout.height + (confirm ? 2 * CONFIRM_CLEARANCE : 0), layout.width / (innerWidth / innerHeight));
     camera.fov = 2 * Math.atan(tanBase * fitHeight / 1000) * 180 / Math.PI;
   }
   function onResize() {

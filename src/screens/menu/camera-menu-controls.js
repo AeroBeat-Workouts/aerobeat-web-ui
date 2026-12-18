@@ -5,7 +5,7 @@ import { part, T, textFont, rr, palette, strokeWidth, disableTarget,
 
 const PAD = 24;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const known = id => id === 'two-hand-hold' || id === 'point-swipe' || id === 'one-hand-hold'
+const known = id => id === 'mouse-only' || id === 'two-hand-hold' || id === 'point-swipe' || id === 'one-hand-hold'
   || id === 'wrist-confirm-left' || id === 'wrist-confirm-right';
 
 /**
