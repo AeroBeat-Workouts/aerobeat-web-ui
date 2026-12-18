@@ -46,6 +46,42 @@ test('live Create follows host updates and sends ordered, detached save requests
   assert.equal(model().live.status, 'Save failed');
 });
 
+test('Preview uses current playlist IDs and song panels use uploads, not playlist references', () => {
+  const calls = [], playlists = [{ id: 'p', name: 'Mix', songs: ['upload:abc'] }];
+  const live = { uploads: [song], preview(id) { calls.push(id); } };
+  const { model, actions } = createDraft({ ...options, playlists, live });
+  actions.task(1);
+  const row = model().samples[0];
+  assert.equal(row.id, 'p');
+  actions.preview(row.id);
+  for (const task of [4, 5]) {
+    actions.task(task);
+    assert.deepEqual(model().samples, [{ title: 'One', subtitle: 'A' }]);
+  }
+  playlists.length = 0;
+  actions.task(1);
+  actions.preview(row.id);
+  assert.deepEqual(calls, ['p']);
+  assert.equal(createDraft({ ...options, live: { uploads: [] } }).actions.preview, undefined);
+});
+
+test('edits hide stale and late Saved confirmations until another save', () => {
+  const live = { uploads: [], status: '', save() { this.status = 'Saved · My new mix'; } };
+  const { model, actions } = createDraft({ ...options, live });
+  actions.add(song.id);
+  actions.save();
+  assert.equal(model().live.status, live.status);
+  actions.visibility('Public');
+  assert.equal(model().live.status, '');
+  assert.equal(live.status, 'Saved · My new mix');
+  live.status = 'Saving…';
+  assert.equal(model().live.status, live.status);
+  live.status = 'Saved';
+  assert.equal(model().live.status, '');
+  actions.save();
+  assert.equal(model().live.status, 'Saved · My new mix');
+});
+
 test('Guest and Demo keep sample uploads and local draft confirmation', () => {
   const { model, actions } = createDraft(options);
   actions.task(3);

@@ -2,6 +2,7 @@ import { createDualPanelScreen } from './search.js';
 import { text, rr, palette, clipped, strokeWidth, coverRect } from '../../menu-kit/index.js';
 
 const tasks = ['Create Playlist', 'Edit Playlist', 'Delete Playlist', 'Upload Songs', 'Edit Songs', 'Delete Songs'];
+const taskLabel = (draft, id) => draft.live && id === 1 ? 'Preview Playlist' : tasks[id];
 const pages = [['songs', 'Songs'], ['playlist', 'Playlist'], ['details', 'Details']];
 const access = { Private: 'Only you. Sharing is off.', Unlisted: 'Anyone with the link can open it.', Public: 'Anyone can find and share it.' };
 
@@ -9,7 +10,7 @@ const access = { Private: 'Only you. Sharing is off.', Unlisted: 'Anyone with th
 export function createAuthoringScreen(context, { model, actions }) {
   let start = 0, previousList, screen;
   const adapt = draft => ({ draft, initialPanel: 'filters', initialFilter: 'library', libraryFilter: true,
-    filters: { library: { options: tasks.map((label, id) => ({ label, id, selected: draft.task === id })) } } });
+    filters: { library: { options: tasks.map((_, id) => ({ label: taskLabel(draft, id), id, selected: draft.task === id })) } } });
   function render({ kit, x, width, first, pitch, hit, gap, bottom, plate, snapshot }) {
     const s = snapshot.draft, m = kit.metrics, size = Math.max(m.TEXT_MIN, 30);
     const count = Math.floor((bottom - first + hit / 2 + gap) / pitch);
@@ -57,7 +58,7 @@ export function createAuthoringScreen(context, { model, actions }) {
       cell('next', 'Next', start + limit < items.length ? () => jump(1) : null, { left: span + gap, span });
     }
     if (s.live && s.task !== 0) {
-      line('title', tasks[s.task], null, { heading: true, align: 'left' });
+      line('title', taskLabel(s, s.task), null, { heading: true, align: 'left' });
       if (s.task === 3) line('upload', 'Upload Songs', actions.upload);
       if (s.live.status) line('status', s.live.status, null, { align: 'left' });
       if (s.task === 3) paged(s.live.uploads, 'uploads', 1, (item, n) => {
@@ -67,7 +68,11 @@ export function createAuthoringScreen(context, { model, actions }) {
         if (failed) cell(`retry-${n}`, 'Retry', () => actions.retry(item.id), { left: width - span, span });
         row++;
       });
-      else s.samples.slice(0, count - row).forEach((item, i) => line(`item-${i}`, item.title, null, { align: 'left' }));
+      else paged(s.samples, `task-${s.task}`, 1, (item, i) => {
+        if (s.task === 1 && actions.preview && item.id != null && item.id !== '') {
+          line(`preview-${i}`, `Preview: ${item.title}`, () => actions.preview(item.id), { align: 'left' });
+        } else line(`item-${i}`, item.title, null, { align: 'left' });
+      });
       return;
     }
     if (s.live?.status) line('status', s.live.status, null, { align: 'left' });
@@ -82,10 +87,12 @@ export function createAuthoringScreen(context, { model, actions }) {
     choices(pages, s.page, actions.page);
     if (s.page === 'details') {
       line('rename', `Rename: ${s.name}`, actions.rename, { align: 'left' });
-      const coverWidth = (width - gap) * .38;
-      cell('cover', 'Cover', actions.cover, { image: s.cover, span: coverWidth, align: 'left' });
-      line('theme', kit.profile === 'mobile' ? s.theme : `Theme: ${s.theme}`, actions.theme,
-        { left: coverWidth + gap, span: width - coverWidth - gap });
+      if (!s.live) {
+        const coverWidth = (width - gap) * .38;
+        cell('cover', 'Cover', actions.cover, { image: s.cover, span: coverWidth, align: 'left' });
+        line('theme', kit.profile === 'mobile' ? s.theme : `Theme: ${s.theme}`, actions.theme,
+          { left: coverWidth + gap, span: width - coverWidth - gap });
+      }
       line('visibility', 'Visibility', null, { align: 'left' });
       choices(Object.keys(access).map(key => [key, key]), s.visibility, actions.visibility);
       line('access', access[s.visibility], null, { align: 'left' });
@@ -108,12 +115,12 @@ export function createAuthoringScreen(context, { model, actions }) {
       if (catalog) line(`add-${n}`, item.added ? 'Remove' : 'Add', () => actions.add(item.id), { left: width - span, span, on: item.added });
       else {
         row++;
-        const step = (width + gap) / 5;
+        const step = (width + gap) / (s.live ? 3 : 5);
         const control = (i, key, label, fn) => cell(`${key}-${n}`, label, fn, { left: i * step, span: (i === 3 ? 2 : 1) * step - gap });
         control(0, 'up', '↑', n ? () => actions.move(n, -1) : null);
         control(1, 'down', '↓', n + 1 < items.length ? () => actions.move(n, 1) : null);
         control(2, 'remove', '×', () => actions.remove(n));
-        control(3, 'video', item.video ? 'Video on' : 'Video off', () => actions.video(n));
+        if (!s.live) control(3, 'video', item.video ? 'Video on' : 'Video off', () => actions.video(n));
         row++;
       }
     });
