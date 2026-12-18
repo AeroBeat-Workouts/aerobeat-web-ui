@@ -2,7 +2,7 @@
 /**
  * Home receives plain read-only display records, not provider DTOs or services.
  * IDs are stable host identities. Artwork is already decoded; null means unavailable.
- * Nullable statistics mean unknown (rendered as an em dash), never an inferred zero.
+ * Unknown lifetime totals hide their own tiles. Other unknown stats show an em dash.
  * Hosts replace snapshots through update; no record/array/image is mutated or serialized.
  *
  * @typedef {'stats'|'workouts'|'community'} HomePanel
@@ -13,7 +13,7 @@
  * @typedef {Readonly<{summary:string|null,songs:ReadonlyArray<HomeSong>}>} HomeHover
  * @typedef {Readonly<{id:string,name:string,minutes?:number|null,artwork:CanvasImageSource|null,completed:boolean|null,disabled:boolean,hover:HomeHover|null}>} HomePlaylist
  * @typedef {Readonly<{id:string,label:string,cards:ReadonlyArray<HomePlaylist>}>} HomeWorkoutRow
- * @typedef {Readonly<{goalDays:number|null,completedDays:number|null,level:number|null,points:number|null,days:ReadonlyArray<boolean|null>}>} HomeProgress
+ * @typedef {Readonly<{goalDays:number|null,completedDays:number|null,level:number|null,points:number|null,lifetimeWorkoutMinutes?:number|null,lifetimeEstimatedCalories?:number|null,days:ReadonlyArray<boolean|null>}>} HomeProgress
  * @typedef {Readonly<{id:string,name:string,status:string,online:boolean,joinLabel:string,joinEnabled:boolean}>} HomeFriend
  * @typedef {Readonly<{status:HomeFeedStatus|'unavailable',title:string,detail:string,items:ReadonlyArray<HomeFriend>}>} HomeFriends
  * @typedef {Readonly<{count:number|null,selected:boolean,enabled:boolean}>} HomeReactionState

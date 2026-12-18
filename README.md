@@ -58,6 +58,10 @@ The raw SVG is exported as `@aerobeat/web-ui/brand/logo.svg`; `BRAND_LOGO_URL` i
 
 The focused producer check is `npm run check:brand:browser`. Build without launching a browser using `BRAND_BUILD_ONLY=1`; run the emitted HTML on an assigned browser host with `BRAND_BUILT_DIR` and `BRAND_BUILT_HTML`, plus its existing `PLAYWRIGHT_MODULE`/`CHROMIUM_PATH` when needed. This is actual public-font/Canvas/asset proof, not a normal mock/game journey. Do not launch browsers on Pico; use the Coordinator's assigned host.
 
+## Home progress
+
+Home shows Monday through Sunday below My Goal, then Level and Points. Supply numeric `progress.lifetimeEstimatedCalories` and `progress.lifetimeWorkoutMinutes` for the second row. Time uses total minutes, not hours or weekly progress. Null or omitted values hide only the corresponding tile; zero remains visible. Hover Calories for “Estimated calories burned”. Selecting the panel or a tile calls `openProgress` when supplied.
+
 ## Native screen presenters (additive)
 
 `createComingSoonScreen({ kit }, { model })` from `@aerobeat/web-ui/screens` draws the Lobby construction hat panel. The host owns Back and navigation. At mount, `model.name` sets the part prefix and `x`, `y`, `w`, `h` can override the profile’s centre layout. `update({ title, message })` replaces the displayed copy without remounting. Omitted fields default to “Lobby” and “Something new is on the way.”
@@ -76,7 +80,7 @@ The host supplies read-only display records, stable IDs and already-decoded artw
 
 `HomeModel` and `HomeActions` are also available as JSDoc types from the public screens entry. The required model groups are `progress` (nullable goal/completed/level/points and weekday states), `rows` (stable row/card IDs and decoded artwork), `feed` (`ready`/`loading`/`empty`/`error`), and `friends`/`activity` (status, display copy and records; `unavailable` is also allowed). Host adapters supply truthful reaction counts/selection/enabled state, join availability and hover song display data. They do not pass stores or service objects.
 
-Optional named actions are `openPlaylist`, `openAchievement`, `joinFriend`, `openFriends`, `react` and `retry`; missing actions disable their affordances. Card/social actions receive stable IDs plus the actual native part/input. `selectPanel(panel)` and `selectCommunity(tab,part,input)` optionally report local presentation selection. The existing panel-switcher API supplies only its key. `initialPanel`/`initialCommunity` seed that local state on creation. Matching model updates repaint changed fields without replacing native parts; content topology or layout changes stage a replacement before removing the prior body.
+Optional named actions are `openPlaylist`, `openAchievement`, `joinFriend`, `openFriends`, `react` and `retry`; missing actions disable their affordances. Card/social actions receive stable IDs plus the actual native part/input. `selectPanel(panel)` and `selectCommunity(tab,part,input)` optionally report local presentation selection. The existing panel-switcher API supplies only its key. `initialPanel`/`initialCommunity` seed that local state on creation. Switching Friends and Activity replaces only Community, leaving Progress, Workouts and the mobile panel switcher mounted where shown. Matching model updates repaint changed fields without replacing native parts; content topology or layout changes stage a replacement before removing the prior body.
 
 Home combines supplied rows into one carousel and includes `today` if not already present. The hero follows the selected playlist and shows its name plus `minutes` when known. Three whole cards stay visible when available. Fading partial neighbors and moving cards cannot be selected. Completion marks reflect only supplied history.
 
