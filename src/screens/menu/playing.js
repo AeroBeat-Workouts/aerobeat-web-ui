@@ -85,7 +85,7 @@ function buildPlaying(kit, menu, model, actions) {
     if (state.multiplier != null) stat(3 * W / 4, state.multiplierLabel ?? 'Multiplier', state.multiplier);
   }
   // The maximum panel includes padding. Shorter frames stay anchored to the HUD top.
-  const maxPanelWidth = 704, maxPanelHeight = 396;
+  const maxPanelWidth = 704, maxPanelHeight = 224;
   const screen = vr ? { width: maxPanelWidth, height: maxPanelHeight, y: top + maxPanelHeight / 2 } : null;
   // Playlist Complete ECG, scaled to fit between the artist and clock.
   const waves = [[.045, -.32, .039], [.121, 1, .046], [.205, -.55, .043], [.435, .25, .09], [.865, .18, .064]];
