@@ -4,7 +4,7 @@
 import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, assertMenuThemeBound } from './theme-bindings.js';
 import { SOFT, palette } from './palette.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
-import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
+import { FRAME, FACE, frameMode, frameInset, paintFrame } from './theme-materials.js';
 import { TEXT_MIN, BODY, menuMetrics, menuLayout, strokeWidth, DRAW_CONTEXT, PANEL_FRAME_OUTSET } from './metrics.js';
 import { drawCalibrationIcon } from './calibration-art.js';
 import { drawFullscreenIcon } from './fullscreen-art.js';
@@ -427,8 +427,11 @@ void main() {
       it.framedPlateMat.setParameter('uFrameSize', size);
       it.frameMat.setParameter('uColor', [color.r, color.g, color.b]);
       const mode = frameMode(theme.border);
-      // Opaque seasonal paint belongs on the exterior, not both visible slab caps.
-      it.frameMat.cull = mode === 1 || mode === 2 ? pc.CULLFACE_BACK : pc.CULLFACE_NONE;
+      const inset = frameInset(theme.border);
+      it.frameMat.setParameter('uInset', inset);
+      it.framedPlateMat.setParameter('uInset', inset);
+      // Opaque paint belongs on the exterior, not both visible slab caps.
+      it.frameMat.cull = inset < 10 || mode === 1 || mode === 2 ? pc.CULLFACE_BACK : pc.CULLFACE_NONE;
       it.frameMat.setParameter('uMode', mode);
       it.frameMat.setParameter('uTime', frameTime);
       it.frameMat.setParameter('uEnv', environmentTexture());
@@ -597,7 +600,7 @@ void main() {
               g.save(); g.globalCompositeOperation = 'source-atop';
               g.fillStyle = 'rgba(0,20,35,0.28)'; g.fillRect(0, 0, pw, ph); g.restore();
             }
-            if (it.framed) paintFrame(g, pw, ph, theme.border);
+            if (it.framed) paintFrame(g, pw, ph, theme.border, themeTokens(palette.name)?.border);
             if (it.holdProgress > 0) {
               // Shared webcam fill-stroke, including noMat plates with no glass shell.
               g.save(); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, metrics());

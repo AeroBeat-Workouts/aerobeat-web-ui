@@ -5,13 +5,13 @@ import { strokeWidth, STROKE_MIN } from './metrics.js';
 
 /** Native content coordinates and premultiplied reveal/sinking, clipped to the rim opening. */
 export const FACE = `
-uniform sampler2D uTex; uniform vec2 uFrameSize;
+uniform sampler2D uTex; uniform vec2 uFrameSize; uniform float uInset;
 uniform float uAlpha; uniform float uSink; uniform float uFloor;
 varying vec2 vUv; varying vec3 vWorld;
 float sd(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
 void main(){
   vec2 p=(vUv-.5)*uFrameSize;
-  if(sd(p,uFrameSize*.5-10.,8.)>0.)discard;
+  if(sd(p,uFrameSize*.5-uInset,18.-uInset)>0.)discard;
   vec4 t=texture2D(uTex,vec2(vUv.x,1.-vUv.y));
   float under=clamp((uFloor-vWorld.y)/uSink,0.,1.);
   vec3 c=mix(t.rgb,vec3(0.1804,0.7882,0.8118),min(under*4.,1.)*.6);
@@ -22,7 +22,7 @@ void main(){
 
 export const FRAME = `
 varying vec3 vNormal; varying vec3 vLocal; varying vec3 vWorld;
-uniform sampler2D uEnv; uniform sampler2D uFace; uniform vec2 uFrameSize;
+uniform sampler2D uEnv; uniform sampler2D uFace; uniform vec2 uFrameSize; uniform float uInset;
 uniform vec3 uColor; uniform float uMode; uniform float uTime;
 uniform float uAlpha; uniform float uFloor; uniform float uSink;
 float sd(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
@@ -30,10 +30,10 @@ float ring(vec2 p,float r){return 1.-smoothstep(${(STROKE_MIN / 2).toFixed(1)},$
 void main(){
  vec2 halfSize=uFrameSize*.5;
  // The slab front is ahead of the face: remove its center at every depth.
- if(sd(vLocal.xy,halfSize-10.,8.)<0.)discard;
- // Seasonal paint replaces the generic outer glass; other styles keep their padded slab.
+ if(sd(vLocal.xy,halfSize-uInset,18.-uInset)<0.)discard;
+ // Seasonal paint and thin lacquer replace the generic outer glass.
  bool sourceRim=sd(vLocal.xy,halfSize,18.)<=0.;
- if(uMode>.5&&uMode<2.5&&!sourceRim)discard;
+ if((uInset<10.||(uMode>.5&&uMode<2.5))&&!sourceRim)discard;
  vec2 p=vLocal.xy+halfSize;vec3 N=normalize(vNormal);
  float bevel=pow(1.-abs(N.z),.7);float light=.62+.38*max(dot(N,normalize(vec3(-.4,.7,1.))),0.);
  // Cheap environment sampling, not physical refraction.
@@ -117,10 +117,29 @@ const rr = (g, x, y, w, h, r) => {
   g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2));
 };
 
-/** Paint once per content redraw, in actual part pixels. Never paints content. */
-export function paintFrame(g, W, H, border) {
+export const frameInset = border => border === 'white-lacquer' ? 4 : 10;
+
+/** Paint once per content redraw, in actual part pixels. */
+export function paintFrame(g, W, H, border, edge = '#F6F9FC') {
   if (frameMode(border) >= 3) return;
   g.save(); rr(g, 0, 0, W, H, 18); g.clip();
+  if (border === 'white-lacquer') {
+    // Frutiger.js glass/gloss, Biagio Scaglia (see THIRD_PARTY_NOTICES.md).
+    // Tint the existing surface, never fill transparent holes or move content.
+    const gloss = g.createLinearGradient(0, 0, 0, H);
+    gloss.addColorStop(0, edge + '2B'); gloss.addColorStop(.45, edge + '08');
+    gloss.addColorStop(1, 'rgba(14,165,233,.06)');
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = gloss; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'source-over';
+    const width = frameInset(border), inset = width / 2;
+    rr(g, inset, inset, W - width, H - width, 18 - inset);
+    const bevel = g.createLinearGradient(0, 0, 0, H);
+    bevel.addColorStop(0, '#FFFFFF'); bevel.addColorStop(.68, edge); bevel.addColorStop(1, '#DBF2FF');
+    g.lineWidth = width; g.strokeStyle = bevel;
+    g.shadowColor = edge + '99'; g.shadowBlur = 6; g.stroke();
+    g.restore(); return;
+  }
   g.beginPath(); g.rect(0, 0, W, H);
   g.roundRect(10, 10, W - 20, H - 20, 8); g.clip('evenodd');
   const rim = (color, width, inset = width / 2) => {
@@ -190,9 +209,6 @@ export function paintFrame(g, W, H, border) {
       });
       break;
     }
-    case 'white-lacquer':
-      rim(gradient([[0, '#FFFFFF'], [.4, '#FFFFFF'], [.55, '#E2E8EF'], [.7, '#FFFFFF'], [1, '#B9C8DB']]), 10, 5);
-      break;
     case 'chrome-cobalt':
       rim('#1647BC', 10, 5);
       rim(gradient([[0, '#FFFFFF'], [.12, '#BBC9DE'], [.24, '#526783'], [.35, '#F4FAFF'], [.49, '#9CADC4'], [.5, '#283F62'], [.61, '#FFFFFF'], [.8, '#8296B2'], [1, '#F8FCFF']]), 6, 4);

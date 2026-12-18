@@ -764,11 +764,11 @@ for (const shader of [FRAME, FACE]) {
   assert.match(shader, /gl_FragColor=vec4\(c\*a,a\)/);
 }
 assert.match(FACE, /vec2\(vUv\.x,1\.-vUv\.y\)/);
-assert.match(FACE, /sd\(p,uFrameSize\*\.5-10\.,8\.\)>0\.\)discard/);
-assert.match(FRAME, /sd\(vLocal\.xy,halfSize-10\.,8\.\)<0\.\)discard/);
+assert.match(FACE, /sd\(p,uFrameSize\*\.5-uInset,18\.-uInset\)>0\.\)discard/);
+assert.match(FRAME, /sd\(vLocal\.xy,halfSize-uInset,18\.-uInset\)<0\.\)discard/);
 assert.match(FRAME, /1\.-p\.y\/uFrameSize\.y/);
 assert.match(FRAME, /bool sourceRim=sd\(vLocal\.xy,halfSize,18\.\)<=0\./);
-assert.match(FRAME, /if\(uMode>\.5&&uMode<2\.5&&!sourceRim\)discard/, 'Seasonal modes replace rather than double the outer glass; source-only assertion, not pixel proof');
+assert.match(FRAME, /if\(\(uInset<10\.\|\|\(uMode>\.5&&uMode<2\.5\)\)&&!sourceRim\)discard/, 'Lacquer and seasonal modes replace rather than double the outer glass');
 assert.match(FRAME, /if\(sourceRim\)\{/);
 assert.equal((FRAME.match(/discard/g) ?? []).length, 3, 'Inner opening, seasonal-only outer coverage and alpha; other modes retain the padded slab');
 assert.deepEqual(['christmas-lights', 'gold-sparkle', 'aero-bevel', 'aero-aurora', 'aero-droplets',
@@ -951,8 +951,11 @@ try {
         assert.deepEqual(it.framedPlateMat.params.get('uFrameSize'), dimensions[i]);
         assert.equal(it.frameMat.params.get('uFace'), it.tex); assert.equal(it.plateMat.params.get('uTex'), it.tex);
         assert.equal(it.frameMat.blendType, 'premultiplied');
-        assert.equal(it.frameMat.cull, ['christmas-lights', 'gold-sparkle'].includes(row.border) ? pc.CULLFACE_BACK : pc.CULLFACE_NONE,
-          'Seasonal paint renders exterior cap faces once; other frame styles retain their existing culling');
+        const inset = row.border === 'white-lacquer' ? 4 : 10;
+        assert.equal(it.frameMat.params.get('uInset'), inset);
+        assert.equal(it.framedPlateMat.params.get('uInset'), inset);
+        assert.equal(it.frameMat.cull, ['christmas-lights', 'gold-sparkle', 'white-lacquer'].includes(row.border) ? pc.CULLFACE_BACK : pc.CULLFACE_NONE,
+          'Seasonal and lacquer paint render exterior cap faces once');
       }
     });
   }
