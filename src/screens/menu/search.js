@@ -14,7 +14,12 @@ const PANELS = [{ key: 'filters', label: 'Filters' }, { key: 'results', label: '
  * @param {{kit:object,menu?:object}} context
  * @param {{model:import('./search-contracts.js').SearchModel,actions:import('./search-contracts.js').SearchActions}} options
  */
-export function createSearchScreen({ kit, menu = kit.menu }, { model, actions }) {
+export function createSearchScreen(context, options) {
+  return createDualPanelScreen(context, options);
+}
+
+// Library and Create use the same native filter list, panels and phone switcher.
+export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions }, workspace = null) {
   let snapshot = model, panel = model.initialPanel ?? 'results', filter = model.initialFilter ?? 'genre';
   let row = model.initialRow ?? 0, offset = 0, cleanup, epoch = 0, removed = false, revealed = false, revealOptions;
   const sections = new Map(), ctx = { kit, menu, ctx: menu.context };
@@ -38,6 +43,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
     let dead = false, paint, dispose;
     const collect = () => [...kit.items].filter(it => !before.has(it) && !it.keep);
     function plate(name, cx, y, W, draw, select, disabled, values, extra = {}) {
+      if (!select) return part(kit, name, cx, y, W, hit, draw, undefined, { kind: 'plate', noMat: true, depth: 1.69, ...extra });
       const it = part(kit, name, cx, y, W, hit, draw, (p, input) => {
         if (!dead && !removed && !p.disabled && !snapshot.disabled && !disabled()) select(p, input);
       }, { kind: 'plate', noMat: true, depth: 1.69, ...extra });
@@ -56,6 +62,11 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
       const owner = part(kit, 'search-filters', x, (top + bottom) / 2, w, bottom - top, (g, W) => {
         g.fillStyle = palette.divider; g.fillRect(pad, listTop - top - gap / 2 - 0.75, W - pad * 2, 1.5);
       });
+      if (workspace) {
+        part(kit, 'create-heading', x, first, width, hit, (g, W, H) => {
+          text(g, 'Create', 0, H / 2 + H3 * .35, { size: H3, weight: 700, max: W });
+        }, undefined, { kind: 'plate', noMat: true, depth: 1.69 });
+      } else {
       const field = plate('search-field', x, first, width, (g, W, H) => {
         const focused = snapshot.typing, q = snapshot.query, size = Math.max(32, TEXT_MIN);
         rr(g, 1, 1, W - 2, H - 2, 18); g.fillStyle = palette.rowFill; g.fill();
@@ -79,6 +90,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
         }, () => snapshot.filters[key].disabled, () => [snapshot.filters[key].disabled], { filterTab: key, iconOnly: true });
         hoverTip(kit, tab, label, { width: 220, height: hit });
       });
+      }
       const facet = () => snapshot.filters[filter], count = facet().options.length;
       const room = bottom - pad - listTop, fits = count * pitch - gap <= room + .5;
       const visible = Math.max(1, fits ? count : Math.floor((room - hit + .5) / pitch));
@@ -98,7 +110,10 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
           g.beginPath(); g.arc(36, H / 2, 11, 0, Math.PI * 2); g.stroke();
           if (item.selected) { g.beginPath(); g.arc(36, H / 2, 5.5, 0, Math.PI * 2); g.fillStyle = palette.text; g.fill(); }
           text(g, clipped(g, item.label, W - 80, size), 64, H / 2 + 11, { size, max: W - 80 });
-        }, (p, input) => actions.selectFilter?.(filter, read().id, p, input), disabled, () => [read().label, read().selected, read().disabled], { depth: 1.7 });
+        }, (p, input) => {
+          actions.selectFilter?.(filter, read().id, p, input);
+          if (workspace && narrow && !removed) { panel = 'results'; install(); }
+        }, disabled, () => [read().label, read().selected, read().disabled], { depth: 1.7 });
         it.scrollViewports = [viewport]; it.scrollList = 'filters';
         hoverTip(kit, it, () => read().tip ?? read().label, { width: 360, height: hit });
         rows.push({ it, place: movingPart(ctx, it, viewport, movers), disabled });
@@ -113,6 +128,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
     }
     function results() {
       const owner = part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top, undefined, undefined, { frontFacing: m.id === 'vr' });
+      if (workspace) return workspace.render({ kit, x, width, first, pitch, hit, gap, bottom: bottom - pad, plate, snapshot });
       const hidden = () => Boolean(menu.xr.active && snapshot.typing);
       const busy = () => Boolean(snapshot.disabled || hidden() || snapshot.feed.status === 'loading');
       const heading = H3 + 8, detail = Math.max(BODY, TEXT_MIN + 4), art = 2 * hit;
@@ -169,7 +185,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
       }
     }
     try {
-      if (area === 'tabs') panelSwitcher(ctx, { id: 'search', selected: panel, tabs: PANELS, labelSize: BODY, onSelect: next => {
+      if (area === 'tabs') panelSwitcher(ctx, { id: 'search', selected: panel, tabs: workspace?.tabs ?? PANELS, labelSize: BODY, onSelect: next => {
         if (dead || removed || panel === next) return;
         stopInput(); panel = next; install();
       } });
@@ -212,7 +228,7 @@ export function createSearchScreen({ kit, menu = kit.menu }, { model, actions })
         else sections.get('filters').refresh();
       }
       if (sections.has('results')) {
-        if (reset || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) replace('results');
+        if (workspace || reset || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) replace('results');
         else sections.get('results').refresh();
       }
     }, remove };
