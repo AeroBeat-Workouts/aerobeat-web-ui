@@ -84,7 +84,9 @@ function buildPlaying(kit, menu, model, actions) {
     stat(W / 4, state.comboLabel, state.combo);
     if (state.multiplier != null) stat(3 * W / 4, state.multiplierLabel ?? 'Multiplier', state.multiplier);
   }
-  const screen = vr ? { width: 704, height: 396, y: top + 198 } : null;
+  // The maximum panel includes padding. Shorter frames stay anchored to the HUD top.
+  const maxPanelWidth = 704, maxPanelHeight = 396;
+  const screen = vr ? { width: maxPanelWidth, height: maxPanelHeight, y: top + maxPanelHeight / 2 } : null;
   // Playlist Complete ECG, scaled to fit between the artist and clock.
   const waves = [[.045, -.32, .039], [.121, 1, .046], [.205, -.55, .043], [.435, .25, .09], [.865, .18, .064]];
   function drawHeartbeat(g, x, y, width, fill, beat) {
@@ -177,7 +179,8 @@ function buildPlaying(kit, menu, model, actions) {
       const frame = state.videoFrame;
       if (!frame?.videoWidth || !frame.videoHeight || frame.readyState < 2) return;
       const pad = 24;
-      const scale = Math.min((W - 2 * pad) / frame.videoWidth, (H - 2 * pad) / frame.videoHeight);
+      const scale = Math.min((Math.min(W, maxPanelWidth) - 2 * pad) / frame.videoWidth,
+        (Math.min(H, maxPanelHeight) - 2 * pad) / frame.videoHeight);
       const width = frame.videoWidth * scale, height = frame.videoHeight * scale;
       g.save();
       g.translate((W - width) / 2 - pad, 0);

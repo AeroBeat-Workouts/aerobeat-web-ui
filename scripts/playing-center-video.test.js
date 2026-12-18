@@ -60,11 +60,20 @@ test('shared panel follows changing natural video dimensions without stretching'
   screen.update(next);
   assert.equal(panel, undefined);
   frame.readyState = 2;
-  for (const [w, h] of [[1920, 1080], [640, 480], [1080, 1920], [1160, 480], [2400, 900]]) {
+  for (const [w, h, expectedWidth, expectedHeight] of [
+    [1920, 1080, 348 * 16 / 9, 348],
+    [2400, 1000, 656, 656 / 2.4],
+    [1080, 1920, 348 * 9 / 16, 348],
+    [640, 480, 464, 348],
+    [1160, 480, 656, 656 * 480 / 1160],
+    [2400, 900, 656, 246]
+  ]) {
     frame.videoWidth = w; frame.videoHeight = h;
     screen.update(next);
     const [source, x, y, width, height] = image;
     assert.equal(source, frame);
+    assert.ok(Math.abs(width - expectedWidth) < 1e-9, `${w}×${h} fitted width`);
+    assert.ok(Math.abs(height - expectedHeight) < 1e-9, `${w}×${h} fitted height`);
     assert.ok(Math.abs(width / height - w / h) < 1e-9);
     assert.deepEqual([x, y], [24, 24]);
     assert.deepEqual(panel.slice(0, 4), [0, 0, width + 48, height + 48]);
