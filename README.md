@@ -80,7 +80,7 @@ Optional named actions are `openPlaylist`, `openAchievement`, `joinFriend`, `ope
 
 Home, Search/Library results and Preview playlist/song `artwork` accept a decoded image or a borrowed `{ coverTexture: pc.Texture, width, height }`. Supply an opaque texture on the kit’s device with top-left origin, display RGB values (no automatic sRGB conversion) and clamped edges. Keep it alive until the last referencing part finishes fading out. The kit never destroys it. Publish a new artwork object on replacement. Use the ordinary image when a texture is unavailable.
 
-Optional Home `actions.heroChanged(playlistId)` reports the initial hero and settled changes. Publish a larger image or texture as `heroArtwork` on that card to upgrade only the hero; the roulette keeps `artwork`.
+Only the centered Home hero calls `tile.heroArtwork?.()` when drawing. Return `null` to show `tile.artwork` while loading, then refresh Home when the larger cover is ready. Roulette tiles always use `artwork`.
 
 Home combines supplied rows into one carousel and includes `today` if not already present. The hero follows the selected playlist and shows its name plus `minutes` when known. Three whole cards stay visible when available. Fading partial neighbors and moving cards cannot be selected. Completion marks reflect only supplied history.
 

@@ -35,19 +35,12 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
   const ui = { panel: model.initialPanel ?? 'workouts', community: model.initialCommunity ?? 'friends',
     heroId: model.initialPlaylistId ?? null, carouselIndex: null, friendsOffset: 0, activityOffset: 0 };
-  let notifiedHero;
-  function notifyHero() {
-    const id = current.parts.some(part => part.name === 'v2-hero') ? ui.heroId : null;
-    if (id === notifiedHero) return;
-    notifiedHero = id;
-    if (id != null) actions.heroChanged?.(id);
-  }
   function install(next) {
     const previousUI = { ...ui };
     let candidate;
     try { candidate = buildBody(next); if (revealed) candidate.reveal(revealOptions); }
     catch (error) { candidate?.remove(); Object.assign(ui, previousUI); throw error; }
-    const old = current; current = candidate; old?.remove(); notifyHero();
+    const old = current; current = candidate; old?.remove();
   }
   function refresh() { if (!removed) install(current.model); }
 
@@ -133,7 +126,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
       g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
       g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
-      const art = hero ? p.heroArtwork ?? p.artwork : p.artwork;
+      const art = hero ? p.heroArtwork?.() ?? p.artwork : p.artwork;
       if (art) coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14);
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
       if (!thumbnail) {
@@ -155,7 +148,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       if (focused) { const sw = stroke(3); rr(g, sw / 2, sw / 2, W - sw, H - sw, Math.min(16, W / 5)); g.strokeStyle = palette.highlight; g.lineWidth = sw; g.stroke(); }
       g.restore();
     }
-    const cardValues = (p, hero = false) => [p.id, p.name, p.minutes, hero ? p.heroArtwork ?? p.artwork : p.artwork, p.completed, p.disabled];
+    const cardValues = (p, hero = false) => [p.id, p.name, p.minutes, p.artwork, p.completed, p.disabled, hero && p.heroArtwork];
     function tile(name, x, y, w, h, read, panel, options = {}) {
       const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7,
         // Keep clipped cards above Workouts, even when their centres fall on a side panel.
@@ -265,7 +258,6 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         heroPlace(heroX, heroY);
         if (!actions.openPlaylist || readHero().disabled) disableTarget(menu, hero, true);
         moving[previous]?.it.redraw(); if (previous !== selected) moving[selected]?.it.redraw();
-        notifyHero();
       };
       const motion = scrollMotion(initial, cards.length - 1, value => { ui.carouselIndex = value; }, (value, busy) => {
         moving.forEach(({ it, place }, index) => {
@@ -491,7 +483,9 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         snapshot = next;
         for (const b of bindings) {
           const values = b.values();
-          if (values.length !== b.previous.length || values.some((v, i) => v !== b.previous[i])) { b.previous = values; b.it.redraw(); }
+          // The same callback can return newly loaded art after a host refresh.
+          const lazyHero = b.it.name === 'v2-hero' && b.it.readPlaylist().heroArtwork;
+          if (lazyHero || values.length !== b.previous.length || values.some((v, i) => v !== b.previous[i])) { b.previous = values; b.it.redraw(); }
         }
         for (const it of hoverCards) it.playlist = it.readPlaylist();
         // Reapply clipping and authoritative disabled transitions, preserving native targets.
@@ -507,7 +501,6 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     return { ...next, rows: [{ ...(first ?? { id: today.id }), cards: [today, ...(first?.cards ?? [])] }, ...rest] };
   }
   current = buildBody(withToday(model));
-  notifyHero();
   return {
     get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
