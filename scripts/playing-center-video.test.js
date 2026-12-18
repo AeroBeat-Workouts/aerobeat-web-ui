@@ -9,7 +9,7 @@ function playing(choice, hostname = 'localhost', id = 'vr') {
     layout: { top: 0, inset: 20, bottom: 900 }, items: [],
     ctx: { rayAt: () => ({ z: -1 }), worldAt() {} },
     add(spec) {
-      const item = { ...spec, base: { copy() {} }, inner: { setLocalScale() {} }, syncTargetDisabled() {}, redraw() {} };
+      const item = { ...spec, base: { copy(position) { this.position = position; } }, inner: { setLocalScale() {} }, syncTargetDisabled() {}, redraw() {} };
       this.items.push(item);
       return item;
     }
@@ -19,7 +19,7 @@ function playing(choice, hostname = 'localhost', id = 'vr') {
   globalThis.location = { hostname, search: `?centerVideo=${choice}` };
   try {
     const screen = createPlayingScreen({ kit }, { model, actions: {} });
-    return { screen, model, find: name => screen.parts.find(it => it.name === name) };
+    return { screen, model, ctx: kit.ctx, find: name => screen.parts.find(it => it.name === name) };
   } finally {
     if (previous === undefined) delete globalThis.location;
     else globalThis.location = previous;
@@ -36,6 +36,21 @@ test('only loopback VR B enables the center player alongside the native cards', 
   for (const name of ['hud-score', 'hud-song']) {
     const card = find(name);
     assert.equal(card.panel.y - card.panel.h / 2, player.y - player.h / 2);
+  }
+});
+
+test('B center video follows HUD yaw like the score without adding a player to A', () => {
+  for (const choice of ['A', 'B']) {
+    const { screen, model, ctx, find } = playing(choice);
+    for (const yaw of [30, 60]) {
+      ctx.worldAt = (x, y, depth) => ({ yaw, x, y, depth });
+      screen.update(model);
+      const score = find('hud-score');
+      assert.deepEqual(score.base.position, ctx.worldAt(score.x, score.y, score.depth));
+      const player = find('hud-center-video');
+      if (choice === 'A') assert.equal(player, undefined);
+      else assert.deepEqual(player.base.position, ctx.worldAt(player.x, player.y, player.depth));
+    }
   }
 });
 

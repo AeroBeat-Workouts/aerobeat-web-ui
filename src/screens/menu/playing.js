@@ -165,6 +165,8 @@ function buildPlaying(kit, menu, model, actions) {
       text(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, 800);
     }
     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
+    const hudItems = [score.panel, score.plate, song.panel, song.plate, pause];
+    if (player) hudItems.push(player);
     function update(next) {
       if (removed) return;
       const old = state; state = next;
@@ -185,7 +187,7 @@ function buildPlaying(kit, menu, model, actions) {
         feedback.feedbackLabel = vr ? '' : f?.label ?? '';
         if (!vr && (previous?.label !== f?.label || previous?.tone !== f?.tone)) feedback.redraw();
       }
-      for (const item of [score.panel, score.plate, song.panel, song.plate, pause]) {
+      for (const item of hudItems) {
         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));
       }
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
