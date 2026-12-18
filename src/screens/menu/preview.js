@@ -162,15 +162,17 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
   }
   function install(next) {
     const saved = { tab: ui.tab, song: ui.song, overlay: ui.overlay, offsets: { ...ui.offsets } };
+    const priorAudience = audience;
     let candidate;
     try {
+      if (next.progress.personalOnly === true) audience = 'personal';
       if (ui.song && !next.playlist.songs.some(song => song.id === ui.song)) {
         ui.song = null;
         if (ui.overlay?.kind?.startsWith('song-')) ui.overlay = null;
         if (!ui.overlay && kit.metrics.id === 'mobile') ui.tab = 'workout';
       }
       candidate = buildBody(next); if (revealed) candidate.reveal(revealOptions);
-    } catch (error) { candidate?.remove(); Object.assign(ui, saved); throw error; }
+    } catch (error) { candidate?.remove(); audience = priorAudience; Object.assign(ui, saved); throw error; }
     const prior = current; current = candidate; prior?.remove();
   }
   function selectPresentation(patch, part, input) {
@@ -413,9 +415,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         return { gap, h: Math.min(rowH, (bodyH + gap) / count - gap) };
       }
       const slots = rowLayout(10), tips = [];
-      const tabs = ['Personal', 'Friends', 'Global'].map((label, i) => {
+      const labels = view.progress.personalOnly === true ? ['Personal'] : ['Personal', 'Friends', 'Global'];
+      const tabs = labels.map((label, i) => {
         const key = label.toLowerCase();
-        const tab = plate(`preview-results-${key}`, x + (i - 1) * step, start + TARGET_MIN / 2,
+        const tab = plate(`preview-results-${key}`, x + (i - (labels.length - 1) / 2) * step, start + TARGET_MIN / 2,
           step - TARGET_GAP, TARGET_MIN, (g, W, H) => {
             const active = key === audience;
             if (active) rowBackground(g, W, H);
@@ -659,7 +662,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       frame: (name, x, y, w, h) => bind(part(kit, name, x, y, w, h), () => []),
       view: () => view, song, selectPresentation, closeSong, wholeLines, titleLayout });
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
-    const structure = s => [s.playlist.id, Boolean(s.progress.boardTitle?.trim()), s.progress.boardCanCycle === true, ...s.modes.map(c => c.id), ...s.modes.map(modeIcon), hasTheme(s.theme), '|', ...s.modifiers.map(c => c.id),
+    const structure = s => [s.playlist.id, Boolean(s.progress.boardTitle?.trim()), s.progress.boardCanCycle === true,
+      s.progress.personalOnly === true, ...s.modes.map(c => c.id), ...s.modes.map(modeIcon), hasTheme(s.theme), '|', ...s.modifiers.map(c => c.id),
       '|', ...s.modifiers.map(c => c.kind), ...s.modifiers.map(accessibility), '|', ...s.playlist.songs.map(c => c.id),
       '|', modePresentation(s).above, ...modePresentation(s).records.flatMap(record => [record.w, record.h, record.art, record.textW]),
       '|', ...s.modifiers.map(c => modifierLayout(c, workoutInner, m).h)];
