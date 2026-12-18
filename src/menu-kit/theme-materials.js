@@ -82,10 +82,13 @@ void main(){
  }else if(uMode>.5){
   // Static texels carry the green wire, colored bulbs and white highlights.
   vec3 paint=texture2D(uFace,paintUv).rgb;
-  float i=floor(along/27.);float brightest=max(paint.r,paint.g);
-  float bulb=smoothstep(.43,.55,brightest);
-  float tw=.48+.52*(.5+.5*sin(uTime*2.8+i*1.7+(vertical?1.:0.)));
-  c=paint*light*mix(1.,.55+tw*.8,bulb)+refl*.035;
+  // Center each phase on the painted bulb, including top-down canvas Y.
+  float pos=vertical?uFrameSize.y-p.y:p.x;
+  float i=floor((pos-20.)/27.+.5);
+  float bulb=smoothstep(.43,.55,max(paint.r,paint.g));
+  float tw=.5+.5*sin(uTime*3.6+i*2.4+(vertical?1.:0.));
+  float flash=tw*tw*tw;
+  c=mix(paint*light,paint*(.42+.85*flash)+vec3(.22*flash),bulb)+refl*.035;
  }else{
   // Nonanimated R3 styles also live on the ring, not the clipped-away face edge.
   c=texture2D(uFace,paintUv).rgb*light+refl*.055;
@@ -117,7 +120,6 @@ const rr = (g, x, y, w, h, r) => {
 /** Paint once per content redraw, in actual part pixels. Never paints content. */
 export function paintFrame(g, W, H, border) {
   if (frameMode(border) >= 3) return;
-  const t = { borderStyle: border, seconds: 0 };
   g.save(); rr(g, 0, 0, W, H, 18); g.clip();
   g.beginPath(); g.rect(0, 0, W, H);
   g.roundRect(10, 10, W - 20, H - 20, 8); g.clip('evenodd');
@@ -144,17 +146,16 @@ export function paintFrame(g, W, H, border) {
     g.beginPath(); g.moveTo(x - radius, y); g.lineTo(x + radius, y);
     g.moveTo(x, y - radius); g.lineTo(x, y + radius); g.stroke();
   };
-  switch (t.borderStyle) {
+  switch (border) {
     case 'christmas-lights': {
       rim('#0B522E', 3, 5);
       const bulbs = ['#FF4051', '#61EC78', '#FFD65C'];
       ornaments(27, (x, y, i, angle) => {
-        const glow = .56 + .44 * (.5 + .5 * Math.sin(t.seconds * 2.8 + i * 1.7));
         g.save(); g.translate(x, y); g.rotate(angle);
         g.fillStyle = '#18442C'; g.fillRect(-2, -4, 4, 3);
-        g.globalAlpha = glow; g.fillStyle = bulbs[i % 3];
+        g.fillStyle = bulbs[i % 3];
         g.beginPath(); g.ellipse(0, 1, 3.6, 4.2, 0, 0, Math.PI * 2); g.fill();
-        g.globalAlpha = .7 * glow; g.fillStyle = '#FFFFFF';
+        g.globalAlpha = .7; g.fillStyle = '#FFFFFF';
         g.beginPath(); g.arc(-1, -.5, 1.1, 0, Math.PI * 2); g.fill(); g.restore();
       });
       break;
@@ -190,9 +191,7 @@ export function paintFrame(g, W, H, border) {
       break;
     }
     case 'white-lacquer':
-      rim('#B1BED1', 10, 5);
-      rim(gradient([[0, '#FFFFFF'], [.4, '#FFFFFF'], [.55, '#E2E8EF'], [.7, '#FFFFFF'], [1, '#B9C8DB']]), 7, 4.5);
-      rim('#FFFFFF', 2, 1.5); rim('#899EBB', 1, 9.2);
+      rim(gradient([[0, '#FFFFFF'], [.4, '#FFFFFF'], [.55, '#E2E8EF'], [.7, '#FFFFFF'], [1, '#B9C8DB']]), 10, 5);
       break;
     case 'chrome-cobalt':
       rim('#1647BC', 10, 5);
