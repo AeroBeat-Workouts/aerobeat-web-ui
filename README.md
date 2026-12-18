@@ -60,7 +60,7 @@ The focused producer check is `npm run check:brand:browser`. Build without launc
 
 ## Home progress
 
-Home shows Monday through Sunday below My Goal, then Level and Points. Supply numeric `progress.lifetimeEstimatedCalories` and `progress.lifetimeWorkoutMinutes` for the second row. Time uses total minutes, not hours or weekly progress. Null or omitted values hide only the corresponding tile; zero remains visible. Hover Calories for “Estimated calories burned”. Selecting the panel or a tile calls `openProgress` when supplied.
+Home’s My Goal panel is read-only. Below Monday through Sunday, the first row shows Level and Points. The second shows Time (`progress.lifetimeWorkoutMinutes`, rounded to minutes and displayed as `4h:29m`) and estimated Calories (`progress.lifetimeEstimatedCalories`). Numbers use at most one decimal and short suffixes such as `1.4m` and `5.1k`. A dash marks missing data; zero remains visible.
 
 ## Native screen presenters (additive)
 
@@ -81,6 +81,12 @@ The host supplies read-only display records, stable IDs and already-decoded artw
 `HomeModel` and `HomeActions` are also available as JSDoc types from the public screens entry. The required model groups are `progress` (nullable goal/completed/level/points and weekday states), `rows` (stable row/card IDs and decoded artwork), `feed` (`ready`/`loading`/`empty`/`error`), and `friends`/`activity` (status, display copy and records; `unavailable` is also allowed). Host adapters supply truthful reaction counts/selection/enabled state, join availability and hover song display data. They do not pass stores or service objects.
 
 Optional named actions are `openPlaylist`, `openAchievement`, `joinFriend`, `openFriends`, `react` and `retry`; missing actions disable their affordances. Card/social actions receive stable IDs plus the actual native part/input. `selectPanel(panel)` and `selectCommunity(tab,part,input)` optionally report local presentation selection. The existing panel-switcher API supplies only its key. `initialPanel`/`initialCommunity` seed that local state on creation. Switching Friends and Activity replaces only Community, leaving Progress, Workouts and the mobile panel switcher mounted where shown. Matching model updates repaint changed fields without replacing native parts; content topology or layout changes stage a replacement before removing the prior body.
+
+Home cards, Search/Library results, Preview playlists and songs, Pause and Between (`song.artwork`), and the Playing HUD (`artwork` when video is not ready) accept a decoded image or a borrowed `{ coverTexture: pc.Texture, width, height }`. Supply an opaque texture on the kit’s device with top-left origin, display RGB values (no automatic sRGB conversion) and clamped edges. Keep it alive until the last referencing part finishes fading out. The kit never destroys it. Publish a new artwork object on replacement. Use the ordinary image when a texture is unavailable.
+
+Optional Home `actions.heroChanged(playlistId)` reports the initial hero and settled changes. Publish a larger image or texture as `heroArtwork` on that card to upgrade only the hero; the roulette keeps `artwork`.
+
+Use 256-square textures for small covers and 512 for large ones. Preview reads optional `playlist.largeArtwork()` and `playlist.songs[].largeArtwork()` only for the corresponding header or open editor. Return the cached cover synchronously or null to fall back to `artwork`. Reads can repeat; call `update` when the texture arrives. Song rows always use `artwork`.
 
 Home combines supplied rows into one carousel and includes `today` if not already present. The hero follows the selected playlist and shows its name plus `minutes` when known. Three whole cards stay visible when available. Fading partial neighbors and moving cards cannot be selected. Completion marks reflect only supplied history.
 

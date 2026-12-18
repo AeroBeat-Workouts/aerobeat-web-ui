@@ -11,7 +11,8 @@
  * @typedef {'ready'|'loading'|'empty'|'error'} HomeFeedStatus
  * @typedef {Readonly<{id:string,title:string,length:string|null}>} HomeSong
  * @typedef {Readonly<{summary:string|null,songs:ReadonlyArray<HomeSong>}>} HomeHover
- * @typedef {Readonly<{id:string,name:string,minutes?:number|null,artwork:CanvasImageSource|null,completed:boolean|null,disabled:boolean,hover:HomeHover|null}>} HomePlaylist
+ * @typedef {CanvasImageSource|Readonly<{coverTexture:object,width:number,height:number}>} CoverArtwork
+ * @typedef {Readonly<{id:string,name:string,minutes?:number|null,artwork:CoverArtwork|null,heroArtwork?:CoverArtwork|null,completed:boolean|null,disabled:boolean,hover:HomeHover|null}>} HomePlaylist
  * @typedef {Readonly<{id:string,label:string,cards:ReadonlyArray<HomePlaylist>}>} HomeWorkoutRow
  * @typedef {Readonly<{goalDays:number|null,completedDays:number|null,level:number|null,points:number|null,lifetimeWorkoutMinutes?:number|null,lifetimeEstimatedCalories?:number|null,days:ReadonlyArray<boolean|null>}>} HomeProgress
  * @typedef {Readonly<{id:string,name:string,status:string,online:boolean,joinLabel:string,joinEnabled:boolean}>} HomeFriend
@@ -44,6 +45,7 @@
  * @returns {void}
  * @typedef {Readonly<{
  * openPlaylist?:HomeOpen,
+ * heroChanged?:(playlistId:string)=>void,
  * openAchievement?:HomeOpen,
  * openFriends?:(part:object,input:unknown)=>void,
  * openProgress?:(part:object,input:unknown)=>void,

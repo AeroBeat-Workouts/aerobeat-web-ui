@@ -1,5 +1,5 @@
 // @ts-check
-import { part, fillPanel, fitText, wrapLines, FONT, rr, glyph, palette, strokeWidth, disableTarget } from '../../menu-kit/index.js';
+import { part, coverRect, fillPanel, fitText, wrapLines, FONT, rr, glyph, palette, strokeWidth, disableTarget } from '../../menu-kit/index.js';
 
 const opacity = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
 function songMedia({ videoFrame, artwork }, vr) {
@@ -119,7 +119,10 @@ function buildPlaying(kit, menu, model, actions) {
     }
     const pitch = Math.ceil(m.TEXT_MIN * 1.25);
     const mediaRoom = artH - Math.max(0, (lines.length - 1) * pitch + m.TEXT_MIN - title);
-    if (media) {
+    if (media?.coverTexture) {
+      const side = Math.min(width, mediaRoom);
+      coverRect(g, media, (W - side) / 2, 24 + (mediaRoom - side) / 2, side, side, 28);
+    } else if (media) {
       const sw = media.videoWidth || media.width, sh = media.videoHeight || media.height;
       if (sw && sh) {
         const aspect = media === frame ? 16 / 9 : 1;

@@ -100,6 +100,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     const h = Math.max(art, metaTop + metadataLines.length * pitch);
     return { art, beside, title, textX, metaTop, metadataLines, h };
   }
+  const headerArt = record => record.largeArtwork?.() ?? record.artwork;
   function header(kind, read, width) {
     const isPlaylist = kind === 'playlist', layout = headerLayout(read(), width, isPlaylist);
     return { height: layout.h, make: (x, y, W, H) => {
@@ -124,9 +125,9 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       }, undefined, () => { const r = read(); return [r.name, r.title, r.creator, r.artist, r.length, r.unavailableReason, ...sourceValues(r.source)]; });
       const cover = plate(isPlaylist ? 'preview-cover' : 'preview-song-cover', left + layout.art / 2, top + layout.art / 2,
         layout.art, layout.art, (g, W, H) => {
-          const r = read(); coverRect(g, r.artwork, 0, 0, W, H, 12);
+          const r = read(); coverRect(g, headerArt(r), 0, 0, W, H, 12, { top: isPlaylist ? 1 : 42, bottom: 1 });
           if (!isPlaylist) historyCircle(g, W, 0, r.playedBefore);
-        }, undefined, () => [read().artwork, isPlaylist ? read().completed : read().playedBefore]);
+        }, undefined, () => [headerArt(read()), isPlaylist ? read().completed : read().playedBefore]);
       return [words, cover];
     } };
   }
@@ -165,7 +166,9 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const it = plate(`preview-song-${read().id}${split ? '-copy' : ''}`, editX, editY, layout.editW, layout.copyH, (g, W, H) => {
         const r = read(), tx = 16 + layout.art + gap;
         // The measured copy uses the reserved edit width, never the audio target.
-        rowBackground(g, W, H); coverRect(g, r.artwork, 16, 12, layout.art, layout.art, 12);
+        // Between the rounded left edge and history badge, every column is identical.
+        rowBackground(g, W, H); coverRect(g, r.artwork, 16, 12, layout.art, layout.art, 12,
+          { left: 16 + 18, right: W - (16 + layout.art) + (typeof r.playedBefore === 'boolean' ? 42 : 18) });
         historyCircle(g, 16 + layout.art, 12, r.playedBefore);
         const { title, artist, creator, logo, reserve } = rowCopy(r, layout.textW);
         paintLines(g, title, tx, 12, layout.textW, 700);
@@ -250,8 +253,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   function compactHeader(x, y, width) {
     const art = 2 * target, beside = width - art - gap;
     plate('preview-song-cover', x - (width - art) / 2, y, art, art, (g, W, H) => {
-      coverRect(g, song().artwork, 0, 0, W, H, 12); historyCircle(g, W, 0, song().playedBefore);
-    }, undefined, () => [song().artwork, song().playedBefore]);
+      coverRect(g, headerArt(song()), 0, 0, W, H, 12); historyCircle(g, W, 0, song().playedBefore);
+    }, undefined, () => [headerArt(song()), song().playedBefore]);
     plate('preview-song-editor-header', x + (art + gap) / 2, y, beside, art, (g, W) => {
       const r = song(), label = sourceText(r.source), logo = r.source?.logo;
       text(g, r.title, 0, 34, { size: 34, max: W });

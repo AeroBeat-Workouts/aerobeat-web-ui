@@ -6,7 +6,7 @@
  *
  * @typedef {Readonly<{label:string,enabled:boolean,disabled:boolean}>} PauseControl
  * @typedef {Readonly<{id:string,name:string}>} PausePlaylist
- * @typedef {Readonly<{id:string,title:string,artist:string|null,artwork:CanvasImageSource|null,time:string|null,position:string|null,progress:number|null}>} PauseSong
+ * @typedef {Readonly<{id:string,title:string,artist:string|null,artwork:import('./contracts.js').CoverArtwork|null,time:string|null,position:string|null,progress:number|null}>} PauseSong
  * @typedef {Readonly<{id:string,label:string,value:string|null,enabled:boolean,disabled:boolean,canDecrease:boolean,canIncrease:boolean}>} PauseAudioChannel
  * @typedef {Readonly<{resume:PauseControl,restartSong:PauseControl,nextSong:PauseControl,recalibrate:PauseControl,exitWorkout:PauseControl}>} PauseControls
  * @typedef {Readonly<{

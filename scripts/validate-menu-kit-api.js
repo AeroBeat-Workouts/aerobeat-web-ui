@@ -852,7 +852,8 @@ const pc = { Entity: UnitEntity, Vec3: UnitVec3, Mat4: mathPC.Mat4, ShaderMateri
 // Retain every recorder call; reuse equal primitive payloads within the native suite's heap budget.
 const textDraws = [], shapeDraws = [], fontWrites = [], fontpayloadcache = new Map(), shapepayloadcache = new Map();
 const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {}, clip() {}, rect() {},
-  stroke() {}, fillRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {}, drawImage() {},
+  stroke() {}, fillRect() {}, clearRect() {}, translate() {}, rotate() {}, ellipse() {}, fill() {},
+  drawImage(source) { assert.ok(!source?.coverTexture, 'GPU handles must never reach Canvas drawImage'); },
   arc(...args) { let payload = ['arc', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
   moveTo(...args) { let payload = ['moveTo', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
   lineTo(...args) { let payload = ['lineTo', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
@@ -2311,10 +2312,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           actions: { ...actions, openProgress: (...args) => goalCalls.push(args) } });
         if (profile !== 'mobile') {
           const stats = firstHome.parts.find(part => part.name === 'v2-stats');
-          assert.ok(stats?.target, 'My Goal has a native progress target');
-          stats.show = stats.want = 1; stats.target.onSelect('ray');
-          assert.deepEqual(goalCalls, [[stats, 'ray']]);
-          assert.ok(firstHome.parts.find(part => part.name === 'v2-points')?.target, 'Points retains its hover target');
+          assert.ok(stats && !stats.target, 'My Goal is display-only even when the host supplies openProgress');
         }
         assert.ok(firstHome.parts.length > 0);
         for (const method of ['reveal', 'update', 'remove']) assert.equal(typeof firstHome[method], 'function');
@@ -2383,30 +2381,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const totals = (lifetimeEstimatedCalories, lifetimeWorkoutMinutes) => progressHome.update({ ...homeModel,
           progress: { ...homeModel.progress, lifetimeEstimatedCalories, lifetimeWorkoutMinutes } });
         const labels = part => { ink.length = 0; part.redraw(); return ink.map(t => t.value); };
-        assert.ok(calories.hidden && time.hidden);
-        assert.ok(progressHome.parts.indexOf(calories) < progressHome.parts.indexOf(stats),
-          'Register Calories before the enclosing panel so native hover picks the tile first');
-        totals(12480, 1560);
-        assert.deepEqual(labels(calories), ['CALORIES', '12,480']);
-        assert.deepEqual(labels(time), ['TIME', '1,560 min']);
-        assert.ok(!calories.hidden && !time.hidden);
-        assert.ok(level.x === calories.x && points.x === time.x && level.x < points.x && level.y < calories.y);
+        for (const item of [stats, level, points, calories, time]) assert.ok(!item.target && !item.hidden);
+        assert.deepEqual(labels(time), ['TIME', '—']);
+        assert.deepEqual(labels(calories), ['CALORIES', '—']);
+        progressHome.update({ ...homeModel, progress: { ...homeModel.progress, level: 1, points: 1400000,
+          lifetimeEstimatedCalories: 5123.75, lifetimeWorkoutMinutes: 269.2 } });
+        assert.deepEqual(labels(level), ['LEVEL', '1']);
+        assert.deepEqual(labels(points), ['POINTS', '1.4m']);
+        assert.deepEqual(labels(calories), ['CALORIES', '5.1k']);
+        assert.deepEqual(labels(time), ['TIME', '4h:29m']);
+        assert.ok(level.x === time.x && points.x === calories.x && level.x < points.x && level.y < time.y);
         assert.ok(time.y + time.h / 2 <= stats.y + stats.h / 2);
         labels(stats);
         const week = ink.filter(t => ['M', 'MON', 'T', 'TUE', 'W', 'WED', 'THU', 'F', 'FRI', 'S', 'SAT', 'SUN'].includes(t.value));
         assert.equal(week.length, 7);
         assert.ok(week.every(t => t.y > ink.find(v => v.value === 'DAYS').y && stats.y - stats.h / 2 + t.y < level.y - level.h / 2));
-        calories.show = calories.want = 1;
-        for (const tick of updates) tick(.1);
-        calories.target.hover = calories.target.live = true;
-        api.updateV2Common(homeKit, .1);
-        const tip = [...homeKit.items].find(p => p.name === 'v2-tooltip');
-        assert.ok(!tip.hidden); assert.equal(labels(tip).join(' '), 'Estimated calories burned');
-        calories.target.onSelect('ray'); assert.ok(goalCalls.at(-1)?.[0] === stats && goalCalls.at(-1)[1] === 'ray');
-        totals(null, 0); assert.ok(calories.hidden && calories.target.disabled); assert.deepEqual(labels(time), ['TIME', '0 min']);
-        totals(0, null); assert.ok(time.hidden); assert.deepEqual(labels(calories), ['CALORIES', '0']);
-        totals('42', Infinity); assert.ok(calories.hidden && time.hidden);
-        totals(1234567890, 1234567890); assert.ok(labels(time)[1].endsWith(' min'));
+        totals(null, 0); assert.deepEqual(labels(calories), ['CALORIES', '—']); assert.deepEqual(labels(time), ['TIME', '0h:00m']);
+        totals(0, null); assert.deepEqual(labels(time), ['TIME', '—']); assert.deepEqual(labels(calories), ['CALORIES', '0']);
+        totals(42.16, 59.9); assert.equal(labels(calories)[1], '42.2'); assert.equal(labels(time)[1], '1h:00m');
+        totals(1234567890, 65); assert.equal(labels(calories)[1], '1.2b'); assert.equal(labels(time)[1], '1h:05m');
+        assert.deepEqual(goalCalls, []);
         progressHome.remove();
       } finally { homeKit.dispose(); }
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
@@ -2749,6 +2743,87 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       modifiers: [{ id: 'host-modifier', label: 'Host option', selected: false, locked: false, disabled: false }],
       settings: { difficulty: 'auto', charts: 'aerobeat', chartsLocked: true, beatsaverAvailable: true }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
       progress: { label: 'Host progress', detail: 'Unknown score' }, start: { label: 'Start', enabled: true, reason: null }, busy: false, message: null, initialPanel: 'workout' });
+    function checkDisc(screen, model, name) {
+      const artwork = { width: 256, height: 256, coverTexture: {} };
+      artwork.coverTexture.self = artwork.coverTexture;
+      screen.update({ ...model, song: { ...model.song, artwork } });
+      const params = screen.parts.find(p => p.name === name).plateMat.params;
+      assert.equal(params.get('uCover'), artwork.coverTexture);
+      assert.equal(params.get('uRadius'), 34);
+      assert.deepEqual(params.get('uRect'), [20, 18, 68, 68]);
+      screen.update(model);
+    }
+    // Exercise real menu redraws with borrowed, non-serializable GPU objects.
+    {
+      const kit = api.createKit(menu, pc, { profile: 'desktop' });
+      const art = (width, height = 256) => {
+        const coverTexture = { destroy() { assert.fail('Host owns cover lifetime'); } };
+        coverTexture.self = coverTexture;
+        return { width, height, coverTexture };
+      };
+      const small = art(512), large = art(512, 512), selected = [];
+      const params = (screen, name) => screen.parts.find(p => p.name === name).plateMat.params;
+      try {
+        const cards = Array.from({ length: 7 }, (_, i) => ({ ...homeCard, id: `gpu-${i}`, artwork: small, completed: true }));
+        const model = { ...homeModel, rows: [{ id: 'gpu', cards }] };
+        const home = createHomeScreen({ kit, menu }, { model, actions: { heroChanged: id => selected.push(id) } });
+        assert.deepEqual(selected, ['gpu-0']);
+        function checkInk(screen, name, axis) {
+          const part = screen.parts.find(p => p.name === name);
+          const cut = part.plateMat.params.get('uInkCut');
+          const bottom = part.plateMat.params.get('uArtBottom');
+          if (name === 'v2-hero' || name === 'search-result-0') {
+            assert.ok(bottom > 0 && bottom < part.h, `${name} artwork stops at the caption`);
+          } else if (name === 'v2-card-0-1') assert.equal(bottom, part.h, 'Thumbnail uses full artwork');
+          const full = part.plateSize.map(n => Math.ceil(n * 2));
+          assert.ok(cut[axis + 2] > 0, `${name} trims the overlay`);
+          assert.deepEqual([part.canvas.width, part.canvas.height], full.map((n, i) => Math.round(n * (1 - cut[i + 2]))));
+        }
+        checkInk(home, 'v2-hero', 1);
+        checkInk(home, 'v2-card-0-1', 1);
+        const hero = home.parts.find(p => p.name === 'v2-hero');
+        hero.holdProgress = .5; hero.redraw();
+        assert.deepEqual(hero.plateMat.params.get('uInkCut'), [0, 0, 0, 0], 'Hold stroke needs the full face');
+        hero.holdProgress = 0; hero.redraw();
+        checkInk(home, 'v2-hero', 1);
+        assert.equal(params(home, 'v2-hero').get('uCover'), small.coverTexture);
+        const tile = params(home, 'v2-card-0-0');
+        assert.deepEqual(tile.get('uCrop'), [.5, 1]);
+        assert.ok(params(home, 'v2-card-0-2').get('uFade')[2] > 0, 'Partial roulette cover fades with ink');
+        const replace = heroArtwork => home.update({ ...model, rows: [{ id: 'gpu', cards: [{ ...cards[0], heroArtwork }, ...cards.slice(1)] }] });
+        replace(large);
+        assert.equal(params(home, 'v2-hero').get('uCover'), large.coverTexture);
+        assert.equal(tile.get('uCover'), small.coverTexture);
+        replace({ width: 256, height: 256 });
+        assert.ok(!params(home, 'v2-hero').has('uCover'), 'Image restores ordinary canvas material');
+        assert.equal(hero.canvas.height, Math.ceil(hero.h * 2), 'Fallback restores full canvas height');
+        home.remove();
+        const library = createLibraryScreen({ kit, menu }, { model: { ...libraryModel, results: cards }, actions: {} });
+        assert.equal(params(library, 'search-result-0').get('uCover'), small.coverTexture);
+        checkInk(library, 'search-result-0', 1);
+        library.remove();
+        let songLarge = null, songReads = 0;
+        const playlist = { ...previewModel.playlist, artwork: small, largeArtwork: () => large,
+          songs: [{ ...previewModel.playlist.songs[0], artwork: small, largeArtwork() { songReads++; return songLarge; } }] };
+        const preview = createPreviewScreen({ kit, menu }, { model: { ...previewModel, playlist }, actions: {} });
+        assert.equal(songReads, 0, 'Song rows must not request large artwork');
+        assert.equal(params(preview, 'preview-cover').get('uCover'), large.coverTexture);
+        checkInk(preview, 'preview-cover', 1);
+        checkInk(preview, 'preview-song-host-song', 0);
+        const row = params(preview, 'preview-song-host-song');
+        assert.equal(row.get('uCover'), small.coverTexture);
+        assert.deepEqual(row.get('uRect').slice(0, 2), [16, 12]);
+        for (const part of preview.parts) part.show = part.want = 1;
+        preview.parts.find(p => p.name === 'preview-song-host-song').target.onSelect('ray');
+        assert.ok(songReads > 0);
+        assert.equal(params(preview, 'preview-song-cover').get('uCover'), small.coverTexture);
+        songLarge = large;
+        preview.update({ ...previewModel, playlist });
+        assert.equal(params(preview, 'preview-song-cover').get('uCover'), large.coverTexture);
+        assert.equal(params(preview, 'preview-song-host-song').get('uCover'), small.coverTexture);
+        preview.remove();
+      } finally { kit.dispose(); }
+    }
     // qr76l: exercise the real wide VR reveal without forcing show/want.
     for (const scenario of ['cancel', 'stagger', 'long-frame']) {
       const cancel = scenario === 'cancel';
@@ -5060,6 +5135,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             try {
               const chrome = scoped.add({ name: 'workout-host-chrome', kind: 'plate', x: 800, y: 40, w: 75, h: 75, keep: true, noMat: true }); api.hoverTip(scoped, chrome, 'Host'); const baseline = updates.size, before = new Set(updates), calls = [], actions = Object.fromEntries((kind === 'pause' ? [...pauseKeys.map(([key]) => key), 'decreaseAudio', 'increaseAudio'] : ['playAgain', 'home']).map(key => [key, (...args) => calls.push([key, ...args])]));
               const s = create({ kit: scoped, menu }, { model, actions }); s.reveal({ delay: 0 });
+              if (kind === 'pause') checkDisc(s, model, 'pause-song');
               // Pause/Results reveal and staged reflows start owners SHOW0; settle current visibility before native input only.
               const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
               const arrow = direction => s.parts.find(p => p.name === (kind === 'pause' ? `pause-body-${direction}` : `results-${direction}`));
@@ -5179,6 +5255,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const kit = webcam ? { __proto__: scoped, ctx: { ...scoped.ctx, camera: { camera: { fov: 48, aspectRatio: 1.6 } },
                 pxAt: depth => 2 * depth * Math.tan(20 * Math.PI / 180) / 1000 } } : scoped;
               const s = create({ kit, menu }, { model, actions }); s.reveal({ delay: 0 });
+              if (kind === 'between') checkDisc(s, model, 'between-song');
               // Playing/Between staged owners remain SHOW0 without kit ticks; settle CURRENT visibility before native input.
               const find = name => { const p = s.parts.find(p => p.name === name); assert.ok(p, `${kind}/${profile}: ${name}`); return p; }, select = p => { assert.ok(p.target); for (const part of s.parts) part.show = part.want; p.show = p.want = 1; p.target.onSelect('ray'); }, settle = sample => { for (let i = 0; i < 8; i++) { now += 50; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
               const arrow = direction => s.parts.find(p => p.name === (kind === 'playing' ? `hud-${direction}` : `between-body-${direction}`)), footer = () => s.parts.filter(p => p.target && p !== arrow('up') && p !== arrow('down'));
@@ -5320,6 +5397,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 targeted(model, profile === 'vr' ? [] : ['hud-feedback-right']);
                 const videoFrame = { videoWidth: 1280, videoHeight: 720, readyState: 2 };
                 const videoChanges = profile === 'vr' ? ['hud-center-video', 'hud-song'] : ['hud-song'];
+                const artwork = { width: 512, height: 512, coverTexture: {} };
+                targeted({ ...model, artwork, videoFrame: { readyState: 1 } }, videoChanges);
+                assert.equal(song.plateMat.params.get('uCover'), artwork.coverTexture);
+                targeted({ ...model, artwork, videoFrame }, videoChanges);
+                if (profile === 'vr') {
+                  assert.equal(song.plateMat.params.get('uCover'), artwork.coverTexture);
+                  painted(find('hud-center-video'));
+                } else {
+                  mediaClip(painted(song), 16 / 9);
+                  assert.ok(!song.plateMat.params.has('uCover'));
+                }
+                assert.equal(images.at(-1)[0], videoFrame);
+                targeted(model, videoChanges); assert.equal(images.at(-1)[0], model.artwork);
                 targeted({ ...model, videoFrame }, videoChanges);
                 if (profile === 'vr') {
                   mediaClip(painted(song), 1);
