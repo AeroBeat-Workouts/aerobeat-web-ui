@@ -427,7 +427,10 @@ void main() {
     it.framed = framed;
     it.plateMat = it.hasCover ? it.coverMat : framed ? it.framedPlateMat : it.nativePlateMat;
     setPartMaterial(it.plate, it.plateMat);
-    if (it.frameEntity) setPartMaterial(it.frameEntity, framed ? it.frameMat : it.nativeFrameMat);
+    if (it.frameEntity) {
+      it.frameEntity.enabled = !framed || theme.border !== 'white-lacquer';
+      setPartMaterial(it.frameEntity, framed ? it.frameMat : it.nativeFrameMat);
+    }
     if (framed) {
       const size = [...it.plateSize];
       const color = new pc.Color().fromString(themeTokens(palette.name)?.border ?? '#F6F9FC');
@@ -435,7 +438,8 @@ void main() {
       it.framedPlateMat.setParameter('uFrameSize', size);
       it.frameMat.setParameter('uColor', [color.r, color.g, color.b]);
       const mode = frameMode(theme.border);
-      // Opaque seasonal paint belongs on the exterior, not both visible slab caps.
+      // Keep the thin stroke and fill coplanar: a raised slab separates them at oblique angles.
+      it.framedPlateMat.setParameter('uInset', theme.border === 'white-lacquer' ? 0 : 10);
       it.frameMat.cull = mode === 1 || mode === 2 ? pc.CULLFACE_BACK : pc.CULLFACE_NONE;
       it.frameMat.setParameter('uMode', mode);
       it.frameMat.setParameter('uTime', frameTime);
@@ -605,7 +609,7 @@ void main() {
               g.save(); g.globalCompositeOperation = 'source-atop';
               g.fillStyle = 'rgba(0,20,35,0.28)'; g.fillRect(0, 0, pw, ph); g.restore();
             }
-            if (it.framed) paintFrame(g, pw, ph, theme.border);
+            if (it.framed) paintFrame(g, pw, ph, theme.border, themeTokens(palette.name)?.border);
             if (it.holdProgress > 0) {
               // Shared webcam fill-stroke, including noMat plates with no glass shell.
               g.save(); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, metrics());

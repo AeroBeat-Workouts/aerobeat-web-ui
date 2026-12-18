@@ -764,7 +764,7 @@ for (const shader of [FRAME, FACE]) {
   assert.match(shader, /gl_FragColor=vec4\(c\*a,a\)/);
 }
 assert.match(FACE, /vec2\(vUv\.x,1\.-vUv\.y\)/);
-assert.match(FACE, /sd\(p,uFrameSize\*\.5-10\.,8\.\)>0\.\)discard/);
+assert.match(FACE, /sd\(p,uFrameSize\*\.5-uInset,18\.-uInset\)>0\.\)discard/);
 assert.match(FRAME, /sd\(vLocal\.xy,halfSize-10\.,8\.\)<0\.\)discard/);
 assert.match(FRAME, /1\.-p\.y\/uFrameSize\.y/);
 assert.match(FRAME, /bool sourceRim=sd\(vLocal\.xy,halfSize,18\.\)<=0\./);
@@ -952,6 +952,8 @@ try {
         assert.deepEqual(it.framedPlateMat.params.get('uFrameSize'), dimensions[i]);
         assert.equal(it.frameMat.params.get('uFace'), it.tex); assert.equal(it.plateMat.params.get('uTex'), it.tex);
         assert.equal(it.frameMat.blendType, 'premultiplied');
+        assert.equal(it.frameEntity.enabled, row.border !== 'white-lacquer');
+        assert.equal(it.framedPlateMat.params.get('uInset'), row.border === 'white-lacquer' ? 0 : 10);
         assert.equal(it.frameMat.cull, ['christmas-lights', 'gold-sparkle'].includes(row.border) ? pc.CULLFACE_BACK : pc.CULLFACE_NONE,
           'Seasonal paint renders exterior cap faces once; other frame styles retain their existing culling');
       }
@@ -3673,8 +3675,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             let facts = freezeHome({ ...four, themes: themeModel.themes, reactive: { value: true, enabled: true, description } }); const screen = createThemeScreen({ kit: themeKit, menu }, { model: facts, actions }); screen.reveal({ delay: 0 }); const find = name => { const p = screen.parts.find(p => p.name === name); assert.ok(p, `Reactive/${profile}: ${name}`); return p; }, settle = sample => { for (let i = 0; i < 25; i++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
             for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
             const list = find('theme-list'), arrows = [find('theme-up'), find('theme-down')];
+            const viewport = find('theme-row-host-theme-0').scrollViewports[0];
             for (const p of arrows) {
               assert.equal(p.panel, list);
+              assert.ok(Math.abs(viewport.y + viewport.h + m.TARGET_GAP - (p.y - p.h / 2)) < .001,
+                `Theme/${profile}: crop and fade must reach the chevron gap`);
               assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN);
               assert.ok(Math.abs(p.y + p.h / 2 - (list.y + list.h / 2 - 24)) < .001, 'Theme controls stay pinned to the list bottom');
               for (const row of screen.parts.filter(r => r.name.startsWith('theme-row-') && !r.hidden && !r.disabled)) assert.ok(row.y + row.h / 2 + m.TARGET_GAP <= p.y - p.h / 2 + .001);
@@ -3699,7 +3704,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               choose(screen, 'theme-tab-list').target.onSelect('ray');
               for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
             }
-            const down = find('theme-down'), last = find('theme-row-host-theme-12'); assert.ok(!down.disabled && last.disabled && last.target.disabled, 'Thirteen-row catalog still requires real native paging'); let steps = 0; while (!find('theme-down').disabled) { assert.ok(steps++ < 160); choose(screen, 'theme-down').target.onSelect('ray'); const row = find('theme-row-host-theme-0'); assert.ok(row.disabled && row.target.disabled, 'Actual moving catalog row cannot receive input'); settle(); } assert.ok(!last.hidden && !last.disabled && !last.target.disabled); const clip = last.scrollViewports[0]; assert.ok(last.y - last.h / 2 >= clip.y - .001 && last.y + last.h / 2 <= clip.y + clip.h + .001, 'Last supplied row becomes wholly reachable through the real pager');
+            const down = find('theme-down'), last = find('theme-row-host-theme-12'); assert.ok(!down.disabled && last.disabled && last.target.disabled, 'Thirteen-row catalog still requires real native paging'); let steps = 0; while (!find('theme-down').disabled) { assert.ok(steps++ < 160); choose(screen, 'theme-down').target.onSelect('ray'); const row = find('theme-row-host-theme-0'); assert.ok(row.disabled && row.target.disabled, 'Actual moving catalog row cannot receive input'); settle(); } assert.ok(!last.hidden && !last.disabled && !last.target.disabled); const clip = last.scrollViewports[0]; assert.ok(last.y - last.h / 2 >= clip.y - .001 && Math.abs(last.y + last.h / 2 - clip.y - clip.h) <= .001, 'Last supplied row stops at the bottom of the real viewport');
             if (profile === 'mobile') { choose(screen, 'theme-tab-preview').target.onSelect('ray'); control = choose(screen, 'theme-reactive'); }
             const old = screen.parts.slice(), stale = control.target.onSelect, reveal = themeKit.reveal, remove = themeKit.remove; let staged = false, retired = 0; themeKit.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; themeKit.remove = p => { if (old.includes(p)) { assert.ok(staged); retired++; } return remove(p); }; try { screen.update(freezeHome({ ...facts, reactive: null })); } finally { themeKit.reveal = reveal; themeKit.remove = remove; } assert.ok(staged && retired === old.length && !screen.parts.some(p => p.name === 'theme-reactive')); n = requests.length; stale('ray'); assert.equal(requests.length, n);
             facts = freezeHome({ ...facts, reactive: { value: false, enabled: true } }); screen.update(facts); control = find('theme-reactive'); const held = screen.parts.slice(), heldTicks = updates.size, items = new Set(themeKit.items); themeKit.reveal = (parts, options) => { reveal(parts, options); throw new Error('Reactive reveal sentinel'); }; try { assert.throws(() => screen.update(freezeHome({ ...facts, reactive: null })), /Reactive reveal sentinel/); } finally { themeKit.reveal = reveal; } assert.ok(held.every((p, i) => screen.parts[i] === p && p.alive && !p.removing)); assert.ok([...themeKit.items].filter(p => !items.has(p)).every(p => p.removing || !p.alive)); assert.equal(updates.size, heldTicks);

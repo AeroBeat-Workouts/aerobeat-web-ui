@@ -8,6 +8,10 @@ This repository owns product presenters built from named `aero-*` Web Components
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
 
+## Theme picker and Aero panels
+
+The theme list uses the available space down to the navigation buttons. Partially visible rows can fade into view, but only whole rows accept input. Aero’s white lacquer frame uses a four-pixel bevel without the outer glass slab. The panel keeps its original padding. The gloss adapts Biagio Scaglia’s Frutiger.js surfaces; see [third-party notices](THIRD_PARTY_NOTICES.md).
+
 ## Native target eligibility
 
 A selectable menu-kit part writes `Boolean(part.disabled)` to the handle returned by `menu.addTarget(...)` immediately after registration and on explicit `part.set({ disabled })` updates. Hosts returning a separate drawing-state wrapper must provide a writable `disabled` getter/setter that forwards to the actual native hit-test registration. A direct registration handle works unchanged. Disabled parts must be excluded from native hover/picking, not merely rejected after selection. The existing activation guard also remains in place.
