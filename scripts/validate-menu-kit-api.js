@@ -1443,10 +1443,10 @@ try {
   runtime.hands.onState = fn => { handListeners.add(fn); return () => handListeners.delete(fn); };
   const pressOn = name => { for (const fn of [...handListeners]) fn({ consumed: name ? { name } : null }); };
   const qkeys = suffix => [...liveKit.items].filter(it => it.name === 'keyboard-slab' || it.name?.startsWith('key-') || it.name === 'keyboard-hide');
-  const checkKeys = (keys, bounds, label) => {
+  const checkKeys = (keys, bounds, label, inset = 24) => {
     for (const [i, key] of keys.entries()) {
-      assert.ok(key.x - key.w / 2 >= bounds.left + 24 && key.x + key.w / 2 <= bounds.right - 24, `${label}: ${key.name} fits horizontally`);
-      assert.ok(key.y - key.h / 2 >= bounds.top + 24 && key.y + key.h / 2 <= bounds.bottom - 24, `${label}: ${key.name} is not clipped vertically`);
+      assert.ok(key.x - key.w / 2 >= bounds.left + inset - 1e-9 && key.x + key.w / 2 <= bounds.right - inset + 1e-9, `${label}: ${key.name} fits horizontally`);
+      assert.ok(key.y - key.h / 2 >= bounds.top + inset - 1e-9 && key.y + key.h / 2 <= bounds.bottom - inset + 1e-9, `${label}: ${key.name} is not clipped vertically`);
       if (key.name === 'keyboard-slab') continue;
       assert.ok(key.w >= liveKit.metrics.TARGET_MIN && key.h >= liveKit.metrics.TARGET_MIN, `${label}: ${key.name} minimum target`);
       for (const other of keys.slice(i + 1)) if (other.name !== 'keyboard-slab') assert.ok(
@@ -1536,13 +1536,13 @@ try {
   assert.deepEqual(xrCommits, ['dance', '', 'abcde', 'queen', 'rock', 'pop'], 'Native search commits the final bounded DOM value once without an input event');
   runtime.xr.active = true;
   // Names keep literal underscores (Quest symbols page) and the supplied length limit.
-  const nameBounds = { ...liveKit.layout.centre, y: liveKit.layout.centre.bottom - 283, h: 566 };
+  const nameBounds = { x: 800, w: 1140, y: liveKit.layout.centre.bottom - 283, h: 566, inner: 0, depth: 1.8 };
   const namesChanged = [], namesSubmitted = [], namesCanceled = [];
   const stopName = entry.requestQuery({ mode: 'name', value: 'ab', maxLength: 3, bounds: nameBounds,
     onChange: value => namesChanged.push(value), onSubmit: value => namesSubmitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const nameParts = qkeys(); assert.equal(inputs.size, 0, 'XR names use world parts, not a DOM input');
-  checkKeys(nameParts, { left: nameBounds.x - nameBounds.w / 2, right: nameBounds.x + nameBounds.w / 2, top: nameBounds.y - nameBounds.h / 2, bottom: nameBounds.y + nameBounds.h / 2 }, 'Handle');
+  checkKeys(nameParts, { left: nameBounds.x - nameBounds.w / 2, right: nameBounds.x + nameBounds.w / 2, top: nameBounds.y - nameBounds.h / 2, bottom: nameBounds.y + nameBounds.h / 2 }, 'Handle', 0);
   assert.ok(nameParts.every(it => it.depth === 1.8), 'Keyboard shares the owning panel depth');
   const nameKey = name => nameParts.find(it => it.name === name);
   nameKey('key-symbols').target.onSelect('ray'); nameKey('key-shift').target.onSelect('ray');
@@ -1560,7 +1560,7 @@ try {
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const emailParts = qkeys(), emailKey = name => emailParts.find(it => it.name === name);
   assert.equal(inputs.size, 0); assert.ok(emailKey('key-email-at') && emailKey('key-email-dot'));
-  checkKeys(emailParts, { left: nameBounds.x - nameBounds.w / 2, right: nameBounds.x + nameBounds.w / 2, top: nameBounds.y - nameBounds.h / 2, bottom: nameBounds.y + nameBounds.h / 2 }, 'Email');
+  checkKeys(emailParts, { left: nameBounds.x - nameBounds.w / 2, right: nameBounds.x + nameBounds.w / 2, top: nameBounds.y - nameBounds.h / 2, bottom: nameBounds.y + nameBounds.h / 2 }, 'Email', 0);
   for (const name of ['key-b', 'key-email-at', 'key-q', 'key-email-dot', 'key-c']) emailKey(name).target.onSelect('ray');
   assert.equal(emailsChanged.at(-1), 'ab@q.c', 'Email types @ and .');
   for (const name of ['key-x', 'key-y', 'key-z']) emailKey(name).target.onSelect('ray');

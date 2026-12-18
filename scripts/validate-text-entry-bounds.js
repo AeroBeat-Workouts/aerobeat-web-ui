@@ -48,9 +48,13 @@ for (const metrics of Object.values(SIZE_PROFILES)) {
 const [VR_W, VR_H] = required(SIZE_PROFILES.VR);
 // The routed bounds fit: Search's results column and the Handle panel below the field.
 const vrLayout = menuLayout({}, { profile: 'vr' }), column = vrLayout.columns([500, 1020])[1];
-for (const routed of [{ x: column.x, y: column.y, w: column.w, h: column.h }, { ...vrLayout.centre, y: vrLayout.centre.bottom - 283, h: 566 }]) {
-  assert.ok(routed.w >= VR_W && routed.h >= VR_H, `routed bounds ${routed.w}×${routed.h} fit ${VR_W}×${VR_H}`);
-}
+const fits = (routed, label) => {
+  const k = makeKit(); checkParts(questKeyboard(k, { bounds: routed, onKey() {}, onDone() {} }), routed, k.metrics);
+  assert.ok(k.items.size > 0, label);
+};
+fits({ x: column.x, y: column.y, w: column.w, h: column.h }, 'Search results column');
+// The signup Handle panel (1140 wide) routes the keyboard below its field with no extra inset.
+fits({ x: 800, w: 1140, y: vrLayout.centre.bottom - 283, h: 566, inner: 0 }, 'Handle panel');
 const kit = makeKit(), menu = { xr: { active: true } }, changes = [], submits = [], cancels = [];
 const entry = createTextEntry(kit, menu);
 const bounds = { x: 1200, y: 600, w: VR_W, h: VR_H, inner: 24, depth: 2.2 };
