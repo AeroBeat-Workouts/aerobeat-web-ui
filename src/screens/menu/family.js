@@ -50,7 +50,7 @@ export function createFamilyScreen({ kit, menu = kit.menu }, { model, actions })
     const titleSize = s.title != null && measure.measureText(s.title).width > inner ? m.H3 : m.H2, headerLines = [];
     let last = lines(headerLines, s.title, inner, titleSize, 700, Math.max(66, PAD + titleSize * .95), 'text');
     let end = last ? last + titleSize * .3 : 0;
-    last = lines(headerLines, s.subtitle, inner, m.TEXT_MIN, 400, Math.max(106, end + 12 + m.TEXT_MIN * .95), 'muted', 0, 'left', 'subtitle');
+    last = lines(headerLines, s.subtitle, inner, m.TEXT_MIN, 700, Math.max(106, end + 12 + m.TEXT_MIN * .95), 'text');
     if (last) end = last + m.TEXT_MIN * .3;
     const header = { key: 'family-heading', w: inner, h: Math.max(1, end + 1), top: 0, lines: headerLines };
     const contentTop = Math.max(last ? 130 : 96, header.h + gap), nodes = [], footer = [];

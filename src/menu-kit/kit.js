@@ -324,7 +324,24 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   }
   const glass = (base, mode = 1, extra = {}) => material('glass', FS_GLASS_TINT, { cull: pc.CULLFACE_BACK,
     params: { uTint: [1, 1, 1], uTube: 1, uBand: 1, uProg: 0, uHead: 0, uHover: 0, uFlash: 0, uMode: mode, uRefl: 0, uBase: base, uPx: 0.001, ...extra } });
-  const texMat = (tex) => material('tex', FS_TEX, { params: { uTex: tex, uSink: 1 } });
+  // The premium border uses the existing plate draw and respects its alpha and clipping.
+  const sparkleFS = `#define main paintPlate
+${FS_TEX}
+#undef main
+uniform vec4 uIcon;
+uniform float uPulse;
+float glint(vec2 p, float strength) {
+  vec2 d = abs(p);
+  float shape = max(d.x,d.y) + 3.0*min(d.x,d.y);
+  return strength * (1.0-smoothstep(0.035,0.09+0.15*strength,shape));
+}
+void main() {
+  paintPlate();
+  vec2 p = (vec2(vUv.x,1.0-vUv.y)-uIcon.xy)*uIcon.zw;
+  float a = glint(p-vec2(0.79,-0.62), uPulse) + glint(p+vec2(0.83,-0.56), 1.0-uPulse);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0,0.98,0.79)*gl_FragColor.a, a);
+}`;
+  const texMat = (sparkle) => material(sparkle ? 'icon-glint' : 'tex', sparkle ? sparkleFS : FS_TEX, { params: { uTex: null, uSink: 1 } });
   const items = new Set();
   const disposeCallbacks = new Set();
   let disposed = false;
@@ -531,7 +548,7 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
     const plateH = o.kind === 'bubble' ? w * 0.86 : o.kind === 'ring' ? w * 0.7 : h;
     it.plateSize = [plateW, plateH];
     const plate = new pc.Entity('plate'); inner.addChild(plate);
-    it.plateMat = texMat(null); it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
+    it.plateMat = texMat(o.sparkle); it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
     partRender(it, plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
     plate.setLocalScale(plateW, plateH, 1); it.plate = plate;
     if (o.kind === 'panel' || o.kind === 'pill') {
@@ -776,6 +793,11 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
       }
       setRendered(it, it.show > 0.001);
       if (!it.root.enabled) continue;
+      if (it.sparkle) {
+        if (!reducedMotion() && !isMotionPaused()) it.glintTime = ((it.glintTime ?? 0) + dt) % 3;
+        const pulse = reducedMotion() ? 0.65 : 0.5 + 0.5 * Math.cos((it.glintTime ?? 0) * 2 * Math.PI / 3);
+        it.nativePlateMat.setParameter('uPulse', pulse);
+      }
       const t = it.target;
       if (t && it.show < 0.99 && t.hover) t.blocked = true;
       const hover = t && t.hover && t.live && !it.disabled ? 1 : 0;
