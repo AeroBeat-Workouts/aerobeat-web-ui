@@ -1,6 +1,8 @@
 # Fever — gameplay round 3
 
-**Dec 17, 6:13 PM ET — Derrick via bb75: “put fever on latest.”** Latest only. 467 confirmed Game 3bf9de2b, Demo 5ccd7870 and SDK c8aa5cd9. Await supported Demo input guidance and Derrick’s Quest Pro Mix and easing verdict. No RC or Live.
+**Dec 18 — Waiting for Derrick’s Quest verdict.** At 8 PM ET Dec 17, Coordinator bb75 stopped further runs. Derrick will check ×8, streak continuity across Pro Mix switches, and the timing of Fever entry and exit. When bb75 relays the verdict, record only what it verifies. Latest Game and Demo ×8 remain separate open checks. Coordinate verified closures with the tracker steward.
+
+**Dec 17, 6:13 PM ET — Derrick via bb75: “put fever on latest.”** Latest only. 467 confirmed Game 3bf9de2b, Demo 5ccd7870 and SDK c8aa5cd9. No RC or Live.
 
 **7:59 PM ET R4 follow-up:** Phone layout passed on Game f1290cc2. Guest tapped Resume after the held T-pose paused play at 2.029 s. A Miss at 3.373 s showed score 0, combo 0 and ×1 clear of both notes. Demo b7621de4 showed Calibrated! and enabled Next. No target registered hover at any of 11 controller pitches from −25° to +25° around the projected center. This is an emulation gap, not a confirmed product defect. No further runs under the bounded Spark-D assignment. Scratch removed. Evidence: `/media/derrick/gambit-sdxc/aerobeat-92/fever294/vr4/` (phone0.png, phone1.png, aim-ob-next.png).
 
