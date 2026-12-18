@@ -2400,6 +2400,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           progress: { ...homeModel.progress, lifetimeEstimatedCalories, lifetimeWorkoutMinutes } });
         const labels = part => { ink.length = 0; part.redraw(); return ink.map(t => t.value); };
         assert.ok(calories.hidden && time.hidden);
+        assert.ok(progressHome.parts.indexOf(calories) < progressHome.parts.indexOf(stats),
+          'Register Calories before the enclosing panel so native hover picks the tile first');
         totals(12480, 1560);
         assert.deepEqual(labels(calories), ['CALORIES', '12,480']);
         assert.deepEqual(labels(time), ['TIME', '1,560 min']);

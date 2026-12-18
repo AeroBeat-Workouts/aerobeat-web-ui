@@ -175,7 +175,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const tileH = Math.min(m.id === 'vr' ? 130 : 111, Math.floor((BAND_H - gridTop - gap - (short ? 12 : INNER)) / 2));
       const open = actions.openProgress ? (_, input) => invoke(actions.openProgress, statsPanel, input) : undefined;
       const days = wide ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-      statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, g => {
+      function drawProgress(g) {
         const p = snapshot.progress, done = p.completedDays, goal = p.goalDays;
         text(g, 'My Goal', cx, short ? 36 : 54, { size: H2, align: 'center' });
         drawGoalRing(g, m, cx, short ? 146 : 176, done, goal);
@@ -187,7 +187,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           if (p.days[i] == null) text(g, '—', dx, markY + 7, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
           else check(g, dx, markY, p.days[i], 16, m);
         });
-      }, open), () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
+      }
 
       function stat(label, field, column, row, format, suffix = '') {
         const read = () => snapshot.progress[field];
@@ -211,8 +211,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const points = stat('POINTS', 'points', 1, 0, compactPoints);
       hoverTip(kit, points, () => `${snapshot.progress.points == null ? '—' : total(snapshot.progress.points)} points`);
       const calories = stat('CALORIES', 'lifetimeEstimatedCalories', 0, 1, total);
-      hoverTip(kit, calories, 'Estimated calories burned');
+      hoverTip(kit, calories, 'Estimated calories burned', { height: tileH });
       stat('TIME', 'lifetimeWorkoutMinutes', 1, 1, total, ' min');
+      // Native picking breaks equal overlaps by registration order. Let tiles win hover.
+      statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress, open),
+        () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }
     function feedState(name, x, width, read, retry = false) {
       bind(part(kit, name, x, bandMid() - 60, width, 300, (g, W) => {

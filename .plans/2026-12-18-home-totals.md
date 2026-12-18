@@ -1,8 +1,30 @@
 # Home progress tiles — aerobeat-web-ui-fg2h (#277)
 
+Owner session-1916e207-b959-47b5-9d19-a0b68fb43901 · Maximum safe integer rounds. Acceptance tracker: workout, guest, account, editor, right, dash, signed, totals, served, phone, phone-served.
+
+1. Complete locally: 5xrbr #1929 Guest panels and centered dash handed to 467. Signed reload pending.
+2. In progress: fg2h #277. Game 1d93c021 plus UI 538d9dbb and local pick-order fix passed 52 tests and desktop/phone Guest. Parent panel took the first hit before Calories. Register children first. Native wrist and mouse now show the tooltip, but review found a sliver of TIME visible underneath. Matching tooltip height to the tile cleared that sliver. The rebuilt desktop Game passed mouse enter and exit assertions. Next: independent review and delivery to 467. 467 confirms #1929 in private build 1b2fc18d only, not served.
+3. In progress: aerobeat-web-ui-gohz #442. On phones only, enlarge daily cover toward square, keep title below and move roulette toward panel bottom. Check real 512px covers, edge cards, arrows and navigation in populated Guest. Document layout and push separately.
+4. Pending: check Latest Game and UI demo, get signed results from 467 and report to bb75. No deployment or account use here.
+5. Pending: finalize documentation, close verified owned tickets and push changes.
+
 UI presenter slice under Assembly `.plans/2026-12-17-home-left-panel.md`. The Dec 18 assignment supersedes the earlier hold on totals. Keep the existing goal and editor action. Move the week above Level and Points. Show only supplied lifetime totals, with the calorie explanation on hover. Document the model in README and check native part updates with `node scripts/validate-menu-kit-api.js`. The parent owns Game data, browser comparisons and publication.
 
 Source results: Home model, hover and update checks passed for desktop, mobile and VR, including null-to-number selection, zero, independent hiding, and large totals. The full validator stops later on the same unrelated HUD redraw mismatch as before this patch (`hud-center-video` plus `hud-song`). No browser or installed acceptance claimed.
+
+## Local Game comparison
+
+Game 1d93c021 + UI home.js blob 684c860. Pico evidence in /tmp/home-b1916/exit. Desktop fixture at the presentation boundary, not installed data. Resize reference crops to actual size with Lanczos. Mean absolute RGB difference divided by 255 per channel:
+
+| Token | Reference | Game |
+|---|---|---|
+| Ring and week | 0 of 3, Mon–Sun above tiles | Same |
+| First row | Level and Points 0 | Same |
+| Second row | 12,480 calories, 1,560 min | Same; minutes slightly larger |
+| Hover | Estimated calories burned | Same copy and gold outline; taller to hide underlying digits |
+| Exit | Original grid | Mouse exit restored grid |
+
+Panel 1.04% (panel-diff.png), tooltip 3.11% (hover-diff.png), both below 5%. Crops: panel 17,120–277,585 vs 46,44–745,1306; tooltip 154,482–413,562 vs 447,1105–1147,1241. The tooltip comparison measures appearance, not its height. No change to the shared tooltip component.
 
 ## Native selection check
 
