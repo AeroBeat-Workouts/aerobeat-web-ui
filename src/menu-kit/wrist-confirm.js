@@ -1,46 +1,54 @@
 // @ts-check
+import { part, text } from './bars.js';
+import { rr } from './kit.js';
+import { palette } from './palette.js';
 
-/** Display only: the host checks the secondary wrist against the returned design pixels. */
+const HEIGHT = 124, INSET = 24;
+// Narrow footers span the canvas. Reserve the panel, glass rim and gap before dwell.
+export const CONFIRM_CLEARANCE = HEIGHT + INSET + 12 + 12;
+
+/** Display only: only the secondary wrist may activate the inset button. */
 export function createWristConfirm(kit) {
-  let pill, region;
-
+  let panel, region;
   function remove() {
-    if (pill) {
-      // The old region stops accepting input immediately, before the kit's exit fade.
-      pill.hidden = true;
-      kit.remove(pill);
+    if (panel) {
+      panel.hidden = true;
+      kit.remove(panel);
     }
-    pill = region = null;
+    panel = region = null;
   }
 
-  /** @param {{primary:'left'|'right', filled:boolean, center?:{x:number,y:number}, bounds:{left:number,top:number,right:number,bottom:number}}} state */
-  function update({ primary, filled, center, bounds }) {
+  /** @param {{primary:'left'|'right', filled:boolean, bounds:{left:number,top:number,right:number,bottom:number}}} state */
+  function update({ primary, filled, bounds }) {
     if (!filled || !bounds || !(bounds.right > bounds.left && bounds.bottom > bounds.top)) {
-      if (pill) pill.hidden = true;
+      if (panel) panel.hidden = true;
       return null;
     }
-    const side = primary === 'left' ? 'right' : 'left';
-    const w = Math.min(288, (bounds.right - bounds.left) / 2);
-    const h = Math.min(144, (bounds.bottom - bounds.top) / 2);
-    // Each wrist maps from its own shoulder. Aim 0.55 reach outward and 0.375 down.
-    const aimX = center?.x ?? bounds.left + (bounds.right - bounds.left) * (side === 'left' ? .30 : .70);
-    const aimY = center?.y ?? bounds.top + (bounds.bottom - bounds.top) * .75;
-    const x = Math.max(bounds.left + w / 2, Math.min(bounds.right - w / 2, aimX));
-    const y = Math.max(bounds.top + h / 2, Math.min(bounds.bottom - h / 2, aimY));
-    const left = x - w / 2, bottom = y + h / 2;
-    if (!pill || pill.removing || pill.alive === false || pill.w !== w || pill.h !== h) {
+    const w = Math.min(240, (bounds.right - bounds.left) / 2);
+    const h = Math.min(HEIGHT, (bounds.bottom - bounds.top) / 2);
+    const pad = Math.min(16, h / 6, w / 6), inset = Math.min(INSET, h / 4);
+    const x = primary === 'left' ? bounds.left + inset + w / 2 : bounds.right - inset - w / 2;
+    const y = bounds.bottom - inset - h / 2;
+    if (!panel || panel.removing || panel.alive === false || panel.w !== w || panel.h !== h) {
       remove();
-      pill = kit.add({ kind: 'pill', name: 'wrist-confirm', label: 'Confirm', corner: true,
-        overlay: true, order: 500, x, y, w, h });
-    } else if (pill.x !== x || pill.y !== y) {
-      pill.x = x; pill.y = y;
-      pill.base = kit.ctx.worldAt(x, y, pill.depth);
+      panel = part(kit, 'wrist-confirm', x, y, w, h, (g, W, H) => {
+        rr(g, pad, pad, W - 2 * pad, H - 2 * pad, 14);
+        g.fillStyle = palette.cta; g.fill();
+        const size = kit.metrics.H2;
+        text(g, 'Confirm', W / 2, H / 2 + size * .36, {
+          size, align: 'center', color: palette.ctaText, max: W - 2 * pad - 12,
+        });
+      });
+    } else if (panel.x !== x || panel.y !== y) {
+      panel.x = x; panel.y = y;
+      panel.base = kit.ctx.worldAt(x, y, panel.depth);
     }
-    pill.hidden = false;
-    if (!region || region.side !== side || region.left !== left || region.bottom !== bottom) {
-      region = { side, left, top: bottom - h, right: left + w, bottom };
+    panel.hidden = false;
+    const left = x - w / 2 + pad, bottom = y + h / 2 - pad;
+    if (!region || region.side !== primary || region.left !== left || region.bottom !== bottom) {
+      region = { side: primary, left, top: y - h / 2 + pad, right: x + w / 2 - pad, bottom };
     }
     return region;
   }
-  return { update, remove };
+  return { update, remove, clearance: CONFIRM_CLEARANCE };
 }
