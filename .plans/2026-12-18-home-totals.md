@@ -1,4 +1,12 @@
-# Home progress tiles — aerobeat-web-ui-fg2h (#277)
+# Read-only Home totals — aerobeat-web-ui-fg2h (#277)
+
+## Dec 19 — waiting for signed Home totals
+
+UI fg2h and Assembly egxgb are integrated. Guest desktop and phone stat clicks stayed on Home on Game f4a4ce77+. Phone carousel checks passed on Game and demo; Game used landscape Mouse setup before portrait Home. Phone gohz #442 is closed. Served bundles were unchanged at 2:00 PM ET.
+
+Next: review 467’s authorized signed-in Latest evidence for lifetime Time and Calories. Verify the values are read-only before closing `signed` and `panel-served`. Guest and fixture results cannot replace this check. Earlier editor and tooltip requirements are retired.
+
+## Dec 18 history
 
 Owner session-1916e207-b959-47b5-9d19-a0b68fb43901 · Maximum safe integer rounds. Acceptance tracker: workout, guest, account, editor, right, dash, signed, totals, served, phone, phone-served.
 
