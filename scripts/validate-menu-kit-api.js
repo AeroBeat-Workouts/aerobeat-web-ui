@@ -6586,17 +6586,16 @@ console.log('Reusable controls native geometry/state/modal/input/theme/disposal 
   } finally { api.TEXT_BOX.current = previous; }
 }
 console.log('Six filter glyphs pass shape/ink/profile-floor/translation/state regressions (source-only).');
-// Supplied Show Surroundings art (4nl): synchronous source commands, not rendered acceptance.
+// Dotted Show Surroundings headset: synchronous source commands, not rendered acceptance.
 {
-  const svg = readFileSync(new URL('../src/menu-kit/assets/show-surroundings-icon.svg', import.meta.url));
-  assert.equal(svg.length, 260);
-  assert.equal(createHash('sha256').update(svg).digest('hex'), '05979aeebd6fab086d7e08ab04fe1fc1da0fd7362975525e1eba9bf0eaa90f26');
-  assert.equal(api.SHOW_SURROUNDINGS_ICON_SVG, svg.toString());
-  const paths = ['M6 51 25 20 44 51Z', 'M35 36 45 23 58 51H44Z'];
-  assert.deepEqual(api.SHOW_SURROUNDINGS_ICON_PATHS, paths);
+  const svg = readFileSync(new URL('../src/menu-kit/assets/show-surroundings-icon.svg', import.meta.url), 'utf8');
+  assert.equal(api.SHOW_SURROUNDINGS_ICON_SVG, svg);
+  assert.match(svg, /fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 8\.37"/);
+  const visor = 'M32 16.5H50.5A10 10 0 0 1 60.5 26.5V37.5A10 10 0 0 1 50.5 47.5H39.5A7.5 7.5 0 0 0 24.5 47.5H13.5A10 10 0 0 1 3.5 37.5V26.5A10 10 0 0 1 13.5 16.5Z';
+  assert.deepEqual(api.SHOW_SURROUNDINGS_ICON_PATHS, [visor]);
   assert.ok(Object.isFrozen(api.SHOW_SURROUNDINGS_ICON_PATHS));
   const previous = api.TEXT_BOX.current;
-  const keys = ['fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'globalAlpha'];
+  const keys = ['fillStyle', 'strokeStyle', 'lineWidth', 'lineCap', 'lineJoin', 'globalAlpha', 'dash', 'lineDashOffset'];
   try {
     for (const metrics of Object.values(api.SIZE_PROFILES)) {
       api.TEXT_BOX.current = { metrics };
@@ -6608,22 +6607,19 @@ console.log('Six filter glyphs pass shape/ink/profile-floor/translation/state re
             save() { stack.push(keys.map(key => this[key])); },
             restore() { assert.ok(stack.length); const values = stack.pop(); keys.forEach((key, i) => { this[key] = values[i]; }); },
             translate(...values) { moves.push(values); }, scale(...values) { scales.push(values); },
-            beginPath() { commands.push(['beginPath']); },
-            arc(...values) { commands.push(['arc', ...values]); },
-            fill(path) { commands.push(['fill', path?.data, this.fillStyle, this.globalAlpha]); },
-            stroke(path) { commands.push(['stroke', path?.data, this.strokeStyle, this.lineWidth, this.lineCap, this.lineJoin, this.globalAlpha]); } };
+            dash: [3, 2], lineDashOffset: 1,
+            setLineDash(values) { this.dash = values; },
+            fill() { assert.fail('The headset is outline only'); },
+            stroke(path) { commands.push([path.data, this.strokeStyle, this.lineWidth, this.lineCap, this.dash, this.lineDashOffset, this.globalAlpha]); } };
           const state = keys.map(key => paint[key]), scale = size / 64;
           if (mode === 'painter') api.drawShowSurroundingsIcon(paint, 137 - size / 2, 241 - size / 2, size);
           else api.glyph(paint, 'show-surroundings', 137, 241, size / 2, mode === 'custom-ink-glyph' ? '#FF0000' : undefined);
           assert.deepEqual(moves, [[137 - size / 2, 241 - size / 2]], 'Fits the supplied 64-square viewBox at the requested centre');
           assert.deepEqual(scales, [[scale, scale]], 'Uniform scale preserves artwork proportions');
+          const ink = mode === 'painter' ? 'caller-stroke' : mode === 'custom-ink-glyph' ? '#FF0000' : api.C.ink;
           assert.deepEqual(commands, [
-            ...paths.flatMap(path => [
-              ['fill', path, '#FFFFFF', .4],
-              ['stroke', path, '#FFFFFF', api.strokeWidth(2.5 * scale, metrics) / scale, 'butt', 'round', .4],
-            ]),
-            ['beginPath'], ['arc', 47, 12, 4.5, 0, Math.PI * 2], ['fill', undefined, '#FFFFFF', .4],
-          ], 'Exact two filled/outlined white paths and unstroked white circle paint synchronously, ignoring theme ink');
+            [visor, ink, api.strokeWidth(7 * scale, metrics) / scale, 'round', [0, 8.37], 0, .4],
+          ], 'Canvas strokes the dotted headset with the current ink and profile floor');
           assert.deepEqual(keys.map(key => paint[key]), state, 'Caller canvas state restored');
           assert.equal(stack.length, 0, 'Painter and glyph save/restore balanced');
         }
@@ -6631,6 +6627,7 @@ console.log('Six filter glyphs pass shape/ink/profile-floor/translation/state re
     }
   } finally { api.TEXT_BOX.current = previous; }
 }
+console.log('Show Surroundings dotted headset SVG/ink/fit/profile-floor/state regressions passed (source-only).');
 {
   // Quest-style keyboard: layout rows, !123, one-shot shift/caps lock, backspace and Enter.
   const metrics = api.SIZE_PROFILES.VR, items = new Set(), handlers = new Set();
@@ -6667,5 +6664,4 @@ console.log('Six filter glyphs pass shape/ink/profile-floor/translation/state re
   assert.throws(() => api.questKeyboard(qkit, { bounds: { x: 800, y: 500, w: 600, h: 400 }, onKey() {} }), /Keyboard bounds insufficient/);
   console.log('Quest keyboard layout/!123/shift/caps/backspace/Enter/hover checks passed (source-only).');
 }
-console.log('Show Surroundings exact SVG/paths/circle/white/fit/profile-floor/state regressions passed (source-only).');
 if (originalPath2D === undefined) delete globalThis.Path2D; else globalThis.Path2D = originalPath2D;

@@ -1,25 +1,27 @@
 // @ts-check
 import { strokeWidth } from './metrics.js';
-// Derrick's supplied SVG retained verbatim; the byte-identical original is in assets/.
-export const SHOW_SURROUNDINGS_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"><path d="M6 51 25 20 44 51Z"/><path d="M35 36 45 23 58 51H44Z"/><circle cx="47" cy="12" r="4.5" stroke="none"/></g></svg>
+
+// Twenty round dots around the VR visor and its nose bridge.
+const dotSpacing = 8.37;
+const dotWidth = 7;
+export const SHOW_SURROUNDINGS_ICON_PATHS = Object.freeze(['M32 16.5H50.5A10 10 0 0 1 60.5 26.5V37.5A10 10 0 0 1 50.5 47.5H39.5A7.5 7.5 0 0 0 24.5 47.5H13.5A10 10 0 0 1 3.5 37.5V26.5A10 10 0 0 1 13.5 16.5Z']);
+export const SHOW_SURROUNDINGS_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="${dotWidth}" stroke-linecap="round" stroke-dasharray="0 ${dotSpacing}"><path d="${SHOW_SURROUNDINGS_ICON_PATHS[0]}"/></svg>
 `;
-export const SHOW_SURROUNDINGS_ICON_PATHS = Object.freeze([...SHOW_SURROUNDINGS_ICON_SVG.matchAll(/\bd="([^"]+)"/g)].map(match => match[1]));
-/** @type {Path2D[]|undefined} */
+/** @type {Path2D|undefined} */
 let icon;
-/** Paint the supplied white surroundings icon synchronously, preserving its geometry.
+/** Paint in the caller's current stroke color.
  * @param {CanvasRenderingContext2D} g
  * @param {number} x @param {number} y @param {number} size
  */
 export function drawShowSurroundingsIcon(g, x, y, size) {
-  icon ??= SHOW_SURROUNDINGS_ICON_PATHS.map(d => new Path2D(d));
+  icon ??= new Path2D(SHOW_SURROUNDINGS_ICON_PATHS[0]);
   const scale = size / 64;
   g.save();
   g.translate(x, y); g.scale(scale, scale);
-  g.fillStyle = '#FFFFFF'; g.strokeStyle = '#FFFFFF';
-  g.lineCap = 'butt'; g.lineJoin = 'round';
-  // Apply the existing profile floor in panel pixels without altering source bytes.
-  g.lineWidth = strokeWidth(2.5 * scale) / scale;
-  for (const path of icon) { g.fill(path); g.stroke(path); }
-  g.beginPath(); g.arc(47, 12, 4.5, 0, Math.PI * 2); g.fill();
+  g.lineCap = 'round';
+  g.lineWidth = strokeWidth(dotWidth * scale) / scale;
+  g.setLineDash([0, dotSpacing]);
+  g.lineDashOffset = 0;
+  g.stroke(icon);
   g.restore();
 }
