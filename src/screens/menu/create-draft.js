@@ -1,9 +1,10 @@
-// Review-local only: neither saving nor changing visibility writes to the host playlists.
+// Without a live host, saves are local Guest/Demo previews only.
 const themes = ['Frutiger Aqua', 'Frutiger Aero', 'Winter Holidays', "New Year's"];
 
-export function createDraft({ catalog, playlists, textEntry, cover, refresh }) {
+export function createDraft({ catalog, playlists, textEntry, cover, refresh, live }) {
   const state = { task: 0, page: 'songs', query: '', provider: 'all', name: 'My new mix', visibility: 'Private', saved: false };
   const songs = [];
+  let dirty = false;
   let coverIndex = 1, themeIndex = 0, cancelEntry = null;
 
   function track({ id, title, artist, source, mapper }) {
@@ -13,8 +14,9 @@ export function createDraft({ catalog, playlists, textEntry, cover, refresh }) {
 
   function samples() {
     if (state.task === 0) return [];
-    if (state.task <= 2) return playlists.map(p => ({ title: p.name, subtitle: `${p.songs.length} songs` }));
-    if (state.task === 3) return [
+    if (state.task <= 2) return playlists.map(p => ({ ...(live ? { id: p.id } : {}), title: p.name, subtitle: `${p.songs.length} songs` }));
+    if (live && state.task >= 4) return live.uploads.map(item => ({ title: item.title, subtitle: item.artist }));
+    if (state.task === 3) return live ? [] : [
       { title: 'harbour-run.mp3' },
       { title: 'morning-tide.wav' },
     ];
@@ -27,10 +29,16 @@ export function createDraft({ catalog, playlists, textEntry, cover, refresh }) {
     const results = catalog.filter(t => (state.provider === 'all' || state.provider === t.source)
       && `${t.title} ${t.artist} ${t.mapper ?? ''}`.toLowerCase().includes(query))
       .map(t => ({ ...track(t), added: songs.some(s => s.id === t.id) }));
-    return { ...state, results, songs: songs.map(s => ({ ...s })), cover: cover(coverIndex), theme: themes[themeIndex], samples: samples() };
+    const draft = { ...state, results, songs: songs.map(s => ({ ...s })), cover: cover(coverIndex), theme: themes[themeIndex], samples: samples() };
+    if (live) {
+      const status = dirty && /^saved\b/i.test(live.status) ? '' : live.status;
+      draft.live = { status, uploads: live.uploads.map(item => ({ ...item })) };
+    }
+    return draft;
   }
 
   function changed() {
+    dirty = true;
     state.saved = false;
     refresh();
   }
@@ -106,10 +114,22 @@ export function createDraft({ catalog, playlists, textEntry, cover, refresh }) {
     save() {
       if (!songs.length || !state.name.trim()) return;
       removeScreen();
+      dirty = false;
+      if (live) return live.save({ name: state.name.trim(), visibility: state.visibility,
+        songs: songs.map(({ id, video }) => ({ id, video })), theme: themes[themeIndex], coverIndex });
       state.saved = true;
       refresh();
     },
     removeScreen,
   };
+  if (live) {
+    if (typeof live.preview === 'function') actions.preview = id => {
+      if (state.task === 1 && id != null && id !== '' && playlists.some(p => p.id === id)) return live.preview(id);
+    };
+    actions.upload = () => live.upload();
+    actions.retry = id => {
+      if (live.uploads.some(item => item.id === id && item.state === 'failed')) return live.retry(id);
+    };
+  }
   return { model, actions };
 }
