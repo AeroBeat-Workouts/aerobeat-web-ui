@@ -1,0 +1,1018 @@
+[
+  {
+    "state": "demo-phone-settings",
+    "reference": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/reference/check-demo-phone-settings.png",
+    "real": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/check-demo-phone-settings.png",
+    "diff": "demo-phone-settings-diff.png",
+    "reference_real_diff": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/demo-phone-settings-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        24,
+        38,
+        197,
+        98
+      ],
+      [
+        20,
+        28,
+        197,
+        89
+      ]
+    ],
+    "pixels_changed_percent": 42.544,
+    "mean_absolute_RGB_percent": 5.225,
+    "regions_changed_percent": {
+      "y=0:211": 54.324,
+      "y=211:422": 30.885,
+      "y=422:633": 28.159,
+      "y=633:844": 58.615
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "v2-settings",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "h",
+        1048.3384615384616,
+        1048.3384615384616,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "w",
+        552,
+        552,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "w",
+        80.6,
+        80.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "demo-phone-theme",
+    "reference": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/reference/check-demo-phone-theme.png",
+    "real": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/check-demo-phone-theme.png",
+    "diff": "demo-phone-theme-diff.png",
+    "reference_real_diff": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/demo-phone-theme-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        39,
+        263,
+        350,
+        432
+      ],
+      [
+        35,
+        259,
+        354,
+        432
+      ]
+    ],
+    "pixels_changed_percent": 49.746,
+    "mean_absolute_RGB_percent": 6.451,
+    "regions_changed_percent": {
+      "y=0:211": 66.004,
+      "y=211:422": 39.725,
+      "y=422:633": 23.461,
+      "y=633:844": 62.316
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "theme-preview",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "h",
+        904.3384615384616,
+        904.3384615384616,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "w",
+        552,
+        552,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "theme-reactive",
+        "w",
+        552,
+        552,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-reactive",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-reactive",
+        "dominant opaque RGB",
+        "#2ec9cf",
+        "#2ec9cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "theme-reactive",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "game-phone-settings",
+    "reference": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/reference/check-demo-phone-settings.png",
+    "real": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/check-game-phone-settings.png",
+    "diff": "game-phone-settings-diff.png",
+    "reference_real_diff": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/game-phone-settings-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        24,
+        38,
+        197,
+        98
+      ],
+      [
+        14,
+        13,
+        197,
+        77
+      ]
+    ],
+    "pixels_changed_percent": 57.496,
+    "mean_absolute_RGB_percent": 8.654,
+    "regions_changed_percent": {
+      "y=0:211": 63.51,
+      "y=211:422": 50.457,
+      "y=422:633": 42.593,
+      "y=633:844": 74.564
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "v2-settings",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "h",
+        1048.3384615384616,
+        1048.3384615384616,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "w",
+        552,
+        552,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "w",
+        80.6,
+        80.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "game-phone-theme",
+    "reference": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/reference/check-demo-phone-theme.png",
+    "real": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/check-game-phone-theme.png",
+    "diff": "game-phone-theme-diff.png",
+    "reference_real_diff": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/game-phone-theme-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        39,
+        263,
+        350,
+        432
+      ],
+      [
+        29,
+        253,
+        360,
+        433
+      ]
+    ],
+    "pixels_changed_percent": 61.617,
+    "mean_absolute_RGB_percent": 11.112,
+    "regions_changed_percent": {
+      "y=0:211": 77.262,
+      "y=211:422": 53.567,
+      "y=422:633": 33.466,
+      "y=633:844": 75.321
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "theme-preview",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "h",
+        904.3384615384616,
+        904.3384615384616,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "w",
+        552,
+        552,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "demo-settings",
+    "reference": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/reference/check-demo-settings.png",
+    "real": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/check-demo-settings.png",
+    "diff": "demo-settings-diff.png",
+    "reference_real_diff": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/demo-settings-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        428,
+        34,
+        937,
+        136
+      ],
+      [
+        428,
+        34,
+        937,
+        136
+      ]
+    ],
+    "pixels_changed_percent": 26.531,
+    "mean_absolute_RGB_percent": 0.99,
+    "regions_changed_percent": {
+      "y=0:250": 1.178,
+      "y=250:500": 2.999,
+      "y=500:750": 43.389,
+      "y=750:1000": 55.228
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "v2-settings",
+        "w",
+        760,
+        760,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "h",
+        646,
+        646,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "w",
+        348,
+        348,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "w",
+        125.85714285714286,
+        125.85714285714286,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "demo-theme",
+    "reference": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/reference/check-demo-theme.png",
+    "real": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/check-demo-theme.png",
+    "diff": "demo-theme-diff.png",
+    "reference_real_diff": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/demo-theme-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        936,
+        264,
+        1436,
+        538
+      ],
+      [
+        936,
+        264,
+        1436,
+        538
+      ]
+    ],
+    "pixels_changed_percent": 36.808,
+    "mean_absolute_RGB_percent": 2.331,
+    "regions_changed_percent": {
+      "y=0:250": 1.023,
+      "y=250:500": 51.416,
+      "y=500:750": 51.464,
+      "y=750:1000": 48.363
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "theme-preview",
+        "w",
+        560,
+        560,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "h",
+        646,
+        646,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "w",
+        512,
+        512,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "theme-reactive",
+        "w",
+        512,
+        512,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-reactive",
+        "h",
+        66,
+        66,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-reactive",
+        "dominant opaque RGB",
+        "#2ec9cf",
+        "#2ec9cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "theme-reactive",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "game-settings",
+    "reference": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/reference/check-demo-settings.png",
+    "real": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/check-game-settings.png",
+    "diff": "game-settings-diff.png",
+    "reference_real_diff": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/game-settings-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        428,
+        34,
+        937,
+        136
+      ],
+      [
+        419,
+        23,
+        941,
+        127
+      ]
+    ],
+    "pixels_changed_percent": 62.909,
+    "mean_absolute_RGB_percent": 4.781,
+    "regions_changed_percent": {
+      "y=0:250": 75.529,
+      "y=250:500": 53.068,
+      "y=500:750": 55.681,
+      "y=750:1000": 69.234
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "v2-settings",
+        "w",
+        760,
+        760,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "h",
+        646,
+        646,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-settings",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "w",
+        348,
+        348,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-settings-audio",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "w",
+        125.85714285714286,
+        125.85714285714286,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "game-theme",
+    "reference": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/reference/check-demo-theme.png",
+    "real": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/check-game-theme.png",
+    "diff": "game-theme-diff.png",
+    "reference_real_diff": "/media/derrick/gambit-sdxc/aerobeat-92/latest18/rows/fidelity1/tokens/game-theme-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        936,
+        264,
+        1436,
+        538
+      ],
+      [
+        940,
+        258,
+        1451,
+        545
+      ]
+    ],
+    "pixels_changed_percent": 68.676,
+    "mean_absolute_RGB_percent": 7.727,
+    "regions_changed_percent": {
+      "y=0:250": 62.302,
+      "y=250:500": 83.081,
+      "y=500:750": 70.158,
+      "y=750:1000": 63.748
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "theme-preview",
+        "w",
+        560,
+        560,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "h",
+        646,
+        646,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "theme-preview",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "w",
+        512,
+        512,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "theme-switch",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  }
+]
