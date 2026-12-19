@@ -2,7 +2,7 @@
 
 ## Dec 19 — waiting for signed Home totals
 
-UI fg2h and Assembly egxgb are integrated. Guest desktop and phone stat clicks stayed on Home on Game f4a4ce77+. Phone carousel checks passed on Game and demo; Game used landscape Mouse setup before portrait Home. Phone gohz #442 is closed. Served bundles were unchanged at 2:00 PM ET.
+UI fg2h and Assembly egxgb are integrated. Game 878a3fc7+ (ChzOkviq) passed Guest desktop and phone stat clicks, Community switching and phone carousel checks. Portrait Home passed after landscape Mouse setup. Phone fake webcam attempts reached sign-in before tab taps and do not count. Demo BXjr9OrL unchanged. Phone gohz #442 remains closed.
 
 Next: review 467’s authorized signed-in Latest evidence for lifetime Time and Calories. Verify the values are read-only before closing `signed` and `panel-served`. Guest and fixture results cannot replace this check. Earlier editor and tooltip requirements are retired.
 
