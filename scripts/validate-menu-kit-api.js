@@ -1082,7 +1082,7 @@ try {
   // Approved AR utility: host-owned on/off state and the existing native Pro-lock route.
   const arActions = [], arStrokes = [], savedStroke = g.stroke;
   g.stroke = path => { arStrokes.push([g.strokeStyle, g.lineWidth, path]); savedStroke.call(g, path); };
-  const arUtility = Object.freeze({ id: 'surroundings', icon: 'show-surroundings', selected: false, locked: false,
+  const arUtility = Object.freeze({ id: 'surroundings', icon: 'show-surroundings', tip: 'Enter AR', selected: false, locked: false,
     onSelect: (part, input) => arActions.push([part, input]) });
   const arBars = api.buildHomeV2Bars({ kit: liveKit, menu: runtime }, { utilities: [arUtility,
     { id: 'ar-locked', icon: 'show-surroundings', selected: true, locked: true,
@@ -1124,7 +1124,10 @@ try {
   for (const part of liveKit.items) if (part.target) part.target.hover = part.target.live = false;
   surroundings.target.hover = surroundings.target.live = true;
   textDraws.length = 0; tick(.1);
-  assert.ok(textDraws.some(([text]) => text === 'Show Surroundings'), 'Default hover uses the exact approved name');
+  assert.ok(textDraws.some(([text]) => text === 'Enter AR'), 'AR hover uses the host entry label');
+  arBars.update({ utilities: [{ id: 'surroundings', icon: 'exitvr', tip: 'Exit AR' }] });
+  textDraws.length = 0; tick(.1);
+  assert.ok(textDraws.some(([text]) => text === 'Exit AR'), 'Live AR hover overrides the shared exit icon’s VR label');
   surroundings.target.hover = surroundings.target.live = false;
   arBars.update({ utilities: [{ id: 'surroundings', locked: true }] });
   assert.equal(surroundings.locked, true);
