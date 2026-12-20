@@ -120,7 +120,9 @@ Difficulty is free and retains Auto. The combined picker groups difficulty tiles
 
 `createSettingsScreen` uses `SettingsModel`/`SettingsActions` from `src/screens/menu/settings-contracts.js`. The kit owns the alphabetical list and omits unavailable actions. Supply callbacks by destination, for example `actions: { theme: (part,input) => openThemes(), privacy: signedIn ? openPrivacy : undefined }`. The host enforces age, family, capability and entitlement rules and remounts when identity changes. Use `model.disabled` during busy updates and `model.message` for status. Keep Account in the header. Do not add a header Back button on the root or nested pages. Use the Settings tab to return to the root and Account to return from its Privacy page.
 
-Route `achievements` to `createSettingsAchievementsScreen`, `weekly` to Goal, `icon` to `createIconSelectorScreen` and `data` to More. The `friends` destination opens `createSocialSettingsScreen` rather than a separate Safety row. Keep reporting and blocking available through Friends.
+Route both the header sound button and Settings > Audio to the same `createAudioScreen`. Route `achievements` to `createSettingsAchievementsScreen`, `weekly` to Goal, `icon` to `createIconSelectorScreen` and `data` to More.
+
+Settings > Friends opens `createSocialSettingsScreen` instead of a separate Safety row. Game supports the friends list, accepting or declining incoming requests, removing friends, blocking and reporting. Omit Add, code display, scanning and sent requests until Game supports them. Keep Family hidden in Game until the host can verify a parent–child link. Adult status alone is not proof of that link.
 
 `createOptionsScreen` shares the grid but takes workout options, not Settings destinations. Supply `model.entries` with `{id,label,disabled}` per choice and `actions.selectOption(id,part,input)`. Publish new labels and disabled states through `update`.
 
