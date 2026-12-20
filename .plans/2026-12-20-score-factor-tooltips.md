@@ -7,7 +7,7 @@ Publisher: pico/session-81cfd4e4-cb92-4d8b-81e1-1457b99971a5.
 
 ## Current decision and next check
 
-Append score information to existing tooltip copy, without changing controls, placement, or scoring policy. Read factors from the same implementation used by the scorer. Next check: exercise the successful exact Game e89f5dc6 + UI b3cfa14 Spark-C build through native desktop and straight/angled IWER Preview tooltips. Demo67b28af7 build is delegated separately. The selected song is the host's displayed song board, not only the modal editor.
+Implementation and local artifact review pass. Publisher81cf owns combined integration and promotion; this Lead owns the next native checks on both Latest surfaces, including Demo slow/fast through its deployed sample-account chooser. Final source tips: Game e89f5dc6, UI b3cfa14, Demo b7d9e1b7. No installed pass claimed yet. Selected-song factors are omitted when genuine prepared-package metadata is unavailable.
 
 Approved baseline: UI 5daa926, Game 4a67a8f6. Preserve published AR utility tooltip behavior. Stay out of kit.js and the keyboard Lead's tooltip-placement.js / v2-common placement blocks.
 
@@ -25,9 +25,9 @@ Derrick's words, relayed by bb75 at 11:52 AM ET: "For each modifier and game mod
 ## Tasks
 
 1. Complete: coordinate shared files, record Bead and source baseline, establish scorer-owned table/factor contract.
-2. Complete: minimal content/model plumbing and focused existing regression tests; UI b3cfa14, Game e89f5dc6, Demo67b28af7 pushed.
-3. In progress: CPU-only Spark-C build succeeded; actual desktop plus straight-on/angled IWER tooltip journeys running. Demo actual build delegated.
-4. Pending: fresh independent artifact review, documentation, push coherent commits, publisher handoff, and verify both Latest surfaces before closure.
+2. Complete: minimal content/model plumbing and focused existing regression tests; UI b3cfa14, Game e89f5dc6, Demo b7d9e1b7 pushed.
+3. Complete: actual Spark-C Game desktop and straight/angled IWER pass; Demo two-checkout build and native Guest pass; fresh independent screenshot review GO.
+4. In progress: publisher has final handoff; verify both promoted Latest surfaces, including Demo slow/fast, then update documentation and close delivery records.
 
 ## Validation and boundaries
 
@@ -51,5 +51,9 @@ December20, 12:54 PM ET restart recovery: verified coder child 8e5c4c67-72af-486
 December20, 1:07 PM ET: full menu-kit validator passes on Spark-C (source-only), including five modifier lines, live omission and host selectedSongId mode mapping across desktop/VR/mobile recorder profiles. Fixed an existing AR test fixture to provide the now-host-owned tooltip; unchanged baseline failed identically before that correction. Diagnosis in 2026-12-20-tooltip-validator-diagnosis.md. SelectedSongId is needed because opening the editor suspends Settings; no modal guard or layout changed. Coder8e5c running Game extraction/host/tests; coder2cc2f84e-2947-41f9-957d-b41162f07af9 verified running for publisher-requested isolated Demo adapter at b1d29f9 (no genuine Demo mode metadata => omission). Parent owns real build/IWER evidence; approved supplier archives and baseline Game staged on Spark-C.
 
 December20, 1:23 PM ET: final sources pushed Game e89f5dc6 (selectedSongId host/model plus20/20 focused follow-up), UI b3cfa14, Demo67b28af7 (14/14 source regression). Original scorer extraction648 parity combinations preserved; expanded acquisition52/54 baseline has identical two stale failures, filed nonblocking aerobeat-web-assembly-lhuep. Exact Game+UI Vite build succeeds on assigned Spark-C, entry integration-C2d7CSn5.js. Initial npm toolchain lacked npm; explicit scratch-local npm10.9.4 fixes setup. First native XR journey reaches Home but Daily unavailable: observed API CORS rejects local41993 origin. Current attempt serves exact local static build under normal app origin, with API untouched/live, no data fixture or auth injection. Startup race fixed in harness by waiting for setup. Demo worker preparing actual build and resolving publisher's two-checkout build layout; no promotion or installed pass yet. Publisher prepared combined Game d38e4bc7/UI da58caca and retains newer AR tests. Parent owns native evidence, fresh review and both Latest checks.
+
+December20, 1:36 PM ET milestone: Native Game desktop6/IWER6 hover checks pass on actual integration-C2d7CSn5.js; live API200, no page errors. Fresh reviewer9b35 inspected11 PNGs and found correct final0.95/0.9/1.11 lines, normal/mirror omission and readable/unclipped straight+26° angled stereo. Evidence `.review/wv8t-score-tooltips/game-e89f5dc6/fresh-review.md` in session project. Parent directly inspected desktop obstacles and angled Ghost. Built speed changes remain pending Demo native chooser check. Game worker read-only probe shows all five genuine Daily56fc packages lack scoreMetadata; family not prepared at3/18seconds, so Flow omission is correct, not a demonstrated product defect. No metadata invented or extra picks. Positive known-factor path remains covered by scorer/host source tests, unavailable on this observed live content.
+
+Demo packaging resolved without pipeline edits: bccfc647 includes identical Game-owned scorer at its canonical Assembly path (blob27b2e86c556db333d64f40cf487c1a35daffc152), b7d9e1b7 keeps optional external root but defaults own tree. Actual Demo+combined UIda58caca-only layout/no Game sibling/no override builds index-C1-MuV-0.js and native Guest5/5 passes; source14/14. Sources pushed, worker jobs collected. Publisher81cf has four Demo commits a220b68c/67b28af7/bccfc647/b7d9e1b7, combined Game d38e4bc7/UI da58caca, and ready-for-integration handoff. Required next: publisher actual worker/promotion, then parent both Latest native checks. Do not claim installed acceptance before then.
 
 Acceptance tracker owner: pico/session-06f3d9d1-7928-4bf7-9598-040351850733. Prospective wv8t rows: wv8t-scorer-parity, wv8t-desktop, wv8t-iwer, wv8t-latest-game, wv8t-latest-ui. Historical rows retained unchanged; source-only pass is not installed acceptance.
