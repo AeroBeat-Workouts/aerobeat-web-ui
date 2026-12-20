@@ -1,0 +1,2354 @@
+[
+ {
+  "state": "demo-desktop",
+  "assets": [
+   [
+    "https://www.aerobeat-workouts.com/review/latest-ui/assets/index-D5heqNCa.js"
+   ],
+   [
+    "https://www.aerobeat-workouts.com/review/latest-ui/assets/index-cEDPSuzn.js"
+   ]
+  ],
+  "reference": "before/demo-desktop.png",
+  "actual": "after/demo-desktop.png",
+  "pair": "after/demo-desktop-pair.png",
+  "diff": "demo-desktop-diff.png",
+  "changed_percent": 0.0,
+  "horizontal_quarters_percent": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "columns": [
+   "selector",
+   "property",
+   "before",
+   "after",
+   "approved offset",
+   "tolerance",
+   "pass"
+  ],
+  "tokens": [
+   [
+    "v2-level",
+    "x",
+    122.51351351351352,
+    122.51351351351352,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "y",
+    626,
+    626,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "w",
+    149.02702702702703,
+    149.02702702702703,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "h",
+    100,
+    100,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "x",
+    283.5405405405405,
+    283.5405405405405,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "y",
+    626,
+    626,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "w",
+    149.02702702702703,
+    149.02702702702703,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "h",
+    100,
+    100,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "x",
+    122.51351351351352,
+    122.51351351351352,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "y",
+    738,
+    738,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "w",
+    149.02702702702703,
+    149.02702702702703,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "h",
+    100,
+    100,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "x",
+    283.5405405405405,
+    283.5405405405405,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "y",
+    738,
+    738,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "w",
+    149.02702702702703,
+    149.02702702702703,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "h",
+    100,
+    100,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "x",
+    203.02702702702703,
+    203.02702702702703,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "y",
+    489,
+    489,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "w",
+    358.05405405405406,
+    358.05405405405406,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "h",
+    646,
+    646,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "LEVEL",
+    "font",
+    "bold 18px \"Aqua Sans\"",
+    "bold 18px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "LEVEL",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "font",
+    "bold 18px \"Aqua Sans\"",
+    "bold 18px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "font",
+    "bold 18px \"Aqua Sans\"",
+    "bold 18px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "value",
+    "\u2014",
+    "\u2014",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "M",
+    "font",
+    "bold 18px \"Aqua Sans\"",
+    "bold 18px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "M",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ]
+  ]
+ },
+ {
+  "state": "demo-phone",
+  "assets": [
+   [
+    "https://www.aerobeat-workouts.com/review/latest-ui/assets/index-D5heqNCa.js"
+   ],
+   [
+    "https://www.aerobeat-workouts.com/review/latest-ui/assets/index-cEDPSuzn.js"
+   ]
+  ],
+  "reference": "before/demo-phone.png",
+  "actual": "after/demo-phone.png",
+  "pair": "after/demo-phone-pair.png",
+  "diff": "demo-phone-diff.png",
+  "changed_percent": 9.173,
+  "horizontal_quarters_percent": [
+   0.0,
+   22.413,
+   13.152,
+   1.128
+  ],
+  "columns": [
+   "selector",
+   "property",
+   "before",
+   "after",
+   "approved offset",
+   "tolerance",
+   "pass"
+  ],
+  "tokens": [
+   [
+    "v2-level",
+    "x",
+    659,
+    659,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "y",
+    574.3307692307692,
+    772.3307692307692,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "w",
+    270,
+    270,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "h",
+    111,
+    111,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "x",
+    941,
+    941,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "y",
+    574.3307692307692,
+    772.3307692307692,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "w",
+    270,
+    270,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "h",
+    111,
+    111,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "x",
+    659,
+    659,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "y",
+    697.3307692307692,
+    895.3307692307692,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "w",
+    270,
+    270,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "h",
+    111,
+    111,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "x",
+    941,
+    941,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "y",
+    697.3307692307692,
+    895.3307692307692,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "w",
+    270,
+    270,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "h",
+    111,
+    111,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "x",
+    800,
+    800,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "y",
+    561,
+    561,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "w",
+    600,
+    600,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "h",
+    904.3384615384616,
+    904.3384615384616,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "LEVEL",
+    "font",
+    "bold 22px \"Aqua Sans\"",
+    "bold 22px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "LEVEL",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "font",
+    "bold 22px \"Aqua Sans\"",
+    "bold 22px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "font",
+    "bold 22px \"Aqua Sans\"",
+    "bold 22px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "value",
+    "\u2014",
+    "\u2014",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "font",
+    "bold 22px \"Aqua Sans\"",
+    "bold 22px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ]
+  ]
+ },
+ {
+  "state": "demo-xr-angled",
+  "assets": [
+   [
+    "https://www.aerobeat-workouts.com/review/latest-ui/assets/index-D5heqNCa.js"
+   ],
+   [
+    "https://www.aerobeat-workouts.com/review/latest-ui/assets/index-cEDPSuzn.js"
+   ]
+  ],
+  "reference": "before/demo-xr-angled.png",
+  "actual": "after/demo-xr-angled.png",
+  "pair": "after/demo-xr-angled-pair.png",
+  "diff": "demo-xr-angled-diff.png",
+  "changed_percent": 1.075,
+  "horizontal_quarters_percent": [
+   0.0,
+   2.796,
+   1.506,
+   0.0
+  ],
+  "columns": [
+   "selector",
+   "property",
+   "before",
+   "after",
+   "approved offset",
+   "tolerance",
+   "pass"
+  ],
+  "tokens": [
+   [
+    "v2-level",
+    "x",
+    -238.0829198367726,
+    -238.0829198367726,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "y",
+    504.3746030246704,
+    702.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "x",
+    13.91708016322741,
+    13.91708016322741,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "y",
+    504.3746030246704,
+    702.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "x",
+    -238.0829198367726,
+    -238.0829198367726,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "y",
+    646.3746030246705,
+    844.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "x",
+    13.91708016322741,
+    13.91708016322741,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "y",
+    646.3746030246705,
+    844.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "x",
+    -112.08291983677259,
+    -112.08291983677259,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "y",
+    490.9525465605156,
+    490.9525465605156,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "w",
+    540,
+    540,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "h",
+    923.1558870716904,
+    923.1558870716904,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "LEVEL",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "LEVEL",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "value",
+    "\u2014",
+    "\u2014",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ]
+  ]
+ },
+ {
+  "state": "demo-xr-straight",
+  "assets": [
+   [
+    "https://www.aerobeat-workouts.com/review/latest-ui/assets/index-D5heqNCa.js"
+   ],
+   [
+    "https://www.aerobeat-workouts.com/review/latest-ui/assets/index-cEDPSuzn.js"
+   ]
+  ],
+  "reference": "before/demo-xr-straight.png",
+  "actual": "after/demo-xr-straight.png",
+  "pair": "after/demo-xr-straight-pair.png",
+  "diff": "demo-xr-straight-diff.png",
+  "changed_percent": 2.092,
+  "horizontal_quarters_percent": [
+   0.0,
+   5.433,
+   2.934,
+   0.0
+  ],
+  "columns": [
+   "selector",
+   "property",
+   "before",
+   "after",
+   "approved offset",
+   "tolerance",
+   "pass"
+  ],
+  "tokens": [
+   [
+    "v2-level",
+    "x",
+    -238.0829198367726,
+    -238.0829198367726,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "y",
+    504.3746030246704,
+    702.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "x",
+    13.91708016322741,
+    13.91708016322741,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "y",
+    504.3746030246704,
+    702.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "x",
+    -238.0829198367726,
+    -238.0829198367726,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "y",
+    646.3746030246705,
+    844.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "x",
+    13.91708016322741,
+    13.91708016322741,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "y",
+    646.3746030246705,
+    844.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "x",
+    -112.08291983677259,
+    -112.08291983677259,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "y",
+    490.9525465605156,
+    490.9525465605156,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "w",
+    540,
+    540,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "h",
+    923.1558870716904,
+    923.1558870716904,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "LEVEL",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "LEVEL",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "value",
+    "\u2014",
+    "\u2014",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ]
+  ]
+ },
+ {
+  "state": "game-desktop",
+  "assets": [
+   [
+    "https://www.aerobeat-workouts.com/review/latest-game/assets/integration-BDIvg9HV.js"
+   ],
+   [
+    "https://www.aerobeat-workouts.com/review/latest-game/assets/integration-sWTWNgyf.js"
+   ]
+  ],
+  "reference": "before/game-desktop.png",
+  "actual": "after/game-desktop.png",
+  "pair": "after/game-desktop-pair.png",
+  "diff": "game-desktop-diff.png",
+  "changed_percent": 0.0,
+  "horizontal_quarters_percent": [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "columns": [
+   "selector",
+   "property",
+   "before",
+   "after",
+   "approved offset",
+   "tolerance",
+   "pass"
+  ],
+  "tokens": [
+   [
+    "v2-level",
+    "x",
+    122.51351351351352,
+    122.51351351351352,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "y",
+    626,
+    626,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "w",
+    149.02702702702703,
+    149.02702702702703,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "h",
+    100,
+    100,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "x",
+    283.5405405405405,
+    283.5405405405405,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "y",
+    626,
+    626,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "w",
+    149.02702702702703,
+    149.02702702702703,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "h",
+    100,
+    100,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "x",
+    122.51351351351352,
+    122.51351351351352,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "y",
+    738,
+    738,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "w",
+    149.02702702702703,
+    149.02702702702703,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "h",
+    100,
+    100,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "x",
+    283.5405405405405,
+    283.5405405405405,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "y",
+    738,
+    738,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "w",
+    149.02702702702703,
+    149.02702702702703,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "h",
+    100,
+    100,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "x",
+    203.02702702702703,
+    203.02702702702703,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "y",
+    489,
+    489,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "w",
+    358.05405405405406,
+    358.05405405405406,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "h",
+    646,
+    646,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "LEVEL",
+    "font",
+    "bold 18px \"Aqua Sans\"",
+    "bold 18px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "LEVEL",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "font",
+    "bold 18px \"Aqua Sans\"",
+    "bold 18px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "font",
+    "bold 18px \"Aqua Sans\"",
+    "bold 18px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "value",
+    "\u2014",
+    "\u2014",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "M",
+    "font",
+    "bold 18px \"Aqua Sans\"",
+    "bold 18px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "M",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ]
+  ]
+ },
+ {
+  "state": "game-phone",
+  "assets": [
+   [
+    "https://www.aerobeat-workouts.com/review/latest-game/assets/integration-BDIvg9HV.js"
+   ],
+   [
+    "https://www.aerobeat-workouts.com/review/latest-game/assets/integration-sWTWNgyf.js"
+   ]
+  ],
+  "reference": "before/game-phone.png",
+  "actual": "after/game-phone.png",
+  "pair": "after/game-phone-pair.png",
+  "diff": "game-phone-diff.png",
+  "changed_percent": 9.774,
+  "horizontal_quarters_percent": [
+   0.0,
+   24.094,
+   13.393,
+   1.608
+  ],
+  "columns": [
+   "selector",
+   "property",
+   "before",
+   "after",
+   "approved offset",
+   "tolerance",
+   "pass"
+  ],
+  "tokens": [
+   [
+    "v2-level",
+    "x",
+    659,
+    659,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "y",
+    574.3307692307692,
+    772.3307692307692,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "w",
+    270,
+    270,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "h",
+    111,
+    111,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "x",
+    941,
+    941,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "y",
+    574.3307692307692,
+    772.3307692307692,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "w",
+    270,
+    270,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "h",
+    111,
+    111,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "x",
+    659,
+    659,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "y",
+    697.3307692307692,
+    895.3307692307692,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "w",
+    270,
+    270,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "h",
+    111,
+    111,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "x",
+    941,
+    941,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "y",
+    697.3307692307692,
+    895.3307692307692,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "w",
+    270,
+    270,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "h",
+    111,
+    111,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "x",
+    800,
+    800,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "y",
+    561,
+    561,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "w",
+    600,
+    600,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "h",
+    904.3384615384616,
+    904.3384615384616,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "LEVEL",
+    "font",
+    "bold 22px \"Aqua Sans\"",
+    "bold 22px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "LEVEL",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "font",
+    "bold 22px \"Aqua Sans\"",
+    "bold 22px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "font",
+    "bold 22px \"Aqua Sans\"",
+    "bold 22px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "value",
+    "\u2014",
+    "\u2014",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "font",
+    "bold 22px \"Aqua Sans\"",
+    "bold 22px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ]
+  ]
+ },
+ {
+  "state": "game-xr-angled",
+  "assets": [
+   [
+    "https://www.aerobeat-workouts.com/review/latest-game/assets/integration-BDIvg9HV.js"
+   ],
+   [
+    "https://www.aerobeat-workouts.com/review/latest-game/assets/integration-sWTWNgyf.js"
+   ]
+  ],
+  "reference": "before/game-xr-angled.png",
+  "actual": "after/game-xr-angled.png",
+  "pair": "after/game-xr-angled-pair.png",
+  "diff": "game-xr-angled-diff.png",
+  "changed_percent": 1.065,
+  "horizontal_quarters_percent": [
+   0.0,
+   2.796,
+   1.465,
+   0.0
+  ],
+  "columns": [
+   "selector",
+   "property",
+   "before",
+   "after",
+   "approved offset",
+   "tolerance",
+   "pass"
+  ],
+  "tokens": [
+   [
+    "v2-level",
+    "x",
+    -238.0829198367726,
+    -238.0829198367726,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "y",
+    504.3746030246704,
+    702.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "x",
+    13.91708016322741,
+    13.91708016322741,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "y",
+    504.3746030246704,
+    702.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "x",
+    -238.0829198367726,
+    -238.0829198367726,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "y",
+    646.3746030246705,
+    844.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "x",
+    13.91708016322741,
+    13.91708016322741,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "y",
+    646.3746030246705,
+    844.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "x",
+    -112.08291983677259,
+    -112.08291983677259,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "y",
+    490.9525465605156,
+    490.9525465605156,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "w",
+    540,
+    540,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "h",
+    923.1558870716904,
+    923.1558870716904,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "LEVEL",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "LEVEL",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "value",
+    "\u2014",
+    "\u2014",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ]
+  ]
+ },
+ {
+  "state": "game-xr-straight",
+  "assets": [
+   [
+    "https://www.aerobeat-workouts.com/review/latest-game/assets/integration-BDIvg9HV.js"
+   ],
+   [
+    "https://www.aerobeat-workouts.com/review/latest-game/assets/integration-sWTWNgyf.js"
+   ]
+  ],
+  "reference": "before/game-xr-straight.png",
+  "actual": "after/game-xr-straight.png",
+  "pair": "after/game-xr-straight-pair.png",
+  "diff": "game-xr-straight-diff.png",
+  "changed_percent": 2.057,
+  "horizontal_quarters_percent": [
+   0.0,
+   5.433,
+   2.794,
+   0.0
+  ],
+  "columns": [
+   "selector",
+   "property",
+   "before",
+   "after",
+   "approved offset",
+   "tolerance",
+   "pass"
+  ],
+  "tokens": [
+   [
+    "v2-level",
+    "x",
+    -238.0829198367726,
+    -238.0829198367726,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "y",
+    504.3746030246704,
+    702.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-level",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "x",
+    13.91708016322741,
+    13.91708016322741,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "y",
+    504.3746030246704,
+    702.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-points",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "x",
+    -238.0829198367726,
+    -238.0829198367726,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "y",
+    646.3746030246705,
+    844.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-time",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "x",
+    13.91708016322741,
+    13.91708016322741,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "y",
+    646.3746030246705,
+    844.3746030246705,
+    198,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "w",
+    240,
+    240,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-calories",
+    "h",
+    130,
+    130,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "x",
+    -112.08291983677259,
+    -112.08291983677259,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "y",
+    490.9525465605156,
+    490.9525465605156,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "w",
+    540,
+    540,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "v2-stats",
+    "h",
+    923.1558870716904,
+    923.1558870716904,
+    0,
+    "\u00b11 logical px",
+    true
+   ],
+   [
+    "LEVEL",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "LEVEL",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "TIME",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "CALORIES",
+    "value",
+    "\u2014",
+    "\u2014",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "font",
+    "bold 25px \"Aqua Sans\"",
+    "bold 25px \"Aqua Sans\"",
+    0,
+    "exact",
+    true
+   ],
+   [
+    "MON",
+    "color",
+    "#b4c5cf",
+    "#b4c5cf",
+    0,
+    "exact",
+    true
+   ]
+  ]
+ }
+]
