@@ -143,7 +143,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
       g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
       g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
-      const art = hero ? p.heroArtwork ?? p.artwork : p.artwork;
+      const art = hero || focused ? p.heroArtwork ?? p.artwork : p.artwork;
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
       const drawArt = (strip = 0) => {
         if (art) coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14,
@@ -179,7 +179,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         draw: (g, W, H) => drawPlaylistTile(g, W, H, read(), { ...options, focused: options.focused?.() }),
         onSelect: (part, input) => { const p = read(); if (!p.disabled) invoke(actions.openPlaylist, p.id, part, input); } });
       it.playlist = read(); it.readPlaylist = read; it.hoverPanel = panel; hoverCards.add(it);
-      return bind(it, () => cardValues(read(), options.hero));
+      return bind(it, () => cardValues(read(), options.hero || options.focused?.()));
     }
     let statsPanel, nextTwinkle = 0;
     function stats(x, W) {
