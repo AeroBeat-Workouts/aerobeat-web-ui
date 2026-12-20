@@ -169,7 +169,6 @@ export function headerUtilities({ kit }, utilities = []) {
     // Read the live icon so persistent mode buttons retain their native VR copy.
     const tip = () => {
       const utility = liveUtilities[i];
-      if (utility.icon === 'show-surroundings') return 'Show Surroundings';
       if (utility.icon === 'fullscreen') return 'Fullscreen';
       if (utility.icon === 'calibrate') return 'Calibrate';
       if (utility.icon === 'volume') return 'Volume';
@@ -183,7 +182,7 @@ export function headerUtilities({ kit }, utilities = []) {
       const index = liveUtilities.findIndex(item => item.id === utility.id), item = out[index];
       if (!item?.alive || item.removing) continue;
       const live = { ...liveUtilities[index] };
-      for (const key of ['icon', 'onSelect', 'selected', 'locked', 'disabled']) {
+      for (const key of ['icon', 'tip', 'onSelect', 'selected', 'locked', 'disabled']) {
         if (Object.hasOwn(utility, key)) live[key] = utility[key];
       }
       liveUtilities[index] = live;
