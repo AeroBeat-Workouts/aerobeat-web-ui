@@ -2,6 +2,8 @@
 
 ## Dec 19 — waiting for signed Home totals
 
+9:31 PM ET: Game DMm58crh and demo u6HFusBz changed despite unchanged badges. All eight Guest checks passed. Game stats stayed read-only after five clicks each on desktop and phone. Both builds passed Community tab isolation and phone carousel navigation. Game phone used landscape Mouse setup. Desktop Game Activity showed Unavailable, not a working feed. Evidence: `/tmp/home-b1916/latest192128`.
+
 7:04 PM ET: Game 2a7a7a9a+ (BL1-7JPR) passed Guest stat clicks and Community tab isolation on desktop and phone. The phone carousel passed after landscape Mouse setup. Demo unchanged. Evidence: `/tmp/home-b1916/latest191903`.
 
 UI fg2h and Assembly egxgb are integrated. Game 878a3fc7+ (ChzOkviq) passed Guest desktop and phone stat clicks, Community switching and phone carousel checks. Portrait Home passed after landscape Mouse setup. Phone fake webcam attempts reached sign-in before tab taps and do not count. Demo BXjr9OrL unchanged. Phone gohz #442 remains closed.
