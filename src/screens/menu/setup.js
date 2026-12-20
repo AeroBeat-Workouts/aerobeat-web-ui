@@ -7,10 +7,10 @@ export const MOUSE_WORKOUT_NOTICE = 'You can’t start a workout with a mouse. E
 
 /**
  * Hosts report which routes they can open, not whether permission was granted.
- * @param {{available:readonly string[],input?:string|null,handle?:string|null,lockedInput?:string|null,busy:boolean}} state
+ * @param {{available:readonly string[],input?:string|null,handle?:string|null,lockedInput?:string|null,busy:boolean,arEnabled?:boolean}} state
  * @returns {import('./setup-contracts.js').SetupInputModel}
  */
-export function setupInputModel({ available, input, handle, lockedInput, busy }) {
+export function setupInputModel({ available, input, handle, lockedInput, busy, arEnabled }) {
   const name = handle?.split('#')[0];
   /** @param {'webcam'|'vr'|'mouse'} id @param {string} label */
   function choice(id, label) {
@@ -19,9 +19,17 @@ export function setupInputModel({ available, input, handle, lockedInput, busy })
       available: available.includes(id), disabled: locked,
       detail: locked ? 'Refresh this page to change input mode.' : null };
   }
+  /** @type {import('./setup-contracts.js').SetupInputChoice[]} */
+  const choices = [choice('webcam', 'Webcam'), choice('vr', 'VR')];
+  // Only Game supplies AR access. Both headset choices share the VR input lock.
+  if (arEnabled !== undefined) {
+    const ar = choice('vr', 'AR');
+    choices.push({ ...ar, id: 'ar', selected: input === 'ar', disabled: ar.disabled || !arEnabled,
+      detail: arEnabled ? ar.detail : 'Pro only' });
+  }
+  choices.push(choice('mouse', 'Mouse'));
   return { view: 'input', title: name ? `Welcome Back, ${name}` : 'Welcome To AeroBeat',
-    subtitle: null, busy, disabled: false, account: null,
-    choices: [choice('webcam', 'Webcam'), choice('vr', 'VR'), choice('mouse', 'Mouse')] };
+    subtitle: null, busy, disabled: false, account: null, choices };
 }
 
 const same = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
@@ -60,14 +68,14 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
       subtitle.length ? subY + (subtitle.length - 1) * subtitleSize * 1.3 + subtitleSize * .3 : 24);
     const nodes = [{ type: 'header', name: 'setup-header', x: c.x, y: headerH / 2, w: c.w, h: headerH, title, subtitle, subY, titleSize, subtitleSize, titleY }];
     function card(name, action, value, w, baseH, index = 0) {
-      const label = wrap(value.label, w - 48, labelSize, 700), detail = wrap(value.detail, w - 48, m.TEXT_MIN);
+      const label = wrap(value.label, w - 24, labelSize, 700), detail = wrap(value.detail, w - 48, m.TEXT_MIN);
       const extra = Math.max(0, label.length - 1) * labelSize * 1.25;
       const detailY = 126 + extra + (labelSize - m.H3) * 1.3;
       const copyEnd = Math.max(label.length ? 92 + extra + labelSize * .3 : 0,
         detail.length ? detailY + (detail.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3 : 0);
       return { type: 'card', name, action, id: value.id, index, label, detail, detailY, labelSize,
         w, h: Math.max(m.TARGET_MIN, baseH, (copyEnd + 8) / .62),
-        icon: value.kind === 'mouse' ? 'mouse' : value.kind === 'webcam' ? 'webcam' : 'headset' };
+        icon: value.id === 'ar' ? 'show-surroundings' : value.kind === 'mouse' ? 'mouse' : value.kind === 'webcam' ? 'webcam' : 'headset' };
     }
     function button(name, action, value, w, baseH) {
       let size = m.BODY, icon = action === 'camera' && value.kind === 'allowCamera' ? 'webcam' : null;
