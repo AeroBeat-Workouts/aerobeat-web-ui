@@ -66,6 +66,10 @@ The focused producer check is `npm run check:brand:browser`. Build without launc
 
 Home’s My Goal panel is read-only. Below Monday through Sunday, the first row shows Level and Points. The second shows Time (`progress.lifetimeWorkoutMinutes`, rounded to minutes and displayed as `4h:29m`) and estimated Calories (`progress.lifetimeEstimatedCalories`). Level and Points use compact notation. Home, Account and workout Results display numeric calorie estimates to the nearest whole kcal without changing the supplied values. A dash marks missing data; zero remains visible.
 
+## Preview score hover text
+
+Hosts may provide `modifiers[].scoreLine` and `playlist.songs[].modeScoreLines` (keyed by mode ID). Preview appends that copy as the last tooltip line; mode copy comes only from the selected song. `selectedSongId` identifies the host's displayed song board (null for Playlist), independently of the song editor. Omit unknown or score-neutral factors. The host must derive values from the scorer, not a duplicate table. The presenter calculates no score and starts no chart request. Tooltip wrapping preserves explicit line breaks.
+
 ## Native screen presenters (additive)
 
 `createComingSoonScreen({ kit }, { model })` from `@aerobeat/web-ui/screens` draws the Lobby construction hat panel. The host owns Back and navigation. At mount, `model.name` sets the part prefix and `x`, `y`, `w`, `h` can override the profile’s centre layout. `update({ title, message })` replaces the displayed copy without remounting. Omitted fields default to “Lobby” and “Something new is on the way.”

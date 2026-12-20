@@ -23,13 +23,13 @@
  * @typedef {PreviewChoice & Readonly<{
  * kind?:'video'|'one-handed'|'lane-changes'|'obstacles'|'no-bombs'|'knee-strikes'|'playback-speed',
  * hand?:'off'|'left'|'right'|null,rate?:1|1.25|0.75|null,
- * lane?:PreviewLane|null,options?:ReadonlyArray<PreviewLaneOption>
+ * lane?:PreviewLane|null,options?:ReadonlyArray<PreviewLaneOption>,scoreLine?:string
  * }>} PreviewModifier
  * @typedef {Readonly<{difficulty:PreviewDifficulty,charts:PreviewCharts,chartsLocked:boolean,beatsaverAvailable?:boolean,beatsaverDifficulties?:ReadonlyArray<number>}>} PreviewSettings
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
  * @typedef {Readonly<{id:string,label:string,disabled?:boolean}>} PreviewReportOption
  * @typedef {Readonly<{playing:boolean,enabled:boolean,reason?:string|null}>} PreviewAudio
- * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:import('./contracts.js').CoverArtwork|null,largeArtwork?:()=>import('./contracts.js').CoverArtwork|null|undefined,description?:string|null,audioPreview?:PreviewAudio|null,playedBefore?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
+ * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:import('./contracts.js').CoverArtwork|null,largeArtwork?:()=>import('./contracts.js').CoverArtwork|null|undefined,description?:string|null,audioPreview?:PreviewAudio|null,modeScoreLines?:Readonly<Record<string,string>>,playedBefore?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
  * @typedef {Readonly<{id:string,name:string,summary:string,artwork:import('./contracts.js').CoverArtwork|null,largeArtwork?:()=>import('./contracts.js').CoverArtwork|null|undefined,saved:boolean|null,providerIcons?:Partial<Record<PreviewCharts,CanvasImageSource|null>>,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,completedSongCount?:number|null,completedOn?:string|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
@@ -42,7 +42,7 @@
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
  * modifiers:ReadonlyArray<PreviewModifier>,settings:PreviewSettings,theme:PreviewTheme|null,
  * progress:PreviewProgress,start:PreviewStart,busy:boolean,message:string|null,
- * initialPanel?:'results'|'workout'|'playlist',initialSongId?:string
+ * initialPanel?:'results'|'workout'|'playlist',initialSongId?:string,selectedSongId?:string|null
  * }>} PreviewModel
  *
  * The free playlist and song pickers send difficulty and provider together.
@@ -74,6 +74,12 @@
  * The host supplies authentication, service availability and device-local facts.
  * No sample scores, clock or saved-state inference.
  * Mode detail is hover-only; the Settings panel has no visible mode-detail row.
+ * Optional modifier.scoreLine is scorer-owned display copy appended on its own last
+ * tooltip line. song.modeScoreLines maps mode IDs to host-computed fairness copy;
+ * only the selected song contributes it. selectedSongId identifies the host's
+ * displayed song board (null for Playlist); an open song editor takes precedence.
+ * Missing metadata omits the line.
+ * The presenter never calculates factors or starts chart requests.
  * Theme reason is optional
  * host hover copy, independent of enabled/locked/disabled and entitlement policy.
  * `busy` suppresses domain changes, never fabricates ready/play success.

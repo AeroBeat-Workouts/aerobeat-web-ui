@@ -585,7 +585,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               () => [{ ...state()[0], locked: read().kind !== 'lane-changes' && read().locked }]);
           }
           // On phones the tabs occupy the space above the panel. Use the empty end of its heading.
-          hoverTip(kit, target, () => modifierTip(read()), isSeated(read())
+          hoverTip(kit, target, () => [modifierTip(read()), read().scoreLine].filter(Boolean).join('\n'), isSeated(read())
             ? { anchor: group, width: 332, insideTopRight: narrow, gap: narrow ? 8 : m.TARGET_GAP } : undefined);
           return split ? [it, target] : [it];
         };
@@ -642,7 +642,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             }
           }, () => [...Object.values(read()), presentedModeSelected(view.modes, read())], () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }]);
           it.label = read().label; motion.it = it; modeAnimations.set(read().id, motion);
-          hoverTip(kit, it, () => read().reason ?? read().detail ?? read().label);
+          hoverTip(kit, it, () => [read().reason ?? read().detail ?? read().label,
+            view.playlist.songs.find(s => s.id === (ui.song ?? view.selectedSongId))?.modeScoreLines?.[read().id]].filter(Boolean).join('\n'));
           return it;
         });
     }

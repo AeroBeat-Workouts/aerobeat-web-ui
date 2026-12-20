@@ -1077,7 +1077,7 @@ try {
   // Approved AR utility: host-owned on/off state and the existing native Pro-lock route.
   const arActions = [], arStrokes = [], savedStroke = g.stroke;
   g.stroke = path => { arStrokes.push([g.strokeStyle, g.lineWidth, path]); savedStroke.call(g, path); };
-  const arUtility = Object.freeze({ id: 'surroundings', icon: 'show-surroundings', selected: false, locked: false,
+  const arUtility = Object.freeze({ id: 'surroundings', icon: 'show-surroundings', tip: 'Show Surroundings', selected: false, locked: false,
     onSelect: (part, input) => arActions.push([part, input]) });
   const arBars = api.buildHomeV2Bars({ kit: liveKit, menu: runtime }, { utilities: [arUtility,
     { id: 'ar-locked', icon: 'show-surroundings', selected: true, locked: true,
@@ -1107,7 +1107,7 @@ try {
   for (const part of liveKit.items) if (part.target) part.target.hover = part.target.live = false;
   surroundings.target.hover = surroundings.target.live = true;
   textDraws.length = 0; tick(.1);
-  assert.ok(textDraws.some(([text]) => text === 'Show Surroundings'), 'Default hover uses the exact approved name');
+  assert.ok(textDraws.some(([text]) => text === 'Show Surroundings'), 'Host-provided hover uses the exact approved name');
   surroundings.target.hover = surroundings.target.live = false;
   arBars.update({ utilities: [{ id: 'surroundings', locked: true }] });
   assert.equal(surroundings.locked, true);
@@ -4485,6 +4485,36 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             // Approved25 design migration: mode detail is hover-only; internal workout key is unchanged.
             assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail'), 'Settings has no visible mode-detail row'); assert.ok(painted(find('preview-workout')).text.some(t => t.value === 'Settings')); if (profile === 'mobile') assert.deepEqual(painted(find('preview-tab-workout')).text.map(t => t.value), ['Settings']);
             for (const choice of model.modes.slice(0, 2)) { const mode = seek(`preview-mode-${choice.id}`); for (const t of menu.hands.targets) t.hover = false; mode.show = mode.want = 1; mode.target.hover = mode.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.ok(tip); assert.equal(painted(tip).text.map(t => t.value).join(' '), choice.detail, 'Actual mode hover retains supplied detail'); mode.target.hover = false; api.updateV2Common(scoped, .1); } metadata();
+            // wv8t: scorer-owned copy remains a separate final line, and updates live.
+            {
+              const hoverLines = p => {
+                for (const t of menu.hands.targets) t.hover = false;
+                p.show = p.want = 1; p.target.hover = p.target.live = true;
+                api.updateV2Common(scoped, .1);
+                const tip = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
+                const lines = painted(tip).text.map(t => t.value);
+                p.target.hover = false; api.updateV2Common(scoped, .1);
+                return lines;
+              };
+              for (const scoreLine of ['0.7× score', '1.08× score', '1.11× score', '0.95× score', '0.9× score', undefined]) {
+                s.update({ ...model, modifiers: model.modifiers.map((c, i) => i ? c : { ...c, scoreLine }) });
+                const lines = hoverLines(seek(`preview-mod-${model.modifiers[0].id}`));
+                if (scoreLine) assert.equal(lines.at(-1), scoreLine, 'Supplied score copy occupies its own final line');
+                else assert.ok(lines.every(line => !line.includes('× score')), 'Omitted score copy disappears');
+              }
+              const mode = model.modes[0], chosen = model.playlist.songs[0];
+              const facts = { ...model, playlist: { ...model.playlist, songs: model.playlist.songs.map(c => c.id === chosen.id
+                ? { ...c, modeScoreLines: { [mode.id]: '1.38× score' } } : c) } };
+              s.update(facts);
+              assert.ok(hoverLines(seek(`preview-mode-${mode.id}`)).every(line => !line.includes('× score')), 'No selected song means no mode factor');
+              s.update({ ...facts, selectedSongId: chosen.id });
+              assert.equal(hoverLines(seek(`preview-mode-${mode.id}`)).at(-1), '1.38× score', 'Selected-song mode ID supplies the final line');
+              s.update({ ...model, selectedSongId: chosen.id });
+              assert.ok(hoverLines(seek(`preview-mode-${mode.id}`)).every(line => !line.includes('× score')), 'Unknown selected metadata removes the line');
+              s.update({ ...facts, selectedSongId: null });
+              assert.ok(hoverLines(seek(`preview-mode-${mode.id}`)).every(line => !line.includes('× score')), 'Playlist board has no selected-song factor');
+              s.update(model); narrow('workout');
+            }
             {
               const theme = seek('preview-theme'); assert.ok(theme.locked && model.theme.enabled); actualBadge(theme, painted(theme), m);
               assert.deepEqual(painted(theme).text.map(t => t.value), ['Use Theme'], 'Theme name stays hover-only');

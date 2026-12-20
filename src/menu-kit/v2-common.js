@@ -44,7 +44,7 @@ const tooltips = new WeakMap();
 // This remains local to the existing tooltip's full-copy measurement path.
 function tooltipLines(g, value, width, size) {
   const lines = [];
-  for (const line of wrapLines(g, value, width, { size, weight: 700 })) {
+  for (const line of String(value).split(/\r?\n/).flatMap(paragraph => wrapLines(g, paragraph, width, { size, weight: 700 }))) {
     g.font = `700 ${size}px ${FONT}`;
     let chunk = '';
     for (const char of Array.from(line)) {

@@ -7,7 +7,7 @@ Publisher: pico/session-81cfd4e4-cb92-4d8b-81e1-1457b99971a5.
 
 ## Current decision and next check
 
-Append score information to existing tooltip copy, without changing controls, placement, or scoring policy. Read factors from the same implementation used by the scorer. Next check: settle the shared scorer export and selected-song metadata contract, then exercise real Preview tooltips.
+Append score information to existing tooltip copy, without changing controls, placement, or scoring policy. Read factors from the same implementation used by the scorer. Next check: run the corrected source regression, then build exact Game+UI on Spark-C and exercise real Preview tooltips. The selected song is the host's displayed song board, not only the modal editor.
 
 Approved baseline: UI 5daa926, Game 4a67a8f6. Preserve published AR utility tooltip behavior. Stay out of kit.js and the keyboard Lead's tooltip-placement.js / v2-common placement blocks.
 
@@ -24,8 +24,8 @@ Derrick's words, relayed by bb75 at 11:52 AM ET: "For each modifier and game mod
 
 ## Tasks
 
-1. In progress: coordinate shared files, record Bead and source baseline, establish scorer-owned table/factor contract.
-2. Pending: minimal content/model plumbing and focused existing regression tests.
+1. Complete: coordinate shared files, record Bead and source baseline, establish scorer-owned table/factor contract.
+2. In progress: minimal content/model plumbing and focused existing regression tests.
 3. Pending: CPU-only Spark-C build and actual desktop plus straight-on/angled IWER tooltip journeys; capture real artifacts.
 4. Pending: fresh independent artifact review, documentation, push coherent commits, publisher handoff, and verify both Latest surfaces before closure.
 
@@ -46,4 +46,8 @@ No design mockup is newly declared: this is the approved additive text change to
 
 ## Results
 
-No product edits or acceptance claimed yet. Existing completed Preview/Scoreboard/provider delivery remains closed and is not reopened by this assignment.
+December20, 12:54 PM ET restart recovery: verified coder child 8e5c4c67-72af-4869-b037-531d2851298d exists (ready), resumed same child. Lost bash-59 has no surviving job and Game worktree is absent; coder authorized to finish creation at approved baseline. UI now consumes modifier.scoreLine and selected song.modeScoreLines, with tooltip-local explicit newline wrapping; no placement/kit changes. Focused existing-validator regressions and README contract added; validation next on Spark-C. Claim confirmed live. Prior completed delivery remains closed. Native create_goal refused (requires direct top-level human turn); no goal authority workaround. Timer schedule-137 remains armed, native recovery-owner hold unchanged.
+
+December20, 1:07 PM ET: full menu-kit validator passes on Spark-C (source-only), including five modifier lines, live omission and host selectedSongId mode mapping across desktop/VR/mobile recorder profiles. Fixed an existing AR test fixture to provide the now-host-owned tooltip; unchanged baseline failed identically before that correction. Diagnosis in 2026-12-20-tooltip-validator-diagnosis.md. SelectedSongId is needed because opening the editor suspends Settings; no modal guard or layout changed. Coder8e5c running Game extraction/host/tests; coder2cc2f84e-2947-41f9-957d-b41162f07af9 verified running for publisher-requested isolated Demo adapter at b1d29f9 (no genuine Demo mode metadata => omission). Parent owns real build/IWER evidence; approved supplier archives and baseline Game staged on Spark-C.
+
+Acceptance tracker owner: pico/session-06f3d9d1-7928-4bf7-9598-040351850733. Prospective wv8t rows: wv8t-scorer-parity, wv8t-desktop, wv8t-iwer, wv8t-latest-game, wv8t-latest-ui. Historical rows retained unchanged; source-only pass is not installed acceptance.
