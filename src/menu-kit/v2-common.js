@@ -160,8 +160,8 @@ function placeTooltip(kit, tip, source, width, height, { gap, insideTopRight }) 
   for (const x of [-width / 2, width / 2]) for (const y of [-height / 2, height / 2]) {
     offsets.push(right.clone().mulScalar(x).add(down.clone().mulScalar(y)));
   }
-  // Phone width has little room beside controls: cover as little of the others as possible (qbk9u).
-  const avoid = kit.metrics?.id === 'mobile' ? coveredControls(kit, tip, source) : null;
+  // Phone and VR panels have little room beside controls: cover as little of the others as possible (qbk9u).
+  const avoid = kit.metrics?.id === 'mobile' || kit.metrics?.id === 'vr' ? coveredControls(kit, tip, source) : null;
   const fit = fitTooltip(ctx, pc, source, tip.depth, origin, offsets, gap, insideTopRight, avoid);
   if (!fit) return false;
   tip.root.setLocalScale(tip.px * fit.scale, tip.px * fit.scale, tip.px * fit.scale);
