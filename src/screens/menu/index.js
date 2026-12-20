@@ -3,6 +3,7 @@ export { workoutGrade } from './workout-grade.js';
 // Native screen presenters only. No application boot, element registration or services.
 export { createDraft } from './create-draft.js';
 export { createIconSelectorScreen } from './icon-selector.js';
+export { paintAvatarIcon as paintClassicAvatarIcon } from './avatar-art.js';
 export { createSettingsAchievementsScreen } from './settings-achievements.js';
 /** @typedef {import('./contracts.js').HomeModel} HomeModel */
 /** @typedef {import('./contracts.js').HomeActions} HomeActions */

@@ -1,5 +1,5 @@
 // @ts-check
-// Private approved vector art, shared by this screen's grid, achievement rows and profile.
+// Approved vector art shared by the icon grid, achievement rows and profile.
 import { C, T, palette, strokeWidth } from '../../menu-kit/index.js';
 export function paintAvatarIcon(g, icon, cx, cy, r, m) {
   if (!icon || !(r > 0)) return;
