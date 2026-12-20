@@ -945,6 +945,10 @@ try {
       assert.equal(it.frameEntity, snapshot[i].frame); assert.equal(it.target, snapshot[i].target);
       assert.deepEqual([it.base.x, it.base.y, it.base.z], snapshot[i].base); assert.deepEqual(it.plate.scale, snapshot[i].scale);
       assert.equal(it.framed, !!row.border);
+      const seasonal = ['christmas-lights', 'gold-sparkle'].includes(row.border);
+      const halfDepth = it.frameEntity.render.meshInstances[0].mesh.dimensions[2];
+      assert.equal(it.frameEntity.localPosition[2] + (seasonal ? halfDepth : 0), it.plate.localPosition[2],
+        `${row.id}: seasonal cap or native glass center must meet the face`);
       assert.equal(it.plateMat.options.fragmentGLSL, row.border ? FACE : 'texture');
       assert.equal(it.frameEntity.render.meshInstances[0].material, row.border ? it.frameMat : it.nativeFrameMat);
       if (row.border) {
@@ -971,6 +975,7 @@ try {
   reduced = false; tick(.05); assert.equal(late.frameMat.params.get('uTime'), .1);
   assert.equal(textures.length, uploads); assert.equal(contentDraws, draws, 'Ticks never redraw or upload content');
   api.setTheme('frutiger-aqua');
+  assert.equal(late.frameEntity.localPosition[2], 0, 'Switching back restores native glass depth');
   assert.ok([...liveKit.items].every(it => it.plateMat === it.nativePlateMat && !it.framed));
 
   // Actual shared wrapper: BOTH native mouse and tracked wrists emit raw dwell.

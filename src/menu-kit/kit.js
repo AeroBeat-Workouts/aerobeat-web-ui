@@ -434,6 +434,9 @@ void main() {
     it.plateMat = it.hasCover ? it.coverMat : framed ? it.framedPlateMat : it.nativePlateMat;
     setPartMaterial(it.plate, it.plateMat);
     if (it.frameEntity) {
+      // Seasonal paint lives on the front cap. Align it with the face, not the slab center.
+      const seasonal = framed && (theme.border === 'christmas-lights' || theme.border === 'gold-sparkle');
+      it.frameEntity.setLocalPosition(0, 0, seasonal ? -it.frameHalfDepth : 0);
       it.frameEntity.enabled = !framed || theme.border !== 'white-lacquer';
       setPartMaterial(it.frameEntity, framed ? it.frameMat : it.nativeFrameMat);
     }
@@ -574,7 +577,7 @@ void main() {
       const pad = o.kind === 'panel' ? PANEL_FRAME_OUTSET : 6, r = o.kind === 'panel' ? 12 : Math.min((h + 2 * pad) / 2, (w + 2 * pad) / 2), hz = o.kind === 'panel' ? 12 : r;
       const gm = glass(o.kind === 'panel' ? 0.05 : 0.06, 1); it.glassMats.push(gm); it.mats.push(gm);
       const slab = new pc.Entity('slab'); inner.addChild(slab);
-      if (o.kind === 'panel') { it.frameEntity = slab; it.nativeFrameMat = gm; }
+      if (o.kind === 'panel') { it.frameEntity = slab; it.frameHalfDepth = hz; it.nativeFrameMat = gm; }
       partRender(it, slab, box(w / 2 + pad, h / 2 + pad, hz, r, o.kind === 'panel'), gm, order + 1);
       plate.setLocalPosition(0, 0, 0);
     } else if (o.kind === 'bubble') {

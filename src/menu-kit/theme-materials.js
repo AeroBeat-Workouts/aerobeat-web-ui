@@ -29,7 +29,7 @@ float sd(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+le
 float ring(vec2 p,float r){return 1.-smoothstep(${(STROKE_MIN / 2).toFixed(1)},${STROKE_MIN.toFixed(1)},abs(length(p)-r));}
 void main(){
  vec2 halfSize=uFrameSize*.5;
- // The slab front is ahead of the face: remove its center at every depth.
+ // Leave the opening clear at every depth, including the seasonal cap on the face.
  if(sd(vLocal.xy,halfSize-10.,8.)<0.)discard;
  // Seasonal paint replaces the generic outer glass; other styles keep their padded slab.
  bool sourceRim=sd(vLocal.xy,halfSize,18.)<=0.;
