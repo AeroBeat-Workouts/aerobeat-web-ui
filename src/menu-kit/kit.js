@@ -26,11 +26,13 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const approach = (cur, to, dt, rate = 10) => cur + (to - cur) * Math.min(1, dt * rate);
 const easeOutBack = (x) => { x = clamp01(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
-export function makeCanvas(w, h, draw, S = 2) {
-  const c = document.createElement('canvas');
-  c.width = Math.max(2, Math.ceil(w * S)); c.height = Math.max(2, Math.ceil(h * S));
+export function makeCanvas(w, h, draw, S = 2, previous = null) {
+  const c = previous ?? document.createElement('canvas');
+  const width = Math.max(2, Math.ceil(w * S)), height = Math.max(2, Math.ceil(h * S));
   const g = c.getContext('2d');
   if (!g) throw new Error('Menu kit requires a Canvas 2D context');
+  if (previous && c.width === width && c.height === height && g.reset) g.reset();
+  else { c.width = width; c.height = height; }
   g.scale(S, S); draw(g, w, h);
   return c;
 }
@@ -626,7 +628,7 @@ void main() {
               g.stroke(); g.restore();
             }
           } finally { if (cropped) g.restore(); }
-        }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3));
+        }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3), o.live ? it.canvas : null);
       } finally {
         it.toggleSlots.length = drawBox.toggleIndex;
         TEXT_BOX.current = previousBox;

@@ -178,6 +178,10 @@ function buildPlaying(kit, menu, model, actions) {
       const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, hudPlate: true });
       return { panel, plate };
     }
+    // The same video element survives many HUD updates. Track its last painted frame.
+    const frameNumber = video => !video?.videoWidth || !video.videoHeight || video.readyState < 2
+      ? null : video.getVideoPlaybackQuality?.().totalVideoFrames ?? NaN;
+    let paintedFrame = screen && frameNumber(state.videoFrame);
     const player = screen && part(kit, 'hud-center-video', 800, screen.y, screen.width, screen.height, (g, W, H) => {
       const frame = state.videoFrame;
       if (!frame?.videoWidth || !frame.videoHeight || frame.readyState < 2) return;
@@ -191,7 +195,7 @@ function buildPlaying(kit, menu, model, actions) {
       rr(g, pad, pad, width, height, 28); g.clip();
       g.drawImage(frame, pad, pad, width, height);
       g.restore();
-    }, undefined, { kind: 'plate', noMat: true, panel: false, frontFacing: true, hudPlate: true, depth: depth(800, screen.y) });
+    }, undefined, { kind: 'plate', live: true, noMat: true, panel: false, frontFacing: true, hudPlate: true, depth: depth(800, screen.y) });
     const score = group('hud-panel', 'hud-score', left(), scoreH, drawScore);
     // At 20 m the flat song card crosses the water at Level. Keep world depth for hands.
     const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong, vr ? 20 : 12);
@@ -263,7 +267,11 @@ function buildPlaying(kit, menu, model, actions) {
       }
       // Unlike the side cards, the standalone video has no panel to rotate it.
       player?.root.setRotation(kit.ctx.cameraRotation);
-      if (player && (state.videoFrame || old.videoFrame)) player.redraw();
+      if (player && (state.videoFrame || old.videoFrame)) {
+        const frame = frameNumber(state.videoFrame);
+        if (state.videoFrame !== old.videoFrame || frame !== paintedFrame) player.redraw();
+        paintedFrame = frame;
+      }
       pause.gestureHold = opacity(state.pause.holdProgress);
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);

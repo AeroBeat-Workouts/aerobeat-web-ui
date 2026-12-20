@@ -45,6 +45,29 @@ test('VR center video follows HUD yaw like the score', () => {
   }
 });
 
+test('VR center video redraws only for a new frame or when cleared', () => {
+  const { screen, model, find } = playing();
+  const player = find('hud-center-video');
+  let redraws = 0, totalVideoFrames = 12;
+  player.redraw = () => { redraws++; };
+  const videoFrame = {
+    readyState: 4, videoWidth: 1920, videoHeight: 1080, currentTime: 0.5,
+    getVideoPlaybackQuality: () => ({ totalVideoFrames })
+  };
+  screen.update({ ...model, videoFrame });
+  assert.equal(redraws, 1, 'first ready frame');
+  videoFrame.currentTime += 0.01;
+  screen.update({ ...model, videoFrame });
+  assert.equal(redraws, 1, 'playback time advanced but the frame did not');
+  totalVideoFrames++;
+  screen.update({ ...model, videoFrame });
+  assert.equal(redraws, 2, 'new frame on the same video element');
+  screen.update({ ...model, videoFrame: null });
+  assert.equal(redraws, 3, 'clear the last video frame');
+  screen.update({ ...model, videoFrame: null });
+  assert.equal(redraws, 3, 'already clear');
+});
+
 test('shared panel follows changing natural video dimensions without stretching', () => {
   const { screen, model, find } = playing();
   const player = find('hud-center-video');
