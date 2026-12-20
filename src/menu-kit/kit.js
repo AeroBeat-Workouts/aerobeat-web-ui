@@ -320,7 +320,11 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   keep(ctx.quad);
   const SPHERE = keep(sphereMesh(ctx.mesh));
   const boxCache = new Map();
-  const box = (hx, hy, hz, r) => { const k = [hx, hy, hz, r].map((v) => Math.round(v)).join(); if (!boxCache.has(k)) boxCache.set(k, keep(roundedBox(ctx.mesh, hx, hy, hz, r).mesh)); return boxCache.get(k); };
+  const box = (hx, hy, hz, r, panel) => {
+    const k = [hx, hy, hz, r].map(Math.round).concat(Number(panel)).join();
+    if (!boxCache.has(k)) boxCache.set(k, keep(roundedBox(ctx.mesh, hx, hy, hz, r, 5, panel).mesh));
+    return boxCache.get(k);
+  };
   const torusCache = new Map();
   const torus = (R, r) => { const k = R + ',' + r; if (!torusCache.has(k)) torusCache.set(k, keep(torusMesh(ctx.mesh, R, r, 96, 22))); return torusCache.get(k); };
 
@@ -571,7 +575,7 @@ void main() {
       const gm = glass(o.kind === 'panel' ? 0.05 : 0.06, 1); it.glassMats.push(gm); it.mats.push(gm);
       const slab = new pc.Entity('slab'); inner.addChild(slab);
       if (o.kind === 'panel') { it.frameEntity = slab; it.nativeFrameMat = gm; }
-      partRender(it, slab, box(w / 2 + pad, h / 2 + pad, hz, r), gm, order + 1);
+      partRender(it, slab, box(w / 2 + pad, h / 2 + pad, hz, r, o.kind === 'panel'), gm, order + 1);
       plate.setLocalPosition(0, 0, 0);
     } else if (o.kind === 'bubble') {
       const gm = glass(0.07, 1); it.glassMats.push(gm); it.mats.push(gm);
