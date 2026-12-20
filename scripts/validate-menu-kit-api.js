@@ -2857,10 +2857,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const tile = params(home, 'v2-card-0-0');
         assert.deepEqual(tile.get('uCrop'), [.5, 1]);
         assert.ok(params(home, 'v2-card-0-2').get('uFade')[2] > 0, 'Partial roulette cover fades with ink');
-        const replace = heroArtwork => home.update({ ...model, rows: [{ id: 'gpu', cards: [{ ...cards[0], heroArtwork }, ...cards.slice(1)] }] });
+        assert.equal(tile.get('uCover'), small.coverTexture, 'Focus falls back to the small cover');
+        const replace = heroArtwork => home.update({ ...model, rows: [{ id: 'gpu', cards: [
+          { ...cards[0], heroArtwork }, { ...cards[1], heroArtwork: large }, ...cards.slice(2)
+        ] }] });
         replace(large);
         assert.equal(params(home, 'v2-hero').get('uCover'), large.coverTexture);
-        assert.equal(tile.get('uCover'), small.coverTexture);
+        assert.equal(tile.get('uCover'), large.coverTexture, 'Focus shares the hero texture');
+        assert.equal(params(home, 'v2-card-0-1').get('uCover'), small.coverTexture, 'Neighbor ignores available hero artwork');
         replace({ width: 256, height: 256 });
         assert.ok(!params(home, 'v2-hero').has('uCover'), 'Image restores ordinary canvas material');
         assert.equal(hero.canvas.height, Math.ceil(hero.h * 2), 'Fallback restores full canvas height');
