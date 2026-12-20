@@ -2,7 +2,7 @@
 // Canonical Theme list/preview body. Catalog, policy and actual theme changes are host-owned.
 import { part, button, disableTarget, movingPart, scrollMotion, attachScrollTicker,
   panelSwitcher, NARROW, homeV2Chevron, T, FONT, palette, rr, clipped,
-  coverRect, wrapLines, strokeWidth, rowBackground, toggle } from '../../menu-kit/index.js';
+  coverRect, wrapLines, strokeWidth } from '../../menu-kit/index.js';
 import { hasHostStatus, hostStatus } from './host-status.js';
 
 /**
@@ -20,15 +20,15 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     const gap = Math.max(32, m.TARGET_GAP);
     const list = { x: narrow ? c.x : c.x - 280 - gap / 2, w: narrow ? c.w : 760 };
     const preview = { x: narrow ? c.x : c.x + 380 + gap / 2, w: narrow ? c.w : 560 };
-    const reactive = s.reactive != null, status = hasHostStatus(s);
+    const status = hasHostStatus(s);
     const catalogBottom = bottom - PAD - (status ? m.TARGET_MIN + m.TARGET_GAP : 0);
     const rowH = Math.max(142, m.TARGET_MIN), pitch = rowH + m.TARGET_GAP;
     const rowTop = top + PAD + m.TARGET_MIN + m.TARGET_GAP, room = catalogBottom - rowTop;
     const count = s.themes.length;
     const visible = count * pitch - m.TARGET_GAP <= room + 0.5 ? count
       : Math.max(1, Math.floor((room - m.TARGET_MIN + 0.5) / pitch));
-    return { m, L, c, narrow, top, bottom, list, preview, reactive, status, catalogBottom, rowH, pitch, rowTop, visible, limit: Math.max(0, count - visible),
-      shape: [m.id, ...Object.values(m), L.left, L.footerY, c.x, c.w, top, bottom, narrow ? tab : '', reactive, Boolean(s.showBack), s.message || '', s.error || '', ...s.themes.map(t => t.id)] };
+    return { m, L, c, narrow, top, bottom, list, preview, status, catalogBottom, rowH, pitch, rowTop, visible, limit: Math.max(0, count - visible),
+      shape: [m.id, ...Object.values(m), L.left, L.footerY, c.x, c.w, top, bottom, narrow ? tab : '', Boolean(s.showBack), s.message || '', s.error || '', ...s.themes.map(t => t.id)] };
   }
   function install(next) {
     const saved = offset; let candidate;
@@ -42,13 +42,11 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     try { install(latest); } catch (error) { tab = prior; throw error; }
   }
   function buildBody(initial) {
-    let snapshot = initial, dead = false, stopTick, motion, previewPanel, switchPart, reactivePart, back;
-    const geo = geometry(snapshot), { m, L, c, narrow, top, bottom, list, preview, reactive, status, catalogBottom, rowH, pitch, rowTop, visible, limit } = geo;
+    let snapshot = initial, dead = false, stopTick, motion, previewPanel, switchPart, back;
+    const geo = geometry(snapshot), { m, L, c, narrow, top, bottom, list, preview, status, catalogBottom, rowH, pitch, rowTop, visible, limit } = geo;
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set();
     const chosen = () => snapshot.themes.find(t => t.selected);
     const browseBlocked = entry => Boolean(snapshot.disabled || entry.disabled || !actions.selectTheme);
-    const reactiveBlocked = () => snapshot.disabled || typeof snapshot.reactive?.value !== 'boolean'
-      || snapshot.reactive.enabled !== true || typeof actions.setReactive !== 'function';
     const switchBlocked = () => {
       const entry = chosen();
       return !entry || entry.current || entry.disabled || snapshot.disabled || snapshot.switchDisabled !== false
@@ -83,7 +81,6 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     }
     function refresh() {
       motion?.paint();
-      if (reactivePart) disableTarget(menu, reactivePart, Boolean(reactiveBlocked()));
       if (switchPart) {
         const entry = chosen(), currentTheme = Boolean(entry?.current);
         switchPart.locked = Boolean(entry && !currentTheme && !snapshot.switchRestriction && snapshot.switchLocked === true);
@@ -148,9 +145,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         const inner = preview.w - PAD * 2;
         const artTop = PAD + m.TARGET_MIN + 12, descSize = Math.max(m.TEXT_MIN, 30), ctaTop = bottom - PAD - m.TARGET_MIN;
         const statusTop = ctaTop - m.TARGET_GAP - m.TARGET_MIN;
-        const reactiveH = Math.max(m.TARGET_MIN, m.BODY + m.TEXT_MIN + 24);
-        const controlsTop = status ? statusTop : ctaTop;
-        const copyBottom = reactive ? controlsTop - m.TARGET_GAP - reactiveH : controlsTop;
+        const copyBottom = status ? statusTop : ctaTop;
         const originalArtH = Math.min(300, Math.round(inner * 9 / 16));
         const artH = Math.max(1, Math.min(originalArtH, copyBottom - top - m.TARGET_GAP - artTop - 16 - descSize * 2.6));
         previewPanel = panel('theme-preview', preview, (g) => {
@@ -174,23 +169,6 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
           if (!dead && !removed && !nativePart.disabled && !switchBlocked() && snapshot.switchLocked === false && entry) actions.switchTheme?.(entry.id, nativePart, input);
         }, { kind: 'plate', noMat: true, depth: 1.69, locked: Boolean(chosen() && !chosen().current && !snapshot.switchRestriction && snapshot.switchLocked) });
         switchPart.panel = previewPanel;
-        if (reactive) {
-          reactivePart = part(kit, 'theme-reactive', preview.x, copyBottom + reactiveH / 2, inner, reactiveH, (g, W, H) => {
-            rowBackground(g, W, H);
-            const scale = 1.4, switchW = 54 * scale, max = W - PAD * 2 - switchW - m.TARGET_GAP;
-            const { value, description } = snapshot.reactive;
-            const mid = H / 2 - (description ? (m.TEXT_MIN + 6) / 2 : 0);
-            T(g, 'Reactive', PAD, mid + m.BODY * 0.36, { size: m.BODY, color: palette.text, max });
-            if (description) T(g, description, PAD, H / 2 + (m.BODY + 6) / 2 + m.TEXT_MIN * 0.36, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max });
-            if (typeof value === 'boolean') toggle(g, W - PAD - switchW, H / 2 - 15 * scale, value, { scale });
-            else T(g, '—', W - PAD - switchW / 2, H / 2 + m.TEXT_MIN * 0.36, { size: m.TEXT_MIN, align: 'center', color: palette.mutedText });
-          }, (nativePart, input) => {
-            if (!dead && !removed && nativePart.alive && !nativePart.removing && !nativePart.hidden && !nativePart.disabled && !reactiveBlocked()) {
-              actions.setReactive?.(!snapshot.reactive.value, nativePart, input);
-            }
-          }, { kind: 'plate', noMat: true, depth: 1.7 });
-          reactivePart.panel = previewPanel;
-        }
         if (status) hostStatus(ctx, { id: 'theme-preview-status', model: snapshot, x: preview.x, top: statusTop,
           w: inner, h: m.TARGET_MIN, panel: previewPanel, motions, moving, alive: () => !dead && !removed });
       }
@@ -215,8 +193,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         const old = prior.themes.find(t => t.selected), nextSelected = chosen();
         const previewChanged = old?.id !== nextSelected?.id || old?.label !== nextSelected?.label || old?.decodedCover !== nextSelected?.decodedCover || old?.fallbackColors !== nextSelected?.fallbackColors || old?.description !== nextSelected?.description || prior.switchRestriction !== next.switchRestriction;
         const switchChanged = old?.id !== nextSelected?.id || old?.current !== nextSelected?.current || old?.disabled !== nextSelected?.disabled || prior.disabled !== next.disabled || prior.switchDisabled !== next.switchDisabled || prior.switchLocked !== next.switchLocked || prior.switchRestriction !== next.switchRestriction;
-        const reactiveChanged = prior.reactive?.value !== next.reactive?.value || prior.reactive?.enabled !== next.reactive?.enabled || prior.reactive?.description !== next.reactive?.description || prior.disabled !== next.disabled;
-        refresh(); if (previewChanged) previewPanel?.redraw(); if (switchChanged) switchPart?.redraw(); if (reactiveChanged) reactivePart?.redraw();
+        refresh(); if (previewChanged) previewPanel?.redraw(); if (switchChanged) switchPart?.redraw();
       },
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
