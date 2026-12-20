@@ -933,7 +933,7 @@ try {
     base: [it.base.x, it.base.y, it.base.z], scale: [...it.plate.scale] }));
   const nativeGeometry = renders.map(row => row.geometry);
   current.forEach((it, i) => assert.deepEqual(it.frameEntity.render.meshInstances[0].mesh.dimensions,
-    [dimensions[i][0] / 2 + 12, dimensions[i][1] / 2 + 12, 12, 12]));
+    [dimensions[i][0] / 2 + 12, dimensions[i][1] / 2 + 12, 12, 12, 5, true]));
   for (const row of api.themeList()) {
     const beforeDraws = contentDraws, beforeUploads = textures.length;
     api.setTheme(row.id);
