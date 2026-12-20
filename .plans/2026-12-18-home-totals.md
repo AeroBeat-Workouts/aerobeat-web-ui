@@ -2,6 +2,8 @@
 
 ## Dec 19 — waiting for signed Home totals
 
+7:04 PM ET: Game 2a7a7a9a+ (BL1-7JPR) passed Guest stat clicks and Community tab isolation on desktop and phone. The phone carousel passed after landscape Mouse setup. Demo unchanged. Evidence: `/tmp/home-b1916/latest191903`.
+
 UI fg2h and Assembly egxgb are integrated. Game 878a3fc7+ (ChzOkviq) passed Guest desktop and phone stat clicks, Community switching and phone carousel checks. Portrait Home passed after landscape Mouse setup. Phone fake webcam attempts reached sign-in before tab taps and do not count. Demo BXjr9OrL unchanged. Phone gohz #442 remains closed.
 
 Next: review 467’s authorized signed-in Latest evidence for lifetime Time and Calories. Verify the values are read-only before closing `signed` and `panel-served`. Guest and fixture results cannot replace this check. Earlier editor and tooltip requirements are retired.
