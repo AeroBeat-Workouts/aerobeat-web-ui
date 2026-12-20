@@ -12,6 +12,10 @@ The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. Th
 
 The theme list uses the available space down to the navigation buttons. Partially visible rows can fade into view, but only whole rows accept input. Aero’s white lacquer frame uses a four-pixel bevel without the outer glass slab. The panel keeps its original padding. The gloss adapts Biagio Scaglia’s Frutiger.js surfaces; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
+### Check panel edges in VR
+
+For each theme, open Home in stereo and compare with Aqua. Check straight on, then move your head 30–45° left, right, above and below the center panel, looking back at it. Turning in place misses the gap. In both eyes, check all edges and rounded corners of the main panel, side panels and bars. No scenery should show between the frame and its backing. Check that Winter lights and New Year's gold still animate, Aero keeps its thin white bevel and switching back restores Aqua glass.
+
 ## Native target eligibility
 
 A selectable menu-kit part writes `Boolean(part.disabled)` to the handle returned by `menu.addTarget(...)` immediately after registration and on explicit `part.set({ disabled })` updates. Hosts returning a separate drawing-state wrapper must provide a writable `disabled` getter/setter that forwards to the actual native hit-test registration. A direct registration handle works unchanged. Disabled parts must be excluded from native hover/picking, not merely rejected after selection. The existing activation guard also remains in place.
