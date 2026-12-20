@@ -1087,6 +1087,18 @@ try {
   assert.equal(initialLocked.locked, true, 'Initial Pro entitlement reaches the native part before first paint');
   assert.ok(initialLocked.target, 'Locked utilities retain their native input target');
   for (const part of arBars) part.show = part.want = 1;
+  const footerPaints = [];
+  for (const part of arBars.filter(p => p.key.startsWith('v2-nav-'))) {
+    const redraw = part.redraw.bind(part);
+    part.redraw = () => { footerPaints.push(part.key); redraw(); };
+  }
+  arBars.update({ utilities: [{ id: 'surroundings', selected: false }] });
+  assert.deepEqual(footerPaints, [], 'Cover refresh utility sync must not repaint navigation');
+  arBars.update({ selected: 'home' });
+  assert.ok(footerPaints.includes('v2-nav-home') && !footerPaints.includes('v2-nav-bg'));
+  footerPaints.length = 0;
+  arBars.update({ selected: 'home' });
+  assert.deepEqual(footerPaints, [], 'Unchanged selection leaves footer textures alone');
   const arIdentity = arBars.map(part => [part, part.root, part.target, part.x, part.y, part.w, part.h]);
   const arTargets = runtime.hands.targets.length, arParts = liveKit.items.size;
   const selectedStroke = (part = surroundings) => {

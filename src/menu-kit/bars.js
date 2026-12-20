@@ -296,9 +296,11 @@ export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected,
   const bars = [...top, ...footer];
   return Object.assign(bars, { closeMore: footer.closeMore, isMoreOpen: footer.isMoreOpen, dispose: footer.dispose, layout: layoutFor(ctx.kit),
     update(patch = {}) {
+      const selectionChanged = Object.hasOwn(patch, 'selected') && navigation.selected !== patch.selected;
       if (Object.hasOwn(patch, 'selected')) { navigation.selected = patch.selected; footer.closeMore(); }
       top.update(patch);
-      for (const item of footer) if (item.alive && !item.removing) item.redraw();
+      // Utility updates never change navigation ink. The first part is the static background.
+      if (selectionChanged) for (const item of footer.slice(1)) if (item.alive && !item.removing) item.redraw();
     },
   });
 }
