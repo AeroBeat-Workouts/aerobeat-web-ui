@@ -73,6 +73,8 @@ export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap, insideT
   if (insideTopRight) candidates.unshift({ x: rightEdge - gap - r, y: top + gap - t });
   // avoid (design-pixel rectangles relative to origin): other live controls. Prefer the in-view
   // placement that covers the least of them, keeping the normal order on ties.
+  // With nowhere clear beside it, the text may sit over its own source instead of a neighbour.
+  if (avoid) candidates.push({ x, y: (top + bottom - t - b) / 2 });
   const covered = c => (avoid ?? []).reduce((sum, a) => sum + Math.max(0, Math.min(c.x + r, a.right) - Math.max(c.x + l, a.left))
     * Math.max(0, Math.min(c.y + b, a.bottom) - Math.max(c.y + t, a.top)), 0);
   let chosen = candidates.filter(allowed.inside).map(c => ({ c, area: covered(c) }))
