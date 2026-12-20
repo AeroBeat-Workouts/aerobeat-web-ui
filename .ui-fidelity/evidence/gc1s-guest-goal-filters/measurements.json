@@ -1,0 +1,4424 @@
+[
+  {
+    "state": "game-guest-desktop-goal",
+    "demo_only": [],
+    "game_only": [],
+    "reference": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/filters408/check-demo-guest-desktop-goal.png",
+    "real": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game408/check-game-guest-desktop-goal.png",
+    "diff": "game-guest-desktop-goal-diff.png",
+    "reference_real_diff": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game-guest-desktop-goal-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        428,
+        34,
+        937,
+        136
+      ],
+      [
+        419,
+        23,
+        941,
+        127
+      ]
+    ],
+    "pixels_changed_percent": 61.841,
+    "mean_absolute_RGB_percent": 4.272,
+    "regions_changed_percent": {
+      "y=0:250": 75.574,
+      "y=250:500": 48.816,
+      "y=500:750": 55.951,
+      "y=750:1000": 69.066
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "v2-header-bg",
+        "w",
+        760,
+        760,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "w",
+        960,
+        960,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "h",
+        124,
+        124,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "w",
+        105,
+        105,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "x",
+        883.5,
+        883.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "w",
+        97,
+        97,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "x",
+        392.5,
+        392.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "w",
+        113,
+        113,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "x",
+        640.5,
+        640.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "w",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "x",
+        764,
+        764,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "w",
+        163,
+        163,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "x",
+        1033.5,
+        1033.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "w",
+        111,
+        111,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "x",
+        512.5,
+        512.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "w",
+        125,
+        125,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "x",
+        1193.5,
+        1193.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "w",
+        520,
+        520,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "x",
+        680,
+        680,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "w",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "x",
+        1056,
+        1056,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "w",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "x",
+        984,
+        984,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "w",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "x",
+        1128,
+        1128,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-1",
+        "w",
+        88,
+        88,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-1",
+        "h",
+        110,
+        110,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-1",
+        "x",
+        488,
+        488,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-1",
+        "y",
+        549,
+        549,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-1",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-2",
+        "w",
+        88,
+        88,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-2",
+        "h",
+        110,
+        110,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-2",
+        "x",
+        592,
+        592,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-2",
+        "y",
+        549,
+        549,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-2",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-3",
+        "w",
+        88,
+        88,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-3",
+        "h",
+        110,
+        110,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-3",
+        "x",
+        696,
+        696,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-3",
+        "y",
+        549,
+        549,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-3",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-4",
+        "w",
+        88,
+        88,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-4",
+        "h",
+        110,
+        110,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-4",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-4",
+        "y",
+        549,
+        549,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-4",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-5",
+        "w",
+        88,
+        88,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-5",
+        "h",
+        110,
+        110,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-5",
+        "x",
+        904,
+        904,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-5",
+        "y",
+        549,
+        549,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-5",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-6",
+        "w",
+        88,
+        88,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-6",
+        "h",
+        110,
+        110,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-6",
+        "x",
+        1008,
+        1008,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-6",
+        "y",
+        549,
+        549,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-6",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-7",
+        "w",
+        88,
+        88,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-7",
+        "h",
+        110,
+        110,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-7",
+        "x",
+        1112,
+        1112,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-7",
+        "y",
+        549,
+        549,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-7",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-panel",
+        "w",
+        760,
+        760,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-panel",
+        "h",
+        646,
+        646,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-panel",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-panel",
+        "y",
+        489,
+        489,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-panel",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-summary",
+        "w",
+        216,
+        216,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-summary",
+        "h",
+        216,
+        216,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-summary",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-summary",
+        "y",
+        370,
+        370,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-summary",
+        "dominant opaque RGB",
+        "#385360",
+        "#385360",
+        "exact",
+        "pass"
+      ],
+      [
+        "document",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "game-guest-desktop-all",
+    "demo_only": [],
+    "game_only": [],
+    "reference": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/filters408/check-demo-guest-desktop-all.png",
+    "real": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game408/check-game-guest-desktop-all.png",
+    "diff": "game-guest-desktop-all-diff.png",
+    "reference_real_diff": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game-guest-desktop-all-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        428,
+        34,
+        937,
+        136
+      ],
+      [
+        419,
+        23,
+        941,
+        127
+      ]
+    ],
+    "pixels_changed_percent": 38.719,
+    "mean_absolute_RGB_percent": 4.803,
+    "regions_changed_percent": {
+      "y=0:250": 64.439,
+      "y=250:500": 23.584,
+      "y=500:750": 11.455,
+      "y=750:1000": 59.224
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "achievement-categories",
+        "w",
+        397.89473684210526,
+        397.89473684210526,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "h",
+        646,
+        646,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "x",
+        222.94736842105263,
+        222.94736842105263,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "y",
+        489,
+        489,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "w",
+        349.89473684210526,
+        349.89473684210526,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "x",
+        222.94736842105263,
+        222.94736842105263,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "y",
+        290,
+        290,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "w",
+        349.89473684210526,
+        349.89473684210526,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "x",
+        222.94736842105263,
+        222.94736842105263,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "y",
+        362,
+        362,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "w",
+        349.89473684210526,
+        349.89473684210526,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "x",
+        222.94736842105263,
+        222.94736842105263,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "y",
+        434,
+        434,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "w",
+        1114.1052631578948,
+        1114.1052631578948,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "h",
+        646,
+        646,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "x",
+        1018.9473684210527,
+        1018.9473684210527,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "y",
+        489,
+        489,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "w",
+        1066.1052631578948,
+        1066.1052631578948,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "h",
+        150,
+        150,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "x",
+        1018.9473684210527,
+        1018.9473684210527,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "y",
+        503,
+        503,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "dominant opaque RGB",
+        "#a6bac6",
+        "#a6bac6",
+        "exact",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "w",
+        1066.1052631578948,
+        1066.1052631578948,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "h",
+        150,
+        150,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "x",
+        1018.9473684210527,
+        1018.9473684210527,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "y",
+        337,
+        337,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "dominant opaque RGB",
+        "#ffc93c",
+        "#a6bac6",
+        "exact",
+        "fail"
+      ],
+      [
+        "v2-header-bg",
+        "w",
+        760,
+        760,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "w",
+        960,
+        960,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "h",
+        124,
+        124,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "w",
+        105,
+        105,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "x",
+        883.5,
+        883.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "w",
+        97,
+        97,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "x",
+        392.5,
+        392.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "w",
+        113,
+        113,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "x",
+        640.5,
+        640.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "w",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "x",
+        764,
+        764,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "w",
+        163,
+        163,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "x",
+        1033.5,
+        1033.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "w",
+        111,
+        111,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "x",
+        512.5,
+        512.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "w",
+        125,
+        125,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "x",
+        1193.5,
+        1193.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "w",
+        520,
+        520,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "x",
+        680,
+        680,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "w",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "x",
+        1056,
+        1056,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "w",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "x",
+        984,
+        984,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "w",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "x",
+        1128,
+        1128,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "document",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "game-guest-desktop-categories",
+    "demo_only": [],
+    "game_only": [],
+    "reference": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/filters408/check-demo-guest-desktop-categories.png",
+    "real": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game408/check-game-guest-desktop-categories.png",
+    "diff": "game-guest-desktop-categories-diff.png",
+    "reference_real_diff": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game-guest-desktop-categories-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        428,
+        34,
+        937,
+        136
+      ],
+      [
+        419,
+        23,
+        941,
+        127
+      ]
+    ],
+    "pixels_changed_percent": 38.691,
+    "mean_absolute_RGB_percent": 4.809,
+    "regions_changed_percent": {
+      "y=0:250": 64.454,
+      "y=250:500": 23.583,
+      "y=500:750": 11.453,
+      "y=750:1000": 59.107
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "achievement-categories",
+        "w",
+        397.89473684210526,
+        397.89473684210526,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "h",
+        646,
+        646,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "x",
+        222.94736842105263,
+        222.94736842105263,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "y",
+        489,
+        489,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "w",
+        349.89473684210526,
+        349.89473684210526,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "x",
+        222.94736842105263,
+        222.94736842105263,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "y",
+        290,
+        290,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "w",
+        349.89473684210526,
+        349.89473684210526,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "x",
+        222.94736842105263,
+        222.94736842105263,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "y",
+        362,
+        362,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "w",
+        349.89473684210526,
+        349.89473684210526,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "x",
+        222.94736842105263,
+        222.94736842105263,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "y",
+        434,
+        434,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "w",
+        1114.1052631578948,
+        1114.1052631578948,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "h",
+        646,
+        646,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "x",
+        1018.9473684210527,
+        1018.9473684210527,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "y",
+        489,
+        489,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "w",
+        1066.1052631578948,
+        1066.1052631578948,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "h",
+        150,
+        150,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "x",
+        1018.9473684210527,
+        1018.9473684210527,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "y",
+        503,
+        503,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "dominant opaque RGB",
+        "#a6bac6",
+        "#a6bac6",
+        "exact",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "w",
+        1066.1052631578948,
+        1066.1052631578948,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "h",
+        150,
+        150,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "x",
+        1018.9473684210527,
+        1018.9473684210527,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "y",
+        337,
+        337,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "dominant opaque RGB",
+        "#ffc93c",
+        "#a6bac6",
+        "exact",
+        "fail"
+      ],
+      [
+        "v2-header-bg",
+        "w",
+        760,
+        760,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "w",
+        960,
+        960,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "h",
+        124,
+        124,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "w",
+        105,
+        105,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "x",
+        883.5,
+        883.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-create",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "w",
+        97,
+        97,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "x",
+        392.5,
+        392.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "w",
+        113,
+        113,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "x",
+        640.5,
+        640.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "w",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "x",
+        764,
+        764,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "w",
+        163,
+        163,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "x",
+        1033.5,
+        1033.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-recordings",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "w",
+        111,
+        111,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "x",
+        512.5,
+        512.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "w",
+        125,
+        125,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "x",
+        1193.5,
+        1193.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "y",
+        914,
+        914,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-settings",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "w",
+        520,
+        520,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "x",
+        680,
+        680,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "w",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "x",
+        1056,
+        1056,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "w",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "x",
+        984,
+        984,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "w",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "h",
+        56,
+        56,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "x",
+        1128,
+        1128,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "y",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "document",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "game-guest-phone-goal",
+    "demo_only": [],
+    "game_only": [],
+    "reference": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/filters408/check-demo-guest-phone-goal.png",
+    "real": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game408/check-game-guest-phone-goal.png",
+    "diff": "game-guest-phone-goal-diff.png",
+    "reference_real_diff": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game-guest-phone-goal-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        20,
+        28,
+        197,
+        89
+      ],
+      [
+        14,
+        13,
+        197,
+        77
+      ]
+    ],
+    "pixels_changed_percent": 36.336,
+    "mean_absolute_RGB_percent": 5.505,
+    "regions_changed_percent": {
+      "y=0:211": 49.199,
+      "y=211:422": 33.107,
+      "y=422:633": 13.654,
+      "y=633:844": 51.587
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "v2-header-bg",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "h",
+        124,
+        124,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "w",
+        91.6,
+        91.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "x",
+        569.8,
+        569.8,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "w",
+        109.6,
+        109.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "x",
+        810,
+        810,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "w",
+        97.6,
+        97.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "x",
+        929.6,
+        929.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "w",
+        81.6,
+        81.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "x",
+        1035.2,
+        1035.2,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "w",
+        107.6,
+        107.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "x",
+        685.4,
+        685.4,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "w",
+        303,
+        303,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "x",
+        651.5,
+        651.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "w",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "x",
+        947.5,
+        947.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "w",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "x",
+        856.5,
+        856.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "w",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "x",
+        1038.5,
+        1038.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-1",
+        "w",
+        126,
+        126,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-1",
+        "h",
+        90,
+        90,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-1",
+        "x",
+        587,
+        587,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-1",
+        "y",
+        337.8307692307692,
+        337.8307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-1",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-2",
+        "w",
+        126,
+        126,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-2",
+        "h",
+        90,
+        90,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-2",
+        "x",
+        729,
+        729,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-2",
+        "y",
+        337.8307692307692,
+        337.8307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-2",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-3",
+        "w",
+        126,
+        126,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-3",
+        "h",
+        90,
+        90,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-3",
+        "x",
+        871,
+        871,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-3",
+        "y",
+        337.8307692307692,
+        337.8307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-3",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-4",
+        "w",
+        126,
+        126,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-4",
+        "h",
+        90,
+        90,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-4",
+        "x",
+        1013,
+        1013,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-4",
+        "y",
+        337.8307692307692,
+        337.8307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-4",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-5",
+        "w",
+        126,
+        126,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-5",
+        "h",
+        90,
+        90,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-5",
+        "x",
+        658,
+        658,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-5",
+        "y",
+        443.8307692307692,
+        443.8307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-5",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-6",
+        "w",
+        126,
+        126,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-6",
+        "h",
+        90,
+        90,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-6",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-6",
+        "y",
+        443.8307692307692,
+        443.8307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-6",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-7",
+        "w",
+        126,
+        126,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-7",
+        "h",
+        90,
+        90,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-7",
+        "x",
+        942,
+        942,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-7",
+        "y",
+        443.8307692307692,
+        443.8307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-7",
+        "dominant opaque RGB",
+        "#b4c5cf",
+        "#b4c5cf",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-panel",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-panel",
+        "h",
+        1048.3384615384616,
+        1048.3384615384616,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-panel",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-panel",
+        "y",
+        489,
+        489,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-panel",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "weekly-goal-summary",
+        "w",
+        216,
+        216,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-summary",
+        "h",
+        216,
+        216,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-summary",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-summary",
+        "y",
+        168.8307692307692,
+        168.8307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "weekly-goal-summary",
+        "dominant opaque RGB",
+        "#385360",
+        "#385360",
+        "exact",
+        "pass"
+      ],
+      [
+        "document",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "game-guest-phone-all",
+    "demo_only": [],
+    "game_only": [],
+    "reference": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/filters408/check-demo-guest-phone-all.png",
+    "real": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game408/check-game-guest-phone-all.png",
+    "diff": "game-guest-phone-all-diff.png",
+    "reference_real_diff": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game-guest-phone-all-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        20,
+        28,
+        197,
+        89
+      ],
+      [
+        14,
+        13,
+        197,
+        77
+      ]
+    ],
+    "pixels_changed_percent": 39.943,
+    "mean_absolute_RGB_percent": 6.232,
+    "regions_changed_percent": {
+      "y=0:211": 65.531,
+      "y=211:422": 33.166,
+      "y=422:633": 14.218,
+      "y=633:844": 51.24
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "settings-achievements",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "h",
+        904.3384615384616,
+        904.3384615384616,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements",
+        "y",
+        561,
+        561,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "w",
+        552,
+        552,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "h",
+        150,
+        150,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "y",
+        464.8307692307692,
+        464.8307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-aero",
+        "dominant opaque RGB",
+        "#a6bac6",
+        "#a6bac6",
+        "exact",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "w",
+        552,
+        552,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "h",
+        150,
+        150,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "y",
+        298.8307692307692,
+        298.8307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-first-steps",
+        "dominant opaque RGB",
+        "#ffc93c",
+        "#a6bac6",
+        "exact",
+        "fail"
+      ],
+      [
+        "settings-achievements-tab-categories",
+        "w",
+        168,
+        168,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-categories",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-categories",
+        "x",
+        708,
+        708,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-categories",
+        "y",
+        16.830769230769192,
+        16.830769230769192,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-categories",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-rows",
+        "w",
+        168,
+        168,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-rows",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-rows",
+        "x",
+        892,
+        892,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-rows",
+        "y",
+        16.830769230769192,
+        16.830769230769192,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-rows",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "settings-achievements-tabs-bg",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tabs-bg",
+        "h",
+        104,
+        104,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tabs-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tabs-bg",
+        "y",
+        16.830769230769192,
+        16.830769230769192,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tabs-bg",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "h",
+        124,
+        124,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "w",
+        91.6,
+        91.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "x",
+        569.8,
+        569.8,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "w",
+        109.6,
+        109.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "x",
+        810,
+        810,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "w",
+        97.6,
+        97.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "x",
+        929.6,
+        929.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "w",
+        81.6,
+        81.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "x",
+        1035.2,
+        1035.2,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "w",
+        107.6,
+        107.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "x",
+        685.4,
+        685.4,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "w",
+        303,
+        303,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "x",
+        651.5,
+        651.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "w",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "x",
+        947.5,
+        947.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "w",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "x",
+        856.5,
+        856.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "w",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "x",
+        1038.5,
+        1038.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "document",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  },
+  {
+    "state": "game-guest-phone-categories",
+    "demo_only": [],
+    "game_only": [],
+    "reference": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/filters408/check-demo-guest-phone-categories.png",
+    "real": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game408/check-game-guest-phone-categories.png",
+    "diff": "game-guest-phone-categories-diff.png",
+    "reference_real_diff": "/home/derrick/.dsh/projects/aerobeat/.review/ui92-410/game-guest-phone-categories-pair.png",
+    "masked_boxes_inclusive": [
+      [
+        20,
+        28,
+        197,
+        89
+      ],
+      [
+        14,
+        13,
+        197,
+        77
+      ]
+    ],
+    "pixels_changed_percent": 39.199,
+    "mean_absolute_RGB_percent": 6.178,
+    "regions_changed_percent": {
+      "y=0:211": 65.532,
+      "y=211:422": 30.807,
+      "y=422:633": 13.64,
+      "y=633:844": 51.327
+    },
+    "columns": [
+      "key",
+      "property",
+      "reference",
+      "actual",
+      "tolerance",
+      "result"
+    ],
+    "tokens": [
+      [
+        "achievement-categories",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "h",
+        904.3384615384616,
+        904.3384615384616,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "y",
+        561,
+        561,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "w",
+        552,
+        552,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "y",
+        261.3307692307692,
+        261.3307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-0",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "w",
+        552,
+        552,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "y",
+        352.3307692307692,
+        352.3307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-1",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "w",
+        552,
+        552,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "y",
+        443.3307692307692,
+        443.3307692307692,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "achievement-categories-2",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-categories",
+        "w",
+        168,
+        168,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-categories",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-categories",
+        "x",
+        708,
+        708,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-categories",
+        "y",
+        16.830769230769192,
+        16.830769230769192,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-categories",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-rows",
+        "w",
+        168,
+        168,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-rows",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-rows",
+        "x",
+        892,
+        892,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-rows",
+        "y",
+        16.830769230769192,
+        16.830769230769192,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tab-rows",
+        "dominant opaque RGB",
+        "#f6f9fc",
+        "#f6f9fc",
+        "exact",
+        "pass"
+      ],
+      [
+        "settings-achievements-tabs-bg",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tabs-bg",
+        "h",
+        104,
+        104,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tabs-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tabs-bg",
+        "y",
+        16.830769230769192,
+        16.830769230769192,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "settings-achievements-tabs-bg",
+        "dominant opaque RGB",
+        "#0b4566",
+        "#0b4566",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-header-bg",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "w",
+        600,
+        600,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "h",
+        124,
+        124,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "x",
+        800,
+        800,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-bg",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "w",
+        91.6,
+        91.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "x",
+        569.8,
+        569.8,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-home",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "w",
+        109.6,
+        109.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "x",
+        810,
+        810,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-library",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "w",
+        97.6,
+        97.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "x",
+        929.6,
+        929.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-lobby",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "w",
+        81.6,
+        81.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "x",
+        1035.2,
+        1035.2,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-more",
+        "dominant opaque RGB",
+        "#ffd978",
+        "#ffd978",
+        "exact",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "w",
+        107.6,
+        107.6,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "h",
+        100,
+        100,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "x",
+        685.4,
+        685.4,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-nav-search",
+        "y",
+        1115.1692307692308,
+        1115.1692307692308,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "w",
+        303,
+        303,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "h",
+        102,
+        102,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "x",
+        651.5,
+        651.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-top-bar",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "w",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "x",
+        947.5,
+        947.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-calibrate",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "w",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "x",
+        856.5,
+        856.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-mode",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "w",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "h",
+        75,
+        75,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "x",
+        1038.5,
+        1038.5,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "v2-utility-sound",
+        "y",
+        -126.16923076923081,
+        -126.16923076923081,
+        "\u00b11 logical px",
+        "pass"
+      ],
+      [
+        "document",
+        "Aqua Sans loaded",
+        true,
+        true,
+        "family available",
+        "pass"
+      ]
+    ]
+  }
+]
