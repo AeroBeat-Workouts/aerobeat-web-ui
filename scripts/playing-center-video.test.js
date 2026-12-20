@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createPlayingScreen } from '../src/screens/menu/playing.js';
 import { palette } from '../src/menu-kit/index.js';
 
-function playing(id = 'vr') {
+function playing(id = 'vr', artwork) {
   const kit = {
     metrics: { id, TEXT_MIN: 32, TARGET_MIN: 88, TARGET_GAP: 28 },
     layout: { top: 0, inset: 20, bottom: 900 }, items: [],
@@ -14,7 +14,7 @@ function playing(id = 'vr') {
       return item;
     }
   };
-  const model = { pause: {}, glance: {}, playlistId: 'p', songId: 's' };
+  const model = { pause: {}, glance: {}, playlistId: 'p', songId: 's', artwork };
   const screen = createPlayingScreen({ kit }, { model, actions: {} });
   return { screen, model, ctx: kit.ctx, find: name => screen.parts.find(it => it.name === name) };
 }
@@ -43,6 +43,20 @@ test('VR center video follows HUD yaw like the score', () => {
     assert.deepEqual(player.base.position, ctx.worldAt(player.x, player.y, player.depth));
     assert.deepEqual(player.root.rotation, ctx.cameraRotation);
   }
+});
+
+test('song progress invalidates the plate by visible distance, not each clock tick', () => {
+  const { screen, model, find } = playing('vr', {});
+  let draws = 0;
+  find('hud-song').redraw = () => { draws++; };
+  for (let i = 0; i <= 10; i++) screen.update({ ...model, progress: i / 10000 });
+  assert.equal(draws, 0, 'under half a pixel on the 432-unit track');
+  screen.update({ ...model, progress: 1 / 432 });
+  assert.equal(draws, 1, 'small steps accumulate');
+  screen.update({ ...model, progress: 1 / 432, time: '0:01' });
+  assert.equal(draws, 2, 'time stays current');
+  screen.update({ ...model, progress: 1 / 432, time: '0:01', artwork: {} });
+  assert.equal(draws, 3, 'new cover is not deferred');
 });
 
 test('VR center video redraws only for a new frame or when cleared', () => {

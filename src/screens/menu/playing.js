@@ -277,7 +277,10 @@ function buildPlaying(kit, menu, model, actions) {
       const changed = keys => keys.some(key => old[key] !== state[key]);
       const feverChanged = fever(old) !== fever(state) || pulse(old) !== pulse(state);
       if (feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
-      if ((!player && state.videoFrame) || feverChanged || changed(['title', 'artist', 'artwork', 'videoFrame', 'progress', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
+      // A clock tick need not repaint the whole cover for subpixel movement.
+      const progressPixel = value => Math.round((w - 48) * opacity(value));
+      if ((!player && state.videoFrame) || feverChanged || progressPixel(old.progress) !== progressPixel(state.progress)
+        || changed(['title', 'artist', 'artwork', 'videoFrame', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
     }
     update(model);
     return { profile: m.id, hasMedia, parts, update, reveal(options) { if (!removed) kit.reveal(parts, options); }, remove };
