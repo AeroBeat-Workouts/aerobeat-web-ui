@@ -797,6 +797,7 @@ class UnitEntity {
   getPosition() { return this.node.getPosition(); }
   getWorldTransform() { return this.node.getWorldTransform(); }
   setRotation(rotation) { if (rotation) this.node.setRotation(rotation); }
+  getRotation() { return this.node.getRotation(); }
   setLocalEulerAngles(...angles) { this.node.setLocalEulerAngles(...angles); }
   rotateLocal(...angles) { this.rotation = angles; this.node.rotateLocal(...angles); }
   setLocalPosition(...xyz) { this.localPosition = xyz; this.node.setLocalPosition(...xyz); }
@@ -845,7 +846,7 @@ function unitLayerRuntime(runtime) {
   runtime.app.scene = { layers };
   return runtime;
 }
-const pc = { Entity: UnitEntity, Vec3: UnitVec3, Mat4: mathPC.Mat4, ShaderMaterial: UnitMaterial, Layer: UnitLayer, SORTMODE_MANUAL: 1,
+const pc = { Entity: UnitEntity, Vec3: UnitVec3, Mat4: mathPC.Mat4, Quat: mathPC.Quat, ShaderMaterial: UnitMaterial, Layer: UnitLayer, SORTMODE_MANUAL: 1,
   Color: class { fromString(hex) {
     [this.r, this.g, this.b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return this;
   } }, BLEND_PREMULTIPLIED: 'premultiplied', CULLFACE_BACK: mathPC.CULLFACE_BACK, CULLFACE_NONE: mathPC.CULLFACE_NONE };
@@ -1478,16 +1479,17 @@ try {
     }
   };
   const beforeKeyboard = liveKit.items.size, xrDrafts = [], xrSearches = [], xrCanceled = [];
-  const searchBounds = liveKit.layout.columns([500, 1020])[1];
   const field = { id: 'search-field-id', name: 'search-field' };
-  const stopSearch = entry.requestQuery({ value: 'daft', part: field, bounds: { x: searchBounds.x, y: searchBounds.y, w: searchBounds.w, h: searchBounds.h },
+  const stopSearch = entry.requestQuery({ value: 'daft', part: field,
     onChange: value => xrDrafts.push(value), onSubmit: value => xrSearches.push(value), onCancel: value => xrCanceled.push(value) });
   assert.equal(inputs.size, 0, 'XR Search creates no DOM input');
   assert.equal(globalThis.document.activeElement, null, 'XR Search never focuses a DOM input');
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const searchKeys = qkeys();
   assert.equal(searchKeys.find(it => it.name === 'keyboard-slab').text, 'daft', 'The keyboard readout starts from the existing query');
-  checkKeys(searchKeys, searchBounds, 'Search results column');
+  // gtj6w.1: the keyboard floats in world space, off every menu panel.
+  checkKeys(searchKeys, { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }, 'World keyboard', 0);
+  assert.ok(searchKeys.every(it => it.panel === false && !it.containingPanel), 'World keyboard is never projected onto a panel');
   const searchKey = name => searchKeys.find(it => it.name === name);
   pressOn(field.id); pressOn(null);
   for (let i = 0; i < 4; i++) searchKey('key-back').target.onSelect('ray');
@@ -1559,14 +1561,13 @@ try {
   assert.deepEqual(xrCommits, ['dance', '', 'abcde', 'queen', 'rock', 'pop'], 'Native search commits the final bounded DOM value once without an input event');
   runtime.xr.active = true;
   // Names keep literal underscores (Quest symbols page) and the supplied length limit.
-  const nameBounds = { x: 800, w: 1140, y: liveKit.layout.centre.bottom - 283, h: 566, inner: 0, depth: 1.8 };
   const namesChanged = [], namesSubmitted = [], namesCanceled = [];
-  const stopName = entry.requestQuery({ mode: 'name', value: 'ab', maxLength: 3, bounds: nameBounds,
+  const stopName = entry.requestQuery({ mode: 'name', value: 'ab', maxLength: 3,
     onChange: value => namesChanged.push(value), onSubmit: value => namesSubmitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const nameParts = qkeys(); assert.equal(inputs.size, 0, 'XR names use world parts, not a DOM input');
-  checkKeys(nameParts, { left: nameBounds.x - nameBounds.w / 2, right: nameBounds.x + nameBounds.w / 2, top: nameBounds.y - nameBounds.h / 2, bottom: nameBounds.y + nameBounds.h / 2 }, 'Handle', 0);
-  assert.ok(nameParts.every(it => it.depth === 1.8), 'Keyboard shares the owning panel depth');
+  checkKeys(nameParts, { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }, 'Handle', 0);
+  assert.ok(nameParts.every(it => it.depth === 0.45 && it.panel === false), 'Handle keyboard floats 0.45 m away, off the panels');
   const nameKey = name => nameParts.find(it => it.name === name);
   nameKey('key-symbols').target.onSelect('ray'); nameKey('key-shift').target.onSelect('ray');
   assert.equal(namesChanged.at(-1), 'ab_', 'Name mode keeps a literal underscore');
@@ -1578,12 +1579,12 @@ try {
   assert.deepEqual(namesSubmitted, ['ab1']); assert.equal(liveKit.items.size, beforeKeyboard);
   // Email flanks the space bar with @ and . keys.
   const emailsChanged = [], emailsSubmitted = [], emailsCanceled = [];
-  const stopEmail = entry.requestQuery({ mode: 'email', value: 'a', maxLength: 8, bounds: nameBounds,
+  const stopEmail = entry.requestQuery({ mode: 'email', value: 'a', maxLength: 8,
     onChange: value => emailsChanged.push(value), onSubmit: value => emailsSubmitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const emailParts = qkeys(), emailKey = name => emailParts.find(it => it.name === name);
   assert.equal(inputs.size, 0); assert.ok(emailKey('key-email-at') && emailKey('key-email-dot'));
-  checkKeys(emailParts, { left: nameBounds.x - nameBounds.w / 2, right: nameBounds.x + nameBounds.w / 2, top: nameBounds.y - nameBounds.h / 2, bottom: nameBounds.y + nameBounds.h / 2 }, 'Email', 0);
+  checkKeys(emailParts, { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }, 'Email', 0);
   for (const name of ['key-b', 'key-email-at', 'key-q', 'key-email-dot', 'key-c']) emailKey(name).target.onSelect('ray');
   assert.equal(emailsChanged.at(-1), 'ab@q.c', 'Email types @ and .');
   for (const name of ['key-x', 'key-y', 'key-z']) emailKey(name).target.onSelect('ray');
@@ -3318,10 +3319,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             s.update(model(14)); const rows = s.parts.filter(p => p.scrollList === 'results'), expected = capacity(14), retained = s.parts.slice(), targets = retained.map(p => p.target);
             if (profile === 'vr') {
               const down = find('search-results-down');
+              // gtj6w.1: the world keyboard floats below the panels, so results stay usable while typing.
               s.update({ ...model(14), typing: true }); settle();
-              assert.ok(down.hidden && down.target.disabled);
+              assert.ok(!down.hidden && !down.target.disabled, 'XR typing keeps the native Down target');
               s.update(model(14)); settle();
-              assert.ok(!down.hidden && !down.target.disabled, 'Submitting an XR query restores the native Down target');
+              assert.ok(!down.hidden && !down.target.disabled);
             }
             const cover = painted(rows[0]), check = shape => shape.op === 'stroke' && shape.color === api.palette.highlight;
             assert.equal(cover.text.map(t => t.value).join(' '), 'Mix0 • 12 min');
@@ -3344,13 +3346,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             for (const [key, action] of [['prev', 'prev'], ['next', 'next']]) { const p = find(`search-page-${key}`); select(p); assert.deepEqual(calls.at(-1), [action, paging.paging.id, p, 'ray']); assert.ok(p.w >= searchKit.metrics.TARGET_MIN && p.h >= searchKit.metrics.TARGET_MIN); assert.ok(p.y + p.h / 2 <= find('search-results').y + find('search-results').h / 2 - 24 + .5); const near = find(`search-results-${key === 'prev' ? 'up' : 'down'}`); assert.ok(key === 'prev' ? p.x + p.w / 2 <= near.x - near.w / 2 : p.x - p.w / 2 >= near.x + near.w / 2, 'Remote page targets do not overlap local scroll arrows'); }
             s.update({ ...paging, paging: { ...paging.paging, canPrevious: false, canNext: false } }); const n = calls.length; for (const key of ['prev', 'next']) { const p = find(`search-page-${key}`); assert.ok(p.disabled); select(p); } assert.equal(calls.length, n);
             if (profile === 'mobile') select(find('search-tab-filters')); const field = find('search-field'); select(field);
-            if (profile === 'vr') {
-              // gtj6w: VR Search asks for the Quest-style keyboard over the (hidden) results column, never clipped.
-              const results = find('search-results'), keys = calls.at(-1)[4];
-              assert.deepEqual(calls.at(-1).slice(0, 4), ['query', searchModel.query, field, 'ray']);
-              assert.deepEqual([keys.x, keys.y, keys.w, keys.h], [results.x, results.y, results.w, results.h], 'VR key panel takes the results column');
-              api.questKeyboard({ metrics: searchKit.metrics, layout: searchKit.layout, add: spec => ({ ...spec, set() {} }) }, { bounds: keys, onKey() {}, onDone() {} });
-            } else assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']);
+            // gtj6w.1: VR Search no longer reserves panel space; the keyboard floats in world space.
+            assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']);
             s.update({ ...paging, typing: true }); assert.equal(inputCleanups, 0);
             s.remove(); s.remove(); assert.equal(inputCleanups, 1); const count = calls.length; select(field); assert.equal(calls.length, count); assert.ok(chrome.alive && !chrome.removing); assert.equal(updates.size, baseline);
             const more = [], page = (n, state = {}) => ({ ...model(n), paging: { id: 'query', canNext: true, ...state } });
@@ -4404,8 +4401,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const field = find('search-field'), focused = painted(field); assert.ok(focused.shapes.some(shape => shape.op === 'stroke' && shape.color === api.palette.highlight)); const rectangles = [], fillRect = draw.fillRect; draw.fillRect = (x, y, w, h) => rectangles.push([x, y, w, h, draw.fillStyle]); try { field.redraw(); } finally { draw.fillRect = fillRect; } assert.ok(rectangles.some(r => r[2] === 2 && r[3] === 32 && r[4] === api.palette.highlight), 'Host typing paints the native focus ring AND caret, including flat VR-metric mode');
             narrow('results');
             if (xr) {
-              assert.ok(s.parts.filter(p => p.scrollList === 'results').every(p => p.hidden && p.disabled && p.target.disabled)); for (const key of ['up', 'down']) { const p = find(`search-results-${key}`); assert.ok(p.hidden && p.disabled); } for (const key of ['prev', 'next']) assert.ok(find(`search-page-${key}`).disabled);
-              const n = calls.length; for (const p of s.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name) || /^search-results-(up|down)$/.test(p.name))) select(p); assert.equal(calls.length, n);
+              // gtj6w.1: the world keyboard floats below the panels, so XR typing keeps results usable.
+              const p = find('search-result-0'); assert.ok(!p.disabled && !p.hidden && !p.target.disabled, 'XR typing keeps results selectable');
+              select(p); assert.deepEqual(calls.at(-1), ['result', model.results[0].id, p, 'ray']);
             } else {
               let p = find('search-result-0'); assert.ok(!p.disabled && !p.hidden); select(p); assert.deepEqual(calls.at(-1), ['result', model.results[0].id, p, 'ray']); narrow('results');
               const reached = new Set(); let steps = 0;
@@ -4426,7 +4424,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const patch of [{ disabled: true }, { feed: { ...model.feed, status: 'loading' } }]) { s.update({ ...model, ...patch }); const n = calls.length; for (const p of s.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name) || /^search-results-(up|down)$/.test(p.name))) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); }
               s.update(model); assert.ok(s.parts.some(p => p.scrollList === 'results' && !p.hidden && !p.disabled), 'Flat results recover after loading');
             }
-            s.update({ ...model, typing: false }); narrow('filters'); const liveField = find('search-field'); select(liveField); assert.deepEqual(calls.at(-1).slice(0, 4), ['query', model.query, liveField, 'ray']); assert.equal(calls.at(-1).length, menu.xr.active ? 5 : 4, 'Only XR Search passes key panel bounds'); s.update({ ...model, typing: true }); assert.equal(cleanups, 0); s.remove(); s.remove(); assert.equal(cleanups, 1); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
+            s.update({ ...model, typing: false }); narrow('filters'); const liveField = find('search-field'); select(liveField); assert.deepEqual(calls.at(-1).slice(0, 4), ['query', model.query, liveField, 'ray']); assert.equal(calls.at(-1).length, 4, 'Search passes no key panel bounds'); s.update({ ...model, typing: true }); assert.equal(cleanups, 0); s.remove(); s.remove(); assert.equal(cleanups, 1); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
             const candidate = createSearchScreen({ kit: scoped, menu }, { model: { ...model, initialPanel: 'results' }, actions: {} }); for (const p of candidate.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name))) { assert.ok(p.disabled); const n = calls.length; select(p); assert.equal(calls.length, n); } candidate.remove(); assert.equal(updates.size, baseline);
           } finally { scoped.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);

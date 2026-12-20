@@ -4,12 +4,14 @@ import { questKeyboard } from './quest-keyboard.js';
 
 /**
  * Flat requests focus a native input synchronously within the caller's trusted action.
- * Every XR request (Search, name, email) uses the in-world Quest-style keyboard: the
- * Quest system keyboard opens but delivers no text to the page, so XR never focuses a
- * DOM input. Like the system keyboard, Enter submits; the hide key, or a trigger press
- * on any other target than its keys and the opening field, closes it through onCancel
- * with the current value. The caller owns state and route/XR transitions; replacing
- * a request or disposing is silent.
+ * Every XR request (Search, name, email) uses the Quest-style keyboard floating in world
+ * space below the head, where the Quest system keyboard appears: that keyboard opens but
+ * delivers no text to the page, so XR never focuses a DOM input. Like the system keyboard,
+ * Enter submits; the hide key, or a trigger press on any other target than its keys and
+ * the opening field, closes it through onCancel with the current value.
+ * With tracked webcam wrists (camera menu controls other than mouse-only), a flat request
+ * also shows the keyboard along the bottom of the frame beside the focused native input.
+ * The caller owns state and route/XR transitions; replacing a request or disposing is silent.
  */
 export function createTextEntry(kit, menu) {
   let disposed = false;
@@ -24,7 +26,7 @@ export function createTextEntry(kit, menu) {
   }
 
   /** Start one request and return its idempotent, silent cleanup callback. */
-  function requestQuery({ value = '', part, onChange, onSubmit, onCancel, mode = 'query', label = mode === 'name' ? 'Name' : mode === 'email' ? 'Email' : 'Search', maxLength = 32, bounds }) {
+  function requestQuery({ value = '', part, onChange, onSubmit, onCancel, mode = 'query', label = mode === 'name' ? 'Name' : mode === 'email' ? 'Email' : 'Search', maxLength = 32 }) {
     if (disposed) throw new Error('Text entry is disposed');
     const isName = mode === 'name', isEmail = mode === 'email';
     active?.();
@@ -103,16 +105,24 @@ export function createTextEntry(kit, menu) {
     }
 
     active = cleanup;
-    if (menu.xr.active) {
+    const xr = menu.xr.active, webcam = !xr && menu.hands?.tracking === true;
+    function showKeyboard(options) {
       try {
-        keys = questKeyboard(kit, { bounds, mode, value: current, maxLength, doneName: 'keyboard-hide',
-          onKey: key => { if (!ended) set(key === 'back' ? current.slice(0, -1) : current + key); },
+        keys = questKeyboard(kit, { mode, value: current, maxLength, doneName: 'keyboard-hide', ...options,
+          onKey: key => {
+            if (ended) return;
+            set(key === 'back' ? current.slice(0, -1) : current + key);
+            if (input) input.value = current;
+          },
           onDone: submit, onHide: hide });
       } catch (error) {
         cleanup();
         throw error;
       }
       kit.reveal(keys, { delay: 0 });
+    }
+    if (xr) {
+      showKeyboard({ world: true });
       // Focus leaves the field on a fresh trigger press on any other target. The
       // opening press is still consumed on the first frame, so it is the baseline.
       // The field may be rebuilt while typing, so match it by part name.
@@ -141,6 +151,12 @@ export function createTextEntry(kit, menu) {
       for (const type of keyboardEvents) input.addEventListener(type, keyEvent);
       document.body.appendChild(input);
       input.focus({ preventScroll: true });
+      if (webcam) {
+        // Bottom of the design frame, clear of the field at the top of the panels.
+        const L = kit.layout, k = kit.metrics.TARGET_MIN, gap = kit.metrics.TARGET_GAP;
+        const slabH = 2 * gap + Math.round(k * 0.9) + gap + 4 * k + 3 * gap;
+        showKeyboard({ float: true, bounds: { x: 800, y: L.centre.bottom - slabH / 2, w: 1600, h: slabH, inner: 0, depth: 1.1 } });
+      }
     }
     return cleanup;
   }

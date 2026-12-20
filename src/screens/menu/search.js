@@ -29,14 +29,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
   function startInput(p, input) {
     if (snapshot.queryDisabled || (menu.xr.active && snapshot.typing)) return;
     stopInput(); const start = epoch;
-    // XR typing hides the results, so the world key panel takes the results column.
-    const end = menu.xr.active ? actions.requestQuery?.(snapshot.query, p, input, keyBounds()) : actions.requestQuery?.(snapshot.query, p, input);
+    const end = actions.requestQuery?.(snapshot.query, p, input);
     if (typeof end === 'function') { if (removed || epoch !== start) end(); else cleanup = end; }
-  }
-  function keyBounds() {
-    const L = kit.layout, narrow = kit.metrics.id === 'mobile', top = L.centre.top + (narrow ? NARROW.sectionH + 24 : 0);
-    const { x, w } = narrow ? { x: 800, w: L.centre.w } : L.columns([500, 1020])[1];
-    return { x, y: (top + L.centre.bottom) / 2, w, h: L.centre.bottom - top };
   }
   function build(area) {
     const before = new Set(kit.items), bindings = [], m = kit.metrics, L = kit.layout, narrow = m.id === 'mobile';
@@ -135,7 +129,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     function results() {
       const owner = part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top, undefined, undefined, { frontFacing: m.id === 'vr' });
       if (workspace) return workspace.render({ kit, x, width, first, pitch, hit, gap, bottom: bottom - pad, plate, snapshot });
-      const hidden = () => Boolean(menu.xr.active && snapshot.typing);
+      // The VR keyboard floats below the panels, so results stay visible while typing.
+      const hidden = () => false;
       const busy = () => Boolean(snapshot.disabled || hidden() || snapshot.feed.status === 'loading');
       const heading = H3 + 8, detail = Math.max(BODY, TEXT_MIN + 4), art = 2 * hit;
       const empty = part(kit, 'search-results-empty', x, (top + arrowY) / 2, width, art + heading + detail + 64, (g, W) => {

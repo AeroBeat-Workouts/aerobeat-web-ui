@@ -14,7 +14,7 @@ export function createLibraryScreen(context, { model, actions }) {
     feed: current.loading ? { status: 'loading' } : current.error ? { status: 'error', detail: current.error } : { status: 'ready' },
     filters: { library: { options: feeds.map(([id, label]) => ({ id, label, selected: id === current.filter })) } },
   });
-  function requestQuery(value, part, input, bounds) {
+  function requestQuery(value, part, input) {
     let closed = false, cleanup;
     const close = (keep = false) => {
       if (closed) return;
@@ -23,8 +23,9 @@ export function createLibraryScreen(context, { model, actions }) {
     };
     draft = value; typing = true; screen.update(snapshot());
     try {
-      const end = actions.requestQuery({ value, part, input, bounds,
-        onChange(next) { if (!closed) { draft = next.slice(0, 256); screen.update(snapshot()); } },
+      const end = actions.requestQuery({ value, part, input,
+        // VR: the keyboard readout shows the text; the list stays put until Enter.
+        onChange(next) { if (!closed) { draft = next.slice(0, 256); if (!(context.menu ?? context.kit.menu)?.xr?.active) screen.update(snapshot()); } },
         onSubmit(next) { if (!closed) { const query = (next ?? draft).slice(0, 256); close(); actions.setQuery(query); } },
         onCancel(next) { if (!closed) { draft = (next ?? draft).slice(0, 256); close(true); } } });
       if (typeof end === 'function') { if (closed) end(); else cleanup = end; }

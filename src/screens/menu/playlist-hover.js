@@ -1,5 +1,6 @@
 // @ts-check
 import { rr, palette, INNER, text, clipped, FONT, strokeWidth } from '../../menu-kit/index.js';
+import { alignToSourcePanel } from '../../menu-kit/tooltip-placement.js';
 
 // Reveal part with the screen, tick in seconds after tile motion, remove on teardown.
 export function createPlaylistHover({ kit, menu, hoverCards, inlineMinutes = false }) {
@@ -73,6 +74,7 @@ export function createPlaylistHover({ kit, menu, hoverCards, inlineMinutes = fal
         const y = side ? Math.max(top + h / 2, Math.min(bottom - h / 2, src.y))
           : src.y + (below >= above ? 1 : -1) * (src.h / 2 + gap + h / 2);
         it.x = x; it.y = y; it.base.copy(menu.context.worldAt(x, y, it.depth));
+        alignToSourcePanel(kit, it, src);
       }
     }
     card.alpha = src ? Math.min(1, card.alpha + dt / 0.08) : Math.max(0, card.alpha - dt / 0.08);

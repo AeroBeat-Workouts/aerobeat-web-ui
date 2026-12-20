@@ -4,7 +4,7 @@
  * planes give linear constraints on the allowed centres, for every XR eye too.
  * Returns a rigid group position and uniform scale; owns no parts or listeners.
  */
-export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap, insideTopRight = false) {
+export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap, insideTopRight = false, avoid = null) {
   const camera = ctx.camera.camera.camera;
   const right = ctx.worldAt(801, 500, depth).sub(ctx.worldAt(800, 500, depth));
   const down = ctx.worldAt(800, 501, depth).sub(ctx.worldAt(800, 500, depth));
@@ -71,7 +71,12 @@ export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap, insideT
   const candidates = [{ x, y: top - gap - b }, { x, y: bottom + gap - t },
     { x: left - gap - r, y }, { x: rightEdge + gap - l, y }];
   if (insideTopRight) candidates.unshift({ x: rightEdge - gap - r, y: top + gap - t });
-  let chosen = candidates.find(allowed.inside);
+  // avoid (design-pixel rectangles relative to origin): other live controls. Prefer the in-view
+  // placement that covers the least of them, keeping the normal order on ties.
+  const covered = c => (avoid ?? []).reduce((sum, a) => sum + Math.max(0, Math.min(c.x + r, a.right) - Math.max(c.x + l, a.left))
+    * Math.max(0, Math.min(c.y + b, a.bottom) - Math.max(c.y + t, a.top)), 0);
+  let chosen = candidates.filter(allowed.inside).map(c => ({ c, area: covered(c) }))
+    .reduce((best, next) => !best || next.area < best.area - 1e-6 ? next : best, null)?.c;
   if (!chosen) {
     let distance = Infinity;
     for (const candidate of candidates) for (let i = 0; i < allowed.vertices.length; i++) {
@@ -84,4 +89,15 @@ export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap, insideT
     }
   }
   return { position: origin.clone().add(right.mulScalar(chosen.x)).add(down.mulScalar(chosen.y)), scale };
+}
+
+/**
+ * Hover text over a control on an angled VR side panel faces the athlete like the panel:
+ * it keeps its fitted centre and takes the panel's rotation. Elsewhere it faces the camera.
+ */
+export function alignToSourcePanel(kit, part, source) {
+  const ctx = kit.ctx, panel = source?.containingPanel;
+  const yawed = kit.metrics?.id === 'vr' && panel && !panel.frontFacing && Math.abs(panel.x - 800) > 1e-9 && source.root;
+  part.root.setRotation(yawed ? source.root.getRotation() : ctx.cameraRotation);
+  return Boolean(yawed);
 }

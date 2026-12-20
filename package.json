@@ -30,7 +30,7 @@
   },
   "scripts": {
     "check": "npm run check:jsdoc && npm run check:imports && npm run check:components && npm run check:console && npm run check:product-contract && npm run check:transport-contract && npm run check:menu-kit && npm run check:preview && npm run check:product-ui && npm run check:transport-ui",
-    "check:menu-kit": "node scripts/validate-menu-kit-api.js",
+    "check:menu-kit": "node scripts/validate-menu-kit-api.js && node scripts/validate-hover-yaw.js",
     "check:transition-signs": "node scripts/validate-transition-signs.js",
     "check:transition-signs:browser": "node scripts/validate-transition-signs-browser.js",
     "check:brand:browser": "node scripts/validate-brand-browser.js",

@@ -15,24 +15,29 @@ const COLORS = Object.freeze({
   enter: '#0064e0', enterHover: '#1a77f2', enterPress: '#3b8cf7',
 });
 const DOUBLE_SHIFT_MS = 400;
+// Where the Quest system keyboard appears: in front of and below the eyes, tilted up toward them.
+const WORLD_AHEAD = 0.45, WORLD_BELOW = 0.35;
 const PRESS_MS = 120;
 
 /**
  * Bounds use centre coordinates: {x,y,w,h,depth?,inner?}; inner (default 24) is an inset on every edge.
  * Returns the slab plus every key part; remove them all to dismiss.
  * Optional value seeds the readout; maxLength caps it (onKey still fires).
+ * world: true (VR) floats it in world space below the real head, independent of the panels; bounds are ignored.
+ * float: true keeps a flat keyboard off every panel and over the rest of the menu (webcam).
  */
 export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', maxLength = Infinity,
-  onKey, onDone, onHide, doneName = 'keyboard-done' } = {}) {
+  onKey, onDone, onHide, doneName = 'keyboard-done', world = false, float = world } = {}) {
   const metrics = kit.metrics ?? menuMetrics({}, kit.profile ?? 'vr');
-  const panel = bounds ?? kit.layout?.centre ?? menuLayout({}, { profile: metrics.id }).centre;
+  const panel = world ? { x: 800, y: 500, w: Infinity, h: Infinity, inner: 0, depth: WORLD_AHEAD }
+    : bounds ?? kit.layout?.centre ?? menuLayout({}, { profile: metrics.id }).centre;
   const cx = x ?? panel.x, cy = y ?? panel.y;
   const { w, h, inner = 24, depth = kit.layout?.centre?.depth ?? 1.8 } = panel;
   const k = metrics.TARGET_MIN, gap = metrics.TARGET_GAP, pitch = k + gap;
   const pad = gap, readH = Math.round(k * 0.9);
   const rowW = 11 * k + 10 * gap;
   const slabW = rowW + 2 * pad, slabH = pad + readH + gap + 4 * k + 3 * gap + pad;
-  if (![cx, cy, w, h, inner, depth].every(Number.isFinite) || inner < 0 || depth <= 0) {
+  if (![cx, cy, inner, depth].every(Number.isFinite) || !world && ![w, h].every(Number.isFinite) || inner < 0 || depth <= 0) {
     throw new RangeError('Keyboard bounds require finite x/y/w/h, nonnegative inner and positive depth');
   }
   if (w < slabW + 2 * inner || h < slabH + 2 * inner) {
@@ -45,14 +50,16 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
   let shift = 'off';
   let lastShift = -Infinity;
 
+  // World parts are never projected onto a menu panel and draw over everything.
+  const own = float ? { panel: false, overlay: true } : {}, order = float ? 900 : 151;
   const slab = kit.add({ kind: 'plate', noMat: true, name: 'keyboard-slab', x: cx, y: cy, w: slabW, h: slabH,
-    depth, order: 151, text, draw: drawSlab });
+    depth, order, text, draw: drawSlab, ...own });
   const keys = [];
   const left = cx - rowW / 2, top = cy - slabH / 2;
   const rowY = (ri) => top + pad + readH + gap + k / 2 + ri * pitch;
   const add = (name, face, px, ri, width, onSelect) => {
     const key = kit.add({ kind: 'plate', noMat: true, name, x: px + width / 2, y: rowY(ri), w: width, h: k,
-      size: metrics.BODY, depth, order: 152, ...face, draw: drawKey,
+      size: metrics.BODY, depth, order: order + 1, ...own, ...face, draw: drawKey,
       onSelect: (part, input) => { press(key); onSelect(part, input); } });
     keys.push(key);
     return key;
@@ -81,6 +88,7 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
   if (email) add('key-email-dot', { label: '.' }, col(9), 3, k, () => emit('.'));
   add(doneName, { icon: 'hide' }, col(10), 3, k, () => (onHide ?? onDone)?.(text));
   relabel();
+  if (world) placeInWorld(kit, [slab, ...keys], cx, cy, depth);
 
   function relabel() {
     const letters = page === 'letters';
@@ -190,4 +198,24 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
   }
 
   return [slab, ...keys];
+}
+
+/** Pose every part once, rigidly, around one centre ahead of and below the real head. */
+function placeInWorld(kit, parts, cx, cy, depth) {
+  const ctx = kit.ctx, pc = kit.pc, head = ctx.headPosition ?? ctx.cameraPosition ?? ctx.camera.getPosition();
+  const f = ctx.camera.forward ?? ctx.cameraRotation?.transformVector(new pc.Vec3(0, 0, -1), new pc.Vec3()) ?? new pc.Vec3(0, 0, -1);
+  const level = Math.hypot(f.x, f.z) > 1e-6;
+  const yaw = level ? Math.atan2(-f.x, -f.z) * 180 / Math.PI : 0;
+  const tilt = Math.atan2(WORLD_BELOW, WORLD_AHEAD) * 180 / Math.PI;
+  // Face the eyes: turn with the head's heading, then tip the top away.
+  const rotation = new pc.Quat().mul2(new pc.Quat().setFromEulerAngles(0, yaw, 0), new pc.Quat().setFromEulerAngles(-tilt, 0, 0));
+  const r = yaw * Math.PI / 180;
+  const centre = new pc.Vec3(head.x - Math.sin(r) * WORLD_AHEAD, head.y - WORLD_BELOW, head.z - Math.cos(r) * WORLD_AHEAD);
+  const s = ctx.pxAt(depth), offset = new pc.Vec3();
+  parts.forEach((part, i) => {
+    // Keys sit 1 mm proud of the slab.
+    rotation.transformVector(offset.set((part.x - cx) * s, -(part.y - cy) * s, i ? 0.001 : 0), offset);
+    part.base = centre.clone().add(offset);
+    part.root.setPosition(part.base); part.root.setRotation(rotation);
+  });
 }
