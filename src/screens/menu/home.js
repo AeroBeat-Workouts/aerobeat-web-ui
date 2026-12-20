@@ -185,17 +185,27 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     function stats(x, W) {
       const cx = W / 2, wide = W > 400, short = BAND_H < 620;
       const gap = 12, tileW = (W - 2 * INNER - gap) / 2;
-      const markY = short ? 297 : 356, gridTop = markY + 54;
-      const tileH = Math.min(m.id === 'vr' ? 130 : 111, Math.floor((BAND_H - gridTop - gap - (short ? 12 : INNER)) / 2));
+      const baseMarkY = short ? 297 : 356;
+      const rowsSpace = BAND_H - (baseMarkY + 54) - gap - (short ? 12 : INNER);
+      const tileH = Math.min(m.id === 'vr' ? 130 : 111, Math.floor(rowsSpace / 2));
+      // Spend only unused space below the tiles. Keep the ring round and its top fixed.
+      const diameter = 2 * (92 + 7); // radius plus half the track stroke
+      const extra = Math.max(0, Math.min(rowsSpace - 2 * tileH, W - 2 * INNER - diameter, diameter));
+      const markY = baseMarkY + extra, gridTop = markY + 54;
       const days = wide ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
       function drawProgress(g) {
         const p = snapshot.progress, done = p.completedDays, goal = p.goalDays;
         text(g, 'My Goal', cx, short ? 36 : 54, { size: H2, align: 'center' });
-        drawGoalRing(g, m, cx, short ? 146 : 176, done, goal);
+        const scale = 1 + extra / diameter;
+        g.save();
+        g.translate(cx, (short ? 146 : 176) + extra / 2);
+        g.scale(scale, scale);
+        drawGoalRing(g, m, 0, 0, done, goal);
+        g.restore();
         const half = Math.max(...days.map(d => labelWidth(d, TEXT_MIN))) / 2, mark = Math.max(half, 16 + stroke(2) / 2) + 2;
         days.forEach((day, i) => {
           const dx = INNER + mark + i * (W - 2 * (INNER + mark)) / 6;
-          text(g, day, dx, short ? 270 : 316, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
+          text(g, day, dx, markY - (short ? 27 : 40), { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
           if (p.days[i] == null) text(g, '—', dx, markY + 7, { size: TEXT_MIN, color: palette.mutedText, align: 'center' });
           else check(g, dx, markY, p.days[i], 16, m);
         });
@@ -216,7 +226,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       stat('LEVEL', 'level', 0, 0);
       stat('POINTS', 'points', 1, 0);
       stat('TIME', 'lifetimeWorkoutMinutes', 0, 1, workoutTime);
-      stat('CALORIES', 'lifetimeEstimatedCalories', 1, 1);
+      stat('CALORIES', 'lifetimeEstimatedCalories', 1, 1, n => Math.round(n).toLocaleString('en-US'));
       statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress),
         () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }

@@ -131,7 +131,7 @@ export function workoutRows(model, m, centre, inner, lines) {
   row('results-workout', m.BODY * 13, workout, (g,W,H,progress) => drawWorkout(g,W,H,m,workout,steps,progress));
   Object.assign(rows.at(-1), { duration:steps.at(-1).end, pulsing:workout.songs.some(s => s.keptFever) });
   top += gap;
-  const facts = [['Best combo', workout.maxCombo], ['Hits', workout.hits], ['Misses', workout.misses], ['Est. kcal', workout.calories]]
+  const facts = [['Best combo', workout.maxCombo], ['Hits', workout.hits], ['Misses', workout.misses], ['Est. kcal', Number.isFinite(workout.calories) ? Math.round(workout.calories) : null]]
     .filter(([, value]) => Number.isFinite(value));
   const caption = Math.max(m.TEXT_MIN, m.BODY * .86);
   if (facts.length) {

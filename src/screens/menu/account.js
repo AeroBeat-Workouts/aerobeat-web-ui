@@ -122,7 +122,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
         tx(g, 'Your progress', PAD, 46, { size: BODY, max: W - PAD * 2 });
         const lines = [`${known(p.dayStreak)}-day streak · ${known(p.weekStreak)}-week streak`, `${known(p.totalHours)} total hours`, `${known(p.weekMinutes)} min this week`];
         const calories = p.totalCalories;
-        if (calories != null) lines.push(`${calories.toLocaleString('en-US')} kcal estimated on this browser`);
+        if (calories != null) lines.push(`${Math.round(calories).toLocaleString('en-US')} kcal estimated on this browser`);
         lines.forEach((line, i) => tx(g, line, PAD, calories == null ? 88 + i * 34 : 80 + i * 32, { weight: 400, max: W - PAD * 2 }));
         tx(g, 'Athlete score trend', PAD, 210, { max: W - PAD * 2 });
         rr(g, PAD, 226, W - PAD * 2, 84, 12); g.fillStyle = palette.cardFill; g.fill();

@@ -2413,7 +2413,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           lifetimeEstimatedCalories: 5123.75, lifetimeWorkoutMinutes: 269.2 } });
         assert.deepEqual(labels(level), ['LEVEL', '1']);
         assert.deepEqual(labels(points), ['POINTS', '1.4m']);
-        assert.deepEqual(labels(calories), ['CALORIES', '5.1k']);
+        assert.deepEqual(labels(calories), ['CALORIES', '5,124']);
         assert.deepEqual(labels(time), ['TIME', '4h:29m']);
         assert.ok(level.x === time.x && points.x === calories.x && level.x < points.x && level.y < time.y);
         assert.ok(time.y + time.h / 2 <= stats.y + stats.h / 2);
@@ -2423,8 +2423,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(week.every(t => t.y > ink.find(v => v.value === 'DAYS').y && stats.y - stats.h / 2 + t.y < level.y - level.h / 2));
         totals(null, 0); assert.deepEqual(labels(calories), ['CALORIES', '—']); assert.deepEqual(labels(time), ['TIME', '0h:00m']);
         totals(0, null); assert.deepEqual(labels(time), ['TIME', '—']); assert.deepEqual(labels(calories), ['CALORIES', '0']);
-        totals(42.16, 59.9); assert.equal(labels(calories)[1], '42.2'); assert.equal(labels(time)[1], '1h:00m');
-        totals(1234567890, 65); assert.equal(labels(calories)[1], '1.2b'); assert.equal(labels(time)[1], '1h:05m');
+        totals(42.16, 59.9); assert.equal(labels(calories)[1], '42'); assert.equal(labels(time)[1], '1h:00m');
+        totals(1234567890, 65); assert.equal(labels(calories)[1], '1,234,567,890'); assert.equal(labels(time)[1], '1h:05m');
         assert.deepEqual(goalCalls, []);
         progressHome.remove();
       } finally { homeKit.dispose(); }
@@ -3426,7 +3426,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(screen.parts.find(part => part.name === 'account-panel').w, profile === 'desktop' ? 1300 : accountKit.layout.centre.w, 'Account retains authored wide page, not Home centre-column cap');
         assert.ok(!ink.some(item => /NaN|0-day streak|0 total hours|0 min this week/.test(item.value)), 'Unknown Account facts are not fabricated zero values');
         assert.ok(!ink.some(item => /kcal/.test(item.value)), 'Missing calories are hidden');
-        for (const totalCalories of [0, 12480, null]) {
+        for (const totalCalories of [0, 12479.5, 12480, null]) {
           ink.length = 0;
           screen.update({ ...accountModel, progress: { ...accountModel.progress, totalCalories } });
           const estimates = ink.filter(item => /kcal/.test(item.value)).map(item => item.value);

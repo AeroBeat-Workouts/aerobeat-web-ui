@@ -64,7 +64,7 @@ The focused producer check is `npm run check:brand:browser`. Build without launc
 
 ## Home progress
 
-Home’s My Goal panel is read-only. Below Monday through Sunday, the first row shows Level and Points. The second shows Time (`progress.lifetimeWorkoutMinutes`, rounded to minutes and displayed as `4h:29m`) and estimated Calories (`progress.lifetimeEstimatedCalories`). Numbers use at most one decimal and short suffixes such as `1.4m` and `5.1k`. A dash marks missing data; zero remains visible.
+Home’s My Goal panel is read-only. Below Monday through Sunday, the first row shows Level and Points. The second shows Time (`progress.lifetimeWorkoutMinutes`, rounded to minutes and displayed as `4h:29m`) and estimated Calories (`progress.lifetimeEstimatedCalories`). Level and Points use compact notation. Home, Account and workout Results display numeric calorie estimates to the nearest whole kcal without changing the supplied values. A dash marks missing data; zero remains visible.
 
 ## Native screen presenters (additive)
 
