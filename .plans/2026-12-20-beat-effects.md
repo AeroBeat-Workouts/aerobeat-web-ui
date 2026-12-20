@@ -5,7 +5,7 @@ Bead: aerobeat-web-ui-q57o. Owner: pico/session-06f3d9d1-7928-4bf7-9598-04035185
 Coordinator: pico/session-bb753827-0df8-4e8c-ab91-f9a08e21b1d1.
 
 ## Current decision and next check
-Use one default-on Beat Effects workout modifier. It controls theme beat motion and Fever visuals only. The modifier is the only control; Settings > Theme gets no new option. Next check: source regressions for default, saved Reactive migration, score-neutral modifier identity, and absent Theme hook.
+Use one default-on Beat Effects workout modifier. It controls theme beat motion and Fever visuals only. The modifier is the only control; Settings > Theme gets no new option. Source regressions pass. Next check: actual built Game/Demo native desktop and stereo IWER default/on/off, persistence and Theme absence, then fresh artifact review. Publisher holds Latest until Quest 3 profiling completes.
 
 ## Goal and scope
 Derrick: “For reactive and fever, perhaps we should combine those two options and turn them into a modifier that the athlete can turn on and off, like we did for no hops and the note distance”. Clarification: “That would replace it needing an option in the Settings > Theme, which doesn't currently have the reactive toggle button anyways”.
@@ -22,9 +22,9 @@ Off passes null to the themes' gameplayFever context, suppressing ordinary beat 
 
 ## Tasks
 1. Record scope/source ownership and claim Bead — complete.
-2. Remove unused Reactive Theme UI hook, contract, obsolete checks and docs — in progress, bounded coder lane.
-3. Add Game modifier, migrate preference, gate theme context without altering scorer; update Demo shared-host modifier — in progress, Lead owns runtime integration.
-4. Run affected existing tests and actual built native desktop/IWER on/off, navigation, reload persistence and Theme absence checks — pending.
+2. Remove unused Reactive Theme UI hook, contract, obsolete checks and docs — complete in 2a477ca0; full SDK validator and hover-yaw checks pass on Spark-C (source-only).
+3. Add Game modifier, migrate preference, gate theme context without altering scorer; update Demo shared-host modifier — complete. Game64c0f4aa +8e0058e2; test-only fd4a0158. Demo9cbe8156. All pushed.
+4. Run affected existing tests and actual built native desktop/IWER on/off, navigation, reload persistence and Theme absence checks — in progress. Game111/111 and Demo19/19 source tests pass, UI validators pass. Both real builds succeed on Spark-C. Native flows running under shared lock.
 5. Fresh independent artifact review; fix concrete in-scope defects — pending.
 6. Update docs, commit/push explicit files, hand off to publisher, verify approved Latest Game and Demo, close Bead — pending.
 
@@ -39,3 +39,9 @@ Documentation: update affected UI, Game and Demo README sections to explain the 
 - Old score-tooltip checkout is clean and pushed. Its documentation commit diverges from publisher UI, so a fresh detached worktree preserves it rather than merging unrelated history.
 - Themes Lead explicitly transferred Assembly/UI wiring ownership to06f3 and retains suppliers only.
 - Native goal creation is unavailable for peer-origin assignments; timer schedule-138 is armed for open work.
+- UI coder 00720aca (verified direct child) delivered clean pushed 2a477ca0. Demo coder 66644149 (verified direct child) delivered clean pushed 9cbe8156; focused source tests 19/19 pass on Spark-C. Demo's old Reactive preference was session-only, so it migrates the actual existing object rather than inventing storage.
+- Lead's Game code adds default-on beatEffects, migrates aerobeat.reactiveThemes to aerobeat.beatEffects, keeps the choice free, and gates theme context plus HUD/renderer Fever. Scoring IDs and multiplier are untouched. Affected source tests pending in bash-181 after bounded sync. Whole-tree sync was stopped because it copied irrelevant release/design evidence; one missing public directory returned rsync23, while required inputs transferred successfully.
+- QA child 84aca762 (verified running) owns actual Demo desktop/IWER build and native flow evidence. Lead owns Game build and native checks. All Spark work is serialized under the existing lock.
+- Scratch four-theme contract pins supplied by Themes Lead: Aqua9f7a1eff, Winter3c5cf284, Aerobbec3ade, NewYear48b3e44b. Null suppresses beat/new Fever effects; existing launched rockets finish and ordinary round fireworks remain. These scratch pins do not enter the product patch.
+- December20 2:52 PM ET: lock released enough for actual Game source/build. Initial111 cases failed14 stale test fixtures (missing actual createSongFever/state dependencies and full-record defaults); corrected test-only fd4a0158, now111/111 exit0 and Vite build exit0. Diagnosis and logs in project .review/q57o-game. Game product8e0058e2, UI2a477ca0, Demo9cbe8156. Desktop native default/off/reopen/on/Theme absence/reload PASS; IWER and genuine on/off run checks executing bash-205. Demo real build PASS; QA child retries native slot. Fresh reviewer8d649220 verified running, inspecting actual artifacts; no completion verdict yet. Publisher passed bounded apply checks but holds Latest for Quest3 profiling.
+- Next precise step: collect bash-205 and Demo QA native artifacts, inspect real captures and fresh review, resolve demonstrated defects, then give publisher the exact tested slices. No installed acceptance yet.
