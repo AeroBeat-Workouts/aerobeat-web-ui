@@ -4433,6 +4433,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 next = freezeHome({ ...next, progress: { ...next.progress, boardTitle: 'Playlist', global: [['B', '200', false, 1]] } });
                 preview.update(next); assert.deepEqual(ink(''), ['Playlist']); assert.deepEqual(ink('-board'), ['1   B', '200']); date(0, null);
                 tap('-personal');
+                if (!guest) {
+                  preview.update({ ...next, progress: { ...next.progress, playlistBoard: true, friends: [] } });
+                  assert.deepEqual(ink('-board'), ['Personal Best', '98 765', 'Latest', '12 345']);
+                  date('best', 'Host best day'); date('last', 'Host last day');
+                }
                 const complete = { ...next, playlist: { ...next.playlist, completed: true }, progress: { ...next.progress, playlistBoard: true, best: null, last: null } };
                 preview.update(complete); assert.ok(ink('-board').includes('Completed'));
                 preview.update({ ...complete, progress: { ...complete.progress, playlistBoard: false } });
