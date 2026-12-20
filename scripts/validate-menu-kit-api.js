@@ -5511,27 +5511,23 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 }
                 targeted(model, profile === 'vr' ? [] : ['hud-feedback-right']);
                 const videoFrame = { videoWidth: 1280, videoHeight: 720, readyState: 2 };
-                const videoChanges = profile === 'vr' ? ['hud-center-video', 'hud-song'] : ['hud-song'];
+                const videoChanges = profile === 'vr' ? [] : ['hud-song'];
                 const artwork = { width: 512, height: 512, coverTexture: {} };
-                targeted({ ...model, artwork, videoFrame: { readyState: 1 } }, videoChanges);
+                targeted({ ...model, artwork, videoFrame: { readyState: 1 } }, ['hud-song']);
                 assert.equal(song.plateMat.params.get('uCover'), artwork.coverTexture);
                 targeted({ ...model, artwork, videoFrame }, videoChanges);
                 if (profile === 'vr') {
+                  assert.ok(!s.parts.some(p => p.name === 'hud-center-video'));
                   assert.equal(song.plateMat.params.get('uCover'), artwork.coverTexture);
-                  painted(find('hud-center-video'));
                 } else {
                   mediaClip(painted(song), 16 / 9);
                   assert.ok(!song.plateMat.params.has('uCover'));
+                  assert.equal(images.at(-1)[0], videoFrame);
                 }
-                assert.equal(images.at(-1)[0], videoFrame);
-                targeted(model, videoChanges); assert.equal(images.at(-1)[0], model.artwork);
+                targeted(model, ['hud-song']); assert.equal(images.at(-1)[0], model.artwork);
                 targeted({ ...model, videoFrame }, videoChanges);
-                if (profile === 'vr') {
-                  mediaClip(painted(song), 1);
-                  assert.equal(images.at(-1)[0], model.artwork);
-                  painted(find('hud-center-video'));
-                } else mediaClip(painted(song), 16 / 9);
-                assert.equal(images.at(-1)[0], videoFrame);
+                mediaClip(painted(song), profile === 'vr' ? 1 : 16 / 9);
+                assert.equal(images.at(-1)[0], profile === 'vr' ? model.artwork : videoFrame);
                 targeted(model, videoChanges); assert.equal(images.at(-1)[0], model.artwork);
                 identical({ ...model, glance: { ...model.glance }, feedback: { ...model.feedback }, pause: { ...model.pause }, difficulty: { ...model.difficulty, dots: [...model.difficulty.dots] } });
                 live = { ...live, score: '654' }; targeted(live, ['hud-score']); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, profile === 'vr' ? [] : ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, []); assert.equal(panel.fade, .4); assert.equal(pause.fade, .5); assert.equal(feedback.fade, profile === 'vr' ? 0 : .2); assert.deepEqual(feedback.inner.scale, profile === 'vr' ? [1, 1, 1] : [1.1, 1.1, 1]); live = { ...live, progress: .61 }; targeted(live, ['hud-song']); live = { ...live, pause: { ...live.pause, enabled: false } }; targeted(live, ['hud-pause']); const denied = calls.length; if (profile === 'vr') assert.ok(!pause.target); else select(pause); assert.equal(calls.length, denied); identical({ ...live, glance: { ...live.glance }, feedback: { ...live.feedback } });
@@ -5568,10 +5564,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.ok(painted(find('hud-song')).text.every(t => t.y >= m.TEXT_MIN && t.y < compact.h));
                 s.update({ ...noCover, videoFrame });
                 if (profile === 'vr') {
-                  assert.equal(find('hud-song').h, compact.h, 'Centered video must not reserve album space');
-                  const center = find('hud-center-video');
-                  assert.deepEqual([center.w, center.h], [704, 224]);
-                  assert.equal(center.y - center.h / 2, panel.y - panel.h / 2);
+                  assert.equal(find('hud-song').h, compact.h, 'World video must not reserve album space');
+                  assert.ok(!s.parts.some(p => p.name === 'hud-center-video'));
                 } else {
                   assert.equal(find('hud-song').h, song.h);
                   mediaClip(painted(find('hud-song')), 16 / 9);
