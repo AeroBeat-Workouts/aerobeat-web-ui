@@ -9,10 +9,36 @@ import * as flags from './flags.js';
 import * as winter from './winter.js';
 import * as newyear from './newyear.js';
 import * as aqua from './aqua.js';
+import * as pets from './pets.js';
+import * as dayone from './dayone.js';
+import * as mlk from './mlk.js';
+import * as valentine from './valentine.js';
+import * as presidents from './presidents.js';
+import * as patrick from './patrick.js';
+import * as easter from './easter.js';
+import * as memorial from './memorial.js';
+import * as independence from './independence.js';
+import * as labor from './labor.js';
+import * as halloween from './halloween.js';
+import * as veterans from './veterans.js';
+import * as thanksgiving from './thanksgiving.js';
+import * as christmas from './christmas.js';
+import * as genres from './genres.js';
+import * as moods from './moods.js';
+import * as sports from './sports.js';
+import * as space from './space.js';
+import * as arcade from './arcade.js';
+import * as weather from './weather.js';
+import * as milestones from './milestones.js';
 
-const roundThree = { breeds, friends, entertainment, food, flags, winter, newyear, aqua };
+const illustratedSets = {
+  breeds, friends, entertainment, food, flags, winter, newyear, aqua,
+  pets, dayone, mlk, valentine, presidents, patrick, easter, memorial,
+  independence, labor, halloween, veterans, thanksgiving, christmas,
+  genres, moods, sports, space, arcade, weather, milestones,
+};
 export const collections = {
-  ...Object.fromEntries(Object.entries(roundThree).map(([key, set]) => [key, set.names])),
+  ...Object.fromEntries(Object.entries(illustratedSets).map(([key, set]) => [key, set.names])),
   male: ['Ace', 'Sprint', 'Bass', 'Afterburn', 'Titan', 'Champion'],
   female: ['Skye', 'Breeze', 'Melody', 'Neon', 'Vega', 'Reign'],
   workout, animals,
@@ -45,7 +71,7 @@ export function paintAvatarIcon(g, icon, cx, cy, r) {
     g.save(); g.translate(x,y); g.scale(s,s);
     shape('M0 -8 Q1 -1 7 0 Q1 1 0 8 Q-1 1 -7 0 Q-1 -1 0 -8',white); g.restore();
   }
-  for (const set of Object.values(roundThree)) {
+  for (const set of Object.values(illustratedSets)) {
     const index = set.names.indexOf(icon.art);
     if (index < 0) continue;
     g.clip(dot(0,0,40));
