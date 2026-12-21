@@ -85,6 +85,7 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
     } else {
       const nodes = [];
       if (s.explanation.length) nodes.push(copy('account-rights-explanation', s.explanation, inner, { fill: true }));
+      if (s.view === 'download' && s.downloadAgain) nodes.push(control(s.downloadAgain, 'openDownload'));
       if (s.view === 'delete-review' && s.review) nodes.push(control(s.review, 'reviewDeletion'));
       if (s.view === 'delete-confirm' && s.confirm) nodes.push(control(s.confirm, 'confirmDeletion'));
       if (s.status) { const note = copy(s.status.id, [s.status], inner, { size: m.TEXT_MIN, align: 'center' }); note.gap = 16; nodes.push(note); }

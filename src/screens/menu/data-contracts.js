@@ -18,7 +18,7 @@
  * @typedef {Readonly<DataPage & {
  * view:'download'|'delete-review'|'delete-confirm',
  * explanation:ReadonlyArray<DataParagraph>,status:DataParagraph|null,
- * review:DataControl|null,confirm:DataControl|null,done:DataControl|null
+ * downloadAgain?:DataControl|null,review:DataControl|null,confirm:DataControl|null,done:DataControl|null
  * }>} DataRightsModel
  * @typedef {Readonly<DataPage & {
  * view:'policy',paragraphs:ReadonlyArray<DataParagraph>,
@@ -31,7 +31,7 @@
  * Download explanation and deletion review/confirmation/status are published
  * facts. A click never advances a view, claims deletion or invents unavailable.
  * Supply review only for delete-review, confirm only for delete-confirm; download
- * has explanation/status/Done only. Omitted controls add no replacement UI.
+ * may offer downloadAgain alongside explanation/status/Done. Omitted controls add no replacement UI.
  * Policy paragraphs are informational; fullPolicy requests a host action only.
  * `sharing` refers to sharing preferences, not device capture/region privacy.
  *

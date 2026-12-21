@@ -6188,6 +6188,31 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { settling.clear(); animations.clear(); globalThis.setTimeout = saved.timeout; globalThis.clearTimeout = saved.clearTimeout; globalThis.setInterval = saved.interval; globalThis.clearInterval = saved.clearInterval; globalThis.performance = saved.performance; menu.xr.active = saved.xr; globalThis.innerWidth = saved.width; globalThis.innerHeight = saved.height; }
     }
     console.log('ParentEmail/ConsentStatus/ParentApproved/ChildOptions/ParentDashboard/Family/Setup/MusicRights/CameraMenuControls public native supplied copy/strict synchronous intents/source roles/borrowed images/independent contain feed/actual-XR entry/450ms settling/800ms visual burst/whole-copy paging/retained-paint/staged rollback/epoch-safe cleanup checks passed (source-only).');
+    const { createSmsScreen } = await import('@aerobeat/web-ui/screens');
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const kit = api.createKit(menu, pc, { profile }), calls = [];
+      try {
+        const actions = Object.fromEntries(['cancel', 'key', 'toggle', 'terms', 'privacy', 'submit', 'change', 'stop'].map(id => [id, (...args) => calls.push([id, ...args])]));
+        const model = { step: 'consent', available: false, saving: true, consentText: '', canSubmit: false };
+        const sms = createSmsScreen({ kit, menu }, { model, actions });
+        const get = name => sms.parts.find(p => p.name === `sms-${name}`);
+        const press = (name, ...intent) => {
+          const p = get(name); p.show = p.want = 1; assert.ok(!p.target.disabled); p.target.onSelect('ray'); assert.deepEqual(calls.pop(), intent);
+        };
+        sms.reveal({ delay: 0 });
+        assert.equal(get('panel').w, kit.layout.homeCentre.w);
+        press('cancel', 'cancel'); assert.ok(!get('send'));
+        const ready = { ...model, available: true, saving: false, consentText: 'Host consent text', tz: 'America/New_York' };
+        sms.update(ready); assert.ok(get('send').target.disabled);
+        press('consent', 'toggle'); press('terms', 'terms'); press('privacy', 'privacy');
+        for (const key of [...'1234567890', 'Clear', 'Backspace']) press(`key-${key.toLowerCase()}`, 'key', key);
+        sms.update({ ...ready, canSubmit: true }); press('send', 'submit');
+        sms.update({ ...ready, step: 'code', available: false, canSubmit: true });
+        press('change-phone', 'change'); press('confirm', 'submit');
+        sms.update({ ...ready, step: 'enabled' }); press('stop', 'stop');
+        sms.remove();
+      } finally { kit.dispose(); }
+    }
     // on5/lij use the existing real kit/canvas fixture; host services remain synthetic.
     {
       const previousPerformance = globalThis.performance; let now = 1000; globalThis.performance = { now: () => now };
