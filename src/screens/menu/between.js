@@ -4,8 +4,8 @@ import { part, T, FONT, rr, glyph, coverDisc, wrapLines, palette, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const PAD = 25, INK = 20;
-const ICONS = { startNow: 'play', retry: 'restart', skipSong: 'skip', exitWorkout: 'quit' };
-const NAMES = { startNow: 'between-next', retry: 'between-retry', skipSong: 'between-skip', exitWorkout: 'between-exit' };
+const ICONS = { retry: 'restart', skipSong: 'skip', exitWorkout: 'quit' };
+const NAMES = { retry: 'between-retry', skipSong: 'between-skip', exitWorkout: 'between-exit' };
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /**
@@ -84,7 +84,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
       }
       contentEnd = Math.max(statsTop + statsHeaderH, rowTop - (mobile && s.lastSong.stats.length ? m.TARGET_GAP : 0));
     }
-    const keys = error ? ['retry', 'skipSong', 'exitWorkout'] : ['exitWorkout', 'startNow'];
+    const keys = error ? ['retry', 'skipSong', 'exitWorkout'] : ['exitWorkout'];
     let size = m.BODY;
     const widthFor = key => Math.max(m.TARGET_MIN, Math.ceil(widthOf(s.controls[key]?.label, size)) + 100);
     if (error) while (size > m.TEXT_MIN && keys.reduce((sum, key) => sum + widthFor(key), 0) + (keys.length - 1) * m.TARGET_GAP > inner) size--;
@@ -94,7 +94,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     if (vertical) size = m.BODY;
     const controls = keys.map((key, i) => {
       const copy = lines(s.controls[key]?.label, widths[i] - 96, size, 700);
-      return { key, w: widths[i], size, copy, h: Math.max(m.TARGET_MIN, copy.length * size * 1.3 + 24), primary: key === 'startNow' || key === 'retry' };
+      return { key, w: widths[i], size, copy, h: Math.max(m.TARGET_MIN, copy.length * size * 1.3 + 24), primary: key === 'retry' };
     });
     const footerH = vertical ? controls.reduce((sum, control) => sum + control.h, 0) + (keys.length - 1) * m.TARGET_GAP : Math.max(...controls.map(control => control.h));
     // VR body roles can exceed the authored flat budget without being oversized
@@ -102,7 +102,9 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     const h = Math.min(c.h, m.id === 'vr' ? Math.max(650, contentEnd + m.TARGET_GAP + footerH + PAD) : 650);
     const y = Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2));
     const footerTop = m.id === 'vr' ? h - PAD - footerH : Math.min(550, h - PAD - footerH);
-    let left = c.x - (vertical ? inner : error ? measuredTotal : inner) / 2, controlY = footerTop;
+    // A lone loading/ready Exit stays centred under the body.
+    const rowW = error ? measuredTotal : widths.reduce((a, b) => a + b, 0) + (keys.length - 1) * PAD;
+    let left = c.x - (vertical ? inner : rowW) / 2, controlY = footerTop;
     controls.forEach(control => {
       footer.push({ ...control, x: vertical ? c.x : left + control.w / 2, top: vertical ? controlY : footerTop, h: vertical ? control.h : footerH });
       if (vertical) controlY += control.h + m.TARGET_GAP; else left += control.w + (error ? m.TARGET_GAP : PAD);
