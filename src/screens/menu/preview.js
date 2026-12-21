@@ -344,6 +344,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           hoverTip(kit,label,provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level":"Charts hand curated by the BeatSaver community",{width:440});
           return [label];
         }});
+        // A BeatSaver song whose mapper charts are not hosted yet says so (cd1v7).
+        if(provider==='beatsaver'&&settings().beatsaverPreparing===true) specs.push({height:h,make:(x,y,W,H)=>[plate('beatsaver-preparing',x,y,W,H,g=>{
+          text(g,'BeatSaver charts are still being prepared',W/2,H/2+TEXT_MIN*.36,{size:TEXT_MIN,align:'center',color:palette.mutedText,max:W-16});
+        })]});
         const levels=provider==='aerobeat'?[0,1,2,3,4,5]:[2,3,4,5];
         for(let row=0;row<levels.length;row+=2) specs.push({height:h,make:(x,y)=>levels.slice(row,row+2).map((level,j)=>{
           const value=level||'auto';
