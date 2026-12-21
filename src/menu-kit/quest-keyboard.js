@@ -18,6 +18,10 @@ const DOUBLE_SHIFT_MS = 400;
 // Where the Quest system keyboard appears: in front of and below the eyes, tilted up toward them.
 const WORLD_AHEAD = 0.45, WORLD_BELOW = 0.35;
 const PRESS_MS = 120;
+// n96wl: a grip-grab moves the VR keyboard; its pose relative to the head is saved here.
+export const KEYBOARD_POSE_KEY = 'aerobeat.vrKeyboardPose';
+// A saved pose further than this from the eyes (or not in front of them) is out of reach.
+const REACH_MIN = 0.2, REACH_MAX = 1.0, AHEAD_MIN = 0.1;
 
 /**
  * Bounds use centre coordinates: {x,y,w,h,depth?,inner?}; inner (default 24) is an inset on every edge.
@@ -25,6 +29,9 @@ const PRESS_MS = 120;
  * Optional value seeds the readout; maxLength caps it (onKey still fires).
  * world: true (VR) floats it in world space below the real head, independent of the panels; bounds are ignored.
  * float: true keeps a flat keyboard off every panel and over the rest of the menu (webcam).
+ * In world mode a squeeze (grip) on the slab grabs it: it follows the controller ray while the grip
+ * is held, keeps facing the eyes, and its pose relative to the head is saved locally on release and
+ * reused the next time (the default pose when nothing is saved or the saved one is out of reach).
  */
 export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', maxLength = Infinity,
   onKey, onDone, onHide, doneName = 'keyboard-done', world = false, float = world } = {}) {
@@ -109,7 +116,7 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
     }
   }
   const parts = [slab, ...keys, ...rows.map(({ row }) => row)];
-  if (world) placeInWorld(kit, parts, cx, cy, depth);
+  const pose = world ? worldPose(kit, parts, cx, cy, depth, slabW, slabH) : null;
 
   function relabel() {
     const letters = page === 'letters';
@@ -146,9 +153,15 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
   // Detach exactly once, when the keys are gone or the kit is disposed.
   const app = kit.menu?.app;
   let attached = Boolean(app?.on), unregister = null;
-  const detach = () => { if (attached) { attached = false; app.off?.('update', onUpdate); } unregister?.(); unregister = null; };
+  let offSqueeze = pose && kit.menu?.xr?.onGrab ? kit.menu.xr.onGrab((o, d, source) => pose.grab(o, d, source)) : null;
+  const detach = () => {
+    if (attached) { attached = false; app.off?.('update', onUpdate); }
+    pose?.release(); offSqueeze?.(); offSqueeze = null;
+    unregister?.(); unregister = null;
+  };
   const onUpdate = () => {
     if (keys.every(key => key.alive === false)) { detach(); return; }
+    pose?.follow(kit.menu.xr.ray?.(pose.source));
     for (const key of keys) {
       const hot = Boolean(key.target?.hover && !key.target?.disabled);
       if (hot !== Boolean(key.hot)) key.set({ hot });
@@ -224,22 +237,88 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
   return parts;
 }
 
-/** Pose every part once, rigidly, around one centre ahead of and below the real head. */
-function placeInWorld(kit, parts, cx, cy, depth) {
-  const ctx = kit.ctx, pc = kit.pc, head = ctx.headPosition ?? ctx.cameraPosition ?? ctx.camera.getPosition();
-  const f = ctx.camera.forward ?? ctx.cameraRotation?.transformVector(new pc.Vec3(0, 0, -1), new pc.Vec3()) ?? new pc.Vec3(0, 0, -1);
-  const level = Math.hypot(f.x, f.z) > 1e-6;
-  const yaw = level ? Math.atan2(-f.x, -f.z) * 180 / Math.PI : 0;
-  const tilt = Math.atan2(WORLD_BELOW, WORLD_AHEAD) * 180 / Math.PI;
-  // Face the eyes: turn with the head's heading, then tip the top away.
-  const rotation = new pc.Quat().mul2(new pc.Quat().setFromEulerAngles(0, yaw, 0), new pc.Quat().setFromEulerAngles(-tilt, 0, 0));
-  const r = yaw * Math.PI / 180;
-  const centre = new pc.Vec3(head.x - Math.sin(r) * WORLD_AHEAD, head.y - WORLD_BELOW, head.z - Math.cos(r) * WORLD_AHEAD);
-  const s = ctx.pxAt(depth), offset = new pc.Vec3();
-  parts.forEach((part, i) => {
-    // Keys sit 1 mm proud of the slab.
-    rotation.transformVector(offset.set((part.x - cx) * s, -(part.y - cy) * s, i ? 0.001 : 0), offset);
-    part.base = centre.clone().add(offset);
-    part.root.setPosition(part.base); part.root.setRotation(rotation);
-  });
+/** Rotation that turns the slab face (+z) toward the eyes from centre c: heading, then tilt. */
+function faceEyes(pc, c, head) {
+  const v = head.clone().sub(c);
+  const yaw = Math.atan2(v.x, v.z) * 180 / Math.PI, tilt = Math.atan2(v.y, Math.hypot(v.x, v.z)) * 180 / Math.PI;
+  return new pc.Quat().mul2(new pc.Quat().setFromEulerAngles(0, yaw, 0), new pc.Quat().setFromEulerAngles(-tilt, 0, 0));
+}
+
+/** The saved head-relative offset {right, up, ahead} (metres), or null when absent or out of reach. */
+export function readKeyboardPose(storage = globalThis.localStorage) {
+  let p = null;
+  try { p = JSON.parse(storage?.getItem(KEYBOARD_POSE_KEY) ?? 'null'); } catch { return null; }
+  if (!p || ![p.right, p.up, p.ahead].every(Number.isFinite)) return null;
+  const reach = Math.hypot(p.right, p.up, p.ahead);
+  return reach >= REACH_MIN && reach <= REACH_MAX && p.ahead >= AHEAD_MIN ? { right: p.right, up: p.up, ahead: p.ahead } : null;
+}
+
+/**
+ * Pose every part rigidly around one centre near the real head: the saved offset when it is in
+ * reach, else ahead of and below the eyes. Returns the grab controller for a grip drag.
+ */
+function worldPose(kit, parts, cx, cy, depth, slabW, slabH) {
+  const ctx = kit.ctx, pc = kit.pc;
+  const headNow = () => ctx.headPosition ?? ctx.cameraPosition ?? ctx.camera.getPosition();
+  const heading = () => {
+    const f = ctx.camera.forward ?? ctx.cameraRotation?.transformVector(new pc.Vec3(0, 0, -1), new pc.Vec3()) ?? new pc.Vec3(0, 0, -1);
+    const r = Math.hypot(f.x, f.z) > 1e-6 ? Math.atan2(-f.x, -f.z) : 0;
+    return { ahead: new pc.Vec3(-Math.sin(r), 0, -Math.cos(r)), right: new pc.Vec3(Math.cos(r), 0, -Math.sin(r)) };
+  };
+  const s = ctx.pxAt(depth);
+  // Keys sit 1 mm proud of the slab.
+  const local = parts.map((part, i) => new pc.Vec3((part.x - cx) * s, -(part.y - cy) * s, i ? 0.001 : 0));
+  const half = { x: slabW * s / 2, y: slabH * s / 2 };
+  let centre = new pc.Vec3(), rotation = new pc.Quat();
+  function place(c) {
+    centre = c; rotation = faceEyes(pc, c, headNow());
+    const offset = new pc.Vec3();
+    parts.forEach((part, i) => {
+      rotation.transformVector(local[i], offset);
+      part.base = centre.clone().add(offset);
+      part.root.setPosition(part.base); part.root.setRotation(rotation);
+    });
+  }
+  const at = (offset) => {
+    const head = headNow(), h = heading();
+    return head.clone().add(h.right.clone().mulScalar(offset.right)).add(h.ahead.clone().mulScalar(offset.ahead)).add(new pc.Vec3(0, offset.up, 0));
+  };
+  place(at(readKeyboardPose() ?? { right: 0, up: -WORLD_BELOW, ahead: WORLD_AHEAD }));
+
+  let drag = null;
+  const api = {
+    get source() { return drag?.source; },
+    /** A squeeze whose ray meets the slab grabs it at that point. */
+    grab(o, d, source) {
+      if (drag || parts.every(part => part.alive === false)) return false;
+      const n = rotation.transformVector(new pc.Vec3(0, 0, 1), new pc.Vec3()), dn = d.dot(n);
+      if (Math.abs(dn) < 1e-6) return false;
+      const t = centre.clone().sub(o).dot(n) / dn;
+      if (!(t > 0)) return false;
+      const hit = d.clone().mulScalar(t).add(o);
+      const p = rotation.clone().invert().transformVector(hit.clone().sub(centre), new pc.Vec3());
+      if (Math.abs(p.x) > half.x || Math.abs(p.y) > half.y) return false;
+      drag = { source, distance: t, hold: new pc.Vec3(p.x, p.y, 0) };
+      return true;
+    },
+    /** While the grip is held the grabbed point stays on the ray; the slab keeps facing the eyes. */
+    follow(ray) {
+      if (!drag) return;
+      if (!ray?.squeezing) { api.release(); return; }
+      const point = ray.d.clone().mulScalar(drag.distance).add(ray.o);
+      const turn = faceEyes(pc, point, headNow());
+      place(point.sub(turn.transformVector(drag.hold, new pc.Vec3())));
+    },
+    /** Ends a grab and saves the pose relative to the head, when it is in reach. */
+    release() {
+      if (!drag) return;
+      drag = null;
+      const head = headNow(), h = heading(), v = centre.clone().sub(head);
+      const offset = { right: v.dot(h.right), up: v.y, ahead: v.dot(h.ahead) };
+      const reach = Math.hypot(offset.right, offset.up, offset.ahead);
+      if (reach < REACH_MIN || reach > REACH_MAX || offset.ahead < AHEAD_MIN) return;
+      try { globalThis.localStorage?.setItem(KEYBOARD_POSE_KEY, JSON.stringify(offset)); } catch { /* storage unavailable: keep the session pose only */ }
+    },
+  };
+  return api;
 }
