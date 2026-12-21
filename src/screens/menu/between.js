@@ -61,7 +61,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     const hint = ink(s.status.hint, INK + shift, hintBaseline, inner - shift - 40, hintSize, 400, 'muted');
     const progressH = Math.max(130, bottomInk([...label, ...percent, ...hint]) + 4, trackY + 16);
     nodes.push({ key: 'between-progress', x: c.x, top: progressTop, w: inner, h: progressH,
-      lines: [...label, ...percent, ...hint], error, track: { x: INK + shift, y: trackY, w: inner - shift - 40, value: s.status.progress } });
+      lines: [...label, ...percent, ...hint], error, track: s.phase === 'queued' ? undefined : { x: INK + shift, y: trackY, w: inner - shift - 40, value: s.status.progress } });
     let contentEnd = progressTop + progressH;
     if (s.lastSong != null) {
       const statsTop = Math.max(395, contentEnd + 15), groupW = s.lastSong.group ? Math.min(200, inner * .4) : 0;
@@ -84,7 +84,8 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
       }
       contentEnd = Math.max(statsTop + statsHeaderH, rowTop - (mobile && s.lastSong.stats.length ? m.TARGET_GAP : 0));
     }
-    const keys = error ? ['retry', 'skipSong', 'exitWorkout'] : ['exitWorkout'];
+    // A not-yet-converted song offers Skip + Exit; the host keeps polling meanwhile.
+    const keys = error ? ['retry', 'skipSong', 'exitWorkout'] : s.phase === 'queued' ? ['skipSong', 'exitWorkout'] : ['exitWorkout'];
     let size = m.BODY;
     const widthFor = key => Math.max(m.TARGET_MIN, Math.ceil(widthOf(s.controls[key]?.label, size)) + 100);
     if (error) while (size > m.TEXT_MIN && keys.reduce((sum, key) => sum + widthFor(key), 0) + (keys.length - 1) * m.TARGET_GAP > inner) size--;
@@ -143,7 +144,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     }
     const blocked = key => {
       const control = snapshot.controls[key];
-      return snapshot.busy !== false || snapshot.disabled !== false || !['loading', 'ready', 'error'].includes(snapshot.phase)
+      return snapshot.busy !== false || snapshot.disabled !== false || !['loading', 'ready', 'error', 'queued'].includes(snapshot.phase)
         || control?.enabled !== true || control?.disabled !== false || !actions[key];
     };
     function remove() {
