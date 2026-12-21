@@ -1,11 +1,11 @@
 // @ts-check
-// One borrowed opaque cover behind the plate's canvas ink. Coordinates match
+// One borrowed cover behind the plate's canvas ink. Coordinates match
 // coverRect and scrollFadeMask (top-left design pixels, not backing pixels).
 export const COVER_FACE = `
 uniform sampler2D uTex, uCover;
 uniform float uAlpha, uRadius, uArtBottom;
 uniform vec2 uSize, uCrop;
-uniform vec4 uRect, uClip, uFade, uInkCut;
+uniform vec4 uRect, uClip, uFade, uInkCut, uBacking;
 varying vec2 vUv;
 void main() {
   vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
@@ -14,7 +14,7 @@ void main() {
   vec2 q = abs(local) - 0.5 * uRect.zw + uRadius;
   float edge = uRadius - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
   float mask = smoothstep(-0.5, 0.5, edge / max(fwidth(edge), 0.01));
-  vec3 art = texture2D(uCover, local / uRect.zw * uCrop + 0.5).rgb;
+  vec4 art = texture2D(uCover, local / uRect.zw * uCrop + 0.5);
   // Stretch only the uniform seam. Labels and badges retain their texel density.
   vec2 cut = clamp(uv - uInkCut.xy, vec2(0.0), uInkCut.zw);
   vec4 ink = texture2D(uTex, (uv - cut) / (1.0 - uInkCut.zw));
@@ -23,8 +23,11 @@ void main() {
   float alpha = uAlpha * fade.x * fade.y * fade.z * fade.w;
   // Filtered caption edges are partly transparent; keep artwork out of them.
   float behind = p.y < uArtBottom ? mask * (1.0 - ink.a) : 0.0;
-  if ((ink.a + behind) * alpha < 0.01) discard;
-  gl_FragColor = vec4(ink.rgb * ink.a + art * behind, ink.a + behind) * alpha;
+  // Restore the cleared row tint through padding, in the same premultiplied pass.
+  vec4 cover = vec4(art.rgb * art.a, art.a) + uBacking * (1.0 - art.a);
+  vec4 face = vec4(ink.rgb * ink.a, ink.a) + cover * behind;
+  if (face.a * alpha < 0.01) discard;
+  gl_FragColor = face * alpha;
 }`;
 
 // Keep the two painted ends at 1:1 backing resolution. Callers opt in only

@@ -132,6 +132,7 @@ export function coverRect(g, img, x, y, w, h, r = 14, inkBands = undefined, capt
     g.clearRect(x, y, w, h);
     TEXT_BOX.current.cover = coverLayer(img, x, y, w, h, r, TEXT_BOX.current);
     TEXT_BOX.current.cover.uArtBottom = y + h - captionHeight;
+    TEXT_BOX.current.cover.uBacking = inkBands?.backing ?? [0, 0, 0, 0];
     TEXT_BOX.current.inkBands = inkBands;
   } else if (img) { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k); }
   else { g.fillStyle = C.lagoon; g.fillRect(x, y, w, h); }

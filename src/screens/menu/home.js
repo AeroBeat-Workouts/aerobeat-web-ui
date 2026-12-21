@@ -153,7 +153,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           if (available <= 0 || !art.width || !art.height) return;
           const scale = Math.min(W / art.width, available / art.height, art === p.heroArtwork ? Infinity : 1);
           const w = art.width * scale, h = art.height * scale, y = (available - h) / 2;
-          coverRect(g, art, (W - w) / 2, y, w, h, 0, { top: Math.max(44, y + 6), bottom: strip + y + 6 });
+          coverRect(g, art, (W - w) / 2, y, w, h, 0, { top: Math.max(44, y + 6), bottom: strip + y + 6, backing: palette.rowBacking });
           return;
         }
         coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14,
