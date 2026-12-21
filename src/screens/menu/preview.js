@@ -2,7 +2,7 @@
 import { rouletteArrowY } from './roulette-layout.js';
 // Native Preview body; the supplied host kit, services and persistent bars outlive it.
 import { part, text, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palette, toggle,
-  panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
+  panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion, profileIcon,
   homeV2Chevron, strokeWidth, lockBadgeLayout, crownBadge, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 import { createPreviewContent } from './preview-content.js';
 import { drawPreviewModeIcon, modeDurations } from './preview-mode-icons.js';
@@ -493,12 +493,21 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           return;
         }
         const { gap, h } = titled ? slots : rowLayout(rows.length);
-        rows.forEach(([name, score, self, rank], i) => {
+        rows.forEach(([name, score, self, rank, , iconId], i) => {
           g.save(); g.translate(0, i * (h + gap)); rowBackground(g, W, h);
           const color = self ? palette.highlight : palette.text, y = h / 2 + TEXT_MIN * .36;
           g.font = `700 ${TEXT_MIN}px ${FONT}`;
           const scoreWidth = Math.min(g.measureText(score).width, W / 2 - 16);
-          text(g, `${rank ?? i + 1}   ${name}`, 16, y, { size: TEXT_MIN, color, max: W - 32 - scoreWidth - 8 });
+          const labelWidth = W - 32 - scoreWidth - 8, position = String(rank ?? i + 1);
+          const rankWidth = g.measureText(position).width, radius = Math.min(h * .4, TEXT_MIN * .65);
+          const nameOffset = rankWidth + 2 * radius + 16;
+          if (iconId && labelWidth - nameOffset >= TEXT_MIN) {
+            text(g, position, 16, y, { size: TEXT_MIN, color });
+            profileIcon(iconId, true).draw(g, 16 + rankWidth + 8 + radius, h / 2, radius);
+            text(g, name, 16 + nameOffset, y, { size: TEXT_MIN, color, max: labelWidth - nameOffset });
+          } else {
+            text(g, `${position}   ${name}`, 16, y, { size: TEXT_MIN, color, max: labelWidth });
+          }
           text(g, score, W - 16, y, { size: TEXT_MIN, align: 'right', color, max: W / 2 - 16 });
           g.restore();
         });

@@ -1,13 +1,17 @@
 // @ts-check
 // Canonical Home BODY, extracted from the approved Home-v2 presentation.
 // No chrome, fixtures, router, service subscriptions or world/kit lifetime here.
-import { rr, coverRect, palette, hoverTip, panelSwitcher, NARROW, INNER, text, clipped, avatar,
+import { rr, coverRect, palette, hoverTip, panelSwitcher, NARROW, INNER, text, clipped, avatar, profileIcon,
   check, rowBackground, part, button, chevron as kitChevron, disableTarget,
   movingPart as kitMovingPart, scrollMotion as kitScrollMotion, scrollViewport, FONT, wrapLines, strokeWidth } from '../../menu-kit/index.js';
 
 import { drawGoalRing, goalMet } from './goal-ring.js';
 import { createPlaylistHover } from './playlist-hover.js';
 import { rouletteArrowY } from './roulette-layout.js';
+function communityAvatar(g, person, x, y, radius) {
+  if (person.profileIconId) profileIcon(person.profileIconId, true).draw(g, x, y, radius);
+  else avatar(g, person.name, x, y, radius);
+}
 const unknown = n => n == null ? '—' : String(n);
 const KUDOS = { heart: { glyph: '♥', tip: 'Love this!' }, applause: { glyph: '👏', tip: 'Bravo!' }, fire: { glyph: '🔥', tip: "That's Fire!" } };
 const statNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
@@ -419,11 +423,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           const friend = bind(part(kit, `v2-friend-${p.id}`, x, y, rowW, rowH, (g, RW, RH) => {
             const p = read(); rowBackground(g, RW, RH);
             const max = (p.online ? RW - INNER - joinW - 12 : RW - INNER) - 76;
-            avatar(g, p.name, 44, RH / 2, Math.max(20, TEXT_MIN));
+            communityAvatar(g, p, 44, RH / 2, Math.max(20, TEXT_MIN));
             text(g, clipped(g, p.name, max, 30), 76, 50, { size: 30 });
             text(g, clipped(g, p.status, max, TEXT_MIN), 76, 83, { size: TEXT_MIN, color: palette.mutedText });
             g.beginPath(); g.arc(58, RH / 2 + 15, 6, 0, Math.PI * 2); g.fillStyle = p.online ? palette.highlight : palette.disabled; g.fill();
-          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().status, read().online]);
+          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().profileIconId, read().status, read().online]);
           const feed = () => ({ axis: 'y', offset: motion.value * pitch, contentSize: friends.length * pitch - (pitch - rowH) });
           // The row is informational by default. The independent Join keeps its native target.
           moving.push({ place: peekMover(friend, viewport, peek, feed), i });
@@ -461,10 +465,10 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           };
           const entry = bind(part(kit, `v2-activity-${i}`, x, y, rowW, entryH, (g, EW) => {
             const a = read(), { size, lines, room, textCx } = layoutText(); rowBackground(g, EW, entryH);
-            if (E.nameRow) { avatar(g, a.name, 42, 48, Math.max(18, TEXT_MIN)); text(g, clipped(g, a.name, EW - INNER - 70, 30), 70, 58, { size: 30 }); }
+            if (E.nameRow) { communityAvatar(g, a, 42, 48, Math.max(18, TEXT_MIN)); text(g, clipped(g, a.name, EW - INNER - 70, 30), 70, 58, { size: 30 }); }
             const lh = Math.round(size * 1.25);
             lines.forEach((l, n) => text(g, l, textCx, E.textY + size * 0.36 + (n - (lines.length - 1) / 2) * lh, { size, align: 'center', max: room }));
-          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().event]);
+          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().profileIconId, read().event]);
           moving.push({ place: peekMover(entry, viewport, peek, feed), i });
           if (a.playlist) {
             const it = tile(`v2-activity-cover-${i}`, x, y + tileDY, tileSide, tileSide, () => read().playlist, panel); it.activityTile = true;

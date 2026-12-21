@@ -5,11 +5,11 @@
  * @typedef {'activity'|'you'|'code'|'add'|'requests'|'list'|'referrals'} FriendsSection
  * @typedef {Readonly<{id:string,label:string,disabled?:boolean}>} FriendsSectionDisplay
  * @typedef {Readonly<{id:string,emoji:string,count:number|null,selected:boolean,disabled:boolean}>} FriendsReaction
- * @typedef {Readonly<{id:string,who:string,what:string,when:string,isYou:boolean,reactedBy:ReadonlyArray<string>,reactions:ReadonlyArray<FriendsReaction>,avatar?:CanvasImageSource|null,disabled?:boolean}>} FriendsActivity
+ * @typedef {Readonly<{id:string,who:string,what:string,when:string,isYou:boolean,reactedBy:ReadonlyArray<string>,reactions:ReadonlyArray<FriendsReaction>,profileIconId?:string|null,avatar?:CanvasImageSource|null,disabled?:boolean}>} FriendsActivity
  * Activity IDs resolve to the host's owner/workout ID pair. Reaction IDs are host
  * reaction keys, never emoji positions. Ordering is supplied newest-first.
- * @typedef {Readonly<{id:string,handle:string,last:string|null,avatar?:CanvasImageSource|null,disabled:boolean,removeDisabled?:boolean,blockDisabled?:boolean,reportDisabled?:boolean}>} FriendsPerson
- * @typedef {Readonly<{id:string,text:string,disabled:boolean,acceptDisabled?:boolean,declineDisabled?:boolean}>} FriendsRequest
+ * @typedef {Readonly<{id:string,handle:string,last:string|null,profileIconId?:string|null,avatar?:CanvasImageSource|null,disabled:boolean,removeDisabled?:boolean,blockDisabled?:boolean,reportDisabled?:boolean}>} FriendsPerson
+ * @typedef {Readonly<{id:string,text:string,profileIconId?:string|null,disabled:boolean,acceptDisabled?:boolean,declineDisabled?:boolean}>} FriendsRequest
  * Request IDs are the real request IDs, not handles or array indexes.
  * @typedef {Readonly<{dayStreak:number|null,weekStreak:number|null,weekMinutes:number|null,days:ReadonlyArray<boolean|null>}>} FriendsProgress
  * days are the last seven days, today last. Null is unknown, not an off day.
