@@ -4988,11 +4988,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               // settle() advances owned scroll tickers, not kit reveal; current Charts owners still need show=want before input.
               const seek = (name, list, includeDisabled = false) => { for (const part of chartScreen.parts) part.show = part.want; const reached = p => includeDisabled ? !p.hidden && (!p.scrollViewports || p.scrollViewports.some(v => p.x - p.w / 2 >= v.x - .001 && p.x + p.w / 2 <= v.x + v.w + .001 && p.y - p.h / 2 >= v.y - .001 && p.y + p.h / 2 <= v.y + v.h + .001)) : wholeTarget(p); let p = find(name), n = 0; while (!reached(p)) { const viewport = p.scrollViewports?.[0]; const arrow = find(`${list}-${viewport && p.y - p.h / 2 < viewport.y ? 'up' : 'down'}`); assert.ok(!arrow.disabled && n++ < 160, `PreviewPicker/${profile}: seek ${name}`); tap(arrow); settle(); p = find(name); } return p; };
               const checkPickerGeometry = () => {
-                const names = ['provider-aerobeat', 'aerobeat-0', 'aerobeat-2', 'aerobeat-4', 'provider-beatsaver', 'beatsaver-2', 'beatsaver-4'];
+                const names = ['provider-aerobeat', 'aerobeat-0', 'aerobeat-3', 'provider-beatsaver', 'beatsaver-2', 'beatsaver-4'];
                 const rows = names.map(find);
                 for (const p of rows) assert.ok(p.target && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN, `${profile}/${p.name}: real provider hover and option targets meet native floors`);
                 for (let i = 1; i < rows.length; i++) assert.ok(rows[i].y - rows[i].h / 2 - rows[i - 1].y - rows[i - 1].h / 2 >= m.TARGET_GAP - .01, `${profile}: adjacent picker rows preserve native gaps`);
-                for (const provider of ['aerobeat', 'beatsaver']) for (const level of provider === 'aerobeat' ? [0, 2, 4] : [2, 4]) {
+                for (const provider of ['aerobeat', 'beatsaver']) for (const level of provider === 'aerobeat' ? [0, 1, 3, 4] : [2, 4]) {
                   const left = find(`${provider}-${level}`), right = find(`${provider}-${level + 1}`);
                   assert.ok(right.x - right.w / 2 - left.x - left.w / 2 >= m.TARGET_GAP - .01);
                 }
