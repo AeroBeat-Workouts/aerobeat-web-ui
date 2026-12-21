@@ -194,9 +194,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         if (MOCK === 'dots' && differs(r)) {
           const d = r.settings.difficulty === 'auto' ? 0 : r.settings.difficulty, cy = 12 + layout.art + 22, step = layout.art / 5;
           for (let k = 0; k < 5; k++) {
-            g.beginPath(); g.arc(16 + step * (k + .5), cy, Math.max(3, step * .26), 0, Math.PI * 2);
-            g.strokeStyle = palette.mutedText; g.lineWidth = 1.5; g.stroke();
-            if (k < d) { g.fillStyle = palette.highlight; g.fill(); }
+            g.beginPath(); g.arc(16 + step * (k + .5), cy, step * .34, 0, Math.PI * 2);
+            g.fillStyle = k < d ? palette.highlight : palette.disabled; g.fill();
           }
         }
       }, split ? undefined : select, () => { const r = read(); return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, r.settings?.difficulty, r.settings?.charts, ...sourceValues(r.source)]; },
