@@ -49,3 +49,25 @@ Derrick at 2:12 PM ET: “Your icon selection should be saved to your profile, s
 ## Remove top-nav Back — aerobeat-web-assembly-7anbt
 
 Derrick at 2:32 PM ET on Quest 3: “In the personal settings there are still a back button listed in the top nav when there should never be a back button in the top now”. Trace the shared header and all callers in Game and Demo. Remove Back only from top navigation everywhere. Add regression checks, compare before and after in flat and IWER, review independently and queue for 81cf. Tracker header-flat, header-xr, header-regression, header-installed. Latest is frozen.
+
+7anbt also covers Edit birthday (remove only its Cancel footer, preserve Save, signup and confirmation) and Download my data (keep automatic JSON, explain that the file may already be in Downloads, add Download again and keep Done). Tracker birthday, download. 63f16043 owns birthday; 250a010d owns header regression tests; 38cf30da prepared personal.mjs. Verify real browser downloads, including matching JSON, in flat and IWER.
+
+## Common SMS panel — aerobeat-web-assembly-44358
+
+The SMS action suspends the shared host and mounts a legacy panel with fixed coordinates. Replace it in Account, keeping consent, legal links, keypad, account isolation and a working exit even during loading. 3e4ac4fe owns the shared body; 63f16043 migrates legacy tests. Test only against local synthetic responses. 8fe09942 and aa724547 surveyed Game and Demo/UI; capture reachable examples and send bb75 the inventory and enforcement proposal before changing other surfaces. Tracker sms-flat, sms-xr, legacy-inventory and personal-installed.
+
+2:55 PM ET: Cookie Game DCIYYa1h now uses the correct UI 1a773ad source. The earlier build had regenerated the previous pinned supplier. Profile, Friends and leaderboard journeys passed in flat and stereo with synthetic users. The leaderboard fixture needed a daily playlist to render its Home entry. Evidence in icons21/evidence/{profile,peers,boards}-pinned; fecd6c5d reviewing. Baseline account captures started from baseline-personal. No changes to Latest.
+
+3:03 PM ET: Cookie Game Cx1EGXqb, UI cf8c7e7 source. Independent reviewer 7b5f4ca0 verified both Personal journeys against DCIYYa1h. Top Back and birthday footer are gone. Save remains. Both browser downloads parsed as the expected JSON. Consent, keypad, confirmation, stop, cancel and Settings exit passed with synthetic responses. See evidence/personal-{flat,xr}.jpg and personal-candidate. Check pending-request cancel and legal handlers next. Demo’s active Account edit already returns only the birthday body (screens-account.js); be0d371d aligns its secondary onboarding adapter. Menu kit passed. Cookie 53/53 Friends, onboarding and profile tests, 17/17 focused header tests passed. Broader seven-suite run 229/246. Three stale Settings cases under repair; others include Library and playback fixtures. fecd6c5d found an overly broad synthetic prefs response and a missing fresh Avatar check. Corrected and reran on Cx1EGXqb, see evidence/profile-final. 29134b4f reviewing. No installed signed claims. Latest remains frozen.
+
+## Approved common UI follow-up — 3:06 PM ET
+
+Inventory sent to bb75 (3fb5e139). See evidence/game-inventory and demo-inventory.jpg. Demo stays unchanged. The removed route showed only sky for 25 seconds. The Guest XR device request started but no QR frame was captured. Upload Songs uses an HTML form and the missing-playlist warning uses an HTML note. bb75 assigned these Game fixes in order:
+
+1. drf4o — show a shared removed-playlist message with a working Home exit.
+2. fqmk4 — replace immersive private Sign in, preserving device flow; prove QR in stereo.
+3. 8q46r — shared Upload Songs panel. Preserve file selection, URL, metadata and rights checks.
+4. mnrv4 — replace the visible error note with shared feedback.
+5. lenba — test route exits in flat and IWER and reject new private-kit, stock or visible HTML mounts with explicit platform exceptions.
+
+Capture before/after in both modes for each. Use synthetic fixtures, review actual artifacts, document exceptions and queue 81cf behind the freeze. Prior batch Game 921349fc pushed; 20/20 focused checks now pass. Reviewer 29134b4f accepted corrected fresh profile evidence. Both final Friends and boards reruns passed.
