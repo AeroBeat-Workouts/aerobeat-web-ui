@@ -53,11 +53,15 @@ export function createPlaylistHover({ kit, menu, hoverCards, inlineMinutes = fal
       const bottom = Math.min(L.bottom, 500 + vy, panel.y + panel.h / 2) - INNER;
       const fixed = m.pad * 2 + m.nameH + m.subH, gap = TARGET_GAP;
       const p = src.readPlaylist(), width = Math.min(right - left, Math.max(360, BODY * 16));
-      const side = src.x + src.w / 2 + gap + width <= right ? 1
+      // VR (gtj6w.3): above the card, below only when there is no room above; never beside it.
+      const vr = kit.metrics?.id === 'vr';
+      const side = vr ? 0 : src.x + src.w / 2 + gap + width <= right ? 1
         : src.x - src.w / 2 - gap - width >= left ? -1 : 0;
       const above = src.y - src.h / 2 - gap - top, below = bottom - src.y - src.h / 2 - gap;
       // Fit detail rows to the chosen adjacent space, not the entire panel.
-      const room = side ? bottom - top : Math.max(above, below);
+      const roomFor = (rows) => fixed + rows * m.rowH;
+      const vrAbove = vr && above >= roomFor(Math.min(2, p.hover?.songs?.length ?? 0));
+      const room = side ? bottom - top : vr ? (vrAbove ? above : below) : Math.max(above, below);
       const minRows = Math.min(2, p.hover?.songs?.length ?? 0);
       const maxRows = Math.max(0, Math.min(6, Math.floor((room - fixed) / m.rowH)));
       if (room < fixed + minRows * m.rowH) src = null;
@@ -72,7 +76,7 @@ export function createPlaylistHover({ kit, menu, hoverCards, inlineMinutes = fal
         const x = side ? src.x + side * (src.w / 2 + gap + w / 2)
           : Math.max(left + w / 2, Math.min(right - w / 2, src.x));
         const y = side ? Math.max(top + h / 2, Math.min(bottom - h / 2, src.y))
-          : src.y + (below >= above ? 1 : -1) * (src.h / 2 + gap + h / 2);
+          : src.y + ((vr ? !vrAbove : below >= above) ? 1 : -1) * (src.h / 2 + gap + h / 2);
         it.x = x; it.y = y; it.base.copy(menu.context.worldAt(x, y, it.depth));
         alignToSourcePanel(kit, it, src);
       }

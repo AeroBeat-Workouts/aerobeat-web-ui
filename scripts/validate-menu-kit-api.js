@@ -1934,8 +1934,13 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
         assert.equal(tip.hidden, false);
         if (edge === 'centre') assert.ok(Math.min(...corners.map(p => p.y)) >= Math.max(...sourceCorners.map(p => p.y)) - 1e-5, 'Default is above');
         if (edge === 'top') assert.ok(Math.max(...corners.map(p => p.y)) <= Math.min(...sourceCorners.map(p => p.y)) + 1e-5, 'Top flips below');
-        if (edge === 'left') assert.ok(Math.min(...corners.map(p => p.x)) >= Math.max(...sourceCorners.map(p => p.x)) - 1e-5, 'Left edge flips right');
-        if (edge === 'right') assert.ok(Math.max(...corners.map(p => p.x)) <= Math.min(...sourceCorners.map(p => p.x)) + 1e-5, 'Right edge flips left');
+        if (edge === 'left' && profile !== 'vr') assert.ok(Math.min(...corners.map(p => p.x)) >= Math.max(...sourceCorners.map(p => p.x)) - 1e-5, 'Left edge flips right');
+        if (edge === 'right' && profile !== 'vr') assert.ok(Math.max(...corners.map(p => p.x)) <= Math.min(...sourceCorners.map(p => p.x)) + 1e-5, 'Right edge flips left');
+        // gtj6w.3 VR: always above (below only off the top of the view), never beside or over the source.
+        if (profile === 'vr' && edge !== 'top' && !edge.startsWith('top-')) assert.ok(Math.max(...corners.map(p => p.y)) >= Math.max(...sourceCorners.map(p => p.y)) - 1e-5
+          ? Math.min(...corners.map(p => p.y)) >= Math.max(...sourceCorners.map(p => p.y)) - 1e-5 : false, `VR ${edge}: above the source`);
+        if (profile === 'vr') assert.ok(Math.min(...corners.map(p => p.y)) >= Math.max(...sourceCorners.map(p => p.y)) - 1e-5
+          || Math.max(...corners.map(p => p.y)) <= Math.min(...sourceCorners.map(p => p.y)) + 1e-5, `VR ${edge}: never overlaps its source`);
       }
       // Same live source and plate, with changing copy dimensions and tracked-eye matrices.
       opts.width = viewW * 1.5; opts.height = viewH * 1.2;

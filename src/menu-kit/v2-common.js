@@ -160,9 +160,12 @@ function placeTooltip(kit, tip, source, width, height, { gap, insideTopRight }) 
   for (const x of [-width / 2, width / 2]) for (const y of [-height / 2, height / 2]) {
     offsets.push(right.clone().mulScalar(x).add(down.clone().mulScalar(y)));
   }
-  // Phone and VR panels have little room beside controls: cover as little of the others as possible (qbk9u).
-  const avoid = kit.metrics?.id === 'mobile' || kit.metrics?.id === 'vr' ? coveredControls(kit, tip, source) : null;
-  const fit = fitTooltip(ctx, pc, source, tip.depth, origin, offsets, gap, insideTopRight, avoid);
+  // VR (gtj6w.3): top-nav tips go below their control, every other tip above; never over it.
+  const vr = kit.metrics?.id === 'vr', L = kit.layout;
+  const side = vr ? (L && source.y <= L.headerY + L.headerH / 2 ? 'below' : 'above') : null;
+  // Phones have little room beside controls: cover as little of the others as possible (qbk9u).
+  const avoid = kit.metrics?.id === 'mobile' ? coveredControls(kit, tip, source) : null;
+  const fit = fitTooltip(ctx, pc, source, tip.depth, origin, offsets, gap, insideTopRight, avoid, side);
   if (!fit) return false;
   tip.root.setLocalScale(tip.px * fit.scale, tip.px * fit.scale, tip.px * fit.scale);
   tip.base.copy(fit.position);

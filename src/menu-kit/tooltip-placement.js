@@ -4,7 +4,9 @@
  * planes give linear constraints on the allowed centres, for every XR eye too.
  * Returns a rigid group position and uniform scale; owns no parts or listeners.
  */
-export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap, insideTopRight = false, avoid = null) {
+// side ('above' | 'below', VR): never beside or over the source. It slides along that edge to stay
+// in view, and takes the opposite edge only when its own is out of view.
+export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap, insideTopRight = false, avoid = null, side = null) {
   const camera = ctx.camera.camera.camera;
   const right = ctx.worldAt(801, 500, depth).sub(ctx.worldAt(800, 500, depth));
   const down = ctx.worldAt(800, 501, depth).sub(ctx.worldAt(800, 500, depth));
@@ -68,6 +70,23 @@ export function fitTooltip(ctx, pc, source, depth, origin, offsets, gap, insideT
   const ys = offsets.map(p => p.dot(down) / down.lengthSq() * scale);
   const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
   const x = (left + rightEdge - l - r) / 2, y = (top + bottom - t - b) / 2;
+  if (side) {
+    // The chosen side, else (only when it is out of view) the opposite side; never over the source.
+    const rows = side === 'below' ? [bottom + gap - t, top - gap - b] : [top - gap - b, bottom + gap - t];
+    for (const y of rows) {
+      // Slide horizontally only: the allowed centres on this row form one interval (a x + b y + c >= 0).
+      let lo = -Infinity, hi = Infinity;
+      for (const e of planes) {
+        const a = e.a, k = e.b * y + e.c + scale * e.inset;
+        if (Math.abs(a) < 1e-14) { if (k < -1e-7) { lo = Infinity; break; } continue; }
+        if (a > 0) lo = Math.max(lo, -k / a); else hi = Math.min(hi, -k / a);
+      }
+      if (lo > hi + 1e-9) continue;
+      const cx = Math.max(lo, Math.min(hi, x));
+      return { position: origin.clone().add(right.mulScalar(cx)).add(down.mulScalar(y)), scale };
+    }
+    // Neither edge has room (oversized copy): fall back to the nearest in-view centre below.
+  }
   const candidates = [{ x, y: top - gap - b }, { x, y: bottom + gap - t },
     { x: left - gap - r, y }, { x: rightEdge + gap - l, y }];
   if (insideTopRight) candidates.unshift({ x: rightEdge - gap - r, y: top + gap - t });
