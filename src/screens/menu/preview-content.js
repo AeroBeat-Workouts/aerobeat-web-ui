@@ -16,12 +16,17 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     text(g, line, x, top + size * .95 + i * pitch, { size, weight, color, max: width }));
   const sourceText = source => source ? `${source.kind === 'aerobeat' ? 'AeroBeat' : source.label ?? ''}${source.mapper ? ` · ${source.mapper}` : ''}` : '';
   const sourceValues = source => [source?.kind, source?.label, source?.mapper, source?.logo];
+  // cd1v7: a non-AeroBeat chart shows its author, then the provider logo and name beneath it.
+  // AeroBeat keeps one combined author/provider line.
+  const chartAuthor = source => source?.kind !== 'aerobeat' && source?.mapper ? source.mapper : null;
+  const providerText = source => source ? source.kind === 'aerobeat' ? sourceText(source) : chartAuthor(source) ? source.label ?? '' : sourceText(source) : '';
   function rowCopy(record, width) {
     const title = lines(`${record.overridden ? '• ' : ''}${record.title ?? ''}`, width, 700);
     const artist = lines([record.artist, record.length].filter(Boolean).join(' ● '), width);
     const logo = record.source?.logo, reserve = logo ? size + 8 : 0;
-    const creator = lines(record.source?.mapper || sourceText(record.source), width - reserve);
-    return { title, artist, creator, logo, reserve };
+    const author = chartAuthor(record.source) ? lines(chartAuthor(record.source), width) : [];
+    const creator = lines(providerText(record.source), width - reserve);
+    return { title, artist, author, creator, logo, reserve };
   }
   function frame(name, x, w, top, bottom) {
     return nativeFrame(name, x, (top + bottom) / 2, w, bottom - top);
@@ -89,12 +94,13 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     return [name, /^\d+(?::\d{2})?$/.test(duration) ? `${duration} min` : duration].filter(Boolean).join(' • ');
   }
   const songDetail = r => detail(r.artist, r.length);
+  const songMetadata = r => [songDetail(r), chartAuthor(r.source), providerText(r.source), r.unavailableReason];
   function headerLayout(record, width, isPlaylist) {
     const art = 2 * target, textX = art + gap, beside = width - textX;
     const title = titleLayout(isPlaylist ? record.name : record.title, beside, m);
-    const metadata = isPlaylist ? [detail(record.creator, record.length)] : [songDetail(record), sourceText(record.source), record.unavailableReason];
+    const metadata = isPlaylist ? [detail(record.creator, record.length)] : songMetadata(record);
     const metadataLines = metadata.flatMap((value, index) => value == null || value === '' ? [] :
-      lines(value, beside - (!isPlaylist && index === 1 && record.source?.logo ? size + 8 : 0)));
+      lines(value, beside - (!isPlaylist && index === 2 && record.source?.logo ? size + 8 : 0)));
     const titleH = Math.max(title.size * 1.3, title.lines.length * title.size * 1.3);
     const metaTop = titleH + 8;
     const h = Math.max(art, metaTop + metadataLines.length * pitch);
@@ -112,10 +118,9 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         if (isPlaylist) paintLines(g, live.metadataLines, tx, live.metaTop, live.beside);
         else {
           let at = live.metaTop;
-          const metadata = [songDetail(record), sourceText(record.source), record.unavailableReason];
-          for (const [index, value] of metadata.entries()) {
+          for (const [index, value] of songMetadata(record).entries()) {
             if (value == null || value === '') continue;
-            const logo = index === 1 && record.source?.logo;
+            const logo = index === 2 && record.source?.logo;
             const reserve = logo ? size + 8 : 0, copy = lines(value, live.beside - reserve);
             if (logo) coverRect(g, logo, tx, at, size, size, 0);
             paintLines(g, copy, tx + reserve, at, live.beside - reserve);
@@ -153,8 +158,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     const audio = record.audioPreview != null, stacked = audio && width < art + 2 * target + 2 * gap + 32;
     const editW = audio && !stacked ? width - target - gap : width;
     const textW = Math.max(1, editW - art - gap - 32);
-    const { title, artist, creator } = rowCopy(record, textW);
-    const copyH = Math.max(target, 24 + (title.length + Math.max(1, artist.length) + Math.max(1, creator.length)) * pitch);
+    const { title, artist, author, creator } = rowCopy(record, textW);
+    const copyH = Math.max(target, 24 + (title.length + Math.max(1, artist.length) + author.length + Math.max(1, creator.length)) * pitch);
     return { art, textW, audio, stacked, editW, copyH, h: copyH + (stacked ? target + gap : 0) };
   }
   function songRow(index, width) {
@@ -170,11 +175,13 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         rowBackground(g, W, H); coverRect(g, r.artwork, 16, 12, layout.art, layout.art, 12,
           { left: 16 + 18, right: W - (16 + layout.art) + (typeof r.playedBefore === 'boolean' ? 42 : 18) });
         historyCircle(g, 16 + layout.art, 12, r.playedBefore);
-        const { title, artist, creator, logo, reserve } = rowCopy(r, layout.textW);
+        const { title, artist, author, creator, logo, reserve } = rowCopy(r, layout.textW);
         paintLines(g, title, tx, 12, layout.textW, 700);
         const at = 12 + title.length * pitch;
         paintLines(g, artist, tx, at, layout.textW, 400, palette.mutedText);
-        const creatorTop = at + Math.max(1, artist.length) * pitch;
+        const authorTop = at + Math.max(1, artist.length) * pitch;
+        paintLines(g, author, tx, authorTop, layout.textW, 400, palette.mutedText);
+        const creatorTop = authorTop + author.length * pitch;
         if (logo) coverRect(g, logo, tx, creatorTop, size, size, 0);
         paintLines(g, creator, tx + reserve, creatorTop, layout.textW - reserve, 400, palette.mutedText);
       }, split ? undefined : select, () => { const r = read(); return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, ...sourceValues(r.source)]; },

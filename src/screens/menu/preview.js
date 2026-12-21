@@ -331,7 +331,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         || (provider === 'beatsaver' && (settings().beatsaverAvailable !== true
           || (settings().beatsaverDifficulties !== undefined && !settings().beatsaverDifficulties.includes(level))));
       panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
-      const W=w-48, gap=TARGET_GAP, cell=(W-gap)/2, h=TARGET_MIN;
+      const W=w-48, gap=TARGET_GAP, h=TARGET_MIN;
       const specs=[];
       for(const provider of ['aerobeat','beatsaver']) {
         const logo=()=>view.playlist.providerIcons?.[provider];
@@ -344,11 +344,17 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           hoverTip(kit,label,provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level":"Charts hand curated by the BeatSaver community",{width:440});
           return [label];
         }});
+        // A BeatSaver song whose mapper charts are not hosted yet says so (cd1v7).
+        if(provider==='beatsaver'&&settings().beatsaverPreparing===true) specs.push({height:h,make:(x,y,W,H)=>[plate('beatsaver-preparing',x,y,W,H,g=>{
+          text(g,'BeatSaver charts are still being prepared',W/2,H/2+TEXT_MIN*.36,{size:TEXT_MIN,align:'center',color:palette.mutedText,max:W-16});
+        })]});
         const levels=provider==='aerobeat'?[0,1,2,3,4,5]:[2,3,4,5];
-        for(let row=0;row<levels.length;row+=2) specs.push({height:h,make:(x,y)=>levels.slice(row,row+2).map((level,j)=>{
+        // AeroBeat's six levels take two rows of three so BeatSaver's Expert+ fits without scrolling in flat.
+        const per=provider==='aerobeat'?3:2, cw=(W-gap*(per-1))/per;
+        for(let row=0;row<levels.length;row+=per) specs.push({height:h,make:(x,y)=>levels.slice(row,row+per).map((level,j)=>{
           const value=level||'auto';
           const selected=()=>settings().charts===provider&&settings().difficulty===value;
-          return plate(`${provider}-${level}`,x+(j-.5)*(cell+gap),y,cell,h,(g,W,H)=>{
+          return plate(`${provider}-${level}`,x+(j-(per-1)/2)*(cw+gap),y,cw,h,(g,W,H)=>{
             rowBackground(g,W,H);text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider, level)?palette.disabled:selected()?palette.highlight:palette.text});
           },(p,input)=>{
             if (p.disabled || blocked(provider, level)) return;
