@@ -15,8 +15,8 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
   const PAD = 24, measure = document.createElement('canvas').getContext('2d');
   function textWidth(value, size) { measure.font = `700 ${size}px ${FONT}`; return measure.measureText(value).width; }
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.centre;
-    const w = m.id === 'desktop' ? Math.min(760, L.width - 2 * L.inset) : c.w, inner = w - PAD * 2;
+    const m = kit.metrics, c = kit.layout.homeCentre;
+    const w = c.w, inner = w - PAD * 2;
     const top = c.top + 96;
     const target = Math.max(75, m.TARGET_MIN), perRow = m.id === 'mobile' ? 4 : 7;
     const labelSize = Math.round((m.BODY + m.TEXT_MIN) / 2);
@@ -66,10 +66,19 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
       const panel = part(kit, 'weekly-goal-panel', c.x, c.y, w, c.h, (g, W) => {
         T(g, 'Goal', PAD, 66, { size: m.H2, color: palette.text, max: inner });
       }, undefined, { v2Centre: true });
-      summary = kit.add({ kind: 'plate', noMat: true, name: 'weekly-goal-summary', x: c.x, y: top + 108, w: 216, h: 216, depth: 1.72,
-        draw: (g, W, H) => drawGoalRing(g, m, W / 2, H / 2, snapshot.completedDays, chosen()) });
+      const footer = snapshot.showBack || snapshot.saveLabel !== null ? target + m.TARGET_GAP : 0;
+      const rows = Math.ceil(7 / perRow);
+      const size = Math.min(inner, c.bottom - PAD - footer - rows * (ch + m.TARGET_GAP) - top);
+      summary = kit.add({ kind: 'plate', noMat: true, name: 'weekly-goal-summary', x: c.x, y: top + size / 2, w: size, h: size, depth: 1.72,
+        draw: (g, W, H) => {
+          // Scale the shared 216-unit artwork, including its text and completion star.
+          const scale = Math.min(W, H) / 216;
+          g.save(); g.translate(W / 2, H / 2); g.scale(scale, scale);
+          drawGoalRing(g, m, 0, 0, snapshot.completedDays, chosen());
+          g.restore();
+        } });
       summary.panel = panel;
-      const rowTop = top + 216 + m.TARGET_GAP;
+      const rowTop = top + size + m.TARGET_GAP;
       for (let days = 1; days <= 7; days++) {
         const i = days - 1, row = Math.floor(i / perRow), col = i % perRow, inRow = Math.min(perRow, 7 - row * perRow);
         const choice = kit.add({ kind: 'plate', noMat: true, name: `weekly-goal-${days}`,

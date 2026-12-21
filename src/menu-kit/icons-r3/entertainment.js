@@ -66,7 +66,6 @@ export function paint(g,i) {
     shape('M-22 -2 H-8 M-15 -9 V5',null,5);
     oval(12,1,4,4,pink,2.5);
     oval(21,-6,4,4,gold,2.5);
-    shape('M-3 -8 H3 L-1 -2 H4 L-4 7 -2 0 H-6Z',ink);
   } else if (i===4) { // Open cinema slate
     box(-25,-8,50,31,5,gradient('#704097',ink),3.5,ink);
     box(-25,-9,50,9,2,gold,3);

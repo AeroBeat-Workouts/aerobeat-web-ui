@@ -3771,7 +3771,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const panel = screen.parts.find(p => p.name === 'weekly-goal-panel'), summary = screen.parts.find(p => p.name === 'weekly-goal-summary');
         const days = Array.from({ length: 7 }, (_, i) => choose(screen, `weekly-goal-${i + 1}`));
         const save = choose(screen, 'weekly-goal-save'), back = choose(screen, 'weekly-goal-back');
-        assert.equal(panel.w, profile === 'desktop' ? 760 : goalKit.layout.centre.w);
+        assert.equal(panel.w, goalKit.layout.homeCentre.w, 'Goal matches the Settings panel');
+        const checkGoalBounds = (ring, choices, bottom) => {
+          assert.equal(ring.w, ring.h);
+          assert.ok(ring.w > 216 && ring.w <= panel.w - 48);
+          assert.ok(ring.y + ring.h / 2 + goalKit.metrics.TARGET_GAP <= choices[0].y - choices[0].h / 2 + .001);
+          for (const p of choices) {
+            assert.ok(Math.abs(p.x - panel.x) + p.w / 2 <= panel.w / 2 - 24 + .001);
+            assert.ok(p.y + p.h / 2 <= bottom + .001);
+          }
+        };
+        checkGoalBounds(summary, days, save.y - save.h / 2 - goalKit.metrics.TARGET_GAP);
         assert.equal(screen.parts.length, 11, 'Only panel, summary, seven choices and paired actions');
         assert.ok(screen.parts.every(p => [p.x, p.y, p.w, p.h].every(Number.isFinite)));
         assert.ok(days.every(p => p.w >= Math.max(75, goalKit.metrics.TARGET_MIN) && p.h >= Math.max(75, goalKit.metrics.TARGET_MIN)));
@@ -3858,6 +3868,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const immediate = { ...goalModel, showBack: false, saveLabel: null, selectedDays: 3 };
         screen.update(immediate);
         assert.ok(!screen.parts.some(p => p.name === 'weekly-goal-save'));
+        const settingsRing = screen.parts.find(p => p.name === 'weekly-goal-summary');
+        assert.ok(settingsRing.w >= 300, 'Settings progress uses the space above the day choices');
+        checkGoalBounds(settingsRing, Array.from({ length: 7 }, (_, i) => choose(screen, `weekly-goal-${i + 1}`)), goalKit.layout.homeCentre.bottom - 24);
         const four = choose(screen, 'weekly-goal-4');
         screen.update({ ...immediate, selectedDays: 4 });
         assert.equal(choose(screen, 'weekly-goal-4'), four);
@@ -4345,6 +4358,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { menu.app.graphicsDevice = saved.device; menu.xr = originalXR; draw.createConicGradient = saved.conic; draw.createRadialGradient = saved.radial; }
       console.log('Avatar editor choices, preview state and disposal passed (source-only).');
     }
+    // Both Settings hosts use the full approved catalogue, not just Tide and Orbit.
+    assert.equal(api.avatarIconCategories.length, 35);
+    const approvedIds = api.avatarIconCategories.flatMap(({ label, free, premium }) => {
+      assert.equal(free.length, 3, label);
+      assert.equal(premium.length, 3, label);
+      return [...free, ...premium].map(icon => icon.id);
+    });
+    assert.equal(new Set(approvedIds).size, 210);
     // Icon is now a separate Settings screen. The host owns entitlement and selection.
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const kit = api.createKit(menu, pc, { profile }), calls = [], mobile = profile === 'mobile';
