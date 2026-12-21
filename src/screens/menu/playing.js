@@ -124,7 +124,8 @@ function buildPlaying(kit, menu, model, actions) {
       if (sw && sh) {
         const aspect = media === frame ? 16 / 9 : 1;
         const mediaW = Math.min(width, mediaRoom * aspect), mediaH = mediaW / aspect;
-        const scale = Math.max(mediaW / sw, mediaH / sh);
+        // Video keeps its source aspect inside the rounded opening; artwork still fills it.
+        const scale = (media === frame ? Math.min : Math.max)(mediaW / sw, mediaH / sh);
         g.save(); rr(g, (W - mediaW) / 2, 24 + (mediaRoom - mediaH) / 2, mediaW, mediaH, 28); g.clip();
         g.drawImage(media, (W - sw * scale) / 2, 24 + (mediaRoom - sh * scale) / 2, sw * scale, sh * scale); g.restore();
       }
