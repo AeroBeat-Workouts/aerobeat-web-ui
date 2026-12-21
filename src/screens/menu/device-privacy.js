@@ -28,8 +28,8 @@ export function createDevicePrivacyScreen({ kit, menu = kit.menu }, { model, act
     if (line) lines.push(line); return lines;
   }
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.centre;
-    const w = Math.min(m.id === 'mobile' ? 600 : 760, L.width - 2 * L.inset), h = Math.min(650, c.h);
+    const m = kit.metrics, L = kit.layout, c = L.homeCentre;
+    const w = c.w, h = Math.min(650, c.h);
     const y = Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2)), top = y - h / 2;
     const inner = w - 48, titleSize = Math.max(25, m.H3), labelSize = Math.max(21, m.BODY), subSize = m.TEXT_MIN;
     // Reserve conservative full title ascent inside the native 24px clipped inset.
