@@ -15,10 +15,10 @@
  * @typedef {Readonly<{id:string,name:string,minutes?:number|null,artwork:CoverArtwork|null,heroArtwork?:CoverArtwork|null,completed:boolean|null,disabled:boolean,hover:HomeHover|null}>} HomePlaylist
  * @typedef {Readonly<{id:string,label:string,cards:ReadonlyArray<HomePlaylist>}>} HomeWorkoutRow
  * @typedef {Readonly<{goalDays:number|null,completedDays:number|null,level:number|null,points:number|null,lifetimeWorkoutMinutes?:number|null,lifetimeEstimatedCalories?:number|null,days:ReadonlyArray<boolean|null>}>} HomeProgress
- * @typedef {Readonly<{id:string,name:string,status:string,online:boolean,joinLabel:string,joinEnabled:boolean}>} HomeFriend
+ * @typedef {Readonly<{id:string,name:string,profileIconId?:string|null,status:string,online:boolean,joinLabel:string,joinEnabled:boolean}>} HomeFriend
  * @typedef {Readonly<{status:HomeFeedStatus|'unavailable',title:string,detail:string,items:ReadonlyArray<HomeFriend>}>} HomeFriends
  * @typedef {Readonly<{count:number|null,selected:boolean,enabled:boolean}>} HomeReactionState
- * @typedef {Readonly<{id:string,name:string,event:string,playlist:HomePlaylist|null,achievementId:string|null,reactions:Readonly<{heart:HomeReactionState,applause:HomeReactionState,fire:HomeReactionState}>}>} HomeActivityEvent
+ * @typedef {Readonly<{id:string,name:string,profileIconId?:string|null,event:string,playlist:HomePlaylist|null,achievementId:string|null,reactions:Readonly<{heart:HomeReactionState,applause:HomeReactionState,fire:HomeReactionState}>}>} HomeActivityEvent
  * @typedef {Readonly<{status:HomeFeedStatus|'unavailable',title:string,detail:string,items:ReadonlyArray<HomeActivityEvent>}>} HomeActivity
  * @typedef {Readonly<{status:HomeFeedStatus,title?:string,detail?:string}>} HomeFeed
  * @typedef {Readonly<{progress:HomeProgress,rows:ReadonlyArray<HomeWorkoutRow>,feed:HomeFeed,friends:HomeFriends,activity:HomeActivity,view?:'three-rows'|'two-rows',initialPanel?:HomePanel,initialCommunity?:HomeCommunity,initialPlaylistId?:string|null}>} HomeModel

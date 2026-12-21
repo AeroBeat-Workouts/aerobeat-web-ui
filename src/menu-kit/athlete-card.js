@@ -1,4 +1,5 @@
 import { paintAvatarIcon } from './icons-r3/art.js';
+import { profileIcon } from './icons-r3/categories.js';
 import { part, rowBackground, text } from './bars.js';
 import { crown, glyph, rr, textFont } from './kit.js';
 import { palette } from './palette.js';
@@ -35,7 +36,10 @@ export function athleteCard({ kit, menu }, { id, x, y, w, h, athlete, onSelect }
       g.beginPath(); g.arc(cx, cy, radius, 0, Math.PI * 2);
       g.strokeStyle = '#ffcd53'; g.lineWidth = Math.max(STROKE_MIN, radius * .065); g.stroke();
     }
-    paintAvatarIcon(g, athlete, cx, cy, radius * (athlete.premiumIcon ? .91 : 1));
+    const iconRadius = radius * (athlete.premiumIcon ? .91 : 1);
+    // Public IDs are already filtered for the athlete's entitlement by the service.
+    if (athlete.profileIconId) profileIcon(athlete.profileIconId, true).draw(g, cx, cy, iconRadius);
+    else paintAvatarIcon(g, athlete, cx, cy, iconRadius);
     if (athlete.muted) {
       const r = unit * .72, mx = W - unit * 1.5, my = unit * 1.5;
       glyph(g, 'mic', mx, my, r, palette.highlight);
