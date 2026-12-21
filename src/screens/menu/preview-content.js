@@ -192,9 +192,9 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         paintLines(g, creator, tx + reserve, creatorTop, layout.textW - reserve, 400, palette.mutedText);
         if (MOCK === 'line' && differs(r)) paintLines(g, [diffLine(r)], tx, creatorTop + Math.max(1, creator.length) * pitch, layout.textW, 700, palette.highlight);
         if (MOCK === 'dots' && differs(r)) {
-          const d = r.settings.difficulty === 'auto' ? 0 : r.settings.difficulty, cy = 12 + layout.art + 22, step = layout.art / 5;
+          const d = r.settings.difficulty === 'auto' ? 0 : r.settings.difficulty, cy = 12 + layout.art + 22, step = Math.max(22, layout.art / 5), x0 = 16 + (layout.art - 5 * step) / 2;
           for (let k = 0; k < 5; k++) {
-            g.beginPath(); g.arc(16 + step * (k + .5), cy, step * .22, 0, Math.PI * 2);
+            g.beginPath(); g.arc(x0 + step * (k + .5), cy, 7, 0, Math.PI * 2);
             g.fillStyle = k < d ? palette.highlight : palette.disabled; g.fill();
           }
         }
