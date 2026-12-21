@@ -33,7 +33,7 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
     if (line) out.push(line); return out;
   }
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.centre, w = c.w, inner = w - PAD * 2;
+    const m = kit.metrics, L = kit.layout, c = L.homeCentre, w = c.w, inner = w - PAD * 2;
     const gap = m.TARGET_GAP, targetH = Math.max(m.TARGET_MIN, m.TARGET_HAND);
     function append(dest, value, width, size, weight, x, start, color, first = 0, role = undefined) {
       const words = wrap(value, width, size, weight, role); let y = start;

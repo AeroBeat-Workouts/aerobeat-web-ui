@@ -4,7 +4,7 @@ const settings = [
   ['achievements', 'Achievements'], ['audio', 'Audio'], ['avatar', 'Avatar'],
   ['camera-menu-controls', 'Camera Menu Controls'], ['family', 'Family'], ['friends', 'Friends'],
   ['weekly', 'Goal'], ['icon', 'Icon'], ['data', 'More'], ['multiplayer', 'Multiplayer'],
-  ['privacy', 'Privacy'], ['theme', 'Theme'], ['themes', 'Theme collection'],
+  ['privacy', 'Privacy'], ['theme', 'Theme'],
 ];
 import { part, text, rowBackground, chevron, disableTarget, movingPart,
   scrollMotion, attachScrollTicker, INNER, FONT, palette, wrapLines } from '../../menu-kit/index.js';

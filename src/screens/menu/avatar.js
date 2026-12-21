@@ -37,7 +37,7 @@ export function createAvatarScreen({ kit, menu = kit.menu }, { model, actions })
     const { x, w } = right, y = bottom - 24 - hit / 2, h = bottom - top - hit - gap - 104;
     owned.push(part(kit, 'avatar-preview', x, (top + bottom) / 2, w, bottom - top, (g, W) => {
       text(g, 'Your Avatar', W / 2, 24 + m.H2, { size: m.H2, align: 'center', color: palette.text, max: W - 48 });
-    }, undefined, { v2Centre: true }));
+    }, undefined, { v2Centre: true, frontFacing: m.id === 'vr' }));
     const plate = { kind: 'plate', noMat: true, depth: 1.69 };
     figure = part(kit, 'avatar-figure', x, top + 80 + h / 2, w - 48, h, (g, W, H) => {
       if (!image) return;

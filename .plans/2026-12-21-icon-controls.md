@@ -3,8 +3,29 @@
 In progress — Derrick's Dec 21 requests, aerobeat-web-assembly-gxulv and aerobeat-web-assembly-ccrwk. Lead session-dd3b5131-dceb-44e7-a05a-ef9ac29c3702 owns tracker stick, grip, preview-flat and preview-xr. Goal cap: Maximum safe integer.
 
 1. Trace missing VR input and reuse existing list handling in icon-selector.js. Preserve arrow controls and selection.
-2. Remove Avatar and both counters only from buildProfile in the icon preview. The real profile stays unchanged.
+2. Remove Avatar and both counters from the preview. For aerobeat-web-assembly-bkn8a reuse that card for the personal profile with real player data. The selected icon must reach top navigation immediately and on reload (tracker nav, personal). Use synthetic auth only.
+
+Added aerobeat-web-assembly-4e84r (tracker achievements-xr): apply the same flat center placement to Achievements as Avatar without flattening the side panels. Verified running: f0343cad-5bb4-4465-b4ba-431c7f9c2e3b owns personal profile, f52e796e-1621-4493-8762-5f25729b8ec0 surveys placement, 800a18ac-94d9-47c4-b950-c3370f4874bf prepares panel journeys. Installed checks: latest-game and latest-demo.
 3. Compare frozen Latest (UI e0c6229, Game 4acb3fdc, Demo 7a1b3200) to local builds on Cookie. Use menu-kit checks and Guest browser journeys in both hosts, flat and stereo IWER, with real thumbstick and grip input and before/after captures. Obtain independent artifact review. Check docs for affected guidance.
 4. Hold handoff until bb75 clears the freeze. Then integrate through 81cf, repeat on both Latest hosts, document results, push and close.
+
+Added aerobeat-web-assembly-pmkxy (tracker categories): only the 35 approved categories are browsable. Keep old icons available to draw saved selections. Coder 40e5397f-8669-40fc-a07b-da5358a022de verified running, completed preview-only patch, diff reviewed. QA 6606c82f-7efa-42b9-ae9c-84c1b500ed53 verified running, adapting existing journey for all three requests.
+
+Added aerobeat-web-assembly-xu93u (tracker settings): remove only the Theme collection entry from settings.js. Keep Theme, saved choices and unrelated routes intact. Verify the end of Settings in both modes on each host.
+
+Added aerobeat-web-assembly-ntlkc (tracker camera-flat and camera-xr): use the Goal panel's solo width for Camera Menu Controls, preserve text and controls without clipping. Check both hosts.
+
+Added aerobeat-web-assembly-8dowf (tracker avatar-xr): Avatar center faces directly forward in VR; retain side yaw and control alignment. Camera coder 89f75daf-75ad-4dc5-92fd-6ab26bbcb670 handles reflow only.
+
+Added aerobeat-web-assembly-2o3pg (tracker audio and survey): use Goal width for Audio, audit remaining Settings widths and rotations; report other offenders before changing them. Avatar coder a52433da-3428-41f5-b1c9-27d43953f771 and camera coder verified running.
+
+## Expanded width scope — 2o3pg
+
+Survey reported to bb75 at 1:20 PM ET before edits. At 1:21 PM ET bb75 approved all surveyed solo widths, using Goal’s homeCentre. Preserve split widths, side yaw and existing behavior. Privacy/Sharing (Game too narrow in VR, Demo too wide), More, Privacy Policy, Info and download/delete steps: 6a08e5e5-ee01-4b02-a30a-0304cdeddebd. Multiplayer adult, child and age gate plus Birthday: 46537a46-9304-48c5-bb6b-d7c07ce37b6c. Family list/confirmations and Friends safety: f52e796e-1621-4493-8762-5f25729b8ec0. Guest and signed-in Account: f0343cad-5bb4-4465-b4ba-431c7f9c2e3b. All verified running. Inspect legal copy and button reachability, then deliver before/after contact sheet. Tracker keys solo-privacy, solo-age, solo-family, solo-account.
+
+Frozen Game and Demo captured on Cookie in flat and IWER. Both stereo journeys reproduced unchanged category labels on stick and grip, ending in Classics, Nature and Achievements. Shared kit uses the existing frontFacing flag for right-offset main panels; setting it on Avatar and Settings Achievements only keeps the left columns angled.
+
+## Diagnosis — gxulv
+Problem: Settings > Icon left list. Observed symptom: “not scrollable using the thumbstick or the grips in VR”. Expected: point at rows, move stick or squeeze and drag to browse without selecting. Root cause: the host routes rays to getScrollRegions, but buildList only mutates offset inside the two arrow callbacks. No scrollMotion region exists for the host to hit. Evidence: icon-selector.js buildList versus country.js lines 121–139 and scroll.js registerRegion. Failed approaches: no prior input fix; trigger-only catalogue checks never exercised gestures. Alternative host mapping or side-panel ray errors are secondary, since even a correct ray lacks a region. Verification test: compare painted rows on frozen and patched builds after each gesture, then select; check stops and teardown. Corrective action: reuse country’s movingPart, scrollMotion and ticker with the left panel as owner, one entering row and snapped stops. Related components: menu-kit/scroll.js and icon-selector.js. Remaining uncertainty: real controller feel beyond emulation.
 
 References: assembly verification standard and release process; no new mockup or layout proposal.
