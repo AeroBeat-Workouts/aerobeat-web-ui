@@ -61,6 +61,7 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
     const key = kit.add({ kind: 'plate', noMat: true, name, x: px + width / 2, y: rowY(ri), w: width, h: k,
       size: metrics.BODY, depth, order: order + 1, ...own, ...face, draw: drawKey,
       onSelect: (part, input) => { press(key); onSelect(part, input); } });
+    key.root?.tags?.add('ray-overlay');
     keys.push(key);
     return key;
   };
@@ -88,7 +89,27 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
   if (email) add('key-email-dot', { label: '.' }, col(9), 3, k, () => emit('.'));
   add(doneName, { icon: 'hide' }, col(10), 3, k, () => (onHide ?? onDone)?.(text));
   relabel();
-  if (world) placeInWorld(kit, [slab, ...keys], cx, cy, depth);
+  // Keep native ray targets, but draw the key faces in four rows on the same plane.
+  const rows = [];
+  if (metrics.id === 'vr' && kit.menu?.app?.on && keys.every(key => key.plate?.render && key.canvas)) {
+    for (let ri = 0; ri < 4; ri++) {
+      const members = keys.filter(key => key.y === rowY(ri));
+      for (const key of members) {
+        for (const mesh of key.plate.render.meshInstances) mesh.visible = false;
+      }
+      const row = kit.add({ kind: 'plate', panel: false, noMat: true, name: `keyboard-row-${ri}`,
+        x: cx, y: rowY(ri), w: rowW, h: k, depth, order: order + 1, ...own,
+        draw(g) {
+          for (const key of members) {
+            g.drawImage(key.canvas, key.x - left - key.w / 2, 0, key.w, k);
+            key.paintedCanvas = key.canvas;
+          }
+        } });
+      rows.push({ row, members });
+    }
+  }
+  const parts = [slab, ...keys, ...rows.map(({ row }) => row)];
+  if (world) placeInWorld(kit, parts, cx, cy, depth);
 
   function relabel() {
     const letters = page === 'letters';
@@ -131,6 +152,9 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
     for (const key of keys) {
       const hot = Boolean(key.target?.hover && !key.target?.disabled);
       if (hot !== Boolean(key.hot)) key.set({ hot });
+    }
+    for (const { row, members } of rows) {
+      if (row.alive && members.some(key => key.paintedCanvas !== key.canvas)) row.redraw();
     }
   };
   if (attached) app.on('update', onUpdate);
@@ -197,7 +221,7 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
     g.restore();
   }
 
-  return [slab, ...keys];
+  return parts;
 }
 
 /** Pose every part once, rigidly, around one centre ahead of and below the real head. */
