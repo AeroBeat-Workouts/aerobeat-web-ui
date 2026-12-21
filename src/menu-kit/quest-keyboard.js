@@ -54,6 +54,7 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
     const key = kit.add({ kind: 'plate', panel: false, noMat: true, name, x: px + width / 2, y: rowY(ri), w: width, h: k,
       size: metrics.BODY, depth, order: 152, ...face, draw: drawKey,
       onSelect: (part, input) => { press(key); onSelect(part, input); } });
+    key.root?.tags?.add('ray-overlay');
     keys.push(key);
     return key;
   };
