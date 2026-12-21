@@ -2857,7 +2857,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.equal(w * image.height, h * image.width);
           assert.equal(x * 2 + w, hero.w);
           assert.equal(y + h, material.get('uArtBottom'));
-          assert.ok(y >= 0 && y + h < hero.h, 'Caption is outside the image');
+          // The desktop single-line title occupies 78 units, independent of the art mask.
+          assert.ok(y >= 0 && y + h <= hero.h - 78, 'Caption is outside the image');
+          if (image === small) assert.ok(w <= image.width && h <= image.height, 'Do not enlarge the fallback');
         }
         checkContained(small);
         hero.holdProgress = .5; hero.redraw();
