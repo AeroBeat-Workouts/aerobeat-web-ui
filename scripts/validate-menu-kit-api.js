@@ -2854,15 +2854,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const material = hero.plateMat.params;
           const [x, y, w, h] = material.get('uRect');
           assert.deepEqual(material.get('uCrop'), [1, 1], 'Hero uses every source edge');
-          const [r, g, b, a] = material.get('uBacking');
-          assert.ok(a > 0 && a < 1, 'Transparent hero padding retains the panel tint');
-          assert.deepEqual([r, g, b], [78, 122, 147].map(c => c * a / 255), 'Backing is premultiplied');
+          assert.ok(!material.has('uBacking'), 'Transparent padding shows the panel without a tint');
           assert.equal(w * image.height, h * image.width);
           assert.equal(x * 2 + w, hero.w);
           assert.equal(y + h, material.get('uArtBottom'));
           // The desktop single-line title occupies 78 units, independent of the art mask.
           assert.ok(y >= 0 && y + h <= hero.h - 78, 'Caption is outside the image');
-          if (image === small) assert.ok(w <= image.width && h <= image.height, 'Do not enlarge the fallback');
+          assert.ok(Math.abs(w - Math.min(hero.w, (hero.h - 78) * image.width / image.height)) < .01,
+            'Even a delayed hero fills one dimension without cropping');
         }
         checkContained(small);
         hero.holdProgress = .5; hero.redraw();
@@ -2877,8 +2876,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const replace = heroArtwork => home.update({ ...model, rows: [{ id: 'gpu', cards: [
           { ...cards[0], heroArtwork }, { ...cards[1], heroArtwork: large }, ...cards.slice(2)
         ] }] });
-        replace(large);
-        checkContained(large);
+        for (const side of [128, 256]) {
+          const fallback = art(side, side);
+          home.update({ ...model, rows: [{ id: 'gpu', cards: [{ ...cards[0], artwork: fallback }, ...cards.slice(1)] }] });
+          checkContained(fallback);
+          const bounds = hero.plateMat.params.get('uRect').slice();
+          replace(large);
+          checkContained(large);
+          assert.deepEqual(hero.plateMat.params.get('uRect'), bounds, 'Resolution upgrade keeps identical geometry');
+        }
         assert.equal(params(home, 'v2-hero').get('uCover'), large.coverTexture);
         assert.equal(tile.get('uCover'), large.coverTexture, 'Focus shares the hero texture');
         assert.equal(params(home, 'v2-card-0-1').get('uCover'), small.coverTexture, 'Neighbor ignores available hero artwork');

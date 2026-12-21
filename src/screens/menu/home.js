@@ -142,37 +142,44 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
       g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
-      g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
       const art = hero || focused ? p.heroArtwork ?? p.artwork : p.artwork;
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
-      const drawArt = (strip = 0) => {
-        if (!art) return;
-        if (hero) {
-          // Fit the complete image above the caption. Never enlarge a pending thumbnail.
-          const available = H - strip;
-          if (available <= 0 || !art.width || !art.height) return;
-          const scale = Math.min(W / art.width, available / art.height, art === p.heroArtwork ? Infinity : 1);
-          const w = art.width * scale, h = art.height * scale, y = (available - h) / 2;
-          coverRect(g, art, (W - w) / 2, y, w, h, 0, { top: Math.max(44, y + 6), bottom: strip + y + 6, backing: palette.rowBacking });
-          return;
-        }
-        coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14,
-          focused ? undefined : { top: 44, bottom: thumbnail ? 22 : strip + 6 }, strip);
-      };
-      if (thumbnail) drawArt();
-      else {
-        // Keep the entire Hero title at BODY, including a supplied unbroken name.
+      let right = W, top = 0;
+      if (hero) {
+        // Fit the whole cover and title together, independent of texture resolution.
         const title = p.minutes == null ? p.name : `${p.name} ● ${p.minutes} min`;
-        const lines = hero ? heroTitleLines(g, title, W - 2 * INNER, size) : [clipped(g, p.name, W - 24, size)];
-        const lineH = size * 1.25, strip = hero ? lines.length * lineH + 2 * INNER : Math.max(44, TEXT_MIN * 2 + 8);
-        drawArt(strip);
-        g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
-        lines.forEach((line, i) => text(g, line, hero ? INNER : 12,
-          hero ? H - strip + INNER + size + i * lineH : H - strip / 2 + size * .36, { size, color: sc.text }));
+        const aspect = art?.width && art.height ? art.width / art.height : 1;
+        const lineH = size * 1.25;
+        let strip = lineH + 2 * INNER, w, lines, scale = 1;
+        for (;;) {
+          w = Math.min(W, (H - strip) * aspect);
+          lines = heroTitleLines(g, title, w / scale - 2 * INNER, size);
+          const needed = (lines.length * lineH + 2 * INNER) * scale;
+          if (needed <= strip) break;
+          // Avoid an ever narrower cover forcing another line on long titles.
+          if (needed > H / 2) scale *= .9;
+          else strip = needed;
+        }
+        const h = w / aspect, x = (W - w) / 2, y = (H - strip - h) / 2;
+        right = x + w; top = y;
+        if (art && w > 0) coverRect(g, art, x, y, w, h, 0, { top: y + 44, bottom: strip + y + 6 });
+        g.fillStyle = sc.strip; g.fillRect(x, y + h, w, strip);
+        g.save(); g.translate(x, y + h); g.scale(scale, scale);
+        lines.forEach((line, i) => text(g, line, INNER, INNER + size + i * lineH, { size, color: sc.text }));
+        g.restore();
+      } else {
+        g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
+        const strip = thumbnail ? 0 : Math.max(44, TEXT_MIN * 2 + 8);
+        if (art) coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14,
+          focused ? undefined : { top: 44, bottom: thumbnail ? 22 : strip + 6 }, strip);
+        if (!thumbnail) {
+          g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
+          text(g, clipped(g, p.name, W - 24, size), 12, H - strip / 2 + size * .36, { size, color: sc.text });
+        }
       }
       // Missing history is not an uncompleted playlist. Only known booleans paint a ring.
       if (typeof p.completed === 'boolean') {
-        const cx = W - 22, cy = 22;
+        const cx = right - 22, cy = top + 22;
         g.beginPath(); g.arc(cx, cy, 15, 0, Math.PI * 2); g.fillStyle = sc.fill; g.globalAlpha = sc.alpha; g.fill(); g.globalAlpha = 1;
         g.beginPath(); g.arc(cx, cy, 11, 0, Math.PI * 2); g.strokeStyle = p.completed ? sc.check : sc.checkOff; g.lineWidth = stroke(2.4); g.stroke();
         if (p.completed) { g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx - 1.5, cy + 5); g.lineTo(cx + 7, cy - 6); g.stroke(); }

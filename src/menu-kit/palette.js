@@ -12,12 +12,6 @@ export const palette = { name: 'dark', cover: COVER_SCRIM };
 /** Kit sub-text colour, re-exported live by kit.js. */
 export let SOFT;
 
-// Canvas CSS and premultiplied shader backing use the same row tint.
-function rowTint(a) {
-  const rgb = [78, 122, 147];
-  return { rowFill: `rgba(${rgb.join(',')},${a})`, rowBacking: [...rgb.map(c => c * a / 255), a] };
-}
-
 onMenuThemeBound(() => {
   Object.assign(TOKEN_SETS, {
     dark: {
@@ -31,7 +25,7 @@ onMenuThemeBound(() => {
       cta: C.sun,
       ctaText: C.ink,
       disabled: '#708392',
-      ...rowTint(0.25),
+      rowFill: 'rgba(78,122,147,0.25)',
       selectedFill: 'rgba(255,255,255,0.14)',
       divider: 'rgba(255,255,255,0.18)',
       progressTrack: '#385360',
@@ -56,7 +50,7 @@ onMenuThemeBound(() => {
       cta: C.sun,
       ctaText: C.ink,
       disabled: '#9AABB6',
-      ...rowTint(0.14),
+      rowFill: 'rgba(78,122,147,0.14)',
       selectedFill: 'rgba(11,69,102,0.10)',
       divider: 'rgba(11,69,102,0.16)',
       progressTrack: '#D3E2EB',

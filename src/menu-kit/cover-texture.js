@@ -5,7 +5,7 @@ export const COVER_FACE = `
 uniform sampler2D uTex, uCover;
 uniform float uAlpha, uRadius, uArtBottom;
 uniform vec2 uSize, uCrop;
-uniform vec4 uRect, uClip, uFade, uInkCut, uBacking;
+uniform vec4 uRect, uClip, uFade, uInkCut;
 varying vec2 vUv;
 void main() {
   vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
@@ -23,8 +23,7 @@ void main() {
   float alpha = uAlpha * fade.x * fade.y * fade.z * fade.w;
   // Filtered caption edges are partly transparent; keep artwork out of them.
   float behind = p.y < uArtBottom ? mask * (1.0 - ink.a) : 0.0;
-  // Restore the cleared row tint through padding, in the same premultiplied pass.
-  vec4 cover = vec4(art.rgb * art.a, art.a) + uBacking * (1.0 - art.a);
+  vec4 cover = vec4(art.rgb * art.a, art.a);
   vec4 face = vec4(ink.rgb * ink.a, ink.a) + cover * behind;
   if (face.a * alpha < 0.01) discard;
   gl_FragColor = face * alpha;
