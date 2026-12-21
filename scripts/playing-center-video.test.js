@@ -38,18 +38,21 @@ test('VR ignores video updates while the native cards follow HUD yaw', () => {
   }
 });
 
-test('song progress invalidates the plate by visible distance, not each clock tick', () => {
+test('song progress repaints only the small strip, by visible distance', () => {
   const { screen, model, find } = playing();
-  let draws = 0;
-  find('hud-song').redraw = () => { draws++; };
+  let draws = 0, cards = 0;
+  find('hud-song-progress').redraw = () => { draws++; };
+  find('hud-song').redraw = () => { cards++; };
   for (let i = 0; i <= 10; i++) screen.update({ ...model, progress: i / 10000 });
   assert.equal(draws, 0, 'under half a pixel on the 432-unit track');
   screen.update({ ...model, progress: 1 / 432 });
   assert.equal(draws, 1, 'small steps accumulate');
   screen.update({ ...model, progress: 1 / 432, time: '0:01' });
   assert.equal(draws, 2, 'time stays current');
+  assert.equal(cards, 0, 'progress and clock ticks never re-upload the cover card');
   screen.update({ ...model, progress: 1 / 432, time: '0:01', artwork: {} });
-  assert.equal(draws, 3, 'new cover is not deferred');
+  assert.equal(cards, 1, 'new cover is not deferred');
+  assert.equal(draws, 2);
 });
 
 test('webcam refreshes the song card for live video and restores the cover on clear', () => {

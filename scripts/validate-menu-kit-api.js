@@ -5447,7 +5447,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(scoreInk.find(t => t.value === model.scoreLabel).size, Math.max(profile === 'vr' ? 38 : 28, m.TEXT_MIN));
                 assert.equal(scoreInk.find(t => t.value === model.combo).size, 60);
                 const fever = { ...model, multiplier: 'x8', beatPhase: 0 };
-                const feverChanges = profile === 'vr' ? ['hud-score', 'hud-song'] : ['hud-score', 'hud-feedback', 'hud-song'];
+                const feverChanges = profile === 'vr' ? ['hud-score', 'hud-song-progress'] : ['hud-score', 'hud-feedback', 'hud-song-progress'];
                 const normalWord = painted(feedback).text;
                 targeted({ ...fever, feverIntensity: 0 }, ['hud-score']);
                 for (const [multiplier, feverIntensity] of [['x8', .5], ['x1', .3]]) {
@@ -5458,7 +5458,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.equal(glow(score).size, 96 + 10 * feverIntensity);
                   assert.equal(glow(score).alpha, feverIntensity);
                   if (profile !== 'vr') assert.equal(glow(feedback).alpha, feverIntensity);
-                  const timeline = painted(song).shapes;
+                  const timeline = painted(find('hud-song-progress')).shapes;
                   assert.equal(timeline.find(s => s.path.length === 257).alpha, feverIntensity);
                   assert.equal(timeline.find(s => s.color === api.palette.progressTrack).alpha, 1 - feverIntensity);
                 }
@@ -5468,7 +5468,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(digits.size, 106);
                 assert.equal(typeof digits.color.addColorStop, 'function');
                 assert.equal(peak.filter(t => t.color === digits.color).length, 1);
-                targeted({ ...fever, beatPhase: .9 }, ['hud-score', 'hud-song']);
+                targeted({ ...fever, beatPhase: .9 }, ['hud-score', 'hud-song-progress']);
                 assert.equal(painted(score).text.find(t => t.value === model.score).size, 96);
                 targeted(model, feverChanges);
                 assert.deepEqual(painted(feedback).text, normalWord);
@@ -5550,7 +5550,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(images.at(-1)[0], profile === 'vr' ? model.artwork : videoFrame);
                 targeted(model, videoChanges); assert.equal(images.at(-1)[0], model.artwork);
                 identical({ ...model, glance: { ...model.glance }, feedback: { ...model.feedback }, pause: { ...model.pause }, difficulty: { ...model.difficulty, dots: [...model.difficulty.dots] } });
-                live = { ...live, score: '654' }; targeted(live, ['hud-score']); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, profile === 'vr' ? [] : ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, []); assert.equal(panel.fade, .4); assert.equal(pause.fade, .5); assert.equal(feedback.fade, profile === 'vr' ? 0 : .2); assert.deepEqual(feedback.inner.scale, profile === 'vr' ? [1, 1, 1] : [1.1, 1.1, 1]); live = { ...live, progress: .61 }; targeted(live, ['hud-song']); live = { ...live, pause: { ...live.pause, enabled: false } }; targeted(live, ['hud-pause']); const denied = calls.length; if (profile === 'vr') assert.ok(!pause.target); else select(pause); assert.equal(calls.length, denied); identical({ ...live, glance: { ...live.glance }, feedback: { ...live.feedback } });
+                live = { ...live, score: '654' }; targeted(live, ['hud-score']); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, profile === 'vr' ? [] : ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, []); assert.equal(panel.fade, .4); assert.equal(pause.fade, .5); assert.equal(feedback.fade, profile === 'vr' ? 0 : .2); assert.deepEqual(feedback.inner.scale, profile === 'vr' ? [1, 1, 1] : [1.1, 1.1, 1]); live = { ...live, progress: .61 }; targeted(live, ['hud-song-progress']); live = { ...live, time: 'Host time 2' }; targeted(live, ['hud-song-progress']); live = { ...live, pause: { ...live.pause, enabled: false } }; targeted(live, ['hud-pause']); const denied = calls.length; if (profile === 'vr') assert.ok(!pause.target); else select(pause); assert.equal(calls.length, denied); identical({ ...live, glance: { ...live.glance }, feedback: { ...live.feedback } });
                 for (const patch of [{ scale: 0 }, { scale: NaN }, { scale: Infinity }, { visible: false }, { label: null }]) { s.update({ ...model, feedback: { ...model.feedback, ...patch } }); assert.ok(find('hud-feedback').hidden); assert.equal(find('hud-feedback').fade, 0); } for (const [opacity, expected] of [[0, 0], [-1, 0], [NaN, 0], [2, 1]]) { s.update({ ...model, feedback: { ...model.feedback, opacity }, glance: { panelOpacity: opacity, pauseOpacity: opacity } }); assert.equal(find('hud-feedback').fade, profile === 'vr' ? 0 : expected); assert.equal(find('hud-panel').fade, expected); assert.equal(find('hud-pause').fade, expected); }
                 s.update({ ...model, score: null, combo: null, multiplier: null });
                 const armed = find('hud-pause'), armedY = armed.y, target = armed.target;
@@ -5594,7 +5594,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(find('hud-song-panel').h, songPanel.h);
                 mediaClip(painted(find('hud-song')), 1);
                 const nulls = { ...model, playlist: null, title: null, artist: null, position: null, time: null, next: null, artwork: null, progress: null, difficulty: null, scoreLabel: null, score: null, comboLabel: null, combo: null, feedback: null }; s.update(nulls); const start = images.length, empty = painted(find('hud-song')); assert.equal(images.length, start); assert.equal(empty.text.length, 0); assert.ok(!empty.shapes.some(shape => shape.path.some(p => p.kind === 'arc'))); assert.equal(painted(find('hud-score')).text.length, 0); assert.ok(find('hud-feedback').hidden); identical({ ...nulls });
-                for (const progress of [null, NaN, Infinity, 0]) { s.update({ ...model, progress }); assert.ok(!painted(find('hud-song')).shapes.some(shape => shape.op === 'fill' && shape.color === api.palette.highlight && shape.path.some(p => p.kind === 'rect' && p.h === 10))); }
+                for (const progress of [null, NaN, Infinity, 0]) { s.update({ ...model, progress }); assert.ok(!painted(find('hud-song-progress')).shapes.some(shape => shape.op === 'fill' && shape.color === api.palette.highlight && shape.path.some(p => p.kind === 'rect' && p.h === 10))); }
                 for (const patch of [{ playlistId: null }, { playlistId: '' }, { songId: null }, { songId: '' }, { busy: true }, { busy: null }, { busy: undefined }, { disabled: true }, { disabled: null }, { disabled: undefined }, ...[{ enabled: false }, { enabled: null }, { enabled: undefined }, { disabled: true }, { disabled: null }, { disabled: undefined }].map(p => ({ pause: { ...model.pause, ...p } }))]) { s.update({ ...model, ...patch }); const p = find('hud-pause'), count = calls.length; if (profile === 'vr') assert.ok(!p.target); else { assert.ok(p.disabled && p.target.disabled); select(p); } assert.equal(calls.length, count); }
                 long = { ...model, playlist: 'Supplied playlist prose '.repeat(18), title: 'HOSTTITLETOKEN'.repeat(24), artist: 'Host supplied artist prose '.repeat(20), next: 'Host supplied next prose '.repeat(20), time: 'Host supplied time '.repeat(8), difficulty: { label: 'Supplied level '.repeat(8), dots: Array.from({ length: 31 }, (_, i) => i % 3 === 0 ? null : i % 2 === 0) }, score: 'LONGSCORETOKEN', feedback: { ...model.feedback, label: 'HOSTFEEDBACKTOKEN' } }; replacement = { ...model, playlistId: 'replacement:playing/playlist', songId: 'replacement:playing/song' };
               } else {

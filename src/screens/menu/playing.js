@@ -135,20 +135,7 @@ function buildPlaying(kit, menu, model, actions) {
     else lines.forEach((line, i) => text(g, line, W / 2, y - (lines.length - 1 - i) * pitch, m.TEXT_MIN, width, palette.text));
     text(g, state.artist, W / 2, y + meta * 1.25, meta, width);
     const track = y + meta * 1.25 + 23;
-    const fill = width * opacity(state.progress);
-    const intensity = fever(state);
-    g.save();
-    if (intensity < 1) {
-      g.globalAlpha = 1 - intensity;
-      rr(g, 24, track, width, 10, 5); g.fillStyle = palette.progressTrack; g.fill();
-      if (fill) { rr(g, 24, track, fill, 10, Math.min(5, fill / 2)); g.fillStyle = palette.highlight; g.fill(); }
-    }
-    if (intensity) {
-      g.globalAlpha = intensity;
-      drawHeartbeat(g, 24, track + 5, width, fill, pulse(state) / 10);
-    }
-    g.restore();
-    text(g, state.time, W / 2, track + meta + 23, vr ? 46 : meta, width);
+    placeProgress(track);
     const row = track + 2.4 * meta + 28, label = state.difficulty?.label;
     const dots = (state.difficulty?.dots ?? []).filter(active => active != null);
     const span = dots.length ? 20 + (dots.length - 1) * 29 : 0;
@@ -164,6 +151,37 @@ function buildPlaying(kit, menu, model, actions) {
       g.lineWidth = strokeWidth(2, m); g.strokeStyle = palette.disabled; g.stroke();
     });
   }
+  // Progress bar and clock tick ~5x/s. They live on a small overlay plate so a
+  // tick uploads a narrow strip, not the whole cover card. The band starts on
+  // an 8-unit grid so its texels (and mips) line up with the card's.
+  const clock = vr ? 46 : meta, bandH = 8 * Math.ceil((48 + meta + 31 + clock * .4 + 8) / 8);
+  let trackY = null, bandTop = 0, progress = null;
+  function placeProgress(track) {
+    if (track === trackY) return;
+    trackY = track; bandTop = 8 * Math.floor((track - 40) / 8);
+    if (!progress) return;
+    progress.y = top + bandTop + bandH / 2;
+    progress.base.copy(kit.ctx.worldAt(progress.x, progress.y, progress.depth));
+    progress.redraw();
+  }
+  function drawProgress(g, W) {
+    if (trackY == null) return;
+    const width = W - 48, track = trackY - bandTop;
+    const fill = width * opacity(state.progress);
+    const intensity = fever(state);
+    g.save();
+    if (intensity < 1) {
+      g.globalAlpha = 1 - intensity;
+      rr(g, 24, track, width, 10, 5); g.fillStyle = palette.progressTrack; g.fill();
+      if (fill) { rr(g, 24, track, fill, 10, Math.min(5, fill / 2)); g.fillStyle = palette.highlight; g.fill(); }
+    }
+    if (intensity) {
+      g.globalAlpha = intensity;
+      drawHeartbeat(g, 24, track + 5, width, fill, pulse(state) / 10);
+    }
+    g.restore();
+    text(g, state.time, W / 2, track + meta + 23, clock, width);
+  }
   function remove() {
     if (removed) return; removed = true;
     for (const it of parts) { disableTarget(menu, it, true); kit.remove(it); }
@@ -178,6 +196,8 @@ function buildPlaying(kit, menu, model, actions) {
     const score = group('hud-panel', 'hud-score', left(), scoreH, drawScore);
     // At 20 m the flat song card crosses the water at Level. Keep world depth for hands.
     const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong, vr ? 20 : 12);
+    progress = part(kit, 'hud-song-progress', right(), top + bandTop + bandH / 2, w, bandH, drawProgress, undefined,
+      { kind: 'plate', noMat: true, panel: song.panel, depth: song.panel.depth, hudPlate: true });
     const pause = part(kit, 'hud-pause', left(), top + scoreH + gap + pauseH / 2, w, pauseH, (g, W, H) => {
       if (vr) {
         g.save(); g.translate(44, H / 2);
@@ -218,12 +238,12 @@ function buildPlaying(kit, menu, model, actions) {
       feverText(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, intensity, span, 800);
     }
     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
-    const hudItems = [score.panel, score.plate, song.panel, song.plate, pause];
+    const hudItems = [score.panel, score.plate, song.panel, song.plate, progress, pause];
     function update(next) {
       if (removed) return;
       const old = state; state = next;
       field = next.playfield ?? defaultField;
-      score.panel.x = score.plate.x = pause.x = left(); song.panel.x = song.plate.x = right();
+      score.panel.x = score.plate.x = pause.x = left(); song.panel.x = song.plate.x = progress.x = right();
       score.panel.fade = song.panel.fade = opacity(state.glance.panelOpacity); pause.fade = opacity(state.glance.pauseOpacity);
       disableTarget(menu, pause, Boolean(blocked())); pause.label = state.pause.label;
       for (const { side, feedback } of words) {
@@ -248,10 +268,11 @@ function buildPlaying(kit, menu, model, actions) {
       const changed = keys => keys.some(key => old[key] !== state[key]);
       const feverChanged = fever(old) !== fever(state) || pulse(old) !== pulse(state);
       if (feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
-      // A clock tick need not repaint the whole cover for subpixel movement.
+      if ((!vr && (state.videoFrame || old.videoFrame)) || changed(['title', 'artist', 'artwork'])
+        || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
+      // A clock tick need not repaint the strip for subpixel movement.
       const progressPixel = value => Math.round((w - 48) * opacity(value));
-      if ((!vr && (state.videoFrame || old.videoFrame)) || feverChanged || progressPixel(old.progress) !== progressPixel(state.progress)
-        || changed(['title', 'artist', 'artwork', 'time']) || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
+      if (feverChanged || progressPixel(old.progress) !== progressPixel(state.progress) || changed(['time'])) progress.redraw();
     }
     update(model);
     return { profile: m.id, hasMedia, parts, update, reveal(options) { if (!removed) kit.reveal(parts, options); }, remove };
