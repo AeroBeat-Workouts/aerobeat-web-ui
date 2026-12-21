@@ -192,11 +192,10 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         paintLines(g, creator, tx + reserve, creatorTop, layout.textW - reserve, 400, palette.mutedText);
         if (MOCK === 'line' && differs(r)) paintLines(g, [diffLine(r)], tx, creatorTop + Math.max(1, creator.length) * pitch, layout.textW, 700, palette.highlight);
         if (MOCK === 'dots' && differs(r)) {
-          const d = r.settings.difficulty === 'auto' ? 0 : r.settings.difficulty, cy = 12 + layout.art + 22, step = Math.max(22, layout.art / 5), x0 = 16 + (layout.art - 5 * step) / 2;
-          for (let k = 0; k < 5; k++) {
-            g.beginPath(); g.arc(x0 + step * (k + .5), cy, 7, 0, Math.PI * 2);
-            g.fillStyle = k < d ? palette.highlight : palette.disabled; g.fill();
-          }
+          const d = r.settings.difficulty === 'auto' ? 0 : r.settings.difficulty;
+          // Text glyphs survive the row texture's ink cut, unlike canvas arcs.
+          text(g, '●'.repeat(d), 16, 12 + layout.art + 30, { size: 22, color: palette.highlight, max: layout.art });
+          text(g, '●'.repeat(5 - d), 16 + d * 22 * .78, 12 + layout.art + 30, { size: 22, color: palette.disabled, max: layout.art });
         }
       }, split ? undefined : select, () => { const r = read(); return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, r.settings?.difficulty, r.settings?.charts, ...sourceValues(r.source)]; },
       () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
