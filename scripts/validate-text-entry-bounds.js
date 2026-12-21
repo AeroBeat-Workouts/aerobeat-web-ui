@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createTextEntry } from '../src/menu-kit/text-entry.js';
-import { questKeyboard } from '../src/menu-kit/quest-keyboard.js';
+import { questKeyboard, readKeyboardPose, KEYBOARD_POSE_KEY } from '../src/menu-kit/quest-keyboard.js';
 import { SIZE_PROFILES, menuLayout } from '../src/menu-kit/metrics.js';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -23,7 +23,7 @@ function makeKit(metrics = SIZE_PROFILES.VR) {
   const root = () => ({ position: null, rotation: null, setPosition(p) { this.position = p.clone(); }, setRotation(q) { this.rotation = q.clone(); } });
   return { metrics, layout: menuLayout({}, { profile: metrics.id }), items, ctx, pc,
     add(options) { const key = { ...options, base: new pc.Vec3(), root: root(), set(patch) { Object.assign(this, patch); } }; items.add(key); return key; },
-    remove(key) { items.delete(key); }, reveal() {},
+    remove(key) { key.alive = false; items.delete(key); }, reveal() {},
     onDispose(fn) { disposers.add(fn); return () => disposers.delete(fn); },
     dispose() { for (const fn of disposers) fn(); },
   };
@@ -116,6 +116,53 @@ key('keyboard-hide').onSelect(); assert.deepEqual(cancels, ['hid']); assert.equa
 entry.requestName({ value: 'dispose' }); kit.dispose(); entry.dispose();
 assert.equal(kit.items.size, 0); assert.equal(submits.length, 2); assert.deepEqual(cancels, []);
 assert.throws(() => entry.requestQuery({}), /disposed/);
+// n96wl: a grip on the slab grabs the VR keyboard; it follows the ray, keeps facing the eyes, and
+// its head-relative pose is saved on release and reused next time (default when out of reach).
+{
+  const store = new Map(), previousStorage = globalThis.localStorage;
+  globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  try {
+    const grabs = new Set(), ray = { o: null, d: null, squeezing: true };
+    const updates = new Set();
+    const gKit = makeKit();
+    gKit.menu = { app: { on: (e, fn) => updates.add(fn), off: (e, fn) => updates.delete(fn) },
+      xr: { active: true, onGrab: fn => { grabs.add(fn); return () => grabs.delete(fn); }, ray: () => ray } };
+    const tick = () => { for (const fn of [...updates]) fn(); };
+    const gEntry = createTextEntry(gKit, gKit.menu);
+    const slabOf = () => [...gKit.items].find(p => p.name === 'keyboard-slab');
+    gEntry.requestQuery({ value: '' });
+    const head = gKit.ctx.headPosition, start = slabOf().base.clone();
+    assert.equal(grabs.size, 1, 'the open keyboard listens for a grip');
+    // A grip that misses the slab is not taken.
+    const o = head.clone().add(new pc.Vec3(0.1, -0.3, 0));
+    assert.equal([...grabs][0](o, new pc.Vec3(0, 1, 0), 'right'), false, 'a grip off the slab is ignored');
+    const d = start.clone().sub(o).normalize();
+    assert.equal([...grabs][0](o, d, 'right'), true, 'a grip on the slab grabs it');
+    // Move the hand: the grabbed point follows the ray at the same distance.
+    const dist = start.distance(o), target = head.clone().add(new pc.Vec3(0.25, -0.1, -0.4));
+    ray.o = o; ray.d = target.clone().sub(o).normalize(); tick();
+    const moved = slabOf().base;
+    assert.ok(moved.distance(target.clone().sub(o).normalize().mulScalar(dist).add(o)) < 1e-6, 'the grabbed point follows the ray');
+    const normal = slabOf().root.rotation.transformVector(new pc.Vec3(0, 0, 1), new pc.Vec3());
+    assert.ok(normal.dot(head.clone().sub(moved).normalize()) > 0.9999, 'still faces the eyes while held');
+    for (const part of gKit.items) assert.ok(part.root.rotation.equals(slabOf().root.rotation), `${part.name} moves rigidly`);
+    ray.squeezing = false; tick();
+    const saved = JSON.parse(store.get(KEYBOARD_POSE_KEY));
+    assert.ok([saved.right, saved.up, saved.ahead].every(Number.isFinite), 'the pose is saved on release');
+    gEntry.requestQuery({ value: '' }); tick(); // reopen; the old keyboard's listener goes on the next frame
+    assert.ok(slabOf().base.distance(moved) < 1e-6, 'reopened at the saved pose');
+    assert.equal(grabs.size, 1, 'exactly one grip listener per open keyboard');
+    // Out of reach: the default placement comes back.
+    store.set(KEYBOARD_POSE_KEY, JSON.stringify({ right: 0, up: 0, ahead: 3 }));
+    assert.equal(readKeyboardPose(), null, 'a pose 3 m away is out of reach');
+    store.set(KEYBOARD_POSE_KEY, '{bad');
+    assert.equal(readKeyboardPose(), null, 'corrupt storage is ignored');
+    gEntry.requestQuery({ value: '' });
+    assert.ok(slabOf().base.distance(start) < 1e-6, 'default placement when the saved pose is unusable');
+    gKit.dispose(); gEntry.dispose();
+    assert.equal(grabs.size, 0, 'closing the keyboard drops its grip listener');
+  } finally { if (previousStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = previousStorage; }
+}
 // Exercise the unchanged native event/privacy contract without launching a browser.
 const originalDocument = globalThis.document, inputs = new Set();
 class UnitInput extends EventTarget {
@@ -177,4 +224,4 @@ try {
   camMenu.hands.tracking = false;
   const plain = cam.requestQuery({}); assert.equal(camKit.items.size, 0, 'mouse-only shows no drawn keyboard'); plain(); camKit.dispose();
 } finally { globalThis.document = originalDocument; }
-console.log('PASS text-entry bounds: Quest-style keyboard, 3 profiles × 3 modes; VR world-space pose, webcam overlay, fit rejection, hide, maxlength, native events and silent lifecycle');
+console.log('PASS text-entry bounds: Quest-style keyboard, 3 profiles × 3 modes; VR world-space pose, grip grab + saved pose, webcam overlay, fit rejection, hide, maxlength, native events and silent lifecycle');
