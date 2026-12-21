@@ -194,8 +194,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         if (MOCK === 'dots' && differs(r)) {
           const d = r.settings.difficulty === 'auto' ? 0 : r.settings.difficulty, cy = 12 + layout.art + 22, step = layout.art / 5;
           for (let k = 0; k < 5; k++) {
-            g.beginPath(); g.arc(16 + step * (k + .5), cy, Math.min(8, step * .32), 0, Math.PI * 2);
-            g.strokeStyle = palette.disabled; g.lineWidth = strokeWidth(2, m); g.stroke();
+            g.beginPath(); g.arc(16 + step * (k + .5), cy, Math.max(3, step * .26), 0, Math.PI * 2);
+            g.strokeStyle = palette.mutedText; g.lineWidth = 1.5; g.stroke();
             if (k < d) { g.fillStyle = palette.highlight; g.fill(); }
           }
         }
