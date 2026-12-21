@@ -2854,6 +2854,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const material = hero.plateMat.params;
           const [x, y, w, h] = material.get('uRect');
           assert.deepEqual(material.get('uCrop'), [1, 1], 'Hero uses every source edge');
+          const [r, g, b, a] = material.get('uBacking');
+          assert.ok(a > 0 && a < 1, 'Transparent hero padding retains the panel tint');
+          assert.deepEqual([r, g, b], [78, 122, 147].map(c => c * a / 255), 'Backing is premultiplied');
           assert.equal(w * image.height, h * image.width);
           assert.equal(x * 2 + w, hero.w);
           assert.equal(y + h, material.get('uArtBottom'));
