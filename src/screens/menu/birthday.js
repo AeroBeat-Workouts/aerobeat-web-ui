@@ -1,6 +1,6 @@
 // @ts-check
 // Native birthday picker: formatted values and every date outcome stay host-owned.
-import { part, onboardingPanel, homeV2Chevron, disableTarget, T, FONT, rr, palette, attachScrollTicker } from '../../menu-kit/index.js';
+import { part, fitText, homeV2Chevron, disableTarget, T, FONT, rr, palette, attachScrollTicker } from '../../menu-kit/index.js';
 import { hasHostStatus, hostStatus } from './host-status.js';
 
 /**
@@ -13,7 +13,7 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
   const TITLE = "When's your birthday?", PAD = 24, VALUE_W = 260, measure = document.createElement('canvas').getContext('2d');
   function fit(label, room, sizes) { return sizes.find(size => { measure.font = `700 ${size}px ${FONT}`; return measure.measureText(label).width <= room; }) ?? sizes.at(-1); }
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.centre, inner = c.w - 48, edit = s.mode === 'edit', narrow = m.id === 'mobile';
+    const m = kit.metrics, L = kit.layout, c = L.homeCentre, inner = c.w - 2 * PAD, edit = s.mode === 'edit', narrow = m.id === 'mobile';
     const base = edit ? Math.max(c.top, c.top + 96 - 94) : c.top, limit = c.bottom - PAD - m.TARGET_MIN / 2;
     const statusPitch = hasHostStatus(s) && narrow && edit
       ? (Math.min(base + 588, limit) - base - 120 - 2 * m.TARGET_MIN - 2 * m.TARGET_GAP) / 3 : Infinity;
@@ -98,12 +98,13 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
     function remove() { if (dead) return; dead = true; picker?.close(); stopTick?.(); for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); } motions.clear(); moving.clear(); }
     const plate = (name, x, y, w, draw, onSelect, depth = 1.7) => kit.add({ kind: 'plate', noMat: true, name, x, y, w, h: m.TARGET_MIN, depth, draw, onSelect });
     try {
-      const panel = edit ? part(kit, 'heading', c.x, c.y, c.w, c.h, (g) => T(g, TITLE, PAD, 66, { size: fit(TITLE, inner, [m.H2, m.H3]), color: palette.text, max: inner }), undefined, { v2Centre: true })
-        : onboardingPanel(kit, 'ob-panel', (g, W) => T(g, TITLE, W / 2, 66, { size: m.H1, align: 'center', color: palette.text, max: W - 48 }));
+      const panel = part(kit, edit ? 'heading' : 'ob-panel', c.x, c.y, c.w, c.h, (g, W) => {
+        fitText(g, TITLE, edit ? PAD : W / 2, 66, { size: edit ? m.H2 : m.H1, align: edit ? 'left' : 'center', color: palette.text, max: inner });
+      }, undefined, { v2Centre: true });
       for (const key of ['month', 'year', 'day']) {
         const value = plate(key, c.x, rows[key], VALUE_W, (g, W, H) => {
           rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
-          T(g, displayValue(snapshot[key]), W / 2, H / 2 + 13, { size: m.BODY, align: 'center', color: palette.text, max: W - 24 });
+          fitText(g, displayValue(snapshot[key]), W / 2, H / 2 + 13, { size: m.BODY, align: 'center', color: palette.text, max: W - 24 });
         }, flatSignup ? (nativePart, input) => openPicker(key, nativePart, input) : undefined);
         value.panel = panel; values.push({ key, it: value });
         if (flatSignup) gate(value, () => pickerBlocked(key));

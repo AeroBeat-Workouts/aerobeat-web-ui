@@ -19,3 +19,12 @@ export const avatarIconCategories = Object.entries(labels).map(([key, label]) =>
   }));
   return { label, free: icons.slice(0, 3), premium: icons.slice(3) };
 });
+
+const byId = icons => new Map(icons.map(icon => [icon.id, icon]));
+const free = byId(avatarIconCategories.flatMap(category => category.free));
+const paid = byId(avatarIconCategories.flatMap(category => category.premium));
+
+// Resolve saved IDs against today's catalogue and entitlement, not stored tier flags.
+export function profileIcon(id, premium) {
+  return free.get(id) ?? (premium ? paid.get(id) : null) ?? avatarIconCategories[0].free[0];
+}

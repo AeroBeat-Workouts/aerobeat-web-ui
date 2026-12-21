@@ -3395,7 +3395,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; if (saved.width === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = saved.width; if (saved.height === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = saved.height; }
     }
     console.log('Search reviewed-viewports/max-whole-row/native-reserve/BODY-switcher/paging/infinite-scroll/retained-input checks passed (source-only).');
-    const settingsIds = ['achievements', 'audio', 'avatar', 'camera-menu-controls', 'family', 'friends', 'weekly', 'icon', 'data', 'multiplayer', 'privacy', 'theme', 'themes'];
+    const settingsIds = ['achievements', 'audio', 'avatar', 'camera-menu-controls', 'family', 'friends', 'weekly', 'icon', 'data', 'multiplayer', 'privacy', 'theme'];
     const settingsModel = freezeHome({ message: 'Ready' });
     const settingRows = screen => screen.parts.filter(part => part.name.startsWith('v2-settings-') && !/^v2-settings-(up|down)$/.test(part.name));
     for (const profile of ['desktop', 'mobile', 'vr']) {
@@ -3403,7 +3403,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       try {
         const persistent = settingsKit.add({ kind: 'plate', name: 'host-settings-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
         api.hoverTip(settingsKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
-        const actions = Object.fromEntries([...settingsIds].reverse().map(id => [id, (...args) => calls.push([id, ...args])]));
+        const actions = Object.fromEntries([...settingsIds, 'themes'].reverse().map(id => [id, (...args) => calls.push([id, ...args])]));
         const screen = createSettingsScreen({ kit: settingsKit, menu }, { model: settingsModel, actions });
         const rows = settingRows(screen);
         assert.deepEqual(rows.map(part => part.name), settingsIds.map(id => `v2-settings-${id}`), 'SDK orders Settings independently of callback order');
@@ -3471,7 +3471,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const screen = createAccountScreen({ kit: accountKit, menu }, { model: accountModel, actions });
         assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite Account geometry`);
         assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)));
-        assert.equal(screen.parts.find(part => part.name === 'account-panel').w, profile === 'desktop' ? 1300 : accountKit.layout.centre.w, 'Account retains authored wide page, not Home centre-column cap');
+        assert.equal(screen.parts.find(part => part.name === 'account-panel').w, accountKit.layout.homeCentre.w, 'Account matches Goal width');
         assert.ok(!ink.some(item => /NaN|0-day streak|0 total hours|0 min this week/.test(item.value)), 'Unknown Account facts are not fabricated zero values');
         assert.ok(!ink.some(item => /kcal/.test(item.value)), 'Missing calories are hidden');
         for (const totalCalories of [0, 12479.5, 12480, null]) {
@@ -3489,7 +3489,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const before = calls.length; row.target.onSelect('ray'); assert.equal(calls.length, before, 'Disabled Account row does not invoke host');
         const back = screen.parts.find(part => part.name === 'back'); back.show = back.want = 1; back.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['back', back, 'ray']);
         screen.update({ ...accountModel, signedIn: false });
-        assert.equal(screen.parts.find(part => part.name === 'account-panel').w, profile === 'desktop' ? 760 : accountKit.layout.centre.w, 'Guest retains original card page');
+        assert.equal(screen.parts.find(part => part.name === 'account-panel').w, accountKit.layout.homeCentre.w, 'Guest matches Goal width');
         const signin = screen.parts.find(part => part.name === 'account-signin'); assert.ok(signin?.target); signin.show = signin.want = 1; signin.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['signin', signin, 'ray']);
         screen.update({ ...accountModel, signedIn: false, signInDisabled: true });
         assert.equal(screen.parts.find(part => part.name === signin.name), signin); const after = calls.length; signin.target.onSelect('ray'); assert.equal(calls.length, after);
@@ -3510,7 +3510,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         api.hoverTip(privacyKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
         const screen = createAccountPrivacyScreen({ kit: privacyKit, menu }, { model: privacyModel, actions: { setPreference: (...args) => calls.push(args), back() {} } });
         assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)));
-        assert.equal(screen.parts.find(part => part.name === 'privacy-panel').w, profile === 'desktop' ? 1300 : privacyKit.layout.centre.w, 'Sharing Privacy retains authored full page');
+        assert.equal(screen.parts.find(part => part.name === 'privacy-panel').w, privacyKit.layout.homeCentre.w, 'Sharing Privacy matches Goal width');
         const row = screen.parts.find(part => part.name === 'privacy-host-sharing-0'); row.show = row.want = 1;
         row.target.onSelect('ray'); row.target.onSelect('ray');
         assert.deepEqual(calls, [['host-sharing-0', true, row, 'ray'], ['host-sharing-0', true, row, 'ray']], 'Sharing preference intent is native and never optimistically toggles supplied truth');
@@ -3582,7 +3582,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const audio = createAudioScreen({ kit: utilityKit, menu }, { model: audioModel, actions: { adjustVolume: (...args) => calls.push(args), back: (...args) => calls.push(['back', ...args]) } });
         const choose = (screen, name) => { const p = screen.parts.find(part => part.name === name); assert.ok(p?.target, `${profile}: ${name}`); p.show = p.want = 1; return p; };
         const audioPanel = audio.parts.find(p => p.name === 'v2-audio-panel');
-        assert.equal(audioPanel.w, profile === 'desktop' ? 760 : utilityKit.layout.centre.w);
+        assert.equal(audioPanel.w, utilityKit.layout.homeCentre.w);
         ink.length = 0; audioPanel.redraw();
         assert.deepEqual(ink.map(t => t.value), ['Audio', 'Music', 'Sound Effects'], `${profile}: no Audio subtitle`);
         const next = choose(audio, 'v2-audio-music-next'); next.target.onSelect('ray'); next.target.onSelect('ray'); assert.equal(calls.length, 2); assert.deepEqual(calls, [['music', 1, next, 'ray'], ['music', 1, next, 'ray']]);
@@ -4010,7 +4010,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const select = (p, input = 'ray') => { assert.ok(p.target, `${profile}: native ${p.name}`); p.show = p.want = 1; p.target.onSelect(input); };
         const steps = [['month-prev', 'adjustMonth', -1], ['month-next', 'adjustMonth', 1], ['year-prev', 'adjustYear', -1], ['year-next', 'adjustYear', 1], ['year-dec', 'adjustYear', -10], ['year-inc', 'adjustYear', 10], ['day-prev', 'adjustDay', -1], ['day-next', 'adjustDay', 1]];
         const checkGeometry = (handle, edit) => {
-          const c = birthdayKit.layout.centre, m = birthdayKit.metrics, inner = c.w - 48, base = c.top + (edit ? 2 : 0), limit = c.bottom - 24 - m.TARGET_MIN / 2;
+          const c = birthdayKit.layout.homeCentre, m = birthdayKit.metrics, inner = c.w - 48, base = c.top + (edit ? 2 : 0), limit = c.bottom - 24 - m.TARGET_MIN / 2;
           const pitch = Math.max(m.TARGET_MIN + m.TARGET_GAP, Math.min(100, (limit - base - 120) / 4.68));
           const rows = profile === 'mobile' ? { month: base + 120, year: base + 120 + pitch, ten: base + 120 + pitch * 2, day: base + 120 + pitch * (edit ? 3 : 2), actions: Math.min(base + 588, limit) } : { month: base + 132, year: base + 232, ten: base + 232, day: base + 332, actions: Math.min(base + 547, limit) };
           const panel = find(handle, edit ? 'heading' : 'ob-panel'); assert.equal(panel.w, c.w); assert.equal(panel.x, c.x);
@@ -4390,8 +4390,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const tier = key => Array.from({ length: n ? 3 : 6 }, (_, i) => ({ id: `host:${n}/${key}:${i}`, draw(g,x,y,r) { assert.ok(r > 0); } }));
           return { label: `Category ${n}`, free: tier('free'), premium: tier('paid') };
         });
-        const model = freezeHome({ categories, selected: categories[0].free[0].id, premium: false, profile: { name: 'Host Athlete', sessions: 19, streak: 4 } });
-        const screen = createIconSelectorScreen({ kit, menu }, { model, actions: { chooseIcon: (...a) => calls.push(a) } });
+        let legacyDraws = 0;
+        const legacy = ['Classics', 'Nature', 'Achievements'].map(label => ({ label, free: [{ id: label, draw() { legacyDraws++; } }], premium: [] }));
+        const model = freezeHome({ categories: [...categories, ...legacy], selected: categories[0].free[0].id, premium: false, profile: { name: 'Host Athlete', sessions: 19, streak: 4 } });
+        const screen = createIconSelectorScreen({ kit, menu }, { model, actions: { chooseIcon: (...a) => calls.push(a), openAvatar() {} } });
         const find = id => { const p = screen.parts.find(p => p.name === `icon-${id}`); assert.ok(p, `${profile}: ${id}`); return p; };
         const select = p => { p.show = p.want = 1; p.target.onSelect('ray'); };
         screen.reveal();
@@ -4406,19 +4408,28 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         screen.update(model); assert.ok(paid.disabled && paid.target.disabled);
         if (mobile) select(find('tab-profile'));
         const labels = painted(find('profile')).text.map(t => t.value);
-        for (const label of ['Host Athlete', '19 sessions', '4 day streak']) assert.ok(labels.includes(label));
+        assert.ok(labels.includes('Host Athlete') && !labels.some(t => /sessions|streak/i.test(t)));
+        assert.ok(!screen.parts.some(p => p.name === 'icon-avatar'));
+        screen.update({ ...model, selected: 'Nature' }); assert.ok(legacyDraws > 0); screen.update(model);
         if (mobile) select(find('tab-list'));
-        const up = find('up'), down = find('down'), rows = screen.parts.filter(p => p.name.startsWith('icon-category-'));
+        const up = find('up'), down = find('down'), rows = () => screen.parts.filter(p => p.name.startsWith('icon-category-') && !p.hidden);
+        const owner = find('categories'); owner.show = owner.want = 1;
+        const region = api.getScrollRegions(menu).find(r => r.owner === owner); assert.ok(region);
         assert.ok(up.disabled && !down.disabled && up.x < down.x && up.y === down.y);
-        assert.ok(rows.at(-1).y + rows.at(-1).h/2 + kit.metrics.TARGET_GAP <= down.y - down.h/2 + .01);
-        const reached = new Set();
-        for (let n = 0; ; n++) {
-          assert.ok(n < categories.length);
-          for (const row of rows) reached.add(painted(row).text[0].value);
-          if (down.disabled) break;
-          select(down);
-        }
-        assert.deepEqual([...reached], categories.map(c => c.label)); select(rows.at(-1));
+        const bottom = rows().at(-1);
+        assert.ok(bottom.y + bottom.h/2 + kit.metrics.TARGET_GAP <= down.y - down.h/2 + .01);
+        const reached = new Set(), savedClock = globalThis.performance, scrollTick = [...updates].at(-1);
+        let now = 1000; globalThis.performance = { now: () => now };
+        try {
+          for (let n = 0; ; n++) {
+            assert.ok(n < categories.length);
+            for (const row of rows()) reached.add(painted(row).text[0].value);
+            if (down.disabled) break;
+            select(down);
+            for (let i = 0; i < 12; i++) { now += 50; scrollTick(); }
+          }
+        } finally { globalThis.performance = savedClock; }
+        assert.deepEqual([...reached], categories.map(c => c.label)); select(rows().at(-1));
         assert.ok(find('free-3').hidden && find('free-3').target.disabled);
         const last = find('free-2'); select(last); assert.deepEqual(calls.at(-1), [categories.at(-1).free[2].id, last, 'ray']);
         const total = calls.length;
@@ -4427,6 +4438,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         select(last); assert.equal(calls.length, total);
         screen.update(model); assert.ok(!last.disabled && !last.target.disabled);
         screen.remove(); screen.remove(); select(last); assert.equal(calls.length, total);
+        assert.ok(!api.getScrollRegions(menu).includes(region));
         const readOnly = createIconSelectorScreen({ kit, menu }, { model: { ...model, premium: true }, actions: {} });
         readOnly.reveal();
         const choices = readOnly.parts.filter(p => /^icon-(free|premium)-/.test(p.name));
@@ -5917,7 +5929,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const walk = (ids = []) => { rewind(); const rows = s.parts.filter(p => p.scrollViewports), text = rows.flatMap(p => paint(p).text.map((t, i) => ({ p, t, initialY: p.y - p.h / 2 + t.y, key: `${p.id}/${i}` }))), seen = new Set(), reachable = new Set(), centered = new Set(), split = ids.filter(id => s.parts.some(p => p.name === `device-privacy-${id}-copy`)); const sample = (rest = false) => { for (const { p, t, key } of text) { const v = p.scrollViewports[0], y = p.y - p.h / 2 + t.y, x = p.x - p.w / 2 + textLeft(t); assert.ok(t.size >= m.TEXT_MIN && x >= v.x - .01 && x + t.width <= v.x + v.w + .01, 'Real recorded full-width ink stays inside native crop'); if (y - t.size * .95 >= v.y - .5 && y + t.size * .2 <= v.y + v.h + .5) seen.add(key); } if (rest) for (const id of ids) { const p = control(id), v = p.scrollViewports[0]; if (!p.hidden && !p.disabled && !p.target.disabled) { assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01); reachable.add(id); if (split.includes(id) && Math.abs(p.y - (v.y + v.h / 2)) < .001 && !centered.has(id)) { centered.add(id); native(p, 'selectPreference', id); } } } }; sample(true); let n = 0; while (arrow('down') && !arrow('down').disabled) { assert.ok(n++ < 180); const count = calls.length; select(arrow('down')); assert.equal(calls.length, count, 'Presentation arrows never invoke domain actions'); settle(() => sample()); sample(true); } assert.equal(seen.size, text.length, `${kind}/${profile}: EVERY supplied native ink line fully reachable; missing=${JSON.stringify(text.filter(r => !seen.has(r.key)).slice(0, 6).map(({ p, t, initialY }) => ({ part: p.name, value: t.value, size: t.size, initialY, estimatedTop: initialY - t.size * .95, viewportY: p.scrollViewports[0].y, viewportH: p.scrollViewports[0].h })))}`); for (const id of ids) assert.ok(reachable.has(id), `${id}: native full target reachable at rest`); for (const id of split) assert.ok(centered.has(id), `${id}: exact native centre stop reached and selected at rest`); metadata(); bounds(); };
               metadata(); bounds(); let live = model, long;
               if (kind === 'device') {
-                const panel = find('device-privacy-panel'), h = Math.min(650, c.h), header = find('device-privacy-title'), a = control(model.preferences[0].id), b = control(model.preferences[1].id), titleInk = paint(header).text[0]; assert.deepEqual([panel.x, panel.y, panel.w, panel.h, panel.depth], [c.x, Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2)), Math.min(profile === 'mobile' ? 600 : 760, scoped.layout.width - 2 * scoped.layout.inset), h, 1.8]); assert.equal(titleInk.x, 0); assert.equal(header.x - header.w / 2 - (panel.x - panel.w / 2), 24); assert.equal(titleInk.y, Math.max(48, 24 + Math.max(25, m.H3) * .95)); assert.equal(titleInk.size, Math.max(25, m.H3)); assert.ok(Math.abs(a.y - a.h / 2 - (panel.y - panel.h / 2) - 114.5) < .001); assert.ok(Math.abs(b.y - b.h / 2 - (a.y + a.h / 2) - m.TARGET_GAP) < .001); assert.ok([a, b].every(p => p.target && p.h >= m.TARGET_MIN && !p.locked && !p.premium && !p.target.locked)); for (const p of [a, b]) assert.equal(paint(p).text[0].size, Math.max(21, m.BODY)); copy(header, model.title); copy(find('device-privacy-message'), model.message); copy(find('device-privacy-back'), model.back.label);
+                const panel = find('device-privacy-panel'), h = Math.min(650, c.h), header = find('device-privacy-title'), a = control(model.preferences[0].id), b = control(model.preferences[1].id), titleInk = paint(header).text[0]; assert.deepEqual([panel.x, panel.y, panel.w, panel.h, panel.depth], [c.x, Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2)), scoped.layout.homeCentre.w, h, 1.8]); assert.equal(titleInk.x, 0); assert.equal(header.x - header.w / 2 - (panel.x - panel.w / 2), 24); assert.equal(titleInk.y, Math.max(48, 24 + Math.max(25, m.H3) * .95)); assert.equal(titleInk.size, Math.max(25, m.H3)); assert.ok(Math.abs(a.y - a.h / 2 - (panel.y - panel.h / 2) - 114.5) < .001); assert.ok(Math.abs(b.y - b.h / 2 - (a.y + a.h / 2) - m.TARGET_GAP) < .001); assert.ok([a, b].every(p => p.target && p.h >= m.TARGET_MIN && !p.locked && !p.premium && !p.target.locked)); for (const p of [a, b]) assert.equal(paint(p).text[0].size, Math.max(21, m.BODY)); copy(header, model.title); copy(find('device-privacy-message'), model.message); copy(find('device-privacy-back'), model.back.label);
                 const knob = (p, on) => { const result = paint(p); assert.ok(result.shapes.some(s => s.op === 'fill' && s.path.some(q => q.kind === 'rect' && q.w === 54 && q.h === 30))); assert.ok(result.shapes.some(s => s.op === 'fill' && s.color === '#fff' && s.path.some(q => q.kind === 'arc' && q.r === 12 && Math.abs(q.p[0] - (p.w - (on ? 71 : 95))) < .001))); assert.ok(!p.locked && !p.premium && !p.target.locked); };
                 knob(a, true); knob(b, false); native(seek(model.preferences[0].id), 'selectPreference', model.preferences[0].id); knob(a, true); native(seek(model.preferences[1].id), 'selectPreference', model.preferences[1].id); native(find('device-privacy-back'), 'back'); identical({ ...model, preferences: model.preferences.map(p => ({ ...p })), back: { ...model.back } });
                 rewind(); live = { ...live, title: 'Other privacy' }; targeted(live, ['device-privacy-title']); live = { ...live, message: 'Other message' }; targeted(live, ['device-privacy-message']); live = { ...live, preferences: live.preferences.map((p, i) => i ? p : { ...p, label: 'Other label', sub: 'Other hint', value: 'Other value', restriction: 'Other note' }) }; targeted(live, [`device-privacy-${model.preferences[0].id}`]); live = { ...live, preferences: live.preferences.map((p, i) => i ? p : { ...p, on: false }) }; targeted(live, [`device-privacy-${model.preferences[0].id}`]); kitTick(.1); kitTick(.1); knob(a, false); assert.equal(model.preferences[0].on, true, 'Frozen host truth is never flipped by input');
@@ -6149,7 +6161,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     confirm.remove(); confirm.remove(); assert.ok(resized.removing || !resized.alive);
                     assert.ok(resized.hidden || !resized.alive, 'Exit clears Confirm immediately');
                   }
-                  const panel = find('camera-menu-controls-panel'); assert.deepEqual([panel.x, panel.y, panel.w, panel.h], [c.x, c.y, c.w, c.h]); copy(panel, null); copy(find('camera-menu-controls-heading'), model.title); assert.ok(paint(find('camera-menu-controls-heading')).text.every(t => t.size === m.H2 && t.color === api.palette.text && t.font.startsWith('700 ')));
+                  const panel = find('camera-menu-controls-panel'); assert.deepEqual([panel.x, panel.y, panel.w, panel.h], [c.x, c.y, scoped.layout.homeCentre.w, c.h]); copy(panel, null); copy(find('camera-menu-controls-heading'), model.title); assert.ok(paint(find('camera-menu-controls-heading')).text.every(t => t.size === m.H2 && t.color === api.palette.text && t.font.startsWith('700 ')));
                   targetNames = model.options.map(row => `camera-menu-controls-${row.id}`); const rowParts = targetNames.map(find), frozen = JSON.stringify(model); assert.ok(s.parts.filter(p => p.target).every(p => targetNames.includes(p.name) || p === arrow('up') || p === arrow('down')));
                   for (const [i, row] of model.options.entries()) { const name = targetNames[i], p = copyPart(name), art = paint(p); copy(p, row.label + row.description); assert.ok(art.text.some(t => t.font.startsWith('700 ')) && art.text.some(t => t.font.startsWith('400 '))); assert.ok(art.text.every(t => t.color === api.palette.text && t.size === (t.font.startsWith('700 ') ? m.BODY : m.TEXT_MIN))); assert.ok(art.shapes.filter(s => s.op === 'stroke').every(s => s.stroke === api.strokeWidth(2, m))); assert.equal(art.shapes.some(s => s.op === 'fill' && s.color === api.palette.selectedFill), row.id === model.value); assert.ok(rowParts[i].w >= m.TARGET_MIN && rowParts[i].h >= Math.max(m.TARGET_MIN, m.TARGET_HAND)); if (i) assert.ok(rowParts[i].y - rowParts[i].h / 2 - (rowParts[i - 1].y + rowParts[i - 1].h / 2) >= m.TARGET_GAP - .01); native(seek(name), 'setCameraControls', row.id); }
                   assert.equal(JSON.stringify(model), frozen); identical({ ...model, options: model.options.map(row => ({ ...row })) });
@@ -6203,7 +6215,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const safeActions = Object.fromEntries(['chooseAthlete', 'setMuted', 'requestBlock', 'requestReport', 'chooseReason', 'cancel', 'confirmBlock', 'sendReport'].map(key => [key, (...args) => calls.push([key, ...args])]));
             const safeModel = freezeHome({ view: 'manage', title: 'Safety', athletes: ['host:athlete-A', 'host:athlete-B', 'host:athlete-C'].map((id, i) => ({ id, label: `Athlete ${i + 1}`, enabled: true })), selected: { id: 'host:athlete-A', label: 'Athlete 1', muted: false, blocked: false, status: 'Host status' }, reasons: [], reasonId: null, operation: null, history: [{ text: 'Host help', role: 'small', tone: 'muted' }], confirmation: [{ text: 'Host confirmation', role: 'body' }], controls: Object.fromEntries(['mute', 'block', 'report', 'cancel', 'confirm'].map(key => [key, { label: { mute: 'Mute', block: 'Block', report: 'Report', cancel: 'Cancel', confirm: 'Confirm' }[key], enabled: true }])) });
             const safety = createSafetyScreen({ kit: pageKit, menu }, { model: safeModel, actions: safeActions });
-            assert.equal(find(safety, 'safety-panel').w, profile === 'desktop' ? 1300 : pageKit.layout.centre.w); controlBounds(safety);
+            assert.equal(find(safety, 'safety-panel').w, pageKit.layout.homeCentre.w); controlBounds(safety);
             let uploaded = uploads.length; safety.update(safeModel); assert.equal(uploads.length, uploaded); const safeParts = safety.parts.slice(), safeTargets = safeParts.map(p => p.target);
             for (let i = 0; i < 3; i++) { const p = find(safety, `safety-athlete-${i}`); select(p); assert.deepEqual(calls.at(-1), ['chooseAthlete', safeModel.athletes[i].id, p, 'ray']); }
             for (const [key, action, args] of [['mute', 'setMuted', ['host:athlete-A', true]], ['block', 'requestBlock', ['host:athlete-A', 'block']], ['report', 'requestReport', ['host:athlete-A']]]) { const p = find(safety, `safety-${key}`); select(p); assert.deepEqual(calls.at(-1), [action, ...args, p, 'ray']); }
@@ -6227,7 +6239,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             assert.equal(reached.size, report.reasons.length); uploaded = uploads.length; safety.update(report); assert.equal(uploads.length, uploaded, 'Identical clipped Safety update uploads nothing');
             for (const operation of ['block', 'unblock', 'report']) {
-              const confirmation = { ...safeModel, view: 'confirm', operation, reasonId: 'host:reason/arbitrary' }; safety.update(confirmation); assert.equal(find(safety, 'safety-panel').w, profile === 'desktop' ? 760 : pageKit.layout.centre.w); controlBounds(safety);
+              const confirmation = { ...safeModel, view: 'confirm', operation, reasonId: 'host:reason/arbitrary' }; safety.update(confirmation); assert.equal(find(safety, 'safety-panel').w, pageKit.layout.homeCentre.w); controlBounds(safety);
               const yes = find(safety, 'safety-confirm-yes'), cancel = find(safety, 'safety-confirm-cancel'); for (const p of [yes, cancel]) assert.equal(p.y + p.h / 2, pageKit.layout.centre.bottom - 24); assert.ok(cancel.x + cancel.w / 2 + pageKit.metrics.TARGET_GAP <= yes.x - yes.w / 2 + .01);
               select(yes); assert.deepEqual(calls.at(-1), [operation === 'report' ? 'sendReport' : 'confirmBlock', safeModel.selected.id, operation === 'report' ? confirmation.reasonId : operation, yes, 'ray']); select(cancel); assert.deepEqual(calls.at(-1), ['cancel', safeModel.selected.id, cancel, 'ray']);
               uploaded = uploads.length; safety.update(confirmation); assert.equal(uploads.length, uploaded); const retained = safety.parts.slice(); select(yes); assert.ok(safety.parts.every((p, i) => p === retained[i]));
@@ -6240,7 +6252,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const data = createDataScreen({ kit: pageKit, menu }, { model: moreModel, actions: dataActions });
             // More's initial owner is unrevealed; native paging operates on the presented current body.
             data.reveal({ delay: 0 }); for (const part of data.parts) part.show = part.want;
-            assert.equal(find(data, 'multiplayer-panel').w, profile === 'desktop' ? 1300 : pageKit.layout.centre.w); controlBounds(data);
+            assert.equal(find(data, 'multiplayer-panel').w, pageKit.layout.homeCentre.w); controlBounds(data);
             const entries = data.parts.filter(p => p.controlId), duplicate = entries.filter(p => p.controlId === 'host:legal/duplicate'); assert.equal(duplicate.length, 2); assert.notEqual(duplicate[0].target.name, duplicate[1].target.name);
             const personal = ['delete', 'download', 'sharing'].map(id => find(data, `host:${id}`));
             const legal = [duplicate[0], find(data, 'host:policy'), duplicate[1]];
@@ -6262,7 +6274,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             for (const patch of [{ disabled: true }, { personal: moreModel.personal.map(row => ({ ...row, disabled: true })), legal: moreModel.legal.map(row => ({ ...row, disabled: true })) }]) { data.update({ ...moreModel, ...patch }); const n = calls.length; for (const p of entries) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); }
             const rightsModel = freezeHome({ view: 'download', title: 'Account data', explanation: [{ id: 'host:explanation', text: 'Host explanation only.' }], status: { id: 'host:status', text: 'Waiting host', tone: 'muted' }, review: null, confirm: null, done: { id: 'host:done', label: 'Done', available: true } });
             for (const view of ['download', 'delete-review', 'delete-confirm']) {
-              const rights = { ...rightsModel, view, review: view === 'delete-review' ? { id: 'host:review', label: 'Review deletion', available: true } : null, confirm: view === 'delete-confirm' ? { id: 'host:confirm', label: 'Delete account', available: true } : null }; data.update(rights); controlBounds(data); assert.equal(find(data, 'multiplayer-panel').w, profile === 'desktop' ? 760 : pageKit.layout.centre.w);
+              const rights = { ...rightsModel, view, review: view === 'delete-review' ? { id: 'host:review', label: 'Review deletion', available: true } : null, confirm: view === 'delete-confirm' ? { id: 'host:confirm', label: 'Delete account', available: true } : null }; data.update(rights); controlBounds(data); assert.equal(find(data, 'multiplayer-panel').w, pageKit.layout.homeCentre.w);
               const done = find(data, 'host:done'); assert.equal(done.y + done.h / 2, pageKit.layout.centre.bottom - 24); select(done, 'pointer'); assert.deepEqual(calls.at(-1), ['done', 'host:done', done, 'pointer']);
               if (view !== 'download') { const control = find(data, view === 'delete-review' ? 'host:review' : 'host:confirm'); assert.equal(control.w, Math.min(480, find(data, 'multiplayer-panel').w - 48)); assert.ok(complete(control)); uploaded = uploads.length; select(control); assert.deepEqual(calls.at(-1), [view === 'delete-review' ? 'reviewDeletion' : 'confirmDeletion', control.controlId, control, 'ray']); assert.equal(uploads.length, uploaded, 'Data action never advances review/confirmation/outcome locally'); }
               const retained = data.parts.slice(), targets = retained.map(p => p.target), redraws = new Map(); retained.forEach(p => { const draw = p.redraw; p.redraw = (...args) => { redraws.set(p, (redraws.get(p) ?? 0) + 1); return draw(...args); }; }); uploaded = uploads.length; data.update(rights); assert.equal(uploads.length, uploaded); assert.equal(redraws.size, 0);
@@ -6270,7 +6282,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             data.update({ ...rightsModel, explanation: [], status: null, review: null, confirm: null, done: null }); assert.ok(!data.parts.some(p => p.target || p.name === 'account-rights-explanation' || p.name === 'host:status'), 'Omitted controls/copy create no invented outcome or replacement action');
             const policy = { view: 'policy', title: 'Privacy policy', paragraphs: [], fullPolicy: { id: 'host:full-policy', label: 'Full policy', available: true }, done: { id: 'host:policy-done', label: 'Done', available: true } }; data.update(policy); controlBounds(data);
-            assert.equal(find(data, 'multiplayer-panel').w, profile === 'desktop' ? 1300 : pageKit.layout.centre.w); for (const [id, action] of [['host:full-policy', 'openPolicy'], ['host:policy-done', 'done']]) { const p = find(data, id); select(p); assert.deepEqual(calls.at(-1), [action, id, p, 'ray']); assert.equal(p.y + p.h / 2, pageKit.layout.centre.bottom - 24); }
+            assert.equal(find(data, 'multiplayer-panel').w, pageKit.layout.homeCentre.w); for (const [id, action] of [['host:full-policy', 'openPolicy'], ['host:policy-done', 'done']]) { const p = find(data, id); select(p); assert.deepEqual(calls.at(-1), [action, id, p, 'ray']); assert.equal(p.y + p.h / 2, pageKit.layout.centre.bottom - 24); }
             // A single long paragraph must have intermediate scroll stops, not only row boundaries.
             for (const paragraphs of [[{ id: 'host:long-paragraph', text: 'Supplied policy words only. '.repeat(120) }], Array.from({ length: 20 }, (_, i) => ({ id: `host:paragraph-${i}`, text: `Host paragraph ${i} with supplied policy words.` }))]) {
               // Long-prose publication reveals a fresh SHOW0 owner; settle its current visibility before native input.

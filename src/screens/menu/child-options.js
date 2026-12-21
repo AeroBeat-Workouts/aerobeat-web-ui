@@ -31,8 +31,8 @@ export function createChildOptionsScreen({ kit, menu = kit.menu }, { model, acti
     if (line) lines.push(line); return lines;
   }
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.centre;
-    const w = Math.min(m.id === 'desktop' ? 1400 : c.w, L.width - 2 * L.inset), inner = w - PAD * 2;
+    const m = kit.metrics, L = kit.layout, c = L.homeCentre;
+    const w = c.w, inner = w - PAD * 2;
     measure.font = `700 ${m.H2}px ${FONT}`;
     const titleSize = s.title != null && measure.measureText(s.title).width > inner ? m.H3 : m.H2;
     const headerLines = [];

@@ -42,10 +42,9 @@ export function multiplayerOptionItems({ kit, menu = kit.menu }, { read, setPref
 
 /** Controlled Settings body. Hosts persist each change and update with the resulting snapshot. */
 export function createMultiplayerScreen({ kit, menu = kit.menu }, { model, actions = {} }) {
-  const ctx = { kit, menu }, m = kit.metrics, c = kit.layout.centre;
+  const ctx = { kit, menu }, m = kit.metrics, c = kit.layout.homeCentre;
   const gap = m.TARGET_GAP, narrow = m.id === 'mobile';
-  const width = m.id === 'desktop' ? Math.min(1300, kit.layout.width - 2 * kit.layout.inset) : c.w;
-  const inner = width - 2 * PAD;
+  const width = c.w, inner = width - 2 * PAD;
   let parts = [], rows = [], offset = 0, stop, removed = false, revealed = false, revealOptions;
   const allowed = s => s.signedIn === true && ['adult', 'teen'].includes(s.ageBand);
   const read = key => typeof model.preferences?.[key] === 'boolean' ? model.preferences[key] : model.ageBand === 'adult';

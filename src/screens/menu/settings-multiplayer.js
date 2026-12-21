@@ -1,4 +1,4 @@
-import { FONT, T, rr, wrapLines, palette, part, isNarrow, NARROW, disableTarget } from '../../menu-kit/index.js';
+import { FONT, T, rr, wrapLines, palette, part, disableTarget } from '../../menu-kit/index.js';
 import { createMultiplayerScreen } from './multiplayer.js';
 
 const PAD = 24;
@@ -24,20 +24,19 @@ export function createSettingsMultiplayerScreen({ kit, menu = kit.menu }, { mode
     const label = child ? 'Keep playing as a guest' : 'Continue to birthday';
     const select = child ? actions.keepGuest : actions.birthday;
     const disabled = !!v.busy || !select;
-    const { H2, H3, BODY, TEXT_MIN, TARGET_MIN, id } = kit.metrics;
-    const { top, bottom, w } = kit.layout.centre;
-    const width = isNarrow(menu) ? NARROW.width : id === 'vr' ? w : 760;
+    const { H2, H3, BODY, TEXT_MIN, TARGET_MIN } = kit.metrics;
+    const { x, top, bottom, w: width } = kit.layout.homeCentre;
     const max = width - PAD * 2;
     measure ??= document.createElement('canvas').getContext('2d');
     const size = textWidth(title, H2) <= max ? H2 : H3;
-    const lines = wrapLines(measure, subtitle, max, { size: TEXT_MIN, weight: 400 }).slice(0, 2);
-    const panel = part(kit, 'multiplayer-panel', 800, (top + bottom) / 2, width, bottom - top, g => {
+    const lines = wrapLines(measure, subtitle, max, { size: TEXT_MIN, weight: 400 });
+    const panel = part(kit, 'multiplayer-panel', x, (top + bottom) / 2, width, bottom - top, g => {
       T(g, title, PAD, 66, { size, color: palette.text, max });
       lines.forEach((line, i) => T(g, line, PAD, 106 + i * 32, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max }));
     }, undefined, { v2Centre: true });
-    panel.page = { left: 800 - width / 2 + PAD, inner: max, contentTop: top + (lines.length ? 130 + (lines.length - 1) * 32 : 96), contentBottom: bottom - PAD };
+    panel.page = { left: x - width / 2 + PAD, inner: max, contentTop: top + (lines.length ? 130 + (lines.length - 1) * 32 : 96), contentBottom: bottom - PAD };
     const button = kit.add({ kind: 'plate', noMat: true, name: 'multiplayer-age', label, disabled, depth: 1.69,
-      x: 800, y: panel.page.contentTop + 24 + TARGET_MIN / 2, w: Math.max(TARGET_MIN, Math.min(max, 520)), h: TARGET_MIN,
+      panel, x, y: panel.page.contentTop + 24 + TARGET_MIN / 2, w: Math.max(TARGET_MIN, Math.min(max, 520)), h: TARGET_MIN,
       draw(g, W, H, item) {
         const text = item.label ?? label;
         item.fade = item.disabled ? 1 / 0.45 : 1;

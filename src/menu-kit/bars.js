@@ -121,7 +121,9 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
       const compact = m.id === 'mobile' && utilities.length >= 4;
       const radius = m.id === 'vr' ? 48 : Math.max(19, m.ICON / 2), cx = (compact ? m.TARGET_GAP : INNER) + radius;
       g.beginPath(); g.arc(cx, H / 2, radius, 0, Math.PI * 2); g.fillStyle = palette.avatarFill; g.fill();
-      text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), cx, H / 2 + m.H3 * .36, { size: m.H3, align: 'center' });
+      const icon = account.icon;
+      if (icon) icon.draw(g, cx, H / 2, radius);
+      else text(g, account.initial ?? String(account.label ?? '').slice(0, 1).toUpperCase(), cx, H / 2 + m.H3 * .36, { size: m.H3, align: 'center' });
       const left = cx + radius + 12;
       const nameSize = accountNameSize(m), subSize = m.id === 'vr' ? m.BODY : m.TEXT_MIN;
       const inkHeight = (nameSize + subSize) * .92;
