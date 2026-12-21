@@ -71,3 +71,14 @@ Inventory sent to bb75 (3fb5e139). See evidence/game-inventory and demo-inventor
 5. lenba — test route exits in flat and IWER and reject new private-kit, stock or visible HTML mounts with explicit platform exceptions.
 
 Capture before/after in both modes for each. Use synthetic fixtures, review actual artifacts, document exceptions and queue 81cf behind the freeze. Prior batch Game 921349fc pushed; 20/20 focused checks now pass. Reviewer 29134b4f accepted corrected fresh profile evidence. Both final Friends and boards reruns passed.
+
+### December 21, 3:58 PM ET — local replacements reviewed
+
+81cf received Game 632a8134 → 77321981 → 3f2b82f4 → 2fef29ac behind the freeze. All four have flat and stereo before/after evidence in the icons21 evidence directory. No deployment or real account actions.
+
+- Removed and Sign in (CSU6Ed0a): Home, replacement Preview and late response passed. Recheck ordinary controller aim on Latest after two hover misses. Cancel, retry and browser handoff passed. Both eyes decoded the synthetic QR after enlargement, not at native capture size. Reviewers 0965e7d9 and 191e2535.
+- Upload (DbDCenDt): file picker outside VR, shared keyboard in VR, rights gating and Close passed. Reviewer a85a8a4b flagged an unsettled capture. See upload-after/settled for the corrected flat return. No submission. Follow-up dfya9 tracks the obsolete paid browser test.
+- Error notice (I-_O3lP8): reviewer dcf48481 confirmed the missing-playlist error in both eyes and flat, automatic clearing and working Account → Home.
+- Enforcement: 60 focused checks passed. The shared exit helper passed seven Guest round trips in each mode (evidence/exits) on I-_O3lP8 using isolated input drivers. This does not cover every nested screen or the full integration command. The Game README documents the rule and counted exceptions.
+
+Tracker keys removed-flat/xr, signin-flat/xr, upload-flat/xr, note-flat/xr, enforcement and common-installed. Reviewer efb6efbd found the legacy HTML element helper could still create a new button. Game cbe079a0 limits it to counted parent/tag pairs. The guard rejected all four injected examples, including that button. The shared-route assertion and 60 focused checks passed. The browser helper now also requires a visible page body. Next: collect the stricter rerun and fresh review, queue enforcement, then check the installed batch with Coordinator clearance.
