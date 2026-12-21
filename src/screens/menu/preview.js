@@ -585,7 +585,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               () => [{ ...state()[0], locked: read().kind !== 'lane-changes' && read().locked }]);
           }
           // On phones the tabs occupy the space above the panel. Use the empty end of its heading.
-          hoverTip(kit, target, () => [modifierTip(read()), read().scoreLine].filter(Boolean).join('\n'), isSeated(read())
+          // VR (gtj6w.3): every tip sits directly above its own control, so Seated does not anchor to the panel.
+          hoverTip(kit, target, () => [modifierTip(read()), read().scoreLine].filter(Boolean).join('\n'), isSeated(read()) && m.id !== 'vr'
             ? { anchor: group, width: 332, insideTopRight: narrow, gap: narrow ? 8 : m.TARGET_GAP } : undefined);
           return split ? [it, target] : [it];
         };
