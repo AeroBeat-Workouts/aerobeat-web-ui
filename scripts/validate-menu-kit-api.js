@@ -4825,11 +4825,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const metadataModel = artist => ({ ...previewModel, initialPanel: 'playlist', playlist: { ...previewModel.playlist, songs: [{ ...previewModel.playlist.songs[0], artist, length: '3:44', source: { kind: 'provider', label: 'BeatSaver', mapper: metadataMapper, logo: { width: 32, height: 32 } } }] } });
             const metadataRow = () => edge.parts.find(p => p.name === 'preview-song-host-song-copy') ?? get('preview-song-host-song');
             edge.update(metadataModel(metadataArtist)); const wrappedMetadata = metadataRow(), metadataInk = painted(wrappedMetadata).text;
-            const expectedMetadata = artist => `${previewModel.playlist.songs[0].overridden ? '• ' : ''}${previewModel.playlist.songs[0].title} ${artist} ● 3:44 ${metadataMapper}`;
+            const expectedMetadata = artist => `${previewModel.playlist.songs[0].overridden ? '• ' : ''}${previewModel.playlist.songs[0].title} ${artist} ● 3:44 ${metadataMapper} BeatSaver`; // cd1v7: provider under the chart author
             assert.equal(metadataInk.map(t => t.value).join(' '), expectedMetadata(metadataArtist), `${profile}: full supplied title/artist/duration/provider/mapper paint without ellipsis`);
             const metadataSize = profile === 'vr' ? m.BODY : m.TEXT_MIN;
             assert.ok(wrappedMetadata.h > shortMetadataHeight && metadataInk.every(t => t.size === metadataSize && t.x + t.width <= wrappedMetadata.w - 16 + .5 && t.y + t.size * .2 <= wrappedMetadata.h + .5), 'Both measured metadata roles determine height and stay inside the native row at its existing font floor');
-            assert.ok(metadataInk.find(t => t.value.includes('glassmapper')).x === metadataInk[0].x + metadataSize + 8, 'Existing decoded provider logo reserves its full slot for wrapped copy');
+            assert.ok(metadataInk.find(t => t.value.includes('glassmapper')).x === metadataInk[0].x && metadataInk.find(t => t.value === 'BeatSaver').x === metadataInk[0].x + metadataSize + 8, 'cd1v7: chart author on its own line; the decoded provider logo reserves its full slot beside the provider name');
             const changedArtist = metadataArtist.replaceAll('Glass', 'Clear'); edge.update(metadataModel(changedArtist));
             assert.ok(metadataRow() === wrappedMetadata, 'Same-line-count metadata updates retain the native row');
             assert.equal(painted(metadataRow()).text.map(t => t.value).join(' '), expectedMetadata(changedArtist));
@@ -6480,7 +6480,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const next = get('preview-songs-down'); if (next.disabled) break; assert.ok(steps++ < 100, 'Bounded full supplied song metadata remains reachable'); tap(next); settle();
           }
           const compact = value => value.replace(/\s+/g, ''), actual = [...seen].sort((a, b) => a[0] - b[0]).map(([, value]) => value).join(''), record = facts.playlist.songs[1];
-          assert.equal(compact(actual), compact(record.title + record.artist + ' ● ' + record.length + record.source.mapper), 'Full title/artist/length/mapper survives reserved audio width and native scrolling');
+          assert.equal(compact(actual), compact(record.title + record.artist + ' ● ' + record.length + record.source.mapper + (record.source.kind !== 'aerobeat' && record.source.mapper ? record.source.label : '')), 'Full title/artist/length/mapper (and cd1v7 provider line) survives reserved audio width and native scrolling');
           const retained = screen.parts.slice(), targets = retained.map(p => p.target), idle = uploads.length; screen.update(freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(r => ({ ...r })) } })); assert.equal(uploads.length, idle);
           for (let i = 0; i < 10; i++) advance();
           assert.equal(uploads.length, idle, 'Settled mode signs do not repaint during idle frames');
