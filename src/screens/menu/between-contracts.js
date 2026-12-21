@@ -9,7 +9,7 @@
  * @typedef {Readonly<{id:string,label:string|null,value:string|null,emphasis?:boolean}>} BetweenStat
  * @typedef {Readonly<{heading:string|null,group:string|null,stats:ReadonlyArray<BetweenStat>}>} BetweenLastSong
  * @typedef {Readonly<{label:string|null,enabled:boolean,disabled:boolean}>} BetweenControl
- * @typedef {Readonly<{startNow?:BetweenControl|null,retry?:BetweenControl|null,skipSong?:BetweenControl|null,exitWorkout?:BetweenControl|null}>} BetweenControls
+ * @typedef {Readonly<{retry?:BetweenControl|null,skipSong?:BetweenControl|null,exitWorkout?:BetweenControl|null}>} BetweenControls
  * @typedef {Readonly<{
  * playlistId:string,song:BetweenSong,phase:BetweenPhase,heading:string|null,
  * positionLabel:string|null,status:BetweenStatus,lastSong:BetweenLastSong|null,
@@ -30,7 +30,7 @@
  * content still uses native scrolling; no text or target floor is lowered.
  * This C4-approved VR design delta is not host/fidelity/physical acceptance.
  *
- * Phase selects only the source presentation/footer: loading/ready Exit+Start,
+ * Phase selects only the source presentation/footer: loading/ready Exit only,
  * error Retry+Skip+Exit. Explicit enabled=true, disabled=false, clear busy=false
  * and top-level disabled=false plus an actual callback govern requests. Progress,
  * percent and labels never imply readiness or permission. Missing facts gate.
@@ -38,7 +38,6 @@
  * run generation, audio/chart/scoring/server work and every actual outcome.
  *
  * @typedef {Readonly<{
- * startNow?:(playlistId:string,songId:string,part:object,input:unknown)=>void,
  * retry?:(playlistId:string,songId:string,part:object,input:unknown)=>void,
  * skipSong?:(playlistId:string,songId:string,part:object,input:unknown)=>void,
  * exitWorkout?:(playlistId:string,songId:string,part:object,input:unknown)=>void
