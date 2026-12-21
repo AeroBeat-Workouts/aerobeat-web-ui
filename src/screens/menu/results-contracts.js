@@ -5,12 +5,20 @@
  *
  * @typedef {Readonly<{id:string,label:string,value:string|null,emphasis?:boolean}>} ResultsStat
  * @typedef {Readonly<{available:boolean|null,disabled?:boolean,label?:string}>} ResultsCapability
- * Completed workout only. Both accuracies are unrounded percentages (0–100).
- * Final letters, score, elapsed seconds and song order come from the host.
+ * Finished playlist (Playlist Complete). Accuracies are unrounded percentages (0–100).
+ * The host owns every fact: final letter (S only for a perfect run), the separate
+ * Fever award (Fever on for at least half the playlist), hazard hits and modifiers.
+ * Partly played songs stay listed with partial=true and their played seconds.
+ * Modifier multipliers are already included in the scores.
+ * @typedef {Readonly<{title:string,artist?:string|null,cover?:object|null,seconds?:number|null,
+ * playedSeconds?:number|null,partial?:boolean,accuracy:number,score:number,grade?:string,
+ * hits?:number,misses?:number,maxCombo?:number,bombs?:number,walls?:number,feverShare?:number,
+ * keptFever:boolean,feverIntervals:ReadonlyArray<readonly [number,number]>}>} ResultsSong
+ * @typedef {Readonly<{name:string,note:string,multiplier:number}>} ResultsModifier
  * @typedef {Readonly<{name:string,seconds:number,score:number,accuracy:number,grade:string,
- * maxCombo:number,hits:number,misses:number,calories?:number,
- * allFever:boolean,songs:ReadonlyArray<Readonly<{title:string,accuracy:number,score:number,
- * keptFever:boolean,feverIntervals:ReadonlyArray<readonly [number,number]>}>>}>} ResultsWorkout
+ * maxCombo:number,hits:number,misses:number,calories?:number|null,bombs:number,walls:number,
+ * perfect:boolean,feverShare:number,feverAward:boolean,songs:ReadonlyArray<ResultsSong>,
+ * modifiers?:ReadonlyArray<ResultsModifier>,multiplier?:number}>} ResultsWorkout
  * @typedef {Readonly<{
  * playlistId:string|null,title?:string|null,status?:string|null,workout?:ResultsWorkout|null,
  * stats:ReadonlyArray<ResultsStat>,accountLine?:string|null,friendLine?:string|null,
