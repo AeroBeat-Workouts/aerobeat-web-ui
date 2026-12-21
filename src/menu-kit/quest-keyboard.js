@@ -45,13 +45,13 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
   let shift = 'off';
   let lastShift = -Infinity;
 
-  const slab = kit.add({ kind: 'plate', noMat: true, name: 'keyboard-slab', x: cx, y: cy, w: slabW, h: slabH,
+  const slab = kit.add({ kind: 'plate', panel: false, noMat: true, name: 'keyboard-slab', x: cx, y: cy, w: slabW, h: slabH,
     depth, order: 151, text, draw: drawSlab });
   const keys = [];
   const left = cx - rowW / 2, top = cy - slabH / 2;
   const rowY = (ri) => top + pad + readH + gap + k / 2 + ri * pitch;
   const add = (name, face, px, ri, width, onSelect) => {
-    const key = kit.add({ kind: 'plate', noMat: true, name, x: px + width / 2, y: rowY(ri), w: width, h: k,
+    const key = kit.add({ kind: 'plate', panel: false, noMat: true, name, x: px + width / 2, y: rowY(ri), w: width, h: k,
       size: metrics.BODY, depth, order: 152, ...face, draw: drawKey,
       onSelect: (part, input) => { press(key); onSelect(part, input); } });
     keys.push(key);
@@ -81,6 +81,28 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
   if (email) add('key-email-dot', { label: '.' }, col(9), 3, k, () => emit('.'));
   add(doneName, { icon: 'hide' }, col(10), 3, k, () => (onHide ?? onDone)?.(text));
   relabel();
+
+  // Native XR rays use each mesh's bounds even when its ink is invisible.
+  // Keep those targets, but submit one plate per row. A key redraw replaces
+  // its canvas, so several changes (e.g. Shift) cost just one paint per row.
+  const rows = [];
+  if (metrics.id === 'vr' && kit.menu?.app?.on && keys.every(key => key.plate?.render && key.canvas)) {
+    for (let ri = 0; ri < 4; ri++) {
+      const members = keys.filter(key => key.y === rowY(ri));
+      for (const key of members) {
+        for (const mesh of key.plate.render.meshInstances) mesh.visible = false;
+      }
+      const row = kit.add({ kind: 'plate', panel: false, noMat: true, name: `keyboard-row-${ri}`,
+        x: cx, y: rowY(ri), w: rowW, h: k, depth, order: 152,
+        draw(g) {
+          for (const key of members) {
+            g.drawImage(key.canvas, key.x - left - key.w / 2, 0, key.w, k);
+            key.paintedCanvas = key.canvas;
+          }
+        } });
+      rows.push({ row, members });
+    }
+  }
 
   function relabel() {
     const letters = page === 'letters';
@@ -123,6 +145,9 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
     for (const key of keys) {
       const hot = Boolean(key.target?.hover && !key.target?.disabled);
       if (hot !== Boolean(key.hot)) key.set({ hot });
+    }
+    for (const { row, members } of rows) {
+      if (row.alive && members.some(key => key.paintedCanvas !== key.canvas)) row.redraw();
     }
   };
   if (attached) app.on('update', onUpdate);
@@ -189,5 +214,5 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
     g.restore();
   }
 
-  return [slab, ...keys];
+  return [slab, ...keys, ...rows.map(({ row }) => row)];
 }
