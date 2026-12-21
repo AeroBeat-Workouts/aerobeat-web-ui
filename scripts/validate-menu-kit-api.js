@@ -2850,6 +2850,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         checkInk(home, 'v2-hero', 1);
         checkInk(home, 'v2-card-0-1', 1);
         const hero = home.parts.find(p => p.name === 'v2-hero');
+        function checkContained(image) {
+          const material = hero.plateMat.params;
+          const [x, y, w, h] = material.get('uRect');
+          assert.deepEqual(material.get('uCrop'), [1, 1], 'Hero uses every source edge');
+          assert.equal(w * image.height, h * image.width);
+          assert.equal(x * 2 + w, hero.w);
+          assert.equal(y + h, material.get('uArtBottom'));
+          assert.ok(y >= 0 && y + h < hero.h, 'Caption is outside the image');
+        }
+        checkContained(small);
         hero.holdProgress = .5; hero.redraw();
         assert.deepEqual(hero.plateMat.params.get('uInkCut'), [0, 0, 0, 0], 'Hold stroke needs the full face');
         hero.holdProgress = 0; hero.redraw();
@@ -2863,6 +2873,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           { ...cards[0], heroArtwork }, { ...cards[1], heroArtwork: large }, ...cards.slice(2)
         ] }] });
         replace(large);
+        checkContained(large);
         assert.equal(params(home, 'v2-hero').get('uCover'), large.coverTexture);
         assert.equal(tile.get('uCover'), large.coverTexture, 'Focus shares the hero texture');
         assert.equal(params(home, 'v2-card-0-1').get('uCover'), small.coverTexture, 'Neighbor ignores available hero artwork');

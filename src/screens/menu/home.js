@@ -146,7 +146,17 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const art = hero || focused ? p.heroArtwork ?? p.artwork : p.artwork;
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
       const drawArt = (strip = 0) => {
-        if (art) coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14,
+        if (!art) return;
+        if (hero) {
+          // Fit the complete image above the caption. Never enlarge a pending thumbnail.
+          const available = H - strip;
+          if (available <= 0 || !art.width || !art.height) return;
+          const scale = Math.min(W / art.width, available / art.height, art === p.heroArtwork ? Infinity : 1);
+          const w = art.width * scale, h = art.height * scale, y = (available - h) / 2;
+          coverRect(g, art, (W - w) / 2, y, w, h, 0, { top: Math.max(44, y + 6), bottom: strip + y + 6 });
+          return;
+        }
+        coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14,
           focused ? undefined : { top: 44, bottom: thumbnail ? 22 : strip + 6 }, strip);
       };
       if (thumbnail) drawArt();
