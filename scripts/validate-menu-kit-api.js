@@ -3305,7 +3305,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const m = searchKit.metrics, panel = find('search-results'), bottom = panel.y + panel.h / 2 - 24, arrowY = bottom - m.TARGET_MIN / 2;
               if (m.id === 'vr') assert.equal(panel.frontFacing, true, 'The shared Search and Library results face forward');
               const rows = s.parts.filter(p => p.scrollList === 'results'), visible = rows.filter(p => !p.hidden && !p.disabled);
-              assert.equal(rows.length, n); assert.ok(!n || visible.length);
+              assert.equal(rows.length, n); assert.ok(!n || visible.length || s.parts.some(p => p.name === 'search-scroll-tile' && !p.hidden), 'A row shows results, or the end tile alone at the very end');
               const columns = new Set(rows.map(p => p.x)).size;
               assert.ok(columns >= Math.min(n, 2) && columns <= 4);
               for (const p of rows) {
