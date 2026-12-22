@@ -26,7 +26,8 @@
  * VR measures the body and whole footer before sizing its card, using the live
  * centre height when essential content exceeds the authored650 height. Its key
  * status.hint uses the BODY role with clearance below the progress track; flat
- * and mobile retain their authored hint role/card budget. Oversized supplied
+ * and mobile retain their authored hint role/card budget, except the queued
+ * hint (queue position and wait), which uses BODY on every surface. Oversized supplied
  * content still uses native scrolling; no text or target floor is lowered.
  * This C4-approved VR design delta is not host/fidelity/physical acceptance.
  *
