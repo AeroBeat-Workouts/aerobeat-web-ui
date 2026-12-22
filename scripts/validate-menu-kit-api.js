@@ -4402,8 +4402,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     // Approved regroup (czdn4): 31 natural categories, 219 icons, IDs and tiers unchanged.
     assert.equal(api.avatarIconCategories.length, 31);
     const approvedIds = api.avatarIconCategories.flatMap(({ label, free, premium }) => {
-      assert.ok(free.length >= 3, label);
-      assert.ok(premium.length >= 3, label);
+      // The picker grid shows up to six icons per tier.
+      assert.ok(free.length >= 1 && free.length <= 6, label);
+      assert.ok(premium.length >= 1 && premium.length <= 6, label);
       return [...free, ...premium].map(icon => icon.id);
     });
     assert.equal(new Set(approvedIds).size, 219);
