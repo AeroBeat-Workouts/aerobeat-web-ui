@@ -3,7 +3,7 @@
  * Between BODY: immutable host display truth, not a loader/countdown/run service.
  * All strings are already formatted. Null facts paint no substitute or level dots.
  *
- * @typedef {'loading'|'ready'|'error'} BetweenPhase
+ * @typedef {'loading'|'ready'|'error'|'queued'} BetweenPhase
  * @typedef {Readonly<{id:string,title:string|null,subtitle:string|null,artwork:import('./contracts.js').CoverArtwork|null}>} BetweenSong
  * @typedef {Readonly<{label:string|null,percent:string|null,hint:string|null,progress:number|null,progressLimit?:number|null}>} BetweenStatus
  * @typedef {Readonly<{id:string,label:string|null,value:string|null,emphasis?:boolean}>} BetweenStat
@@ -31,7 +31,7 @@
  * This C4-approved VR design delta is not host/fidelity/physical acceptance.
  *
  * Phase selects only the source presentation/footer: loading/ready Exit only,
- * error Retry+Skip+Exit. Explicit enabled=true, disabled=false, clear busy=false
+ * error Retry+Skip+Exit, queued (song not converted yet) Skip+Exit. Explicit enabled=true, disabled=false, clear busy=false
  * and top-level disabled=false plus an actual callback govern requests. Progress,
  * percent and labels never imply readiness or permission. Missing facts gate.
  * Hosts own loading, retries, automatic advance/countdown, confirmation/routes,

@@ -40,7 +40,12 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
       return lines(value, width, size, weight).map((text, i) => ({ text, x, y: baseline + i * size * 1.3, size, weight, tone, align }));
     }
     const bottomInk = copy => Math.max(0, ...copy.map(line => line.y + line.size * .3));
-    const headingW = s.heading ? Math.min(300, widthOf(s.heading, m.H3)) : 0;
+    // The heading may use the width the position label leaves free (300 floor), and
+    // never less than its two-line width, so a long status heading wraps to at most 2 lines.
+    const labelW = s.positionLabel ? widthOf(s.positionLabel, secondary, 400) + 30 : 0;
+    const words = s.heading ? String(s.heading).split(/\s+/) : [];
+    const twoLineW = Math.min(...words.map((_, i) => Math.max(widthOf(words.slice(0, i).join(' '), m.H3), widthOf(words.slice(i).join(' '), m.H3))));
+    const headingW = s.heading ? Math.min(widthOf(s.heading, m.H3), inner - INK * 2, Math.max(300, inner - INK * 2 - labelW, twoLineW + 1)) : 0;
     const headerLines = [...ink(s.heading, INK, 47, Math.max(m.H3, headingW), m.H3, 700),
       ...ink(s.positionLabel, inner - INK, 47, inner - INK * 2 - headingW - (headingW ? 30 : 0), secondary, 400, 'muted', 'right')];
     const headerH = Math.max(65, bottomInk(headerLines) + 12);
@@ -61,7 +66,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     const hint = ink(s.status.hint, INK + shift, hintBaseline, inner - shift - 40, hintSize, 400, 'muted');
     const progressH = Math.max(130, bottomInk([...label, ...percent, ...hint]) + 4, trackY + 16);
     nodes.push({ key: 'between-progress', x: c.x, top: progressTop, w: inner, h: progressH,
-      lines: [...label, ...percent, ...hint], error, track: { x: INK + shift, y: trackY, w: inner - shift - 40, value: s.status.progress } });
+      lines: [...label, ...percent, ...hint], error, track: s.phase === 'queued' ? undefined : { x: INK + shift, y: trackY, w: inner - shift - 40, value: s.status.progress } });
     let contentEnd = progressTop + progressH;
     if (s.lastSong != null) {
       const statsTop = Math.max(395, contentEnd + 15), groupW = s.lastSong.group ? Math.min(200, inner * .4) : 0;
@@ -84,7 +89,8 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
       }
       contentEnd = Math.max(statsTop + statsHeaderH, rowTop - (mobile && s.lastSong.stats.length ? m.TARGET_GAP : 0));
     }
-    const keys = error ? ['retry', 'skipSong', 'exitWorkout'] : ['exitWorkout'];
+    // A not-yet-converted song offers Skip + Exit; the host keeps polling meanwhile.
+    const keys = error ? ['retry', 'skipSong', 'exitWorkout'] : s.phase === 'queued' ? ['skipSong', 'exitWorkout'] : ['exitWorkout'];
     let size = m.BODY;
     const widthFor = key => Math.max(m.TARGET_MIN, Math.ceil(widthOf(s.controls[key]?.label, size)) + 100);
     if (error) while (size > m.TEXT_MIN && keys.reduce((sum, key) => sum + widthFor(key), 0) + (keys.length - 1) * m.TARGET_GAP > inner) size--;
@@ -143,7 +149,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     }
     const blocked = key => {
       const control = snapshot.controls[key];
-      return snapshot.busy !== false || snapshot.disabled !== false || !['loading', 'ready', 'error'].includes(snapshot.phase)
+      return snapshot.busy !== false || snapshot.disabled !== false || !['loading', 'ready', 'error', 'queued'].includes(snapshot.phase)
         || control?.enabled !== true || control?.disabled !== false || !actions[key];
     };
     function remove() {
