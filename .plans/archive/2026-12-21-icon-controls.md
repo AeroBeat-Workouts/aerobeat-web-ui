@@ -98,4 +98,9 @@ The freeze and provider interruption are clear. All six installed checks passed 
 
 No real accounts, SMS, uploads, backend writes or physical headset tests. All 17 tickets closed. The Coordinator accepted separate packaged service, Guest and synthetic browser checks for 4dmr8. The service owner retains signed API verification. Cookie scratch removed after preserving captures and drivers on Pico.
 
-Next-batch check requested by bb75: once 81cf publishes the successor to 12a06968, repeat removed playlist (drf4o) and Sign in (fqmk4) on Cookie desktop and IWER with intercepted fixtures. Report results separately; the passes above apply only to the stated build. Separate follow-up aerobeat-web-assembly-dfya9 updates the paid music test, which still looks for the removed dialog.
+Both requested rechecks passed on Latest Game 17e45531 / UI bf74fdfe. All six Cookie journeys loaded integration-R0sfszyX.js (HTTP 200) with intercepted fixtures. Earlier results remain specific to their builds.
+
+- `removed-successor` (drf4o): desktop and IWER showed the shared notice. Home led back to a usable menu with Account. The replacement opened Preview.
+- `signin-successor` (fqmk4): desktop handed off to the intercepted redirect. Immersive Cancel returned to Settings. Retry and browser handoff worked. The synthetic QR decoded from the panel and enlarged eye captures, not the native 720px images. No real login or physical headset test.
+
+Independent review (623d8b22) found no actionable issues in 14 screenshots and six recorded runs. Captures and results remain in `evidence/recheck-R0sfszyX` alongside the UI worktree. Cookie scratch was removed. Separate follow-up aerobeat-web-assembly-dfya9 updates the paid music test, which still looks for the removed dialog.
