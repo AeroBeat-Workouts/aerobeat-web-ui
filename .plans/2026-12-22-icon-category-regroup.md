@@ -9,7 +9,7 @@ Derrick, 3:32 PM ET Dec 22: "For icons let's add new art for birds and marine as
 
 ## What exists today
 
-The categories come from `src/menu-kit/icons-r3/categories.js`. This branch is `origin/main` efdc030 and has the same catalogue as Latest UI a2555a4. The Game host appends Classics, Nature and Achievements. The picker hides those three from browsing (Bead `aerobeat-web-assembly-pmkxy`) but still draws them for old saved choices.
+The categories come from `src/menu-kit/icons-r3/categories.js`. This proposal is based on `origin/main` efdc030 and has the same catalogue as Latest UI a2555a4. The Game host appends Classics, Nature and Achievements. The picker hides those three from browsing (Bead `aerobeat-web-assembly-pmkxy`) but still draws them for old saved choices.
 
 There are 35 browsable categories, each with 6 icons (3 Free + 3 Premium), for 210 icons in total. The first three icons in each set are Free.
 
@@ -77,25 +77,25 @@ Names are short, unique, and not used by any existing set. The new set keys `bir
 
 ## How the existing art was made, and how to match it
 
-The icons-r3 art is hand-written Canvas 2D code, not generated images. Over five concept rounds (Dec 14, plans `.plans/2026-12-14-icons-r2.md` to `-r5.md` on branch `icons/concepts-r5`), a Lead gave each coder subagent one module. The coder drew six icons as vector paths, the Lead integrated them, and Derrick approved them on review pages.
+The icons-r3 art is hand-written Canvas 2D code, not generated images. It came from five concept rounds on Dec 14, with plans `.plans/2026-12-14-icon-concepts.md` and then `2026-12-14-icons-r2.md` through `-r5.md` on branch `icons/concepts-r5`. Coder subagents each drew one or two set modules as vector paths. The Lead drew a few sets itself and integrated them all, and Derrick approved them on review pages.
 
 Each set is one file, for example `src/menu-kit/icons-r3/friends.js`. It exports `names` (the icon names in order) and `paint(g, i)`, which draws icon `i` centred at (0, 0). The fixed style rules from those plans:
 
 - a full gradient background clipped to a radius-40 circle;
-- bold, original silhouettes with a dark ink outline (`#211a40` in friends.js), cream and pink accents, and gradient fills;
+- bold, original shapes with gradient colour;
 - readable at 50 px;
 - no emoji fonts, brands, or copyrighted characters.
 
-The animal faces in `friends.js` (bunny, fox, panda, penguin) are the closest style match for the new animals.
+The animal faces in `friends.js` (bunny, fox, panda, penguin) are the closest style match for the new animals: dark ink outlines (`#211a40`), cream and pink accents, and gradient fills.
 
-The existing tool is `concepts/icons/build-panel.mjs` on branch `icons/concepts-r5`. It bundles the modules into an offline picker page (`concepts/icons/panel.html`) for review in a browser. No image generator or paid tool is involved.
+The existing tool is `concepts/icons/build-panel.mjs`, which exists only on branch `icons/concepts-r5`. It bundles `concepts/icons/*.js` through `concepts/icons/art.js` into an offline picker page (`concepts/icons/panel.html`) for review in a browser. It does not run on main, which has no `concepts/` folder. No image generator or paid tool is involved.
 
 Plan for the new art:
 
-1. Two coder subagents. One writes `birds.js` (4 icons) and one writes `marine.js` (5 icons), each with `names` and `paint(g, i)` following `friends.js`. Each runs `node --check` and an import check.
-2. The Lead registers them in `art.js` and rebuilds the review page with `build-panel.mjs`.
+1. Make a new art branch from `icons/concepts-r5`. Two coder subagents work there: one writes `concepts/icons/birds.js` (4 icons) and the other writes `concepts/icons/marine.js` (5 icons), each with `names` and `paint(g, i)` following `friends.js`. Each runs `node --check` and an import check.
+2. The Lead registers them in `concepts/icons/art.js` and rebuilds the review page with `node concepts/icons/build-panel.mjs`.
 3. Capture every new icon in a browser on Spark D (CPU only), at 50 px and full size, next to the friends.js animals. A fresh reviewer checks the style match.
-4. Derrick approves the art. Then one implementation pass ships the art and the regroup together.
+4. Derrick approves the art. Then one implementation pass copies the approved modules into `src/menu-kit/icons-r3/` and ships them together with the regroup. The copy is safe because `friends.js`, `animals.js` and `art.js` are byte-identical in the two places today.
 
 One implementation detail: today `categories.js` treats the first three icons of each set as Free. These two new sets have 4 and 5 icons, and the regroup mixes sets, so the implementation needs an explicit Free/Premium grouping list. That list is exactly the mapping file.
 
@@ -115,7 +115,7 @@ None for saved choices. Icon IDs stay `<set>-<name>`, for example `breeds-siames
 
 Two code dependencies:
 
-- `scripts/validate-menu-kit-api.js` (about lines 4407–4411) asserts exactly 35 categories with 3 Free + 3 Premium each. The implementation must update it to the new 31-category shape and expect 219 unique IDs.
+- `scripts/validate-menu-kit-api.js` (about lines 4407–4413) asserts exactly 35 categories with 3 Free + 3 Premium each. The implementation must update it to the new 31-category shape and expect 219 unique IDs.
 - The Game host (`aerobeat-web-assembly` `src/integration/settings-v2.js`) does not reference any category label it would lose.
 
 And one rule to keep: the picker hides `Classics`, `Nature` and `Achievements` by label. The new labels must not reuse those three names.
@@ -130,9 +130,9 @@ Approve the 31-category set and the nine new icons. The four overlapping animal 
 
 ## Review
 
-An independent reviewer checked the mapping against the source (all 210 IDs once, tiers correct), the species against the drawing comments, the counts, and `profileIcon()`. Fixed from its feedback: the penguin is a bird, the row was renamed from "Sea Life" (the axolotl is freshwater), and the test-assertion dependency was added.
+Revision 1 (30 categories) was reviewed independently: all 210 IDs placed once, tiers correct, species checked against the drawing comments, counts checked, and `profileIcon()` checked.
 
-Revision 2 (Birds and Marine with new art) is described in its own section. It needs a fresh review once the art exists.
+Revision 2 splits the old Birds & Water Animals row into Birds and Marine and adds 9 placeholder IDs. A fresh reviewer recomputed the mapping from the source: 219 IDs, none duplicated, every existing tier unchanged, and the 28 non-animal categories identical to revision 1. It confirmed that the preview embeds the same mapping. Its wording fixes to the art-workflow section are applied. The new art itself still needs its own review once it is drawn.
 
 ## Preview
 
