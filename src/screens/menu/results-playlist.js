@@ -184,7 +184,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     const pointsH = m.H1 * 1.6;
     const ring = Math.max(120, Math.min(inner, left.h - headH - pointsH - factsH - 2 * gap - P));
     const leftPanel = part(kit, 'results-grade-panel', left.x, left.y, left.w, left.h, (g, W) => {
-      T(g, 'PLAYLIST COMPLETE', W / 2, P + eyebrow, { size: eyebrow, align: 'center', color: palette.highlight, max: inner });
+      T(g, w.complete === true ? 'PLAYLIST COMPLETE' : 'PARTIAL PLAYLIST', W / 2, P + eyebrow, { size: eyebrow, align: 'center', color: palette.highlight, max: inner });
       fitText(g, w.name, W / 2, P + eyebrow * 1.25 + m.H2 * 1.05, { size: m.H2, align: 'center', color: palette.text, max: inner });
       T(g, plural(w.songs.length, 'song'), W / 2, P + eyebrow * 1.25 + m.H2 * 1.35 + m.TEXT_MIN * 1.05,
         { size: m.TEXT_MIN, weight: 400, align: 'center', color: palette.mutedText, max: inner });
