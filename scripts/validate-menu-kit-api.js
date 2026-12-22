@@ -3384,7 +3384,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const library = createLibraryScreen({ kit: searchKit, menu }, { model: { ...daily, proRequired: true },
               actions: { openResult: id => opened.push(id) } });
             const offer = library.parts.find(p => p.name === 'library-for-you-pro');
-            assert.ok(offer?.locked && painted(offer).text.some(t => t.value === 'For You with Pro'));
+            assert.ok(offer?.locked && painted(offer).text.some(t => t.value === 'Daily For You with Pro'));
             assert.ok(!library.parts.some(p => p.scrollList === 'results' || p.name === 'search-results-empty'));
             offer.show = offer.want = 1;
             offer.target.onSelect('dwell'); assert.deepEqual(notices, []);

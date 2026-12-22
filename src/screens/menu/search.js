@@ -133,7 +133,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         // The kit handles the crown and explicit Premium notice instead of selection.
         kit.add({ kind: 'pill', name: 'library-for-you-pro', panel: owner, x, y: (top + bottom) / 2,
           w: Math.min(width, 660), h: 2 * hit, depth: 1.7, locked: true,
-          label: 'For You with Pro', sub: 'A new playlist every day', onSelect() {} });
+          label: 'Daily For You with Pro', onSelect() {} });
         return;
       }
       // The VR keyboard floats below the panels, so results stay visible while typing.
