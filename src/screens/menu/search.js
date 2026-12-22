@@ -129,6 +129,13 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     function results() {
       const owner = part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top, undefined, undefined, { frontFacing: m.id === 'vr' });
       if (workspace) return workspace.render({ kit, x, width, first, pitch, hit, gap, bottom: bottom - pad, plate, snapshot });
+      if (snapshot.proRequired) {
+        // The kit handles the crown and explicit Premium notice instead of selection.
+        kit.add({ kind: 'pill', name: 'library-for-you-pro', panel: owner, x, y: (top + bottom) / 2,
+          w: Math.min(width, 660), h: 2 * hit, depth: 1.7, locked: true,
+          label: 'For You with Pro', sub: 'A new playlist every day', onSelect() {} });
+        return;
+      }
       // The VR keyboard floats below the panels, so results stay visible while typing.
       const hidden = () => false;
       const busy = () => Boolean(snapshot.disabled || hidden() || snapshot.feed.status === 'loading');
@@ -220,7 +227,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     reveal(options) { if (!removed) { revealed = true; revealOptions = options; kit.reveal(parts(), options); } },
     update(next) {
       if (removed) return;
-      const prior = snapshot, reset = next.libraryFilter !== prior.libraryFilter || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
+      const prior = snapshot, reset = next.libraryFilter !== prior.libraryFilter || next.proRequired !== prior.proRequired || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
       snapshot = next; if (reset) { row = 0; requestedRow = -1; }
       const live = kit.layout;
       if (profile !== kit.metrics.id || live.width !== layout.width || live.height !== layout.height || live.centre.top !== layout.centre.top || live.centre.bottom !== layout.centre.bottom || live.centre.w !== layout.centre.w) return install();

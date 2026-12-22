@@ -3377,6 +3377,35 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']);
             s.update({ ...paging, typing: true }); assert.equal(inputCleanups, 0);
             s.remove(); s.remove(); assert.equal(inputCleanups, 1); const count = calls.length; select(field); assert.equal(calls.length, count); assert.ok(chrome.alive && !chrome.removing); assert.equal(updates.size, baseline);
+            // For You uses the same scroll geometry, including after a membership change.
+            const daily = { query: '', row: 0, filter: 'for-you', results: records.slice(0, 7) };
+            const notices = [], opened = [];
+            searchKit.onPremiumNotice = message => notices.push(message);
+            const library = createLibraryScreen({ kit: searchKit, menu }, { model: { ...daily, proRequired: true },
+              actions: { openResult: id => opened.push(id) } });
+            const offer = library.parts.find(p => p.name === 'library-for-you-pro');
+            assert.ok(offer?.locked && painted(offer).text.some(t => t.value === 'For You with Pro'));
+            assert.ok(!library.parts.some(p => p.scrollList === 'results' || p.name === 'search-results-empty'));
+            offer.show = offer.want = 1;
+            offer.target.onSelect('dwell'); assert.deepEqual(notices, []);
+            offer.target.onSelect('click'); select(offer);
+            assert.deepEqual(notices, ['Part of AeroBeat Premium', 'Part of AeroBeat Premium']);
+            assert.deepEqual(opened, []);
+            library.update(daily);
+            assert.ok(!library.parts.includes(offer));
+            for (const p of library.parts) p.show = p.want = 1;
+            const downDaily = library.parts.find(p => p.name === 'search-results-down');
+            for (let moves = 0; moves < 7; moves++) {
+              for (const tile of library.parts.filter(p => p.scrollList === 'results' && !p.hidden && !p.disabled)) select(tile);
+              if (!downDaily || downDaily.disabled) break;
+              select(downDaily); settle();
+            }
+            assert.deepEqual([...new Set(opened)], daily.results.map(r => r.id), `${profile}: all seven For You IDs reach Preview in order`);
+            library.update({ ...daily, results: [] });
+            library.update({ ...daily, results: [], proRequired: true });
+            assert.ok(library.parts.some(p => p.name === 'library-for-you-pro'), 'Free replaces even an empty Pro grid');
+            library.remove(); searchKit.onPremiumNotice = undefined;
+            assert.equal(updates.size, baseline);
             const more = [], page = (n, state = {}) => ({ ...model(n), paging: { id: 'query', canNext: true, ...state } });
             const stream = createSearchScreen({ kit: searchKit, menu }, { model: page(1), actions: { ...actions, loadMore: id => more.push(id) } });
             assert.ok(!stream.parts.some(p => p.name.startsWith('search-page-')));
