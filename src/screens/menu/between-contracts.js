@@ -8,7 +8,7 @@
  * @typedef {Readonly<{label:string|null,percent:string|null,hint:string|null,progress:number|null,progressLimit?:number|null}>} BetweenStatus
  * @typedef {Readonly<{id:string,label:string|null,value:string|null,emphasis?:boolean}>} BetweenStat
  * @typedef {Readonly<{heading:string|null,group:string|null,stats:ReadonlyArray<BetweenStat>}>} BetweenLastSong
- * @typedef {Readonly<{label:string|null,enabled:boolean,disabled:boolean}>} BetweenControl
+ * @typedef {Readonly<{label:string|null,enabled:boolean,disabled:boolean,hidden?:boolean}>} BetweenControl
  * @typedef {Readonly<{retry?:BetweenControl|null,skipSong?:BetweenControl|null,exitWorkout?:BetweenControl|null}>} BetweenControls
  * @typedef {Readonly<{
  * playlistId:string,song:BetweenSong,phase:BetweenPhase,heading:string|null,
