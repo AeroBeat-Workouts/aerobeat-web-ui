@@ -94,6 +94,10 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     return [name, /^\d+(?::\d{2})?$/.test(duration) ? `${duration} min` : duration].filter(Boolean).join(' • ');
   }
   const songDetail = r => detail(r.artist, r.length);
+  // A song whose level or chart provider differs from the playlist names its own choice in highlight text.
+  const LEVELS = ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'];
+  const differs = r => { const p = view().settings; return Boolean(r.settings && p && (r.settings.difficulty !== p.difficulty || r.settings.charts !== p.charts)); };
+  const levelLine = r => `${LEVELS[r.settings.difficulty === 'auto' ? 0 : r.settings.difficulty] ?? ''} • ${r.settings.charts === 'beatsaver' ? 'BeatSaver' : 'AeroBeat'}`;
   const songMetadata = r => [songDetail(r), chartAuthor(r.source), providerText(r.source), r.unavailableReason];
   function headerLayout(record, width, isPlaylist) {
     const art = 2 * target, textX = art + gap, beside = width - textX;
@@ -159,7 +163,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     const editW = audio && !stacked ? width - target - gap : width;
     const textW = Math.max(1, editW - art - gap - 32);
     const { title, artist, author, creator } = rowCopy(record, textW);
-    const copyH = Math.max(target, 24 + (title.length + Math.max(1, artist.length) + author.length + Math.max(1, creator.length)) * pitch);
+    const copyH = Math.max(target, 24 + (title.length + Math.max(1, artist.length) + author.length + Math.max(1, creator.length) + (differs(record) ? lines(levelLine(record), textW, 700).length : 0)) * pitch);
     return { art, textW, audio, stacked, editW, copyH, h: copyH + (stacked ? target + gap : 0) };
   }
   function songRow(index, width) {
@@ -184,7 +188,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         const creatorTop = authorTop + author.length * pitch;
         if (logo) coverRect(g, logo, tx, creatorTop, size, size, 0);
         paintLines(g, creator, tx + reserve, creatorTop, layout.textW - reserve, 400, palette.mutedText);
-      }, split ? undefined : select, () => { const r = read(); return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, ...sourceValues(r.source)]; },
+        if (differs(r)) paintLines(g, lines(levelLine(r), layout.textW, 700), tx, creatorTop + Math.max(1, creator.length) * pitch, layout.textW, 700, palette.highlight);
+      }, split ? undefined : select, () => { const r = read(), p = view().settings; return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, r.settings?.difficulty, r.settings?.charts, p?.difficulty, p?.charts, ...sourceValues(r.source)]; },
       () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
       const parts = [it], control = split ? plate(`preview-song-${read().id}`, editX, editY, layout.editW, target, () => {}, select) : it;
       if (split) parts.push(control);
