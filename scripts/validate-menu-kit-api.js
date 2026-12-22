@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen } from '@aerobeat/web-ui/screens';
+import { createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen, STATION_IDS, stationResults, stationPreviewModel } from '@aerobeat/web-ui/screens';
+import { radioStations } from '../fixtures/radio-stations.js';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
@@ -2765,7 +2766,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         }
         if (profile !== 'mobile') {
           const feeds = firstLibrary.parts.filter(p => /^search-radio-/.test(p.name));
-          assert.equal(feeds.length, 6);
+          assert.equal(feeds.length, 6, 'Radio Stations is listed only when stations are supplied');
           feeds[3].show = feeds[3].want = 1; feeds[3].target.onSelect('pointer');
           assert.deepEqual(calls.at(-1), ['filter', 'popular']);
         }
@@ -2803,6 +2804,85 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Library public model/input/update/staged-lifetime checks passed (source-only).');
+    // Radio Stations: the same Library and Preview bodies on the same native kit.
+    assert.deepEqual(STATION_IDS, ['warm-up-wave', 'chill-flow', 'pulse-pop', 'neon-drive', 'hip-hop-heat', 'k-pop-power', 'otaku-arena', 'level-up', 'riff-riot', 'bass-drop', 'peak-hour', 'eras-80s', 'eras-90s', 'eras-2000s', 'eras-2010s', 'eras-2020s']);
+    assert.deepEqual(stationResults([...radioStations].reverse()).map(r => r.id), [...STATION_IDS], 'Stations keep the pinned order');
+    assert.ok(stationResults(radioStations).every(r => r.completed === null && r.station === true));
+    assert.deepEqual(stationResults(radioStations).filter(r => r.disabled).map(r => [r.id, r.chartLabel]), [['pulse-pop', 'Off air today']]);
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const radioKit = api.createKit(menu, pc, { profile });
+      try {
+        const calls = [], notices = [], record = name => (...args) => calls.push([name, ...args]);
+        radioKit.onPremiumNotice = message => notices.push(message);
+        const press = (part, origin = 'ray') => { part.show = part.want = 1; part.target.onSelect(origin); };
+        const paintedPart = part => {
+          const arc = draw.arc; let arcs = 0; ink.length = 0;
+          draw.arc = (...args) => { arcs++; return arc.apply(draw, args); };
+          try { part.redraw(); } finally { draw.arc = arc; }
+          return { arcs, values: ink.map(row => row.value) };
+        };
+        const plain = createLibraryScreen({ kit: radioKit, menu }, { model: { ...libraryModel, results: [] }, actions: { setFilter() {} } });
+        if (profile !== 'mobile') assert.equal(plain.parts.filter(p => /^search-radio-/.test(p.name)).length, 6, 'No stations supplied: no empty category');
+        plain.remove();
+        const library = createLibraryScreen({ kit: radioKit, menu }, { model: { query: '', filter: 'radio-stations', row: 0, results: [], stations: radioStations },
+          actions: { openResult: record('open'), setFilter: record('filter') } });
+        library.reveal({ delay: 0 });
+        if (profile !== 'mobile') assert.equal(library.parts.filter(p => /^search-radio-/.test(p.name)).length, 7);
+        const tiles = library.parts.filter(p => /^search-result-\d+$/.test(p.name));
+        assert.equal(tiles.length, 16);
+        const first = paintedPart(tiles[0]);
+        assert.ok(first.values.some(v => v.startsWith(radioStations[0].name.slice(0, 4))), 'Station cover is captioned');
+        assert.equal(first.arcs, 0, `${profile}: station tiles paint no completion circle`);
+        assert.ok(paintedPart(tiles[2]).values.includes('Off air today'));
+        assert.deepEqual([tiles[0].baseFade, tiles[2].baseFade], [1, .5], 'Off air uses the muted tile fade');
+        const before = calls.length; press(tiles[2]);
+        assert.equal(calls.length, before, 'An off-air station cannot be opened');
+        press(tiles[0]);
+        assert.deepEqual(calls.at(-1).slice(0, 2), ['open', 'warm-up-wave']);
+        library.remove();
+        const host = { modes: [{ id: 'flow', label: 'Flow', selected: true, locked: false, disabled: false }], mode: 'flow', modifiers: [],
+          settings: { difficulty: 'auto', charts: 'beatsaver', chartsLocked: false, beatsaverAvailable: true }, theme: null };
+        const station = radioStations[0], model = stationPreviewModel(station, { ...host, proRequired: false });
+        assert.equal(model.playlist.completed, null);
+        assert.equal(model.settings.charts, 'aerobeat');
+        assert.deepEqual(model.playlist.songs.map(s => s.title), [station.now, ...station.next].map(s => s.title));
+        const actions = { onTuneIn: record('tune'), start: record('start'), setChoice: record('choice'), setSongSkipped: record('skip'),
+          setSaved: record('saved'), sharePlaylist: record('share'), shuffle: record('shuffle') };
+        const preview = createPreviewScreen({ kit: radioKit, menu }, { model, actions });
+        preview.reveal({ delay: 0 });
+        const songRows = () => preview.parts.filter(p => /^preview-song-slot:/.test(p.name));
+        assert.equal(songRows().length, 4);
+        assert.ok(songRows().every(p => !p.target), `${profile}: station songs are not clickable`);
+        assert.ok(paintedPart(songRows()[0]).values.includes('Now playing'));
+        assert.ok(songRows().slice(1).every(p => !paintedPart(p).values.includes('Now playing')));
+        assert.ok(!preview.parts.some(p => /^preview-(bookmark|share|report|shuffle)$/.test(p.name)));
+        const tune = preview.parts.find(p => p.name === 'preview-workout-cta');
+        assert.ok(paintedPart(tune).values.includes('Tune in'));
+        press(tune);
+        assert.deepEqual(calls.at(-1), ['tune', 'warm-up-wave', tune, 'ray']);
+        assert.ok(!calls.some(c => c[0] === 'start'));
+        const moved = { ...station, now: station.next[0], next: station.next.slice(1) };
+        preview.update(stationPreviewModel(moved, { ...host, proRequired: false }));
+        assert.deepEqual(songRows().filter(p => p.alive && !p.removing).map(p => p.name), stationPreviewModel(moved, { ...host, proRequired: false }).playlist.songs.map(s => `preview-song-${s.id}`));
+        if (profile === 'desktop') {
+          press(preview.parts.find(p => p.name === 'preview-difficulty' && !p.removing));
+          assert.ok(preview.parts.some(p => p.name === 'provider-aerobeat'));
+          assert.ok(!preview.parts.some(p => p.name === 'provider-beatsaver' || /^beatsaver-/.test(p.name)), 'Station charts are AeroBeat only');
+        }
+        preview.remove();
+        const free = createPreviewScreen({ kit: radioKit, menu }, { model: stationPreviewModel(station, { ...host, proRequired: true }), actions });
+        free.reveal({ delay: 0 });
+        assert.ok(!free.parts.some(p => p.name === 'preview-workout-cta'), 'Free has no Tune in');
+        const offer = free.parts.find(p => p.name === 'preview-station-pro');
+        assert.ok(offer?.locked && paintedPart(offer).values.includes('Tune in with Pro'));
+        const count = calls.length; press(offer, 'click');
+        assert.deepEqual(notices, ['Part of AeroBeat Premium']);
+        assert.equal(calls.length, count);
+        free.remove(); radioKit.onPremiumNotice = undefined;
+      } finally { radioKit.dispose(); }
+      assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+    }
+    console.log('Radio Stations Library category and station Preview checks passed (source-only).');
     // Search/Preview reuse this real native kit/canvas boundary; still not consumer acceptance.
     const searchModel = freezeHome({ query: 'Host query', typing: false, filters: Object.fromEntries(
       ['genre', 'artist', 'creator', 'tag', 'time', 'source'].map(key => [key, { options: [{ id: `${key}-all`, label: key === 'source' ? 'All providers' : 'Any', selected: true }] }])),

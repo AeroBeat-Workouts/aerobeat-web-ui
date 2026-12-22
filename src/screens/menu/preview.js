@@ -60,7 +60,7 @@ const chartLabel = value => ({ aerobeat: 'AeroBeat', beatsaver: 'BeatSaver' })[v
  */
 export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
-  const initialSong = model.playlist.songs.find(s => s.id === model.initialSongId);
+  const initialSong = model.station ? undefined : model.playlist.songs.find(s => s.id === model.initialSongId);
   let audience = 'personal';
   const ui = { tab: initialSong ? 'playlist' : model.initialPanel ?? 'results', song: initialSong?.id ?? null, overlay: null, offsets: {} };
   const measure = document.createElement('canvas').getContext('2d');
@@ -316,7 +316,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         rowBackground(g,W,H);
         const {difficulty:d}=read(), y=H/2+TEXT_MIN*.36;
         text(g,'Difficulty',16,y,{size:TEXT_MIN,max:W/2-77});
-        text(g,`${DIFFICULTIES[d==='auto'?0:d]} ● ${chartLabel(read().charts)??'AeroBeat'}`,W-16,y,{size:TEXT_MIN,align:'right',max:W*.56-77});
+        text(g,`${DIFFICULTIES[d==='auto'?0:d]} ● ${view.station?'AeroBeat':chartLabel(read().charts)??'AeroBeat'}`,W-16,y,{size:TEXT_MIN,align:'right',max:W*.56-77});
         for(let k=0;k<5;k++) {
           g.beginPath(); g.arc(W*.44+(k-2)*24,H/2,8,0,Math.PI*2);
           g.strokeStyle=palette.disabled; g.lineWidth=strokeWidth(2,m); g.stroke();
@@ -333,7 +333,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
       const W=w-48, gap=TARGET_GAP, h=TARGET_MIN;
       const specs=[];
-      for(const provider of ['aerobeat','beatsaver']) {
+      for(const provider of view.station ? ['aerobeat'] : ['aerobeat','beatsaver']) {
         const logo=()=>view.playlist.providerIcons?.[provider];
         specs.push({height:Math.max(TARGET_MIN,Math.ceil(H2*1.6)),make:(x,y,W,H)=>{
           const label=plate('provider-'+provider,x,y,W,H,g=>{
@@ -677,7 +677,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       view: () => view, song, selectPresentation, closeSong, wholeLines, titleLayout });
     const playlistInner = (narrow ? slots[0].w : slots[2].w) - 48;
     const structure = s => [s.playlist.id, Boolean(s.progress.boardTitle?.trim()), s.progress.boardCanCycle === true, ...s.modes.map(c => c.id), ...s.modes.map(modeIcon), hasTheme(s.theme), '|', ...s.modifiers.map(c => c.id),
-      '|', ...s.modifiers.map(c => c.kind), ...s.modifiers.map(accessibility), '|', ...s.playlist.songs.map(c => c.id),
+      '|', ...s.modifiers.map(c => c.kind), ...s.modifiers.map(accessibility), '|',
+      // Station songs move on live: only the playlist panel rebuilds (see playlistShape).
+      ...(s.station ? ['station', s.station.id] : s.playlist.songs.map(c => c.id)),
       '|', modePresentation(s).above, ...modePresentation(s).records.flatMap(record => [record.w, record.h, record.art, record.textW]),
       '|', ...s.modifiers.map(c => modifierLayout(c, workoutInner, m).h)];
     const shape = structure(view);

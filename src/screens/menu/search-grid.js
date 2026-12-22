@@ -26,6 +26,8 @@ function drawCover(g, W, H, record, metrics) {
   const y = H - strip + 8 + size + (wrap ? 0 : line / 2);
   text(g, clipped(g, record.name, inner, size) + (wrap ? '' : suffix), 12, y, style);
   if (wrap) text(g, record.chartLabel ? record.chartLabel + suffix : suffix.trimStart(), 12, y + line, style);
+  // A station is live and cannot be completed: no completion circle.
+  if (record.station) { g.restore(); return; }
   const x = W - 20, cy = 20;
   g.beginPath(); g.arc(x, cy, 16, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
   g.beginPath(); g.arc(x, cy, 11, 0, Math.PI * 2);
@@ -108,6 +110,8 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
     if (bookmark) { bookmark.label = 'Bookmark'; bookmark.scrollViewports = [viewport]; }
     const placeBookmark = bookmark && movingPart(ctx, bookmark, viewport, movers);
     function place(x, y, moving, absent) {
+      // Off-air stations use the existing muted tile fade; movingPart applies it.
+      if (record().station) tile.baseFade = record().disabled ? .5 : 1;
       placeTile(x, y, moving, absent);
       placeBookmark?.(x - inset, y - inset, tile.disabled || record().disabled, absent || typeof record().bookmarked !== 'boolean');
     }

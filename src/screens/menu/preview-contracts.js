@@ -29,7 +29,7 @@
  * @typedef {Readonly<{kind:'aerobeat'|'provider',label:string,mapper:string|null,logo:CanvasImageSource|null}>} PreviewSource
  * @typedef {Readonly<{id:string,label:string,disabled?:boolean}>} PreviewReportOption
  * @typedef {Readonly<{playing:boolean,enabled:boolean,reason?:string|null}>} PreviewAudio
- * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:import('./contracts.js').CoverArtwork|null,largeArtwork?:()=>import('./contracts.js').CoverArtwork|null|undefined,description?:string|null,audioPreview?:PreviewAudio|null,modeScoreLines?:Readonly<Record<string,string>>,playedBefore?:boolean|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
+ * @typedef {Readonly<{id:string,title:string,artist:string,length:string|null,source:PreviewSource,settings:PreviewSettings,skipped:boolean,overridden:boolean,playEnabled:boolean,unavailableReason:string|null,artwork?:import('./contracts.js').CoverArtwork|null,largeArtwork?:()=>import('./contracts.js').CoverArtwork|null|undefined,description?:string|null,audioPreview?:PreviewAudio|null,modeScoreLines?:Readonly<Record<string,string>>,playedBefore?:boolean|null,nowPlaying?:boolean,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewSong
  * @typedef {Readonly<{id:string,name:string,summary:string,artwork:import('./contracts.js').CoverArtwork|null,largeArtwork?:()=>import('./contracts.js').CoverArtwork|null|undefined,saved:boolean|null,providerIcons?:Partial<Record<PreviewCharts,CanvasImageSource|null>>,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,completedSongCount?:number|null,completedOn?:string|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
@@ -42,8 +42,15 @@
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
  * modifiers:ReadonlyArray<PreviewModifier>,settings:PreviewSettings,theme:PreviewTheme|null,
  * progress:PreviewProgress,start:PreviewStart,busy:boolean,message:string|null,
- * initialPanel?:'results'|'workout'|'playlist',initialSongId?:string,selectedSongId?:string|null
+ * initialPanel?:'results'|'workout'|'playlist',initialSongId?:string,selectedSongId?:string|null,
+ * station?:import('./station-contracts.js').PreviewStation
  * }>} PreviewModel
+ *
+ * `station` selects the Radio Stations preview (build it with stationPreviewModel):
+ * song rows are read-only with `Now playing` on the nowPlaying row, the toolbar and
+ * shuffle are omitted, the difficulty picker offers AeroBeat only and the main
+ * button calls onTuneIn(stationId). station.proRequired replaces that button with
+ * the locked Pro control.
  *
  * The free playlist and song pickers send difficulty and provider together.
  * Auto and Easy use AeroBeat. BeatSaver has no Coming label; it is native-disabled unless
@@ -166,6 +173,7 @@
  * signIn?:(part:object,input:unknown)=>void,
  * setSaved?:(playlistId:string,saved:boolean,part:object,input:unknown)=>void,
  * start?:(playlistId:string,part:object,input:unknown)=>void,
+ * onTuneIn?:(stationId:string,part:object,input:unknown)=>void,
  * shuffle?:(playlistId:string,part:object,input:unknown)=>void,
  * setSongSkipped?:(songId:string,skipped:boolean,part:object,input:unknown)=>void,
  * setSongChoice?:(songId:string,value:PreviewDifficulty,provider:PreviewCharts,part:object,input:unknown)=>void,

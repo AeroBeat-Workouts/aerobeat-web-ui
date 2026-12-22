@@ -1,7 +1,7 @@
 // @ts-check
 import { drawBookmark } from './bookmark-icon.js';
 // Private native content only. The owning Preview controls scope, state and lifetime.
-import { homeV2Chevron, text, rr, glyph, coverRect, rowBackground, palette, hoverTip, strokeWidth } from '../../menu-kit/index.js';
+import { homeV2Chevron, text, rr, glyph, coverRect, rowBackground, palette, hoverTip, strokeWidth, lockBadgeLayout } from '../../menu-kit/index.js';
 
 export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, list, setting, invoke, view, song,
   selectPresentation, closeSong, wholeLines, titleLayout, actions = {}, ui = {} }) {
@@ -155,6 +155,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       return [it];
     } };
   }
+  // One highlight line under the row copy: a station's playing song, else a differing choice.
+  const note = r => view().station ? r.nowPlaying ? 'Now playing' : '' : differs(r) ? levelLine(r) : '';
   function rowLayout(record, width) {
     // Keep at least a native target-width copy column beside the cover. Narrow
     // hosts place Preview below the copy instead of squeezing text or hit floors.
@@ -163,13 +165,15 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     const editW = audio && !stacked ? width - target - gap : width;
     const textW = Math.max(1, editW - art - gap - 32);
     const { title, artist, author, creator } = rowCopy(record, textW);
-    const copyH = Math.max(target, 24 + (title.length + Math.max(1, artist.length) + author.length + Math.max(1, creator.length) + (differs(record) ? lines(levelLine(record), textW, 700).length : 0)) * pitch);
+    const copyH = Math.max(target, 24 + (title.length + Math.max(1, artist.length) + author.length + Math.max(1, creator.length) + (note(record) ? lines(note(record), textW, 700).length : 0)) * pitch);
     return { art, textW, audio, stacked, editW, copyH, h: copyH + (stacked ? target + gap : 0) };
   }
   function songRow(index, width) {
     const read = () => playlistRecord().songs[index], layout = rowLayout(read(), width);
     return { height: layout.h, make: (x, y, W, H, viewport) => {
-      const split = layout.copyH > viewport.h, left = x - W / 2;
+      // Station rows are read-only: no target, editor, history or audio preview.
+      const station = Boolean(view().station);
+      const split = !station && layout.copyH > viewport.h, left = x - W / 2;
       const editX = left + layout.editW / 2, editY = y - H / 2 + layout.copyH / 2;
       const select = (p, input) => { if (!p.disabled) selectPresentation({ song: read().id, overlay: null }, p, input); }
       const it = plate(`preview-song-${read().id}${split ? '-copy' : ''}`, editX, editY, layout.editW, layout.copyH, (g, W, H) => {
@@ -188,9 +192,10 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         const creatorTop = authorTop + author.length * pitch;
         if (logo) coverRect(g, logo, tx, creatorTop, size, size, 0);
         paintLines(g, creator, tx + reserve, creatorTop, layout.textW - reserve, 400, palette.mutedText);
-        if (differs(r)) paintLines(g, lines(levelLine(r), layout.textW, 700), tx, creatorTop + Math.max(1, creator.length) * pitch, layout.textW, 700, palette.highlight);
-      }, split ? undefined : select, () => { const r = read(), p = view().settings; return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, r.settings?.difficulty, r.settings?.charts, p?.difficulty, p?.charts, ...sourceValues(r.source)]; },
+        if (note(r)) paintLines(g, lines(note(r), layout.textW, 700), tx, creatorTop + Math.max(1, creator.length) * pitch, layout.textW, 700, palette.highlight);
+      }, station || split ? undefined : select, () => { const r = read(), p = view().settings; return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, r.settings?.difficulty, r.settings?.charts, p?.difficulty, p?.charts, r.nowPlaying, ...sourceValues(r.source)]; },
       () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
+      if (station) return [it];
       const parts = [it], control = split ? plate(`preview-song-${read().id}`, editX, editY, layout.editW, target, () => {}, select) : it;
       if (split) parts.push(control);
       hoverTip(kit, control, () => `${typeof read().playedBefore === 'boolean' ? read().playedBefore ? 'Played before · ' : 'Not played before · ' : ''}Click to change`);
@@ -205,17 +210,30 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     frame('preview-playlist', x, w, top, bottom);
     const width = w - 48, specs = [header('playlist', playlistRecord, width)];
     const description = descriptionSpec('playlist', playlistRecord, width); if (description) specs.push(description);
-    specs.push({ height: rowH, make: (x, y, W, H) => {
+    const station = view().station;
+    if (station?.proRequired) specs.push({ height: rowH, make: (x, y, W, H) => {
+      // Same locked-part Premium notice as Library For You; nothing is selected.
+      const it = plate('preview-station-pro', x, y, W, H, (g, W, H) => {
+        rr(g, 0, 0, W, H, H / 2); g.fillStyle = palette.cta; g.fill();
+        const max = Math.max(1, 2 * lockBadgeLayout(W, H, m).left - W - 16);
+        const { size } = titleLayout('Tune in with Pro', max, { ...m, H2: BODY });
+        text(g, 'Tune in with Pro', W / 2, H / 2 + size * .36, { size, align: 'center', color: palette.ctaText, max });
+      }, () => {}, () => [], busy, () => [{ locked: true }]);
+      it.label = 'Tune in with Pro'; return [it];
+    } });
+    else specs.push({ height: rowH, make: (x, y, W, H) => {
+      const action = station ? 'onTuneIn' : 'start';
       const it = plate('preview-workout-cta', x, y, W, H, (g, W, H) => {
         rr(g, 0, 0, W, H, H / 2); g.fillStyle = palette.cta; g.fill();
         text(g, view().start.label, W / 2, H / 2 + BODY * .36, { size: BODY, align: 'center', color: palette.ctaText, max: W - 32 });
-      }, (p, input) => { if (!p.disabled && !p.selectionDisabled) invoke(actions.start, playlistRecord().id, p, input); },
-      () => [view().start.label], () => busy() || !callable('start') || (!view().start.enabled && !startHeld()),
+      }, (p, input) => { if (!p.disabled && !p.selectionDisabled) invoke(actions[action], station ? view().station.id : playlistRecord().id, p, input); },
+      () => [view().start.label], () => busy() || !callable(action) || (!view().start.enabled && !startHeld()),
       // A host reason keeps the unavailable Workout hoverable (greyed, not selectable) so its tooltip explains why.
       () => [{ selectionDisabled: startHeld(), greyed: startHeld(), baseFade: startHeld() ? .5 : 1 }]);
-      hoverTip(kit, it, () => view().start.reason ?? 'Start Workout'); return [it];
+      hoverTip(kit, it, () => view().start.reason ?? (station ? 'Tune in' : 'Start Workout')); return [it];
     } });
-    specs.unshift({ height: target, make: (x, y, W) => {
+    // A station has no bookmark, share, report or shuffle.
+    if (!station) specs.unshift({ height: target, make: (x, y, W) => {
       const parts = toolbar('playlist', playlistRecord, x, y, W);
       if (callable('shuffle') || playlistRecord().shuffled != null) parts.push(
         icon('preview-shuffle', 'shuffle', 'Shuffle Playlist', x - W / 2 + target / 2, y, playlistRecord,
@@ -354,7 +372,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   const descriptionShape = (record, width) => record?.description ? Math.min(3, lines(record.description, width).length) : 0;
   function playlistShape(snapshot, innerWidth) {
     const r = snapshot.playlist;
-    return [headerLayout(r, innerWidth, true).h, typeof r.completed === 'boolean', descriptionShape(r, innerWidth), callable('shuffle') || r.shuffled != null,
+    return [...(snapshot.station ? [snapshot.station.proRequired, ...r.songs.map(song => song.id)] : []),
+      headerLayout(r, innerWidth, true).h, typeof r.completed === 'boolean', descriptionShape(r, innerWidth), callable('shuffle') || r.shuffled != null,
       ...r.songs.flatMap(record => [rowLayout(record, innerWidth).h, record.audioPreview != null])];
   }
   function editorShape(snapshotSong, innerWidth) {

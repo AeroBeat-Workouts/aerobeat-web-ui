@@ -1,8 +1,10 @@
 // @ts-check
 import { createSearchScreen } from './search.js';
+import { stationResults } from './station.js';
 
 const feeds = [['recent', 'Recent'], ['bookmarks', 'Bookmarks'], ['daily', 'Daily'],
-  ['popular', 'Popular'], ['for-you', 'For You'], ['your-workouts', 'Your Workouts']];
+  ['popular', 'Popular'], ['for-you', 'For You'],
+  ['radio-stations', 'Radio Stations'], ['your-workouts', 'Your Workouts']];
 
 /** Library uses Search's field, single-choice list, grid, motion and phone tabs. */
 export function createLibraryScreen(context, { model, actions }) {
@@ -10,10 +12,12 @@ export function createLibraryScreen(context, { model, actions }) {
   let current = model, draft = null, typing = false, removed = false;
   const snapshot = () => ({
     query: draft ?? current.query, typing, initialFilter: 'library', initialRow: current.row,
-    libraryFilter: current.filter, results: current.results,
+    libraryFilter: current.filter,
+    results: current.filter === 'radio-stations' ? stationResults(current.stations ?? []) : current.results,
     proRequired: current.filter === 'for-you' && current.proRequired === true,
     feed: current.loading ? { status: 'loading' } : current.error ? { status: 'error', detail: current.error } : { status: 'ready' },
-    filters: { library: { options: feeds.map(([id, label]) => ({ id, label, selected: id === current.filter })) } },
+    filters: { library: { options: feeds.filter(([id]) => id !== 'radio-stations' || current.stations)
+      .map(([id, label]) => ({ id, label, selected: id === current.filter })) } },
   });
   function requestQuery(value, part, input) {
     let closed = false, cleanup;
