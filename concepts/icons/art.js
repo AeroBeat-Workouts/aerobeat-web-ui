@@ -30,12 +30,15 @@ import * as space from './space.js';
 import * as arcade from './arcade.js';
 import * as weather from './weather.js';
 import * as milestones from './milestones.js';
+import * as birds from './birds.js';
+import * as marine from './marine.js';
 
 const illustratedSets = {
   breeds, friends, entertainment, food, flags, winter, newyear, aqua,
   pets, dayone, mlk, valentine, presidents, patrick, easter, memorial,
   independence, labor, halloween, veterans, thanksgiving, christmas,
   genres, moods, sports, space, arcade, weather, milestones,
+  birds, marine,
 };
 export const collections = {
   ...Object.fromEntries(Object.entries(illustratedSets).map(([key, set]) => [key, set.names])),
@@ -44,6 +47,9 @@ export const collections = {
   workout, animals,
   tide: ['Breakwater', 'Daybreak', 'Alpine', 'Aurora', 'Eclipse', 'Starfall'],
   orbit: ['Pip', 'Kick', 'Loop', 'Vox', 'Glitch', 'Tempo'],
+  // Proposed picker rows (czdn4): new art beside the existing animals they join, 3 Free then 3 Premium.
+  birdsRow: ['Chirp', 'Hoot', 'Zip', 'Flurry', 'Plume', 'Summit'],
+  marineRow: ['Shelly', 'Reef', 'Inky', 'Sonar', 'Fin', 'Splash'],
 };
 
 export function paintAvatarIcon(g, icon, cx, cy, r) {
