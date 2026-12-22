@@ -4399,13 +4399,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       console.log('Avatar editor choices, preview state and disposal passed (source-only).');
     }
     // Both Settings hosts use the full approved catalogue, not just Tide and Orbit.
-    assert.equal(api.avatarIconCategories.length, 35);
+    // Approved regroup (czdn4): 31 natural categories, 219 icons, IDs and tiers unchanged.
+    assert.equal(api.avatarIconCategories.length, 31);
     const approvedIds = api.avatarIconCategories.flatMap(({ label, free, premium }) => {
-      assert.equal(free.length, 3, label);
-      assert.equal(premium.length, 3, label);
+      assert.ok(free.length >= 3, label);
+      assert.ok(premium.length >= 3, label);
       return [...free, ...premium].map(icon => icon.id);
     });
-    assert.equal(new Set(approvedIds).size, 210);
+    assert.equal(new Set(approvedIds).size, 219);
+    assert.deepEqual(api.avatarIconCategories.map(c => c.label).slice(4, 9), ['Cats', 'Dogs', 'Wild Animals', 'Birds', 'Marine']);
     // Icon is now a separate Settings screen. The host owns entitlement and selection.
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const kit = api.createKit(menu, pc, { profile }), calls = [], mobile = profile === 'mobile';
