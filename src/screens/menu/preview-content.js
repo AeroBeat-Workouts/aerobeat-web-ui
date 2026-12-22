@@ -188,6 +188,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       return parts;
     } };
   }
+  const startHeld = () => !view().start.enabled && typeof view().start.reason === 'string' && view().start.reason.trim() !== '';
   function playlist(x, w, top, bottom) {
     frame('preview-playlist', x, w, top, bottom);
     const width = w - 48, specs = [header('playlist', playlistRecord, width)];
@@ -196,8 +197,10 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const it = plate('preview-workout-cta', x, y, W, H, (g, W, H) => {
         rr(g, 0, 0, W, H, H / 2); g.fillStyle = palette.cta; g.fill();
         text(g, view().start.label, W / 2, H / 2 + BODY * .36, { size: BODY, align: 'center', color: palette.ctaText, max: W - 32 });
-      }, (p, input) => { if (!p.disabled) invoke(actions.start, playlistRecord().id, p, input); },
-      () => [view().start.label], () => busy() || !view().start.enabled || !callable('start'));
+      }, (p, input) => { if (!p.disabled && !p.selectionDisabled) invoke(actions.start, playlistRecord().id, p, input); },
+      () => [view().start.label], () => busy() || !callable('start') || (!view().start.enabled && !startHeld()),
+      // A host reason keeps the unavailable Workout hoverable (greyed, not selectable) so its tooltip explains why.
+      () => [{ selectionDisabled: startHeld(), greyed: startHeld(), baseFade: startHeld() ? .5 : 1 }]);
       hoverTip(kit, it, () => view().start.reason ?? 'Start Workout'); return [it];
     } });
     specs.unshift({ height: target, make: (x, y, W) => {
