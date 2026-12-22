@@ -11,6 +11,7 @@ export function createLibraryScreen(context, { model, actions }) {
   const snapshot = () => ({
     query: draft ?? current.query, typing, initialFilter: 'library', initialRow: current.row,
     libraryFilter: current.filter, results: current.results,
+    proRequired: current.filter === 'for-you' && current.proRequired === true,
     feed: current.loading ? { status: 'loading' } : current.error ? { status: 'error', detail: current.error } : { status: 'ready' },
     filters: { library: { options: feeds.map(([id, label]) => ({ id, label, selected: id === current.filter })) } },
   });
