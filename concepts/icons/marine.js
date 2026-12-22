@@ -40,7 +40,7 @@ export function paint(g,i) {
     g.strokeStyle=color; shape(d,null,inner); g.strokeStyle=ink;
   }
   const sky = [['#0a6fc2','#5ff0e0'],['#0b3f9a','#3fd3ff'],['#2a2b9e','#45e0ff'],
-    ['#06164a','#1f86e0'],['#3c9bff','#d2fbff']][i];
+    ['#06164a','#1f86e0'],['#ffa142','#d8407c']][i];
   g.save(); g.lineJoin=g.lineCap='round'; g.strokeStyle=ink;
   g.clip(oval(0,0,40,40,blend(...sky)));
   if (i===0) { // Sea turtle
@@ -116,20 +116,24 @@ export function paint(g,i) {
     pair(() => shape('M15 -5 L9 2',null,2));
     g.strokeStyle=ink;
     sparkle(16,-26,6); sparkle(-22,-25,4); sparkle(28,-4,3);
-  } else { // Leaping dolphin with a splash
-    const sea = blend('#9ff7ff','#0a7ad0');
-    shape('M-40 25 Q-28 19 -18 25 Q-6 31 4 25 Q16 19 28 25 Q34 28 40 25 V42 H-40Z',sea,3);
-    shape('M-18 -2 Q-31 -12 -27 -19 Q-17 -15 -10 -10Z',blend('#3f9bff','#1d4fb3'),3);
-    shape('M-26 30 C-26 2 -10 -20 14 -24 Q24 -26 28 -24 L35 -21 Q31 -16 24 -16 C10 -14 -4 -2 -12 30Z',blend('#4fb6ff','#1d4fb3'),3);
-    shape('M23 -16 C10 -14 -4 -2 -12 30 L-17 30 C-10 2 5 -10 22 -13Z',blend('#e6fbff','#9ad8ff'));
-    shape('M6 -8 Q1 5 9 9 Q12 1 11 -10Z',blend('#3f9bff','#1d4fb3'),2.5);
-    oval(16,-20,3,3.5,ink);
-    oval(15,-21.2,1.2,1.2,'white');
-    shape('M26 -17 Q22 -14 19 -16',null,2);
-    oval(19,-13,2.5,1.5,pink);
-    shape('M-36 28 Q-40 14 -32 18 Q-31 8 -25 16 Q-22 4 -15 16 Q-9 9 -8 26Z',blend('white','#a8f1ff'),2.5);
-    oval(-34,8,2.5,3,cream,2); oval(-6,12,2,2.5,cream,2); oval(-20,2,2,2.5,cream,2);
-    sparkle(-20,-24,7); sparkle(27,2,4.5); sparkle(4,-32,3);
+  } else { // Dolphin rising from a sunset sea with a splash
+    const blue = blend('#5cc0ff','#1f4fc0');
+    shape('M-17 -3 Q-25 -5 -27 -11 Q-20 -12 -15 -9Z',blue,2.5);
+    const body = shape('M-16 30 C-20 6 -16 -26 4 -28 C16 -29 20 -20 22 -15 Q30 -14 32 -9 Q31 -4 22 -4 C17 -3 16 4 12 30Z',blue);
+    g.save(); g.clip(body);
+    shape('M10 -6 Q24 -7 34 -5 V34 H6 C6 14 8 2 10 -6Z',blend('#eefcff','#a9dcff'));
+    g.restore();
+    draw(body,null,3);
+    oval(-4,-21,4.5,2.5,'rgba(255,255,255,.35)');
+    shape('M4 6 Q0 16 7 19 Q10 12 9 5Z',blue,2.5);
+    oval(10,-16,5,6,ink);
+    oval(8.5,-18,2,2,'white');
+    shape('M17 -11 Q19 -6 24 -6.5 Q28 -7 30.5 -8.5',null,2.2);
+    oval(11,-6,3.5,2.2,pink);
+    shape('M-40 25 Q-28 19 -18 25 Q-6 31 4 25 Q16 19 28 25 Q34 28 40 25 V42 H-40Z',blend('#9ff7ff','#1a8fe0'),3);
+    shape('M-38 28 Q-42 14 -34 18 Q-33 8 -27 16 Q-24 6 -18 18 Q-14 14 -13 27Z',blend('white','#a8f1ff'),2.5);
+    oval(-36,8,2.5,3,cream,2); oval(-24,3,2,2.5,cream,2); oval(22,17,2,2.5,cream,2);
+    sparkle(-22,-25,7); sparkle(27,4,4.5); sparkle(24,-28,3);
   }
   g.restore();
 }

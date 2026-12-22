@@ -56,9 +56,7 @@ export function paint(g,i) {
     shape('M-4 3 Q0 1 4 3 L0 11Z','#ff9a22',2);
     pair(() => { oval(7,29,3,3,'#ffb523',2); oval(13,29,3,3,'#ffb523',2); });
   } else if (i===1) { // Hummingbird
-    g.strokeStyle='#ffffff';
-    shape('M14 -36 Q30 -30 34 -14 M20 -38 Q36 -32 39 -18',null,2.2);
-    g.strokeStyle=ink;
+    g.save(); g.translate(-2,-1); g.scale(1.17,1.17);
     for (const [a,alpha] of [[-1.35,.3],[-1.05,.45]]) {
       g.save(); g.globalAlpha=alpha;
       at(4,-9,a,1,() => oval(17,0,18,7,'#e9fff8'));
@@ -71,9 +69,10 @@ export function paint(g,i) {
     shape('M-15 -2 C-11 5 -4 8 1 9 C0 3 -5 -2 -10 -3Z','#ff3c8e');
     shape('M-3 10 C3 13 9 15 13 15 C9 11 4 9 -1 8Z',cream);
     shape('M-17 -12 L-32 8 L-15 -7Z',ink,1.6);
-    oval(-9,-11,4.5,5,ink);
-    oval(-10.5,-13,1.6,1.6,'white');
-    oval(-3,-5,3,2,pink);
+    oval(-9,-11,5,6,ink);
+    oval(-10.5,-13,2,2,'white');
+    oval(-1,-3,3,2,pink);
+    g.restore();
     g.strokeStyle='#2f9e4c';
     shape('M-25 26 Q-22 34 -14 40',null,3.2);
     g.strokeStyle=ink;
@@ -81,37 +80,28 @@ export function paint(g,i) {
     for (let k=0; k<5; k++) at(-25,20,k*1.2566,1,() => oval(0,-6,4,6,blend('#ffe066','#ff5a3c'),2));
     oval(-25,20,3.5,3.5,'#ffd23f',2);
   } else if (i===2) { // Peacock
-    for (const [count,len,spot] of [[11,46,35],[8,33,24]]) {
-      for (let k=0; k<count; k++) {
-        const a = (k-(count-1)/2)*(count===11 ? .29 : .36);
-        at(0,12,a,1,() => {
-          shape(`M0 0 Q-${len*.27} -${len*.6} 0 -${len} Q${len*.27} -${len*.6} 0 0Z`,
-            blend('#5ff59a','#0f8a6a'),2.2);
-          oval(0,-spot,6.5,7.5,gold,1.8);
-          oval(0,-spot,4.4,5.2,'#18b3b8');
-          oval(0,-spot+.5,2.4,2.8,'#1c2a8f');
-        });
-      }
+    for (let k=0; k<9; k++) {
+      at(0,12,(k-4)*.36,1,() => {
+        shape('M0 0 Q-12.4 -27.6 0 -46 Q12.4 -27.6 0 0Z',blend('#5ff59a','#0f8a6a'),2);
+        oval(0,-35,6.5,7.5,gold,1.8);
+        oval(0,-35,4.4,5.2,'#18b3b8');
+        oval(0,-34.5,2.4,2.8,'#1c2a8f');
+      });
     }
     twinkle(-30,-20,.7,'#fff3a0'); twinkle(31,-17,.55,'#fff3a0');
     const blue = blend('#4cc3ff','#1b3cb6');
-    shape('M-11 4 Q-18 20 -15 40 H15 Q18 20 11 4Z',blue,3);
+    shape('M-14 6 Q-20 22 -17 40 H17 Q20 22 14 6Z',blue,3);
     shape('M-5 22 L0 27 L5 22 M-7 31 L0 36 L7 31',null,2);
     g.strokeStyle=ink;
-    for (const x of [-6,0,6]) {
-      shape(`M0 -14 L${x} -25`,null,2);
-      oval(x*1.15,-26,2.7,2.7,'#3fd6ff',1.6);
+    for (const x of [-7,0,7]) {
+      shape(`M0 -18 L${x} -29`,null,2);
+      oval(x*1.15,-30,2.8,2.8,'#3fd6ff',1.6);
     }
-    oval(0,-3,13,12,blue,3);
-    pair(() => shape('M6 -9 Q12 -12 13 -5 Q10 -7 6 -9Z',cream));
-    for (const cx of [-5.5,5.5]) {
-      oval(cx,-3,3.4,4,ink);
-      oval(cx-1,-4.5,1.3,1.3,'white');
-    }
-    pair(() => oval(9,4,2.8,1.8,pink));
-    shape('M-3.5 1 Q0 -.5 3.5 1 L0 6Z',gold,1.8);
-    g.strokeStyle=gold;
-    oval(0,0,38.5,38.5,null,3);
+    oval(0,-4,17.5,16.5,blue,3);
+    pair(() => shape('M11 -14 Q17 -16 17 -8 Q14 -11 11 -14Z',cream));
+    eyes(7,-5);
+    pair(() => oval(12,4,3.5,2.2,pink));
+    shape('M-4 3 Q0 1 4 3 L0 10Z',gold,2);
   } else { // Bald eagle
     oval(22,-16,9,9,'#fff1a8');
     shape('M-40 22 L-23 -3 L-15 7 L3 -19 L22 7 L30 -1 L40 12 V40 H-40Z',blend('#c8d2ff','#5b4fb0'));
@@ -126,8 +116,6 @@ export function paint(g,i) {
     pair(() => oval(13,4,3.5,2.2,pink));
     shape('M-7 0 Q0 -4 7 0 Q9 9 0 17 Q-9 9 -7 0Z',gold,2.5);
     shape('M-3 12 Q0 15 3 12',null,1.8);
-    g.strokeStyle=gold;
-    oval(0,0,38.5,38.5,null,3);
   }
   g.restore();
 }
