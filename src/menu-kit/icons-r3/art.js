@@ -30,12 +30,14 @@ import * as space from './space.js';
 import * as arcade from './arcade.js';
 import * as weather from './weather.js';
 import * as milestones from './milestones.js';
+import * as birds from './birds.js';
+import * as marine from './marine.js';
 
 const illustratedSets = {
   breeds, friends, entertainment, food, flags, winter, newyear, aqua,
   pets, dayone, mlk, valentine, presidents, patrick, easter, memorial,
   independence, labor, halloween, veterans, thanksgiving, christmas,
-  genres, moods, sports, space, arcade, weather, milestones,
+  genres, moods, sports, space, arcade, weather, milestones, birds, marine,
 };
 export const collections = {
   ...Object.fromEntries(Object.entries(illustratedSets).map(([key, set]) => [key, set.names])),
