@@ -33,10 +33,10 @@
  * @typedef {Readonly<{id:string,name:string,summary:string,artwork:import('./contracts.js').CoverArtwork|null,largeArtwork?:()=>import('./contracts.js').CoverArtwork|null|undefined,saved:boolean|null,providerIcons?:Partial<Record<PreviewCharts,CanvasImageSource|null>>,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,completedSongCount?:number|null,completedOn?:string|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
- * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
+ * @typedef {Readonly<{kind?:'copy',empty?:boolean,label:string,detail:string}>} PreviewProgressCopy
  * @typedef {ReadonlyArray<readonly [string,string,boolean,number?,(string|null)?,string?]>} PreviewRankings
- * @typedef {Readonly<{kind:'scores',name?:string,completions?:string,last:PreviewScoreCell|null,best:PreviewScoreCell|null,friends?:PreviewRankings,global?:PreviewRankings,audienceCopy?:Partial<Record<'friends'|'global',PreviewProgressCopy>>}>} PreviewProgressScores
- * @typedef {(PreviewProgressCopy|PreviewProgressScores) & Readonly<{boardTitle?:string,boardCanCycle?:boolean,playlistBoard?:boolean}>} PreviewProgress
+ * @typedef {Readonly<{kind:'scores',name?:string,completions?:string,last:PreviewScoreCell|null,best:PreviewScoreCell|null,friends?:PreviewRankings,global?:PreviewRankings}>} PreviewProgressScores
+ * @typedef {(PreviewProgressCopy|PreviewProgressScores) & Readonly<{boardTitle?:string,boardCanCycle?:boolean,playlistBoard?:boolean,award?:Readonly<{grade:string,accuracy:number|null,feverKept:boolean}>|null,completionState?:'completed'|'not-completed'|'loading'|'failed',audienceCopy?:Partial<Record<'personal'|'friends'|'global',PreviewProgressCopy>>}>} PreviewProgress
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
@@ -64,15 +64,17 @@
  * Progress/start copy includes real guest/readiness/error/preparation truth.
  * Legacy progress label/detail (with omitted kind or kind:'copy') is unchanged.
  * boardTitle replaces Scoreboard. Only boardCanCycle:true adds arrows. The host
- * starts on song one and cycles [Playlist, song one, ...] via onBoardStep(delta)
+ * selects the initial board and cycles [Playlist, song one, ...] via onBoardStep(delta)
  * without changing playback or settings. Search supplies a title but no cycling.
  * Titled boards show best and latest values, with score cell detail as hover-only
  * date. Rankings use [name, score, isSelf, rank?, formattedDate?, profileIconId?].
  * The service checks the ranked athlete's icon entitlement. Global shows
  * ten in host order, including ties, even for Guests. Dates are hover-only.
  * Omitted ranks use one-based position for existing three-field display tuples.
- * Optional audienceCopy supplies independent Friends/Global loading, empty or error
- * label/detail copy. It does not replace available ranked rows or Personal best.
+ * completionState describes the selected song or playlist independently of scores.
+ * Loading or failed completion shows no ring. A known ring survives score errors.
+ * Optional audienceCopy supplies independent Personal/Friends/Global messages
+ * (detail may be empty). Available scores and ranked rows take precedence.
  * The host supplies authentication, service availability and device-local facts.
  * No sample scores, clock or saved-state inference.
  * Mode detail is hover-only; the Settings panel has no visible mode-detail row.
