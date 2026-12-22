@@ -1,13 +1,17 @@
 // @ts-check
 // Canonical Home BODY, extracted from the approved Home-v2 presentation.
 // No chrome, fixtures, router, service subscriptions or world/kit lifetime here.
-import { rr, coverRect, palette, hoverTip, panelSwitcher, NARROW, INNER, text, clipped, avatar,
+import { rr, coverRect, palette, hoverTip, panelSwitcher, NARROW, INNER, text, clipped, avatar, profileIcon,
   check, rowBackground, part, button, chevron as kitChevron, disableTarget,
   movingPart as kitMovingPart, scrollMotion as kitScrollMotion, scrollViewport, FONT, wrapLines, strokeWidth } from '../../menu-kit/index.js';
 
 import { drawGoalRing, goalMet } from './goal-ring.js';
 import { createPlaylistHover } from './playlist-hover.js';
 import { rouletteArrowY } from './roulette-layout.js';
+function communityAvatar(g, person, x, y, radius) {
+  if (person.profileIconId) profileIcon(person.profileIconId, true).draw(g, x, y, radius);
+  else avatar(g, person.name, x, y, radius);
+}
 const unknown = n => n == null ? '—' : String(n);
 const KUDOS = { heart: { glyph: '♥', tip: 'Love this!' }, applause: { glyph: '👏', tip: 'Bravo!' }, fire: { glyph: '🔥', tip: "That's Fire!" } };
 const statNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
@@ -142,27 +146,44 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
       g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
-      g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
-      const art = hero ? p.heroArtwork ?? p.artwork : p.artwork;
+      const art = hero || focused ? p.heroArtwork ?? p.artwork : p.artwork;
       const sc = palette.cover, size = Math.max(BODY, TEXT_MIN);
-      const drawArt = (strip = 0) => {
+      let right = W, top = 0;
+      if (hero) {
+        // Fit the whole cover and title together, independent of texture resolution.
+        const title = p.minutes == null ? p.name : `${p.name} ● ${p.minutes} min`;
+        const aspect = art?.width && art.height ? art.width / art.height : 1;
+        const lineH = size * 1.25;
+        let strip = lineH + 2 * INNER, w, lines, scale = 1;
+        for (;;) {
+          w = Math.min(W, (H - strip) * aspect);
+          lines = heroTitleLines(g, title, w / scale - 2 * INNER, size);
+          const needed = (lines.length * lineH + 2 * INNER) * scale;
+          if (needed <= strip) break;
+          // Avoid an ever narrower cover forcing another line on long titles.
+          if (needed > H / 2) scale *= .9;
+          else strip = needed;
+        }
+        const h = w / aspect, x = (W - w) / 2, y = (H - strip - h) / 2;
+        right = x + w; top = y;
+        if (art && w > 0) coverRect(g, art, x, y, w, h, 0, { top: y + 44, bottom: strip + y + 6 });
+        g.fillStyle = sc.strip; g.fillRect(x, y + h, w, strip);
+        g.save(); g.translate(x, y + h); g.scale(scale, scale);
+        lines.forEach((line, i) => text(g, line, INNER, INNER + size + i * lineH, { size, color: sc.text }));
+        g.restore();
+      } else {
+        g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
+        const strip = thumbnail ? 0 : Math.max(44, TEXT_MIN * 2 + 8);
         if (art) coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14,
           focused ? undefined : { top: 44, bottom: thumbnail ? 22 : strip + 6 }, strip);
-      };
-      if (thumbnail) drawArt();
-      else {
-        // Keep the entire Hero title at BODY, including a supplied unbroken name.
-        const title = p.minutes == null ? p.name : `${p.name} ● ${p.minutes} min`;
-        const lines = hero ? heroTitleLines(g, title, W - 2 * INNER, size) : [clipped(g, p.name, W - 24, size)];
-        const lineH = size * 1.25, strip = hero ? lines.length * lineH + 2 * INNER : Math.max(44, TEXT_MIN * 2 + 8);
-        drawArt(strip);
-        g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
-        lines.forEach((line, i) => text(g, line, hero ? INNER : 12,
-          hero ? H - strip + INNER + size + i * lineH : H - strip / 2 + size * .36, { size, color: sc.text }));
+        if (!thumbnail) {
+          g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
+          text(g, clipped(g, p.name, W - 24, size), 12, H - strip / 2 + size * .36, { size, color: sc.text });
+        }
       }
       // Missing history is not an uncompleted playlist. Only known booleans paint a ring.
       if (typeof p.completed === 'boolean') {
-        const cx = W - 22, cy = 22;
+        const cx = right - 22, cy = top + 22;
         g.beginPath(); g.arc(cx, cy, 15, 0, Math.PI * 2); g.fillStyle = sc.fill; g.globalAlpha = sc.alpha; g.fill(); g.globalAlpha = 1;
         g.beginPath(); g.arc(cx, cy, 11, 0, Math.PI * 2); g.strokeStyle = p.completed ? sc.check : sc.checkOff; g.lineWidth = stroke(2.4); g.stroke();
         if (p.completed) { g.beginPath(); g.moveTo(cx - 6, cy); g.lineTo(cx - 1.5, cy + 5); g.lineTo(cx + 7, cy - 6); g.stroke(); }
@@ -179,7 +200,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         draw: (g, W, H) => drawPlaylistTile(g, W, H, read(), { ...options, focused: options.focused?.() }),
         onSelect: (part, input) => { const p = read(); if (!p.disabled) invoke(actions.openPlaylist, p.id, part, input); } });
       it.playlist = read(); it.readPlaylist = read; it.hoverPanel = panel; hoverCards.add(it);
-      return bind(it, () => cardValues(read(), options.hero));
+      return bind(it, () => cardValues(read(), options.hero || options.focused?.()));
     }
     let statsPanel, nextTwinkle = 0;
     function stats(x, W) {
@@ -402,11 +423,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           const friend = bind(part(kit, `v2-friend-${p.id}`, x, y, rowW, rowH, (g, RW, RH) => {
             const p = read(); rowBackground(g, RW, RH);
             const max = (p.online ? RW - INNER - joinW - 12 : RW - INNER) - 76;
-            avatar(g, p.name, 44, RH / 2, Math.max(20, TEXT_MIN));
+            communityAvatar(g, p, 44, RH / 2, Math.max(20, TEXT_MIN));
             text(g, clipped(g, p.name, max, 30), 76, 50, { size: 30 });
             text(g, clipped(g, p.status, max, TEXT_MIN), 76, 83, { size: TEXT_MIN, color: palette.mutedText });
             g.beginPath(); g.arc(58, RH / 2 + 15, 6, 0, Math.PI * 2); g.fillStyle = p.online ? palette.highlight : palette.disabled; g.fill();
-          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().status, read().online]);
+          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().profileIconId, read().status, read().online]);
           const feed = () => ({ axis: 'y', offset: motion.value * pitch, contentSize: friends.length * pitch - (pitch - rowH) });
           // The row is informational by default. The independent Join keeps its native target.
           moving.push({ place: peekMover(friend, viewport, peek, feed), i });
@@ -444,10 +465,10 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           };
           const entry = bind(part(kit, `v2-activity-${i}`, x, y, rowW, entryH, (g, EW) => {
             const a = read(), { size, lines, room, textCx } = layoutText(); rowBackground(g, EW, entryH);
-            if (E.nameRow) { avatar(g, a.name, 42, 48, Math.max(18, TEXT_MIN)); text(g, clipped(g, a.name, EW - INNER - 70, 30), 70, 58, { size: 30 }); }
+            if (E.nameRow) { communityAvatar(g, a, 42, 48, Math.max(18, TEXT_MIN)); text(g, clipped(g, a.name, EW - INNER - 70, 30), 70, 58, { size: 30 }); }
             const lh = Math.round(size * 1.25);
             lines.forEach((l, n) => text(g, l, textCx, E.textY + size * 0.36 + (n - (lines.length - 1) / 2) * lh, { size, align: 'center', max: room }));
-          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().event]);
+          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().profileIconId, read().event]);
           moving.push({ place: peekMover(entry, viewport, peek, feed), i });
           if (a.playlist) {
             const it = tile(`v2-activity-cover-${i}`, x, y + tileDY, tileSide, tileSide, () => read().playlist, panel); it.activityTile = true;

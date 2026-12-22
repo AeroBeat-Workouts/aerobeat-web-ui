@@ -16,13 +16,12 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
   const offsets = new Map(), measure = document.createElement('canvas').getContext('2d');
   const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.centre, mobile = m.id === 'mobile';
-    const rights = s.view !== 'more' && s.view !== 'policy';
-    const w = m.id === 'desktop' ? Math.min(rights ? 760 : 1300, L.width - 2 * L.inset) : c.w;
+    const m = kit.metrics, L = kit.layout, c = L.homeCentre, mobile = m.id === 'mobile';
+    const w = c.w;
     const inner = w - PAD * 2, left = c.x - inner / 2;
     measure.font = `700 ${m.H2}px ${FONT}`;
     const titleSize = measure.measureText(s.title).width <= inner ? m.H2 : m.H3;
-    const subtitle = s.subtitle ? wrapLines(measure, s.subtitle, inner, { size: m.TEXT_MIN, weight: 400, role: 'subtitle' }).slice(0, 2) : [];
+    const subtitle = s.subtitle ? wrapLines(measure, s.subtitle, inner, { size: m.TEXT_MIN, weight: 400, role: 'subtitle' }) : [];
     const top = c.top + (subtitle.length ? 130 + (subtitle.length - 1) * 32 : 96);
     const bottom = c.bottom - PAD, actionY = bottom - m.TARGET_MIN / 2;
     const prose = mobile ? Math.max(m.BODY, 30) : m.BODY;
@@ -48,7 +47,9 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
       // supplied paragraph be read fully without adding another input control.
       const stops = [0];
       for (let i = 0; i < nodes.length; i++) {
-        for (let at = tops[i]; at < tops[i] + nodes[i].h; at += Math.max(m.TARGET_MIN, h - m.TARGET_GAP)) {
+        // Overlap by a full line so a page break never hides part of a sentence.
+        const step = Math.max(m.TARGET_MIN, h - prose * 1.32);
+        for (let at = tops[i]; at < tops[i] + nodes[i].h; at += step) {
           const next = Math.min(limit, at); if (next > stops[stops.length - 1]) stops.push(next);
         }
       }
@@ -84,6 +85,7 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
     } else {
       const nodes = [];
       if (s.explanation.length) nodes.push(copy('account-rights-explanation', s.explanation, inner, { fill: true }));
+      if (s.view === 'download' && s.downloadAgain) nodes.push(control(s.downloadAgain, 'openDownload'));
       if (s.view === 'delete-review' && s.review) nodes.push(control(s.review, 'reviewDeletion'));
       if (s.view === 'delete-confirm' && s.confirm) nodes.push(control(s.confirm, 'confirmDeletion'));
       if (s.status) { const note = copy(s.status.id, [s.status], inner, { size: m.TEXT_MIN, align: 'center' }); note.gap = 16; nodes.push(note); }

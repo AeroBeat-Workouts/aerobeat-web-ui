@@ -29,9 +29,9 @@ export function createAccountPrivacyScreen({ kit, menu = kit.menu }, { model, ac
       h: Math.max(TARGET_MIN, Math.ceil(16 + labels.length * lineSize * 1.2 + subs.length * TEXT_MIN * 1.24 + 12)) };
   }
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.centre;
-    const w = m.id === 'desktop' ? Math.min(1300, L.width - 2 * L.inset) : c.w, inner = w - PAD * 2;
-    const message = s.message ? wrapLines(measure, s.message, inner, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2) : [];
+    const m = kit.metrics, L = kit.layout, c = L.homeCentre;
+    const w = c.w, inner = w - PAD * 2;
+    const message = s.message ? wrapLines(measure, s.message, inner, { size: m.TEXT_MIN, weight: 400 }) : [];
     const top = c.top + (message.length ? 130 + (message.length - 1) * 32 : 96), bottom = c.bottom - PAD;
     const colW = (inner - m.TARGET_GAP) / 2;
     const half = [s.preferences.slice(0, 4), s.preferences.slice(4)];
@@ -86,7 +86,7 @@ export function createAccountPrivacyScreen({ kit, menu = kit.menu }, { model, ac
     try {
       panel = part(kit, 'privacy-panel', c.x, c.y, w, c.h, (g, W) => {
         T(g, 'Privacy', PAD, 66, { size: m.H2, color: palette.text, max: W - PAD * 2 });
-        const lines = snapshot.message ? wrapLines(g, snapshot.message, inner, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2) : [];
+        const lines = snapshot.message ? wrapLines(g, snapshot.message, inner, { size: m.TEXT_MIN, weight: 400 }) : [];
         lines.forEach((line, i) => T(g, line, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: inner }));
       }, undefined, { v2Centre: true });
       snapshot.preferences.forEach((entry, index) => {

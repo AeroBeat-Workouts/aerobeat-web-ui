@@ -70,6 +70,10 @@ The focused producer check is `npm run check:brand:browser`. Build without launc
 
 Home’s My Goal panel is read-only. Below Monday through Sunday, the first row shows Level and Points. The second shows Time (`progress.lifetimeWorkoutMinutes`, rounded to minutes and displayed as `4h:29m`) and estimated Calories (`progress.lifetimeEstimatedCalories`). Level and Points use compact notation. Home, Account and workout Results display numeric calorie estimates to the nearest whole kcal without changing the supplied values. A dash marks missing data; zero remains visible.
 
+## Preview score hover text
+
+Hosts may provide `modifiers[].scoreLine` and `playlist.songs[].modeScoreLines` (keyed by mode ID). Preview appends that copy as the last tooltip line; mode copy comes only from the selected song. `selectedSongId` identifies the host's displayed song board (null for Playlist), independently of the song editor. Omit unknown or score-neutral factors. The host must derive values from the scorer, not a duplicate table. The presenter calculates no score and starts no chart request. Tooltip wrapping preserves explicit line breaks.
+
 ## Native screen presenters (additive)
 
 `createComingSoonScreen({ kit }, { model })` from `@aerobeat/web-ui/screens` draws the Lobby construction hat panel. The host owns Back and navigation. At mount, `model.name` sets the part prefix and `x`, `y`, `w`, `h` can override the profile’s centre layout. `update({ title, message })` replaces the displayed copy without remounting. Omitted fields default to “Lobby” and “Something new is on the way.”
@@ -156,7 +160,7 @@ For classic icon art, import `paintClassicAvatarIcon` from `@aerobeat/web-ui/scr
 
 `createThemeScreen` uses `ThemeModel`/`ThemeActions` from `src/screens/menu/theme-contracts.js`. It follows the canonical v2 scrolling list and persistent preview pane, with a List/Preview switcher on mobile. The host supplies eligible records, decoded previews, descriptions, focus crops and fallback colors. Browse selection and actual current theme are distinct supplied facts: `selectTheme(id, part, input)` is a free browse intent; only `switchTheme(id, part, input)` requests an actual change. The separate bottom-right Switch uses supplied Pro-lock, disabled and independent restriction state. Admin filtering, playlist-defined automatic themes, guest override rules, service outcomes and persistence remain host-owned; rows do not infer entitlement or lock free browsing. No optimistic applied-theme change occurs. Native list offset and mobile tab remain presentation state. Paging arrows are absent when every catalog row fits.
 
-Optional `reactive: { value: boolean | null, enabled: boolean | null } | null` adds the **Reactive theme** catalog-footer control. Omit the whole fact to retain the legacy layout. Unknown values display an em dash, never Off. With a known value, `enabled: true`, a callback and normal native guards, `setReactive(next, part, input)` requests the opposite supplied value synchronously. The host initializes and stores the ON default and publishes the real result; the presenter never flips optimistically. The music signal, persistence, loading and gameplay readiness remain external. Main Settings stays link-only.
+Settings > Theme has no Reactive toggle. The host owns the Beat Effects workout modifier, which controls theme beat motion and Fever visuals without changing scoring. Main Settings stays link-only.
 
 `createThemeSwapScreen` uses `ThemeSwapModel`/`ThemeSwapActions` from `src/screens/menu/theme-swap-contracts.js`. It displays the supplied title/subtitle only. The host owns world changes, reskinning, crossfade or VR fade, duration and return navigation; the presenter creates no timers or DOM fade controls.
 

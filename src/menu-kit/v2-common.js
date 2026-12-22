@@ -3,7 +3,7 @@
 import { T, FONT, rr, wrapLines, TEXT_BOX } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { TEXT_MIN, menuMetrics, menuLayout, strokeWidth } from './metrics.js';
-import { fitTooltip } from './tooltip-placement.js';
+import { fitTooltip, alignToSourcePanel } from './tooltip-placement.js';
 
 const MOBILE = menuLayout({}, { profile: 'mobile', viewport: { width: 648, height: 1000 } });
 const sectionH = 104, contentTop = MOBILE.centre.top + sectionH + MOBILE.gap;
@@ -44,7 +44,7 @@ const tooltips = new WeakMap();
 // This remains local to the existing tooltip's full-copy measurement path.
 function tooltipLines(g, value, width, size) {
   const lines = [];
-  for (const line of wrapLines(g, value, width, { size, weight: 700 })) {
+  for (const line of String(value).split(/\r?\n/).flatMap(paragraph => wrapLines(g, paragraph, width, { size, weight: 700 }))) {
     g.font = `700 ${size}px ${FONT}`;
     let chunk = '';
     for (const char of Array.from(line)) {
@@ -138,6 +138,19 @@ export function updateV2Common(kit, dt) {
   for (const material of it.mats) material.setParameter('uAlpha', tips.alpha);
 }
 
+/** Live selectable controls other than the source, as design rectangles relative to the frame centre. */
+function coveredControls(kit, tip, source) {
+  const sw = source.w / 2, sh = (source.h ?? source.w) / 2, out = [];
+  for (const it of kit.items ?? []) {
+    if (it === tip || it === source || !it.alive || it.removing || it.hidden || !it.target || it.target.disabled || it.disabled) continue;
+    const w = it.w / 2, h = (it.h ?? it.w) / 2;
+    // Parts drawn inside the source (its own ink) are not other controls.
+    if (it.x - w >= source.x - sw && it.x + w <= source.x + sw && it.y - h >= source.y - sh && it.y + h <= source.y + sh) continue;
+    out.push({ left: it.x - w - 800, right: it.x + w - 800, top: it.y - h - 500, bottom: it.y + h - 500 });
+  }
+  return out;
+}
+
 /** Fit the informational plate inside the camera viewport. */
 function placeTooltip(kit, tip, source, width, height, { gap, insideTopRight }) {
   const { ctx, pc } = kit, origin = ctx.worldAt(800, 500, tip.depth);
@@ -147,10 +160,17 @@ function placeTooltip(kit, tip, source, width, height, { gap, insideTopRight }) 
   for (const x of [-width / 2, width / 2]) for (const y of [-height / 2, height / 2]) {
     offsets.push(right.clone().mulScalar(x).add(down.clone().mulScalar(y)));
   }
-  const fit = fitTooltip(ctx, pc, source, tip.depth, origin, offsets, gap, insideTopRight);
+  // VR (gtj6w.3): top-nav tips go below their control, every other tip above; never over it.
+  const vr = kit.metrics?.id === 'vr', L = kit.layout;
+  const side = vr ? (L && source.y <= L.headerY + L.headerH / 2 ? 'below' : 'above') : null;
+  // Phones have little room beside controls: cover as little of the others as possible (qbk9u).
+  const avoid = kit.metrics?.id === 'mobile' ? coveredControls(kit, tip, source) : null;
+  const fit = fitTooltip(ctx, pc, source, tip.depth, origin, offsets, gap, insideTopRight, avoid, side);
   if (!fit) return false;
   tip.root.setLocalScale(tip.px * fit.scale, tip.px * fit.scale, tip.px * fit.scale);
   tip.base.copy(fit.position);
+  // On an angled side panel, turn with the panel instead of facing the camera.
+  alignToSourcePanel(kit, tip, source);
   return true;
 }
 

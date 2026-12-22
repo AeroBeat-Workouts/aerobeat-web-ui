@@ -797,6 +797,7 @@ class UnitEntity {
   getPosition() { return this.node.getPosition(); }
   getWorldTransform() { return this.node.getWorldTransform(); }
   setRotation(rotation) { if (rotation) this.node.setRotation(rotation); }
+  getRotation() { return this.node.getRotation(); }
   setLocalEulerAngles(...angles) { this.node.setLocalEulerAngles(...angles); }
   rotateLocal(...angles) { this.rotation = angles; this.node.rotateLocal(...angles); }
   setLocalPosition(...xyz) { this.localPosition = xyz; this.node.setLocalPosition(...xyz); }
@@ -845,7 +846,7 @@ function unitLayerRuntime(runtime) {
   runtime.app.scene = { layers };
   return runtime;
 }
-const pc = { Entity: UnitEntity, Vec3: UnitVec3, Mat4: mathPC.Mat4, ShaderMaterial: UnitMaterial, Layer: UnitLayer, SORTMODE_MANUAL: 1,
+const pc = { Entity: UnitEntity, Vec3: UnitVec3, Mat4: mathPC.Mat4, Quat: mathPC.Quat, ShaderMaterial: UnitMaterial, Layer: UnitLayer, SORTMODE_MANUAL: 1,
   Color: class { fromString(hex) {
     [this.r, this.g, this.b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); return this;
   } }, BLEND_PREMULTIPLIED: 'premultiplied', CULLFACE_BACK: mathPC.CULLFACE_BACK, CULLFACE_NONE: mathPC.CULLFACE_NONE };
@@ -1478,16 +1479,17 @@ try {
     }
   };
   const beforeKeyboard = liveKit.items.size, xrDrafts = [], xrSearches = [], xrCanceled = [];
-  const searchBounds = liveKit.layout.columns([500, 1020])[1];
   const field = { id: 'search-field-id', name: 'search-field' };
-  const stopSearch = entry.requestQuery({ value: 'daft', part: field, bounds: { x: searchBounds.x, y: searchBounds.y, w: searchBounds.w, h: searchBounds.h },
+  const stopSearch = entry.requestQuery({ value: 'daft', part: field,
     onChange: value => xrDrafts.push(value), onSubmit: value => xrSearches.push(value), onCancel: value => xrCanceled.push(value) });
   assert.equal(inputs.size, 0, 'XR Search creates no DOM input');
   assert.equal(globalThis.document.activeElement, null, 'XR Search never focuses a DOM input');
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const searchKeys = qkeys();
   assert.equal(searchKeys.find(it => it.name === 'keyboard-slab').text, 'daft', 'The keyboard readout starts from the existing query');
-  checkKeys(searchKeys, searchBounds, 'Search results column');
+  // gtj6w.1: the keyboard floats in world space, off every menu panel.
+  checkKeys(searchKeys, { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }, 'World keyboard', 0);
+  assert.ok(searchKeys.every(it => it.panel === false && !it.containingPanel), 'World keyboard is never projected onto a panel');
   const searchKey = name => searchKeys.find(it => it.name === name);
   pressOn(field.id); pressOn(null);
   for (let i = 0; i < 4; i++) searchKey('key-back').target.onSelect('ray');
@@ -1559,14 +1561,13 @@ try {
   assert.deepEqual(xrCommits, ['dance', '', 'abcde', 'queen', 'rock', 'pop'], 'Native search commits the final bounded DOM value once without an input event');
   runtime.xr.active = true;
   // Names keep literal underscores (Quest symbols page) and the supplied length limit.
-  const nameBounds = { x: 800, w: 1140, y: liveKit.layout.centre.bottom - 283, h: 566, inner: 0, depth: 1.8 };
   const namesChanged = [], namesSubmitted = [], namesCanceled = [];
-  const stopName = entry.requestQuery({ mode: 'name', value: 'ab', maxLength: 3, bounds: nameBounds,
+  const stopName = entry.requestQuery({ mode: 'name', value: 'ab', maxLength: 3,
     onChange: value => namesChanged.push(value), onSubmit: value => namesSubmitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const nameParts = qkeys(); assert.equal(inputs.size, 0, 'XR names use world parts, not a DOM input');
-  checkKeys(nameParts, { left: nameBounds.x - nameBounds.w / 2, right: nameBounds.x + nameBounds.w / 2, top: nameBounds.y - nameBounds.h / 2, bottom: nameBounds.y + nameBounds.h / 2 }, 'Handle', 0);
-  assert.ok(nameParts.every(it => it.depth === 1.8), 'Keyboard shares the owning panel depth');
+  checkKeys(nameParts, { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }, 'Handle', 0);
+  assert.ok(nameParts.every(it => it.depth === 0.45 && it.panel === false), 'Handle keyboard floats 0.45 m away, off the panels');
   const nameKey = name => nameParts.find(it => it.name === name);
   nameKey('key-symbols').target.onSelect('ray'); nameKey('key-shift').target.onSelect('ray');
   assert.equal(namesChanged.at(-1), 'ab_', 'Name mode keeps a literal underscore');
@@ -1578,12 +1579,12 @@ try {
   assert.deepEqual(namesSubmitted, ['ab1']); assert.equal(liveKit.items.size, beforeKeyboard);
   // Email flanks the space bar with @ and . keys.
   const emailsChanged = [], emailsSubmitted = [], emailsCanceled = [];
-  const stopEmail = entry.requestQuery({ mode: 'email', value: 'a', maxLength: 8, bounds: nameBounds,
+  const stopEmail = entry.requestQuery({ mode: 'email', value: 'a', maxLength: 8,
     onChange: value => emailsChanged.push(value), onSubmit: value => emailsSubmitted.push(value) });
   for (let frame = 0; frame < 4; frame++) tick(.1);
   const emailParts = qkeys(), emailKey = name => emailParts.find(it => it.name === name);
   assert.equal(inputs.size, 0); assert.ok(emailKey('key-email-at') && emailKey('key-email-dot'));
-  checkKeys(emailParts, { left: nameBounds.x - nameBounds.w / 2, right: nameBounds.x + nameBounds.w / 2, top: nameBounds.y - nameBounds.h / 2, bottom: nameBounds.y + nameBounds.h / 2 }, 'Email', 0);
+  checkKeys(emailParts, { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity }, 'Email', 0);
   for (const name of ['key-b', 'key-email-at', 'key-q', 'key-email-dot', 'key-c']) emailKey(name).target.onSelect('ray');
   assert.equal(emailsChanged.at(-1), 'ab@q.c', 'Email types @ and .');
   for (const name of ['key-x', 'key-y', 'key-z']) emailKey(name).target.onSelect('ray');
@@ -1933,8 +1934,13 @@ console.log('Menu kit API, narrow/framing/scrolling, 4 themes + 9 variants, toke
         assert.equal(tip.hidden, false);
         if (edge === 'centre') assert.ok(Math.min(...corners.map(p => p.y)) >= Math.max(...sourceCorners.map(p => p.y)) - 1e-5, 'Default is above');
         if (edge === 'top') assert.ok(Math.max(...corners.map(p => p.y)) <= Math.min(...sourceCorners.map(p => p.y)) + 1e-5, 'Top flips below');
-        if (edge === 'left') assert.ok(Math.min(...corners.map(p => p.x)) >= Math.max(...sourceCorners.map(p => p.x)) - 1e-5, 'Left edge flips right');
-        if (edge === 'right') assert.ok(Math.max(...corners.map(p => p.x)) <= Math.min(...sourceCorners.map(p => p.x)) + 1e-5, 'Right edge flips left');
+        if (edge === 'left' && profile !== 'vr') assert.ok(Math.min(...corners.map(p => p.x)) >= Math.max(...sourceCorners.map(p => p.x)) - 1e-5, 'Left edge flips right');
+        if (edge === 'right' && profile !== 'vr') assert.ok(Math.max(...corners.map(p => p.x)) <= Math.min(...sourceCorners.map(p => p.x)) + 1e-5, 'Right edge flips left');
+        // gtj6w.3 VR: always above (below only off the top of the view), never beside or over the source.
+        if (profile === 'vr' && edge !== 'top' && !edge.startsWith('top-')) assert.ok(Math.max(...corners.map(p => p.y)) >= Math.max(...sourceCorners.map(p => p.y)) - 1e-5
+          ? Math.min(...corners.map(p => p.y)) >= Math.max(...sourceCorners.map(p => p.y)) - 1e-5 : false, `VR ${edge}: above the source`);
+        if (profile === 'vr') assert.ok(Math.min(...corners.map(p => p.y)) >= Math.max(...sourceCorners.map(p => p.y)) - 1e-5
+          || Math.max(...corners.map(p => p.y)) <= Math.min(...sourceCorners.map(p => p.y)) + 1e-5, `VR ${edge}: never overlaps its source`);
       }
       // Same live source and plate, with changing copy dimensions and tracked-eye matrices.
       opts.width = viewW * 1.5; opts.height = viewH * 1.2;
@@ -2849,6 +2855,20 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         checkInk(home, 'v2-hero', 1);
         checkInk(home, 'v2-card-0-1', 1);
         const hero = home.parts.find(p => p.name === 'v2-hero');
+        function checkContained(image) {
+          const material = hero.plateMat.params;
+          const [x, y, w, h] = material.get('uRect');
+          assert.deepEqual(material.get('uCrop'), [1, 1], 'Hero uses every source edge');
+          assert.ok(!material.has('uBacking'), 'Transparent padding shows the panel without a tint');
+          assert.equal(w * image.height, h * image.width);
+          assert.equal(x * 2 + w, hero.w);
+          assert.equal(y + h, material.get('uArtBottom'));
+          // The desktop single-line title occupies 78 units, independent of the art mask.
+          assert.ok(y >= 0 && y + h <= hero.h - 78, 'Caption is outside the image');
+          assert.ok(Math.abs(w - Math.min(hero.w, (hero.h - 78) * image.width / image.height)) < .01,
+            'Even a delayed hero fills one dimension without cropping');
+        }
+        checkContained(small);
         hero.holdProgress = .5; hero.redraw();
         assert.deepEqual(hero.plateMat.params.get('uInkCut'), [0, 0, 0, 0], 'Hold stroke needs the full face');
         hero.holdProgress = 0; hero.redraw();
@@ -2857,10 +2877,22 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const tile = params(home, 'v2-card-0-0');
         assert.deepEqual(tile.get('uCrop'), [.5, 1]);
         assert.ok(params(home, 'v2-card-0-2').get('uFade')[2] > 0, 'Partial roulette cover fades with ink');
-        const replace = heroArtwork => home.update({ ...model, rows: [{ id: 'gpu', cards: [{ ...cards[0], heroArtwork }, ...cards.slice(1)] }] });
-        replace(large);
+        assert.equal(tile.get('uCover'), small.coverTexture, 'Focus falls back to the small cover');
+        const replace = heroArtwork => home.update({ ...model, rows: [{ id: 'gpu', cards: [
+          { ...cards[0], heroArtwork }, { ...cards[1], heroArtwork: large }, ...cards.slice(2)
+        ] }] });
+        for (const side of [128, 256]) {
+          const fallback = art(side, side);
+          home.update({ ...model, rows: [{ id: 'gpu', cards: [{ ...cards[0], artwork: fallback }, ...cards.slice(1)] }] });
+          checkContained(fallback);
+          const bounds = hero.plateMat.params.get('uRect').slice();
+          replace(large);
+          checkContained(large);
+          assert.deepEqual(hero.plateMat.params.get('uRect'), bounds, 'Resolution upgrade keeps identical geometry');
+        }
         assert.equal(params(home, 'v2-hero').get('uCover'), large.coverTexture);
-        assert.equal(tile.get('uCover'), small.coverTexture);
+        assert.equal(tile.get('uCover'), large.coverTexture, 'Focus shares the hero texture');
+        assert.equal(params(home, 'v2-card-0-1').get('uCover'), small.coverTexture, 'Neighbor ignores available hero artwork');
         replace({ width: 256, height: 256 });
         assert.ok(!params(home, 'v2-hero').has('uCover'), 'Image restores ordinary canvas material');
         assert.equal(hero.canvas.height, Math.ceil(hero.h * 2), 'Fallback restores full canvas height');
@@ -3314,10 +3346,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             s.update(model(14)); const rows = s.parts.filter(p => p.scrollList === 'results'), expected = capacity(14), retained = s.parts.slice(), targets = retained.map(p => p.target);
             if (profile === 'vr') {
               const down = find('search-results-down');
+              // gtj6w.1: the world keyboard floats below the panels, so results stay usable while typing.
               s.update({ ...model(14), typing: true }); settle();
-              assert.ok(down.hidden && down.target.disabled);
+              assert.ok(!down.hidden && !down.target.disabled, 'XR typing keeps the native Down target');
               s.update(model(14)); settle();
-              assert.ok(!down.hidden && !down.target.disabled, 'Submitting an XR query restores the native Down target');
+              assert.ok(!down.hidden && !down.target.disabled);
             }
             const cover = painted(rows[0]), check = shape => shape.op === 'stroke' && shape.color === api.palette.highlight;
             assert.equal(cover.text.map(t => t.value).join(' '), 'Mix0 • 12 min');
@@ -3340,13 +3373,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             for (const [key, action] of [['prev', 'prev'], ['next', 'next']]) { const p = find(`search-page-${key}`); select(p); assert.deepEqual(calls.at(-1), [action, paging.paging.id, p, 'ray']); assert.ok(p.w >= searchKit.metrics.TARGET_MIN && p.h >= searchKit.metrics.TARGET_MIN); assert.ok(p.y + p.h / 2 <= find('search-results').y + find('search-results').h / 2 - 24 + .5); const near = find(`search-results-${key === 'prev' ? 'up' : 'down'}`); assert.ok(key === 'prev' ? p.x + p.w / 2 <= near.x - near.w / 2 : p.x - p.w / 2 >= near.x + near.w / 2, 'Remote page targets do not overlap local scroll arrows'); }
             s.update({ ...paging, paging: { ...paging.paging, canPrevious: false, canNext: false } }); const n = calls.length; for (const key of ['prev', 'next']) { const p = find(`search-page-${key}`); assert.ok(p.disabled); select(p); } assert.equal(calls.length, n);
             if (profile === 'mobile') select(find('search-tab-filters')); const field = find('search-field'); select(field);
-            if (profile === 'vr') {
-              // gtj6w: VR Search asks for the Quest-style keyboard over the (hidden) results column, never clipped.
-              const results = find('search-results'), keys = calls.at(-1)[4];
-              assert.deepEqual(calls.at(-1).slice(0, 4), ['query', searchModel.query, field, 'ray']);
-              assert.deepEqual([keys.x, keys.y, keys.w, keys.h], [results.x, results.y, results.w, results.h], 'VR key panel takes the results column');
-              api.questKeyboard({ metrics: searchKit.metrics, layout: searchKit.layout, add: spec => ({ ...spec, set() {} }) }, { bounds: keys, onKey() {}, onDone() {} });
-            } else assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']);
+            // gtj6w.1: VR Search no longer reserves panel space; the keyboard floats in world space.
+            assert.deepEqual(calls.at(-1), ['query', searchModel.query, field, 'ray']);
             s.update({ ...paging, typing: true }); assert.equal(inputCleanups, 0);
             s.remove(); s.remove(); assert.equal(inputCleanups, 1); const count = calls.length; select(field); assert.equal(calls.length, count); assert.ok(chrome.alive && !chrome.removing); assert.equal(updates.size, baseline);
             const more = [], page = (n, state = {}) => ({ ...model(n), paging: { id: 'query', canNext: true, ...state } });
@@ -3367,7 +3395,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; if (saved.width === undefined) delete globalThis.innerWidth; else globalThis.innerWidth = saved.width; if (saved.height === undefined) delete globalThis.innerHeight; else globalThis.innerHeight = saved.height; }
     }
     console.log('Search reviewed-viewports/max-whole-row/native-reserve/BODY-switcher/paging/infinite-scroll/retained-input checks passed (source-only).');
-    const settingsIds = ['achievements', 'audio', 'avatar', 'camera-menu-controls', 'family', 'friends', 'weekly', 'icon', 'data', 'multiplayer', 'privacy', 'theme', 'themes'];
+    const settingsIds = ['achievements', 'audio', 'avatar', 'camera-menu-controls', 'family', 'friends', 'weekly', 'icon', 'data', 'multiplayer', 'privacy', 'theme'];
     const settingsModel = freezeHome({ message: 'Ready' });
     const settingRows = screen => screen.parts.filter(part => part.name.startsWith('v2-settings-') && !/^v2-settings-(up|down)$/.test(part.name));
     for (const profile of ['desktop', 'mobile', 'vr']) {
@@ -3375,7 +3403,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       try {
         const persistent = settingsKit.add({ kind: 'plate', name: 'host-settings-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true, onSelect() {} });
         api.hoverTip(settingsKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
-        const actions = Object.fromEntries([...settingsIds].reverse().map(id => [id, (...args) => calls.push([id, ...args])]));
+        const actions = Object.fromEntries([...settingsIds, 'themes'].reverse().map(id => [id, (...args) => calls.push([id, ...args])]));
         const screen = createSettingsScreen({ kit: settingsKit, menu }, { model: settingsModel, actions });
         const rows = settingRows(screen);
         assert.deepEqual(rows.map(part => part.name), settingsIds.map(id => `v2-settings-${id}`), 'SDK orders Settings independently of callback order');
@@ -3443,7 +3471,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const screen = createAccountScreen({ kit: accountKit, menu }, { model: accountModel, actions });
         assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite Account geometry`);
         assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)));
-        assert.equal(screen.parts.find(part => part.name === 'account-panel').w, profile === 'desktop' ? 1300 : accountKit.layout.centre.w, 'Account retains authored wide page, not Home centre-column cap');
+        assert.equal(screen.parts.find(part => part.name === 'account-panel').w, accountKit.layout.homeCentre.w, 'Account matches Goal width');
         assert.ok(!ink.some(item => /NaN|0-day streak|0 total hours|0 min this week/.test(item.value)), 'Unknown Account facts are not fabricated zero values');
         assert.ok(!ink.some(item => /kcal/.test(item.value)), 'Missing calories are hidden');
         for (const totalCalories of [0, 12479.5, 12480, null]) {
@@ -3461,7 +3489,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const before = calls.length; row.target.onSelect('ray'); assert.equal(calls.length, before, 'Disabled Account row does not invoke host');
         const back = screen.parts.find(part => part.name === 'back'); back.show = back.want = 1; back.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['back', back, 'ray']);
         screen.update({ ...accountModel, signedIn: false });
-        assert.equal(screen.parts.find(part => part.name === 'account-panel').w, profile === 'desktop' ? 760 : accountKit.layout.centre.w, 'Guest retains original card page');
+        assert.equal(screen.parts.find(part => part.name === 'account-panel').w, accountKit.layout.homeCentre.w, 'Guest matches Goal width');
         const signin = screen.parts.find(part => part.name === 'account-signin'); assert.ok(signin?.target); signin.show = signin.want = 1; signin.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['signin', signin, 'ray']);
         screen.update({ ...accountModel, signedIn: false, signInDisabled: true });
         assert.equal(screen.parts.find(part => part.name === signin.name), signin); const after = calls.length; signin.target.onSelect('ray'); assert.equal(calls.length, after);
@@ -3482,7 +3510,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         api.hoverTip(privacyKit, persistent, 'Host chrome tooltip'); const kitUpdates = updates.size, calls = [];
         const screen = createAccountPrivacyScreen({ kit: privacyKit, menu }, { model: privacyModel, actions: { setPreference: (...args) => calls.push(args), back() {} } });
         assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)));
-        assert.equal(screen.parts.find(part => part.name === 'privacy-panel').w, profile === 'desktop' ? 1300 : privacyKit.layout.centre.w, 'Sharing Privacy retains authored full page');
+        assert.equal(screen.parts.find(part => part.name === 'privacy-panel').w, privacyKit.layout.homeCentre.w, 'Sharing Privacy matches Goal width');
         const row = screen.parts.find(part => part.name === 'privacy-host-sharing-0'); row.show = row.want = 1;
         row.target.onSelect('ray'); row.target.onSelect('ray');
         assert.deepEqual(calls, [['host-sharing-0', true, row, 'ray'], ['host-sharing-0', true, row, 'ray']], 'Sharing preference intent is native and never optimistically toggles supplied truth');
@@ -3554,7 +3582,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const audio = createAudioScreen({ kit: utilityKit, menu }, { model: audioModel, actions: { adjustVolume: (...args) => calls.push(args), back: (...args) => calls.push(['back', ...args]) } });
         const choose = (screen, name) => { const p = screen.parts.find(part => part.name === name); assert.ok(p?.target, `${profile}: ${name}`); p.show = p.want = 1; return p; };
         const audioPanel = audio.parts.find(p => p.name === 'v2-audio-panel');
-        assert.equal(audioPanel.w, profile === 'desktop' ? 760 : utilityKit.layout.centre.w);
+        assert.equal(audioPanel.w, utilityKit.layout.homeCentre.w);
         ink.length = 0; audioPanel.redraw();
         assert.deepEqual(ink.map(t => t.value), ['Audio', 'Music', 'Sound Effects'], `${profile}: no Audio subtitle`);
         const next = choose(audio, 'v2-audio-music-next'); next.target.onSelect('ray'); next.target.onSelect('ray'); assert.equal(calls.length, 2); assert.deepEqual(calls, [['music', 1, next, 'ray'], ['music', 1, next, 'ray']]);
@@ -3687,7 +3715,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         theme.remove(); theme.remove(); assert.ok(candidate.parts.every(p => p.alive && !p.removing)); const disabled = choose(candidate, 'theme-row-host-theme-0'); assert.ok(disabled.disabled || disabled.target.disabled); candidate.remove(); candidate.remove(); assert.equal(updates.size, kitUpdates);
         const swap = createThemeSwapScreen({ kit: themeKit, menu }, { model: { title: 'Host theme', subtitle: 'Host-managed transition' }, actions: {} }); const note = swap.parts[0]; assert.equal(note.name, 'theme-swap-note'); assert.equal(note.w, profile === 'desktop' ? 760 : themeKit.layout.centre.w); assert.ok(swap.parts.every(p => !p.target));
         swap.update({ title: 'New host title', subtitle: 'Actual host phase' }); assert.equal(swap.parts[0], note); swap.reveal({ delay: 0 }); swap.remove(); swap.remove(); assert.ok(persistent.alive && !persistent.removing); assert.equal(updates.size, kitUpdates);
-        // xqm.11/.12: actual Theme list paging and preview control, same native kit and recorders.
+        // Theme list paging and absence of the removed Reactive hook, same native kit.
         {
           const saved = { width: globalThis.innerWidth, height: globalThis.innerHeight, performance: globalThis.performance }, before = new Set(updates); let now = 1000;
           globalThis.performance = { now: () => now }; if (profile === 'desktop') { globalThis.innerWidth = 1280; globalThis.innerHeight = 900; }
@@ -3696,9 +3724,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const fit = createThemeScreen({ kit: themeKit, menu }, { model: four, actions }); fit.reveal({ delay: 0 }); const rows = fit.parts.filter(p => p.name.startsWith('theme-row-')), panel = fit.parts.find(p => p.name === 'theme-list'), top = rows[0].y - rows[0].h / 2, span = rows.at(-1).y + rows.at(-1).h / 2 - top, room = panel.y + panel.h / 2 - 24 - top, allFit = span <= room + .5;
             assert.equal(rows.length, 4); assert.equal(fit.parts.some(p => p.name === 'theme-up'), !allFit, `Theme/${profile}: four rows span${span}/room${room}; no arrows when ALL fit`); assert.equal(fit.parts.some(p => p.name === 'theme-down'), !allFit); if (allFit) assert.ok(rows.every(p => !p.hidden && !p.disabled && !p.target.disabled));
             if (profile === 'desktop') { assert.ok(Math.abs(themeKit.layout.width - 1600) < .001 && Math.abs(themeKit.layout.height - 1125) < .001); assert.ok(Math.abs(panel.y - panel.h / 2 - 103.5) < .001 && Math.abs(panel.y + panel.h / 2 - 874.5) < .001 && Math.abs(top - 199.5) < .001 && Math.abs(room - 651) < .001 && Math.abs(span - 616) < .001, `Actual1280x900 Theme geometry: ${JSON.stringify({ top, room, span, faceTop: panel.y - panel.h / 2, faceBottom: panel.y + panel.h / 2 })}`); assert.ok(allFit); }
-            const geometry = fit.parts.map(p => [p.name, p.x, p.y, p.w, p.h]), retained = fit.parts.slice(), start = uploads.length; fit.update(freezeHome({ ...four, reactive: null })); assert.ok(retained.every((p, i) => fit.parts[i] === p)); assert.deepEqual(fit.parts.map(p => [p.name, p.x, p.y, p.w, p.h]), geometry); assert.equal(uploads.length, start); assert.ok(!fit.parts.some(p => p.name === 'theme-reactive'), 'Missing/null whole fact preserves legacy layout even with callback'); fit.remove(); assert.equal(updates.size, kitUpdates);
-            const description = 'Respond to the beat';
-            let facts = freezeHome({ ...four, themes: themeModel.themes, reactive: { value: true, enabled: true, description } }); const screen = createThemeScreen({ kit: themeKit, menu }, { model: facts, actions }); screen.reveal({ delay: 0 }); const find = name => { const p = screen.parts.find(p => p.name === name); assert.ok(p, `Reactive/${profile}: ${name}`); return p; }, settle = sample => { for (let i = 0; i < 25; i++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); sample?.(); } };
+            const geometry = fit.parts.map(p => [p.name, p.x, p.y, p.w, p.h]), retained = fit.parts.slice();
+            for (const reactive of [null, { value: true, enabled: true }, { value: false, enabled: true }, { value: null, enabled: false }]) {
+              const start = uploads.length;
+              fit.update(freezeHome({ ...four, reactive }));
+              assert.ok(retained.every((p, i) => fit.parts[i] === p), 'Obsolete Reactive facts cannot rebuild Theme');
+              assert.deepEqual(fit.parts.map(p => [p.name, p.x, p.y, p.w, p.h]), geometry);
+              assert.equal(uploads.length, start, 'Obsolete Reactive facts cannot repaint Theme');
+              assert.ok(!fit.parts.some(p => p.name === 'theme-reactive'));
+            }
+            fit.remove(); assert.equal(updates.size, kitUpdates);
+            const facts = freezeHome({ ...four, themes: themeModel.themes, reactive: { value: true, enabled: true } }); const screen = createThemeScreen({ kit: themeKit, menu }, { model: facts, actions }); screen.reveal({ delay: 0 }); const find = name => { const p = screen.parts.find(p => p.name === name); assert.ok(p, `Theme/${profile}: ${name}`); return p; }, settle = () => { for (let i = 0; i < 25; i++) { now += 16; for (const fn of updates) if (!before.has(fn)) fn(); } };
             for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
             const list = find('theme-list'), arrows = [find('theme-up'), find('theme-down')];
             const viewport = find('theme-row-host-theme-0').scrollViewports[0];
@@ -3715,28 +3751,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               choose(screen, 'theme-tab-preview').target.onSelect('ray');
               for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
             }
-            let control = find('theme-reactive'); const face = find('theme-preview'), cta = find('theme-switch');
+            const face = find('theme-preview'), cta = find('theme-switch');
             if (profile === 'mobile') assert.ok(!screen.parts.some(p => p.name === 'theme-list'));
             else assert.ok(list.x + list.w / 2 <= face.x - face.w / 2);
             if (profile === 'vr') { assert.equal(face.frontFacing, true); assert.ok(!list.frontFacing); }
-            assert.equal(control.panel, face);
-            assert.ok(control.target && control.w >= m.TARGET_MIN && control.h === Math.max(m.TARGET_MIN, m.BODY + m.TEXT_MIN + 24));
-            assert.ok(Math.abs(control.x - face.x) < .001 && Math.abs(control.w - (face.w - 48)) < .001 && Math.abs(control.y + control.h / 2 + m.TARGET_GAP - (cta.y - cta.h / 2)) < .001 && Math.abs(cta.y + cta.h / 2 - (face.y + face.h / 2 - 24)) < .001, 'Reactive sits above Switch within the preview inset');
-            const drawStart = uploads.length, on = painted(control), knob = on.shapes.find(s => s.op === 'fill' && s.color === '#fff' && s.path[0]?.kind === 'arc'); assert.deepEqual(on.text.map(t => t.value), ['Reactive', description]); assert.equal(on.text[0].size, m.BODY); assert.equal(on.text[1].size, m.TEXT_MIN); assert.ok(on.text[1].y > on.text[0].y && on.text.every(t => t.width <= control.w - 48 - 54 * 1.4 - m.TARGET_GAP + .001)); assert.ok(knob && Math.abs(knob.path[0].p[0] - (control.w - 24 - 54 * 1.4 + 39 * 1.4)) < .001 && Math.abs(knob.path[0].r - 12 * 1.4) < .001, 'Actual TRUE toggle paints the native ON knob'); assert.ok(uploads.slice(drawStart).includes(control.tex) && control.nativePlateMat.params.get('uTex') === control.tex);
-            const frozen = JSON.stringify(facts), texture = control.tex, requested = uploads.length; let n = requests.length; control.target.onSelect('ray'); assert.equal(requests.length, n + 1); assert.ok(requests.at(-1).length === 3 && requests.at(-1)[0] === false && requests.at(-1)[1] === control && requests.at(-1)[2] === 'ray'); assert.equal(uploads.length, requested); assert.equal(control.tex, texture); assert.equal(JSON.stringify(facts), frozen, 'Toggle emits exact intent without local value/default/persistence');
-            for (const reactive of [{ value: false, enabled: true }, { value: null, enabled: true }, { value: true, enabled: false }, { value: true, enabled: null }, { value: true, enabled: true }]) { const old = screen.parts.slice(), targets = old.map(p => p.target), textures = old.map(p => p.tex); facts = freezeHome({ ...facts, reactive }); screen.update(facts); assert.ok(old.every((p, i) => screen.parts[i] === p && p.target === targets[i])); assert.deepEqual(old.filter((p, i) => p.tex !== textures[i]).map(p => p.name), ['theme-reactive'], 'Only the Reactive row repaints for supplied value/enabled changes'); for (let frame = 0; frame < 2; frame++) for (const fn of before) fn(.1); const ink = painted(control); assert.equal(ink.text[0].value, 'Reactive'); if (reactive.value === null) { assert.deepEqual(ink.text.map(t => t.value), ['Reactive', '—']); assert.ok(!ink.shapes.some(s => s.path.some(p => p.kind === 'arc')), 'Unknown is an em dash, NOT an OFF toggle'); } else { const knob = ink.shapes.find(s => s.op === 'fill' && s.color === '#fff' && s.path[0]?.kind === 'arc'); assert.ok(knob && Math.abs(knob.path[0].p[0] - (control.w - 24 - 54 * 1.4 + (reactive.value ? 39 : 15) * 1.4)) < .001); } const blocked = typeof reactive.value !== 'boolean' || reactive.enabled !== true; assert.equal(!!control.disabled, blocked); assert.equal(!!control.target.disabled, blocked); n = requests.length; control.target.onSelect('ray'); assert.equal(requests.length, n + (blocked ? 0 : 1)); if (!blocked) assert.ok(requests.at(-1)[0] === !reactive.value && requests.at(-1)[1] === control && requests.at(-1)[2] === 'ray'); const same = uploads.length; screen.update(facts); assert.equal(uploads.length, same, 'Identical supplied Reactive snapshot uploads ZERO'); }
-            facts = freezeHome({ ...facts, disabled: true }); screen.update(facts); assert.ok(control.disabled && control.target.disabled); n = requests.length; control.target.onSelect('ray'); assert.equal(requests.length, n); facts = freezeHome({ ...facts, disabled: false }); screen.update(facts); const nativeHidden = control.hidden, nativeDisabled = control.disabled; control.hidden = true; n = requests.length; control.target.onSelect('ray'); assert.equal(requests.length, n, 'Native hidden flag gates direct callback'); control.hidden = nativeHidden; control.disabled = true; control.target.onSelect('ray'); assert.equal(requests.length, n, 'Native disabled flag gates direct callback'); control.disabled = nativeDisabled;
+            assert.ok(!screen.parts.some(p => p.name === 'theme-reactive'), 'Theme has no Reactive control even with obsolete host facts/callback');
+            assert.ok(!menu.hands.targets.some(t => t.name.includes('theme-reactive')), 'No obsolete native hit target');
+            assert.ok(Math.abs(cta.y + cta.h / 2 - (face.y + face.h / 2 - 24)) < .001, 'Switch retains its preview inset');
+            assert.equal(requests.length, 0);
             if (profile === 'mobile') {
               choose(screen, 'theme-tab-list').target.onSelect('ray');
               for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
             }
             const down = find('theme-down'), last = find('theme-row-host-theme-12'); assert.ok(!down.disabled && last.disabled && last.target.disabled, 'Thirteen-row catalog still requires real native paging'); let steps = 0; while (!find('theme-down').disabled) { assert.ok(steps++ < 160); choose(screen, 'theme-down').target.onSelect('ray'); const row = find('theme-row-host-theme-0'); assert.ok(row.disabled && row.target.disabled, 'Actual moving catalog row cannot receive input'); settle(); } assert.ok(!last.hidden && !last.disabled && !last.target.disabled); const clip = last.scrollViewports[0]; assert.ok(last.y - last.h / 2 >= clip.y - .001 && Math.abs(last.y + last.h / 2 - clip.y - clip.h) <= .001, 'Last supplied row stops at the bottom of the real viewport');
-            if (profile === 'mobile') { choose(screen, 'theme-tab-preview').target.onSelect('ray'); control = choose(screen, 'theme-reactive'); }
-            const old = screen.parts.slice(), stale = control.target.onSelect, reveal = themeKit.reveal, remove = themeKit.remove; let staged = false, retired = 0; themeKit.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; themeKit.remove = p => { if (old.includes(p)) { assert.ok(staged); retired++; } return remove(p); }; try { screen.update(freezeHome({ ...facts, reactive: null })); } finally { themeKit.reveal = reveal; themeKit.remove = remove; } assert.ok(staged && retired === old.length && !screen.parts.some(p => p.name === 'theme-reactive')); n = requests.length; stale('ray'); assert.equal(requests.length, n);
-            facts = freezeHome({ ...facts, reactive: { value: false, enabled: true } }); screen.update(facts); control = find('theme-reactive'); const held = screen.parts.slice(), heldTicks = updates.size, items = new Set(themeKit.items); themeKit.reveal = (parts, options) => { reveal(parts, options); throw new Error('Reactive reveal sentinel'); }; try { assert.throws(() => screen.update(freezeHome({ ...facts, reactive: null })), /Reactive reveal sentinel/); } finally { themeKit.reveal = reveal; } assert.ok(held.every((p, i) => screen.parts[i] === p && p.alive && !p.removing)); assert.ok([...themeKit.items].filter(p => !items.has(p)).every(p => p.removing || !p.alive)); assert.equal(updates.size, heldTicks);
-            if (profile === 'mobile') { const hidden = control.target.onSelect; choose(screen, 'theme-tab-list').target.onSelect('ray'); assert.ok(!screen.parts.some(p => p.name === 'theme-reactive') && !screen.parts.some(p => p.name === 'theme-preview')); n = requests.length; hidden('ray'); assert.equal(requests.length, n); choose(screen, 'theme-tab-preview').target.onSelect('ray'); control = find('theme-reactive'); assert.ok(!control.disabled && !control.target.disabled); }
-            const removed = control.target.onSelect; screen.remove(); screen.remove(); n = requests.length; const stopped = uploads.length; removed('ray'); screen.update(facts); settle(); assert.equal(requests.length, n); assert.equal(uploads.length, stopped); assert.equal(updates.size, kitUpdates);
-            const absent = createThemeScreen({ kit: themeKit, menu }, { model: facts, actions: { selectTheme() {} } }); if (profile === 'mobile') choose(absent, 'theme-tab-preview').target.onSelect('ray'); const blocked = absent.parts.find(p => p.name === 'theme-reactive'); assert.ok(blocked && blocked.disabled && blocked.target.disabled); n = requests.length; blocked.show = blocked.want = 1; blocked.target.onSelect('ray'); assert.equal(requests.length, n); absent.remove(); assert.equal(updates.size, kitUpdates); assert.ok(persistent.alive && !persistent.removing);
+            if (profile === 'mobile') choose(screen, 'theme-tab-preview').target.onSelect('ray');
+            assert.ok(!screen.parts.some(p => p.name === 'theme-reactive'));
+            screen.remove(); screen.remove(); const stopped = uploads.length; screen.update(facts); settle();
+            assert.equal(requests.length, 0); assert.equal(uploads.length, stopped); assert.equal(updates.size, kitUpdates);
+            assert.ok(persistent.alive && !persistent.removing);
           } finally { globalThis.performance = saved.performance; globalThis.innerWidth = saved.width; globalThis.innerHeight = saved.height; }
         }
       } finally { themeKit.dispose(); }
@@ -3755,7 +3787,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const panel = screen.parts.find(p => p.name === 'weekly-goal-panel'), summary = screen.parts.find(p => p.name === 'weekly-goal-summary');
         const days = Array.from({ length: 7 }, (_, i) => choose(screen, `weekly-goal-${i + 1}`));
         const save = choose(screen, 'weekly-goal-save'), back = choose(screen, 'weekly-goal-back');
-        assert.equal(panel.w, profile === 'desktop' ? 760 : goalKit.layout.centre.w);
+        assert.equal(panel.w, goalKit.layout.homeCentre.w, 'Goal matches the Settings panel');
+        const checkGoalBounds = (ring, choices, bottom) => {
+          assert.equal(ring.w, ring.h);
+          assert.ok(ring.w > 216 && ring.w <= panel.w - 48);
+          assert.ok(ring.y + ring.h / 2 + goalKit.metrics.TARGET_GAP <= choices[0].y - choices[0].h / 2 + .001);
+          for (const p of choices) {
+            assert.ok(Math.abs(p.x - panel.x) + p.w / 2 <= panel.w / 2 - 24 + .001);
+            assert.ok(p.y + p.h / 2 <= bottom + .001);
+          }
+        };
+        checkGoalBounds(summary, days, save.y - save.h / 2 - goalKit.metrics.TARGET_GAP);
         assert.equal(screen.parts.length, 11, 'Only panel, summary, seven choices and paired actions');
         assert.ok(screen.parts.every(p => [p.x, p.y, p.w, p.h].every(Number.isFinite)));
         assert.ok(days.every(p => p.w >= Math.max(75, goalKit.metrics.TARGET_MIN) && p.h >= Math.max(75, goalKit.metrics.TARGET_MIN)));
@@ -3842,6 +3884,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const immediate = { ...goalModel, showBack: false, saveLabel: null, selectedDays: 3 };
         screen.update(immediate);
         assert.ok(!screen.parts.some(p => p.name === 'weekly-goal-save'));
+        const settingsRing = screen.parts.find(p => p.name === 'weekly-goal-summary');
+        assert.ok(settingsRing.w >= 300, 'Settings progress uses the space above the day choices');
+        checkGoalBounds(settingsRing, Array.from({ length: 7 }, (_, i) => choose(screen, `weekly-goal-${i + 1}`)), goalKit.layout.homeCentre.bottom - 24);
         const four = choose(screen, 'weekly-goal-4');
         screen.update({ ...immediate, selectedDays: 4 });
         assert.equal(choose(screen, 'weekly-goal-4'), four);
@@ -3965,7 +4010,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const select = (p, input = 'ray') => { assert.ok(p.target, `${profile}: native ${p.name}`); p.show = p.want = 1; p.target.onSelect(input); };
         const steps = [['month-prev', 'adjustMonth', -1], ['month-next', 'adjustMonth', 1], ['year-prev', 'adjustYear', -1], ['year-next', 'adjustYear', 1], ['year-dec', 'adjustYear', -10], ['year-inc', 'adjustYear', 10], ['day-prev', 'adjustDay', -1], ['day-next', 'adjustDay', 1]];
         const checkGeometry = (handle, edit) => {
-          const c = birthdayKit.layout.centre, m = birthdayKit.metrics, inner = c.w - 48, base = c.top + (edit ? 2 : 0), limit = c.bottom - 24 - m.TARGET_MIN / 2;
+          const c = birthdayKit.layout.homeCentre, m = birthdayKit.metrics, inner = c.w - 48, base = c.top + (edit ? 2 : 0), limit = c.bottom - 24 - m.TARGET_MIN / 2;
           const pitch = Math.max(m.TARGET_MIN + m.TARGET_GAP, Math.min(100, (limit - base - 120) / 4.68));
           const rows = profile === 'mobile' ? { month: base + 120, year: base + 120 + pitch, ten: base + 120 + pitch * 2, day: base + 120 + pitch * (edit ? 3 : 2), actions: Math.min(base + 588, limit) } : { month: base + 132, year: base + 232, ten: base + 232, day: base + 332, actions: Math.min(base + 547, limit) };
           const panel = find(handle, edit ? 'heading' : 'ob-panel'); assert.equal(panel.w, c.w); assert.equal(panel.x, c.x);
@@ -4329,6 +4374,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { menu.app.graphicsDevice = saved.device; menu.xr = originalXR; draw.createConicGradient = saved.conic; draw.createRadialGradient = saved.radial; }
       console.log('Avatar editor choices, preview state and disposal passed (source-only).');
     }
+    // Both Settings hosts use the full approved catalogue, not just Tide and Orbit.
+    assert.equal(api.avatarIconCategories.length, 35);
+    const approvedIds = api.avatarIconCategories.flatMap(({ label, free, premium }) => {
+      assert.equal(free.length, 3, label);
+      assert.equal(premium.length, 3, label);
+      return [...free, ...premium].map(icon => icon.id);
+    });
+    assert.equal(new Set(approvedIds).size, 210);
     // Icon is now a separate Settings screen. The host owns entitlement and selection.
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const kit = api.createKit(menu, pc, { profile }), calls = [], mobile = profile === 'mobile';
@@ -4337,8 +4390,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const tier = key => Array.from({ length: n ? 3 : 6 }, (_, i) => ({ id: `host:${n}/${key}:${i}`, draw(g,x,y,r) { assert.ok(r > 0); } }));
           return { label: `Category ${n}`, free: tier('free'), premium: tier('paid') };
         });
-        const model = freezeHome({ categories, selected: categories[0].free[0].id, premium: false, profile: { name: 'Host Athlete', sessions: 19, streak: 4 } });
-        const screen = createIconSelectorScreen({ kit, menu }, { model, actions: { chooseIcon: (...a) => calls.push(a) } });
+        let legacyDraws = 0;
+        const legacy = ['Classics', 'Nature', 'Achievements'].map(label => ({ label, free: [{ id: label, draw() { legacyDraws++; } }], premium: [] }));
+        const model = freezeHome({ categories: [...categories, ...legacy], selected: categories[0].free[0].id, premium: false, profile: { name: 'Host Athlete', sessions: 19, streak: 4 } });
+        const screen = createIconSelectorScreen({ kit, menu }, { model, actions: { chooseIcon: (...a) => calls.push(a), openAvatar() {} } });
         const find = id => { const p = screen.parts.find(p => p.name === `icon-${id}`); assert.ok(p, `${profile}: ${id}`); return p; };
         const select = p => { p.show = p.want = 1; p.target.onSelect('ray'); };
         screen.reveal();
@@ -4353,19 +4408,28 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         screen.update(model); assert.ok(paid.disabled && paid.target.disabled);
         if (mobile) select(find('tab-profile'));
         const labels = painted(find('profile')).text.map(t => t.value);
-        for (const label of ['Host Athlete', '19 sessions', '4 day streak']) assert.ok(labels.includes(label));
+        assert.ok(labels.includes('Host Athlete') && !labels.some(t => /sessions|streak/i.test(t)));
+        assert.ok(!screen.parts.some(p => p.name === 'icon-avatar'));
+        screen.update({ ...model, selected: 'Nature' }); assert.ok(legacyDraws > 0); screen.update(model);
         if (mobile) select(find('tab-list'));
-        const up = find('up'), down = find('down'), rows = screen.parts.filter(p => p.name.startsWith('icon-category-'));
+        const up = find('up'), down = find('down'), rows = () => screen.parts.filter(p => p.name.startsWith('icon-category-') && !p.hidden);
+        const owner = find('categories'); owner.show = owner.want = 1;
+        const region = api.getScrollRegions(menu).find(r => r.owner === owner); assert.ok(region);
         assert.ok(up.disabled && !down.disabled && up.x < down.x && up.y === down.y);
-        assert.ok(rows.at(-1).y + rows.at(-1).h/2 + kit.metrics.TARGET_GAP <= down.y - down.h/2 + .01);
-        const reached = new Set();
-        for (let n = 0; ; n++) {
-          assert.ok(n < categories.length);
-          for (const row of rows) reached.add(painted(row).text[0].value);
-          if (down.disabled) break;
-          select(down);
-        }
-        assert.deepEqual([...reached], categories.map(c => c.label)); select(rows.at(-1));
+        const bottom = rows().at(-1);
+        assert.ok(bottom.y + bottom.h/2 + kit.metrics.TARGET_GAP <= down.y - down.h/2 + .01);
+        const reached = new Set(), savedClock = globalThis.performance, scrollTick = [...updates].at(-1);
+        let now = 1000; globalThis.performance = { now: () => now };
+        try {
+          for (let n = 0; ; n++) {
+            assert.ok(n < categories.length);
+            for (const row of rows()) reached.add(painted(row).text[0].value);
+            if (down.disabled) break;
+            select(down);
+            for (let i = 0; i < 12; i++) { now += 50; scrollTick(); }
+          }
+        } finally { globalThis.performance = savedClock; }
+        assert.deepEqual([...reached], categories.map(c => c.label)); select(rows().at(-1));
         assert.ok(find('free-3').hidden && find('free-3').target.disabled);
         const last = find('free-2'); select(last); assert.deepEqual(calls.at(-1), [categories.at(-1).free[2].id, last, 'ray']);
         const total = calls.length;
@@ -4374,6 +4438,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         select(last); assert.equal(calls.length, total);
         screen.update(model); assert.ok(!last.disabled && !last.target.disabled);
         screen.remove(); screen.remove(); select(last); assert.equal(calls.length, total);
+        assert.ok(!api.getScrollRegions(menu).includes(region));
         const readOnly = createIconSelectorScreen({ kit, menu }, { model: { ...model, premium: true }, actions: {} });
         readOnly.reveal();
         const choices = readOnly.parts.filter(p => /^icon-(free|premium)-/.test(p.name));
@@ -4400,8 +4465,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const field = find('search-field'), focused = painted(field); assert.ok(focused.shapes.some(shape => shape.op === 'stroke' && shape.color === api.palette.highlight)); const rectangles = [], fillRect = draw.fillRect; draw.fillRect = (x, y, w, h) => rectangles.push([x, y, w, h, draw.fillStyle]); try { field.redraw(); } finally { draw.fillRect = fillRect; } assert.ok(rectangles.some(r => r[2] === 2 && r[3] === 32 && r[4] === api.palette.highlight), 'Host typing paints the native focus ring AND caret, including flat VR-metric mode');
             narrow('results');
             if (xr) {
-              assert.ok(s.parts.filter(p => p.scrollList === 'results').every(p => p.hidden && p.disabled && p.target.disabled)); for (const key of ['up', 'down']) { const p = find(`search-results-${key}`); assert.ok(p.hidden && p.disabled); } for (const key of ['prev', 'next']) assert.ok(find(`search-page-${key}`).disabled);
-              const n = calls.length; for (const p of s.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name) || /^search-results-(up|down)$/.test(p.name))) select(p); assert.equal(calls.length, n);
+              // gtj6w.1: the world keyboard floats below the panels, so XR typing keeps results usable.
+              const p = find('search-result-0'); assert.ok(!p.disabled && !p.hidden && !p.target.disabled, 'XR typing keeps results selectable');
+              select(p); assert.deepEqual(calls.at(-1), ['result', model.results[0].id, p, 'ray']);
             } else {
               let p = find('search-result-0'); assert.ok(!p.disabled && !p.hidden); select(p); assert.deepEqual(calls.at(-1), ['result', model.results[0].id, p, 'ray']); narrow('results');
               const reached = new Set(); let steps = 0;
@@ -4422,7 +4488,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const patch of [{ disabled: true }, { feed: { ...model.feed, status: 'loading' } }]) { s.update({ ...model, ...patch }); const n = calls.length; for (const p of s.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name) || /^search-results-(up|down)$/.test(p.name))) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); }
               s.update(model); assert.ok(s.parts.some(p => p.scrollList === 'results' && !p.hidden && !p.disabled), 'Flat results recover after loading');
             }
-            s.update({ ...model, typing: false }); narrow('filters'); const liveField = find('search-field'); select(liveField); assert.deepEqual(calls.at(-1).slice(0, 4), ['query', model.query, liveField, 'ray']); assert.equal(calls.at(-1).length, menu.xr.active ? 5 : 4, 'Only XR Search passes key panel bounds'); s.update({ ...model, typing: true }); assert.equal(cleanups, 0); s.remove(); s.remove(); assert.equal(cleanups, 1); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
+            s.update({ ...model, typing: false }); narrow('filters'); const liveField = find('search-field'); select(liveField); assert.deepEqual(calls.at(-1).slice(0, 4), ['query', model.query, liveField, 'ray']); assert.equal(calls.at(-1).length, 4, 'Search passes no key panel bounds'); s.update({ ...model, typing: true }); assert.equal(cleanups, 0); s.remove(); s.remove(); assert.equal(cleanups, 1); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
             const candidate = createSearchScreen({ kit: scoped, menu }, { model: { ...model, initialPanel: 'results' }, actions: {} }); for (const p of candidate.parts.filter(p => p.scrollList === 'results' || /^search-page-/.test(p.name))) { assert.ok(p.disabled); const n = calls.length; select(p); assert.equal(calls.length, n); } candidate.remove(); assert.equal(updates.size, baseline);
           } finally { scoped.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
@@ -4505,6 +4571,36 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             // Approved25 design migration: mode detail is hover-only; internal workout key is unchanged.
             assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail'), 'Settings has no visible mode-detail row'); assert.ok(painted(find('preview-workout')).text.some(t => t.value === 'Settings')); if (profile === 'mobile') assert.deepEqual(painted(find('preview-tab-workout')).text.map(t => t.value), ['Settings']);
             for (const choice of model.modes.slice(0, 2)) { const mode = seek(`preview-mode-${choice.id}`); for (const t of menu.hands.targets) t.hover = false; mode.show = mode.want = 1; mode.target.hover = mode.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.ok(tip); assert.equal(painted(tip).text.map(t => t.value).join(' '), choice.detail, 'Actual mode hover retains supplied detail'); mode.target.hover = false; api.updateV2Common(scoped, .1); } metadata();
+            // wv8t: scorer-owned copy remains a separate final line, and updates live.
+            {
+              const hoverLines = p => {
+                for (const t of menu.hands.targets) t.hover = false;
+                p.show = p.want = 1; p.target.hover = p.target.live = true;
+                api.updateV2Common(scoped, .1);
+                const tip = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
+                const lines = painted(tip).text.map(t => t.value);
+                p.target.hover = false; api.updateV2Common(scoped, .1);
+                return lines;
+              };
+              for (const scoreLine of ['0.7× score', '1.08× score', '1.11× score', '0.95× score', '0.9× score', undefined]) {
+                s.update({ ...model, modifiers: model.modifiers.map((c, i) => i ? c : { ...c, scoreLine }) });
+                const lines = hoverLines(seek(`preview-mod-${model.modifiers[0].id}`));
+                if (scoreLine) assert.equal(lines.at(-1), scoreLine, 'Supplied score copy occupies its own final line');
+                else assert.ok(lines.every(line => !line.includes('× score')), 'Omitted score copy disappears');
+              }
+              const mode = model.modes[0], chosen = model.playlist.songs[0];
+              const facts = { ...model, playlist: { ...model.playlist, songs: model.playlist.songs.map(c => c.id === chosen.id
+                ? { ...c, modeScoreLines: { [mode.id]: '1.38× score' } } : c) } };
+              s.update(facts);
+              assert.ok(hoverLines(seek(`preview-mode-${mode.id}`)).every(line => !line.includes('× score')), 'No selected song means no mode factor');
+              s.update({ ...facts, selectedSongId: chosen.id });
+              assert.equal(hoverLines(seek(`preview-mode-${mode.id}`)).at(-1), '1.38× score', 'Selected-song mode ID supplies the final line');
+              s.update({ ...model, selectedSongId: chosen.id });
+              assert.ok(hoverLines(seek(`preview-mode-${mode.id}`)).every(line => !line.includes('× score')), 'Unknown selected metadata removes the line');
+              s.update({ ...facts, selectedSongId: null });
+              assert.ok(hoverLines(seek(`preview-mode-${mode.id}`)).every(line => !line.includes('× score')), 'Playlist board has no selected-song factor');
+              s.update(model); narrow('workout');
+            }
             {
               const theme = seek('preview-theme'); assert.ok(theme.locked && model.theme.enabled); actualBadge(theme, painted(theme), m);
               assert.deepEqual(painted(theme).text.map(t => t.value), ['Use Theme'], 'Theme name stays hover-only');
@@ -4729,11 +4825,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const metadataModel = artist => ({ ...previewModel, initialPanel: 'playlist', playlist: { ...previewModel.playlist, songs: [{ ...previewModel.playlist.songs[0], artist, length: '3:44', source: { kind: 'provider', label: 'BeatSaver', mapper: metadataMapper, logo: { width: 32, height: 32 } } }] } });
             const metadataRow = () => edge.parts.find(p => p.name === 'preview-song-host-song-copy') ?? get('preview-song-host-song');
             edge.update(metadataModel(metadataArtist)); const wrappedMetadata = metadataRow(), metadataInk = painted(wrappedMetadata).text;
-            const expectedMetadata = artist => `${previewModel.playlist.songs[0].overridden ? '• ' : ''}${previewModel.playlist.songs[0].title} ${artist} ● 3:44 ${metadataMapper}`;
+            const songLevelLine = r => { const p = previewModel.settings, d = r.settings; return d && p && (d.difficulty !== p.difficulty || d.charts !== p.charts) ? ` ${['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'][d.difficulty === 'auto' ? 0 : d.difficulty]} • ${d.charts === 'beatsaver' ? 'BeatSaver' : 'AeroBeat'}` : ''; };
+            const expectedMetadata = artist => `${previewModel.playlist.songs[0].overridden ? '• ' : ''}${previewModel.playlist.songs[0].title} ${artist} ● 3:44 ${metadataMapper} BeatSaver${songLevelLine(previewModel.playlist.songs[0])}`; // cd1v7: provider under the chart author, then the song's own level when it differs
             assert.equal(metadataInk.map(t => t.value).join(' '), expectedMetadata(metadataArtist), `${profile}: full supplied title/artist/duration/provider/mapper paint without ellipsis`);
             const metadataSize = profile === 'vr' ? m.BODY : m.TEXT_MIN;
             assert.ok(wrappedMetadata.h > shortMetadataHeight && metadataInk.every(t => t.size === metadataSize && t.x + t.width <= wrappedMetadata.w - 16 + .5 && t.y + t.size * .2 <= wrappedMetadata.h + .5), 'Both measured metadata roles determine height and stay inside the native row at its existing font floor');
-            assert.ok(metadataInk.find(t => t.value.includes('glassmapper')).x === metadataInk[0].x + metadataSize + 8, 'Existing decoded provider logo reserves its full slot for wrapped copy');
+            assert.ok(metadataInk.find(t => t.value.includes('glassmapper')).x === metadataInk[0].x && metadataInk.find(t => t.value === 'BeatSaver').x === metadataInk[0].x + metadataSize + 8, 'cd1v7: chart author on its own line; the decoded provider logo reserves its full slot beside the provider name');
             const changedArtist = metadataArtist.replaceAll('Glass', 'Clear'); edge.update(metadataModel(changedArtist));
             assert.ok(metadataRow() === wrappedMetadata, 'Same-line-count metadata updates retain the native row');
             assert.equal(painted(metadataRow()).text.map(t => t.value).join(' '), expectedMetadata(changedArtist));
@@ -4892,11 +4989,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               // settle() advances owned scroll tickers, not kit reveal; current Charts owners still need show=want before input.
               const seek = (name, list, includeDisabled = false) => { for (const part of chartScreen.parts) part.show = part.want; const reached = p => includeDisabled ? !p.hidden && (!p.scrollViewports || p.scrollViewports.some(v => p.x - p.w / 2 >= v.x - .001 && p.x + p.w / 2 <= v.x + v.w + .001 && p.y - p.h / 2 >= v.y - .001 && p.y + p.h / 2 <= v.y + v.h + .001)) : wholeTarget(p); let p = find(name), n = 0; while (!reached(p)) { const viewport = p.scrollViewports?.[0]; const arrow = find(`${list}-${viewport && p.y - p.h / 2 < viewport.y ? 'up' : 'down'}`); assert.ok(!arrow.disabled && n++ < 160, `PreviewPicker/${profile}: seek ${name}`); tap(arrow); settle(); p = find(name); } return p; };
               const checkPickerGeometry = () => {
-                const names = ['provider-aerobeat', 'aerobeat-0', 'aerobeat-2', 'aerobeat-4', 'provider-beatsaver', 'beatsaver-2', 'beatsaver-4'];
+                const names = ['provider-aerobeat', 'aerobeat-0', 'aerobeat-3', 'provider-beatsaver', 'beatsaver-2', 'beatsaver-4'];
                 const rows = names.map(find);
                 for (const p of rows) assert.ok(p.target && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN, `${profile}/${p.name}: real provider hover and option targets meet native floors`);
                 for (let i = 1; i < rows.length; i++) assert.ok(rows[i].y - rows[i].h / 2 - rows[i - 1].y - rows[i - 1].h / 2 >= m.TARGET_GAP - .01, `${profile}: adjacent picker rows preserve native gaps`);
-                for (const provider of ['aerobeat', 'beatsaver']) for (const level of provider === 'aerobeat' ? [0, 2, 4] : [2, 4]) {
+                for (const provider of ['aerobeat', 'beatsaver']) for (const level of provider === 'aerobeat' ? [0, 1, 3, 4] : [2, 4]) {
                   const left = find(`${provider}-${level}`), right = find(`${provider}-${level + 1}`);
                   assert.ok(right.x - right.w / 2 - left.x - left.w / 2 >= m.TARGET_GAP - .01);
                 }
@@ -5235,7 +5332,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               }
               if (profile === 'mobile') { tap(lookup('preview-tab-playlist')); button = lookup('preview-shuffle'); }
               ready();
-              for (const next of [freezeHome({ ...facts, mode: 'host:mode-a' }), freezeHome({ ...facts, settings: { ...facts.settings, difficulty: 5 } }), freezeHome({ ...facts, modifiers: facts.modifiers.map((c, i) => i ? c : { ...c, selected: !c.selected }) }), freezeHome({ ...facts, theme: { ...facts.theme, enabled: !facts.theme.enabled } }), freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map((c, i) => i ? c : { ...c, settings: { ...c.settings, difficulty: 5 }, overridden: true }) } })]) { const old = preview.parts.slice(), targets = old.map(p => p.target), oldIcon = button.tex, oldCTA = lookup('preview-workout-cta').tex; facts = next; preview.update(facts); assert.ok(old.every((p, i) => preview.parts[i] === p && p.target === targets[i])); assert.equal(button.tex, oldIcon, 'Settings/overrides do not repaint unchanged Shuffle'); assert.equal(lookup('preview-workout-cta').tex, oldCTA, 'Supplied ready Workout never becomes Loading after host settings/overrides'); ready(); const start = uploads.length, n = calls.length, cta = lookup('preview-workout-cta'); tap(cta); const actual = calls.at(-1); assert.equal(calls.length, n + 1); assert.ok(actual.length === 4 && actual[0] === 'start' && actual[1] === facts.playlist.id && actual[2] === cta && actual[3] === 'ray'); assert.equal(uploads.length, start, 'Domain callback does not optimistically paint or invent loading'); }
+              for (const next of [freezeHome({ ...facts, mode: 'host:mode-a' }), freezeHome({ ...facts, settings: { ...facts.settings, difficulty: 5 } }), freezeHome({ ...facts, modifiers: facts.modifiers.map((c, i) => i ? c : { ...c, selected: !c.selected }) }), freezeHome({ ...facts, theme: { ...facts.theme, enabled: !facts.theme.enabled } }), freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map((c, i) => i ? c : { ...c, settings: { ...c.settings, difficulty: 5 }, overridden: true }) } })]) { const old = preview.parts.slice(), targets = old.map(p => p.target), oldIcon = button.tex, oldCTA = lookup('preview-workout-cta').tex; const levelRows = f => f.playlist.songs.map(c => Boolean(c.settings && (c.settings.difficulty !== f.settings.difficulty || c.settings.charts !== f.settings.charts))), relayout = JSON.stringify(levelRows(facts)) !== JSON.stringify(levelRows(next)); facts = next; preview.update(facts); /* cd1v7: a song gaining/losing its own level line re-lays out the rows */ if (relayout) button = lookup('preview-shuffle'); if (!relayout) assert.ok(old.every((p, i) => preview.parts[i] === p && p.target === targets[i])); if (!relayout) { assert.equal(button.tex, oldIcon, 'Settings/overrides do not repaint unchanged Shuffle'); assert.equal(lookup('preview-workout-cta').tex, oldCTA, 'Supplied ready Workout never becomes Loading after host settings/overrides'); } else assert.equal(lookup('preview-workout-cta').disabled, false, 'Supplied ready Workout stays ready after a song level re-layout'); ready(); const start = uploads.length, n = calls.length, cta = lookup('preview-workout-cta'); tap(cta); const actual = calls.at(-1); assert.equal(calls.length, n + 1); assert.ok(actual.length === 4 && actual[0] === 'start' && actual[1] === facts.playlist.id && actual[2] === cta && actual[3] === 'ray'); assert.equal(uploads.length, start, 'Domain callback does not optimistically paint or invent loading'); }
               const beforeBusy = button.tex; facts = freezeHome({ ...facts, busy: true }); preview.update(facts); assert.ok(button.disabled && button.target.disabled && lookup('preview-workout-cta').disabled); assert.notEqual(button.tex, beforeBusy, 'Native disabled transition repaints Shuffle'); count = calls.length; tap(button); tap(lookup('preview-workout-cta')); assert.equal(calls.length, count); const busyParts = preview.parts.slice(), busyPaint = uploads.length; preview.update(facts); assert.ok(busyParts.every((p, i) => preview.parts[i] === p)); assert.equal(uploads.length, busyPaint);
               facts = freezeHome({ ...facts, busy: false, start: { ...facts.start, enabled: false } }); preview.update(facts); assert.ok(!button.disabled && lookup('preview-workout-cta').disabled && lookup('preview-workout-cta').target.disabled); count = calls.length; tap(lookup('preview-workout-cta')); assert.equal(calls.length, count, 'Explicit HOST start-disabled remains authoritative'); facts = freezeHome({ ...facts, start: { ...facts.start, enabled: true } }); preview.update(facts); ready();
               const old = preview.parts.slice(), staleSelect = button.target.onSelect, reveal = scoped.reveal, remove = scoped.remove; let staged = false, retired = 0;
@@ -5832,7 +5929,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const walk = (ids = []) => { rewind(); const rows = s.parts.filter(p => p.scrollViewports), text = rows.flatMap(p => paint(p).text.map((t, i) => ({ p, t, initialY: p.y - p.h / 2 + t.y, key: `${p.id}/${i}` }))), seen = new Set(), reachable = new Set(), centered = new Set(), split = ids.filter(id => s.parts.some(p => p.name === `device-privacy-${id}-copy`)); const sample = (rest = false) => { for (const { p, t, key } of text) { const v = p.scrollViewports[0], y = p.y - p.h / 2 + t.y, x = p.x - p.w / 2 + textLeft(t); assert.ok(t.size >= m.TEXT_MIN && x >= v.x - .01 && x + t.width <= v.x + v.w + .01, 'Real recorded full-width ink stays inside native crop'); if (y - t.size * .95 >= v.y - .5 && y + t.size * .2 <= v.y + v.h + .5) seen.add(key); } if (rest) for (const id of ids) { const p = control(id), v = p.scrollViewports[0]; if (!p.hidden && !p.disabled && !p.target.disabled) { assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01); reachable.add(id); if (split.includes(id) && Math.abs(p.y - (v.y + v.h / 2)) < .001 && !centered.has(id)) { centered.add(id); native(p, 'selectPreference', id); } } } }; sample(true); let n = 0; while (arrow('down') && !arrow('down').disabled) { assert.ok(n++ < 180); const count = calls.length; select(arrow('down')); assert.equal(calls.length, count, 'Presentation arrows never invoke domain actions'); settle(() => sample()); sample(true); } assert.equal(seen.size, text.length, `${kind}/${profile}: EVERY supplied native ink line fully reachable; missing=${JSON.stringify(text.filter(r => !seen.has(r.key)).slice(0, 6).map(({ p, t, initialY }) => ({ part: p.name, value: t.value, size: t.size, initialY, estimatedTop: initialY - t.size * .95, viewportY: p.scrollViewports[0].y, viewportH: p.scrollViewports[0].h })))}`); for (const id of ids) assert.ok(reachable.has(id), `${id}: native full target reachable at rest`); for (const id of split) assert.ok(centered.has(id), `${id}: exact native centre stop reached and selected at rest`); metadata(); bounds(); };
               metadata(); bounds(); let live = model, long;
               if (kind === 'device') {
-                const panel = find('device-privacy-panel'), h = Math.min(650, c.h), header = find('device-privacy-title'), a = control(model.preferences[0].id), b = control(model.preferences[1].id), titleInk = paint(header).text[0]; assert.deepEqual([panel.x, panel.y, panel.w, panel.h, panel.depth], [c.x, Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2)), Math.min(profile === 'mobile' ? 600 : 760, scoped.layout.width - 2 * scoped.layout.inset), h, 1.8]); assert.equal(titleInk.x, 0); assert.equal(header.x - header.w / 2 - (panel.x - panel.w / 2), 24); assert.equal(titleInk.y, Math.max(48, 24 + Math.max(25, m.H3) * .95)); assert.equal(titleInk.size, Math.max(25, m.H3)); assert.ok(Math.abs(a.y - a.h / 2 - (panel.y - panel.h / 2) - 114.5) < .001); assert.ok(Math.abs(b.y - b.h / 2 - (a.y + a.h / 2) - m.TARGET_GAP) < .001); assert.ok([a, b].every(p => p.target && p.h >= m.TARGET_MIN && !p.locked && !p.premium && !p.target.locked)); for (const p of [a, b]) assert.equal(paint(p).text[0].size, Math.max(21, m.BODY)); copy(header, model.title); copy(find('device-privacy-message'), model.message); copy(find('device-privacy-back'), model.back.label);
+                const panel = find('device-privacy-panel'), h = Math.min(650, c.h), header = find('device-privacy-title'), a = control(model.preferences[0].id), b = control(model.preferences[1].id), titleInk = paint(header).text[0]; assert.deepEqual([panel.x, panel.y, panel.w, panel.h, panel.depth], [c.x, Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2)), scoped.layout.homeCentre.w, h, 1.8]); assert.equal(titleInk.x, 0); assert.equal(header.x - header.w / 2 - (panel.x - panel.w / 2), 24); assert.equal(titleInk.y, Math.max(48, 24 + Math.max(25, m.H3) * .95)); assert.equal(titleInk.size, Math.max(25, m.H3)); assert.ok(Math.abs(a.y - a.h / 2 - (panel.y - panel.h / 2) - 114.5) < .001); assert.ok(Math.abs(b.y - b.h / 2 - (a.y + a.h / 2) - m.TARGET_GAP) < .001); assert.ok([a, b].every(p => p.target && p.h >= m.TARGET_MIN && !p.locked && !p.premium && !p.target.locked)); for (const p of [a, b]) assert.equal(paint(p).text[0].size, Math.max(21, m.BODY)); copy(header, model.title); copy(find('device-privacy-message'), model.message); copy(find('device-privacy-back'), model.back.label);
                 const knob = (p, on) => { const result = paint(p); assert.ok(result.shapes.some(s => s.op === 'fill' && s.path.some(q => q.kind === 'rect' && q.w === 54 && q.h === 30))); assert.ok(result.shapes.some(s => s.op === 'fill' && s.color === '#fff' && s.path.some(q => q.kind === 'arc' && q.r === 12 && Math.abs(q.p[0] - (p.w - (on ? 71 : 95))) < .001))); assert.ok(!p.locked && !p.premium && !p.target.locked); };
                 knob(a, true); knob(b, false); native(seek(model.preferences[0].id), 'selectPreference', model.preferences[0].id); knob(a, true); native(seek(model.preferences[1].id), 'selectPreference', model.preferences[1].id); native(find('device-privacy-back'), 'back'); identical({ ...model, preferences: model.preferences.map(p => ({ ...p })), back: { ...model.back } });
                 rewind(); live = { ...live, title: 'Other privacy' }; targeted(live, ['device-privacy-title']); live = { ...live, message: 'Other message' }; targeted(live, ['device-privacy-message']); live = { ...live, preferences: live.preferences.map((p, i) => i ? p : { ...p, label: 'Other label', sub: 'Other hint', value: 'Other value', restriction: 'Other note' }) }; targeted(live, [`device-privacy-${model.preferences[0].id}`]); live = { ...live, preferences: live.preferences.map((p, i) => i ? p : { ...p, on: false }) }; targeted(live, [`device-privacy-${model.preferences[0].id}`]); kitTick(.1); kitTick(.1); knob(a, false); assert.equal(model.preferences[0].on, true, 'Frozen host truth is never flipped by input');
@@ -6064,7 +6161,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     confirm.remove(); confirm.remove(); assert.ok(resized.removing || !resized.alive);
                     assert.ok(resized.hidden || !resized.alive, 'Exit clears Confirm immediately');
                   }
-                  const panel = find('camera-menu-controls-panel'); assert.deepEqual([panel.x, panel.y, panel.w, panel.h], [c.x, c.y, c.w, c.h]); copy(panel, null); copy(find('camera-menu-controls-heading'), model.title); assert.ok(paint(find('camera-menu-controls-heading')).text.every(t => t.size === m.H2 && t.color === api.palette.text && t.font.startsWith('700 ')));
+                  const panel = find('camera-menu-controls-panel'); assert.deepEqual([panel.x, panel.y, panel.w, panel.h], [c.x, c.y, scoped.layout.homeCentre.w, c.h]); copy(panel, null); copy(find('camera-menu-controls-heading'), model.title); assert.ok(paint(find('camera-menu-controls-heading')).text.every(t => t.size === m.H2 && t.color === api.palette.text && t.font.startsWith('700 ')));
                   targetNames = model.options.map(row => `camera-menu-controls-${row.id}`); const rowParts = targetNames.map(find), frozen = JSON.stringify(model); assert.ok(s.parts.filter(p => p.target).every(p => targetNames.includes(p.name) || p === arrow('up') || p === arrow('down')));
                   for (const [i, row] of model.options.entries()) { const name = targetNames[i], p = copyPart(name), art = paint(p); copy(p, row.label + row.description); assert.ok(art.text.some(t => t.font.startsWith('700 ')) && art.text.some(t => t.font.startsWith('400 '))); assert.ok(art.text.every(t => t.color === api.palette.text && t.size === (t.font.startsWith('700 ') ? m.BODY : m.TEXT_MIN))); assert.ok(art.shapes.filter(s => s.op === 'stroke').every(s => s.stroke === api.strokeWidth(2, m))); assert.equal(art.shapes.some(s => s.op === 'fill' && s.color === api.palette.selectedFill), row.id === model.value); assert.ok(rowParts[i].w >= m.TARGET_MIN && rowParts[i].h >= Math.max(m.TARGET_MIN, m.TARGET_HAND)); if (i) assert.ok(rowParts[i].y - rowParts[i].h / 2 - (rowParts[i - 1].y + rowParts[i - 1].h / 2) >= m.TARGET_GAP - .01); native(seek(name), 'setCameraControls', row.id); }
                   assert.equal(JSON.stringify(model), frozen); identical({ ...model, options: model.options.map(row => ({ ...row })) });
@@ -6102,6 +6199,31 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { settling.clear(); animations.clear(); globalThis.setTimeout = saved.timeout; globalThis.clearTimeout = saved.clearTimeout; globalThis.setInterval = saved.interval; globalThis.clearInterval = saved.clearInterval; globalThis.performance = saved.performance; menu.xr.active = saved.xr; globalThis.innerWidth = saved.width; globalThis.innerHeight = saved.height; }
     }
     console.log('ParentEmail/ConsentStatus/ParentApproved/ChildOptions/ParentDashboard/Family/Setup/MusicRights/CameraMenuControls public native supplied copy/strict synchronous intents/source roles/borrowed images/independent contain feed/actual-XR entry/450ms settling/800ms visual burst/whole-copy paging/retained-paint/staged rollback/epoch-safe cleanup checks passed (source-only).');
+    const { createSmsScreen } = await import('@aerobeat/web-ui/screens');
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const kit = api.createKit(menu, pc, { profile }), calls = [];
+      try {
+        const actions = Object.fromEntries(['cancel', 'key', 'toggle', 'terms', 'privacy', 'submit', 'change', 'stop'].map(id => [id, (...args) => calls.push([id, ...args])]));
+        const model = { step: 'consent', available: false, saving: true, consentText: '', canSubmit: false };
+        const sms = createSmsScreen({ kit, menu }, { model, actions });
+        const get = name => sms.parts.find(p => p.name === `sms-${name}`);
+        const press = (name, ...intent) => {
+          const p = get(name); p.show = p.want = 1; assert.ok(!p.target.disabled); p.target.onSelect('ray'); assert.deepEqual(calls.pop(), intent);
+        };
+        sms.reveal({ delay: 0 });
+        assert.equal(get('panel').w, kit.layout.homeCentre.w);
+        press('cancel', 'cancel'); assert.ok(!get('send'));
+        const ready = { ...model, available: true, saving: false, consentText: 'Host consent text', tz: 'America/New_York' };
+        sms.update(ready); assert.ok(get('send').target.disabled);
+        press('consent', 'toggle'); press('terms', 'terms'); press('privacy', 'privacy');
+        for (const key of [...'1234567890', 'Clear', 'Backspace']) press(`key-${key.toLowerCase()}`, 'key', key);
+        sms.update({ ...ready, canSubmit: true }); press('send', 'submit');
+        sms.update({ ...ready, step: 'code', available: false, canSubmit: true });
+        press('change-phone', 'change'); press('confirm', 'submit');
+        sms.update({ ...ready, step: 'enabled' }); press('stop', 'stop');
+        sms.remove();
+      } finally { kit.dispose(); }
+    }
     // on5/lij use the existing real kit/canvas fixture; host services remain synthetic.
     {
       const previousPerformance = globalThis.performance; let now = 1000; globalThis.performance = { now: () => now };
@@ -6118,7 +6240,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const safeActions = Object.fromEntries(['chooseAthlete', 'setMuted', 'requestBlock', 'requestReport', 'chooseReason', 'cancel', 'confirmBlock', 'sendReport'].map(key => [key, (...args) => calls.push([key, ...args])]));
             const safeModel = freezeHome({ view: 'manage', title: 'Safety', athletes: ['host:athlete-A', 'host:athlete-B', 'host:athlete-C'].map((id, i) => ({ id, label: `Athlete ${i + 1}`, enabled: true })), selected: { id: 'host:athlete-A', label: 'Athlete 1', muted: false, blocked: false, status: 'Host status' }, reasons: [], reasonId: null, operation: null, history: [{ text: 'Host help', role: 'small', tone: 'muted' }], confirmation: [{ text: 'Host confirmation', role: 'body' }], controls: Object.fromEntries(['mute', 'block', 'report', 'cancel', 'confirm'].map(key => [key, { label: { mute: 'Mute', block: 'Block', report: 'Report', cancel: 'Cancel', confirm: 'Confirm' }[key], enabled: true }])) });
             const safety = createSafetyScreen({ kit: pageKit, menu }, { model: safeModel, actions: safeActions });
-            assert.equal(find(safety, 'safety-panel').w, profile === 'desktop' ? 1300 : pageKit.layout.centre.w); controlBounds(safety);
+            assert.equal(find(safety, 'safety-panel').w, pageKit.layout.homeCentre.w); controlBounds(safety);
             let uploaded = uploads.length; safety.update(safeModel); assert.equal(uploads.length, uploaded); const safeParts = safety.parts.slice(), safeTargets = safeParts.map(p => p.target);
             for (let i = 0; i < 3; i++) { const p = find(safety, `safety-athlete-${i}`); select(p); assert.deepEqual(calls.at(-1), ['chooseAthlete', safeModel.athletes[i].id, p, 'ray']); }
             for (const [key, action, args] of [['mute', 'setMuted', ['host:athlete-A', true]], ['block', 'requestBlock', ['host:athlete-A', 'block']], ['report', 'requestReport', ['host:athlete-A']]]) { const p = find(safety, `safety-${key}`); select(p); assert.deepEqual(calls.at(-1), [action, ...args, p, 'ray']); }
@@ -6142,7 +6264,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             assert.equal(reached.size, report.reasons.length); uploaded = uploads.length; safety.update(report); assert.equal(uploads.length, uploaded, 'Identical clipped Safety update uploads nothing');
             for (const operation of ['block', 'unblock', 'report']) {
-              const confirmation = { ...safeModel, view: 'confirm', operation, reasonId: 'host:reason/arbitrary' }; safety.update(confirmation); assert.equal(find(safety, 'safety-panel').w, profile === 'desktop' ? 760 : pageKit.layout.centre.w); controlBounds(safety);
+              const confirmation = { ...safeModel, view: 'confirm', operation, reasonId: 'host:reason/arbitrary' }; safety.update(confirmation); assert.equal(find(safety, 'safety-panel').w, pageKit.layout.homeCentre.w); controlBounds(safety);
               const yes = find(safety, 'safety-confirm-yes'), cancel = find(safety, 'safety-confirm-cancel'); for (const p of [yes, cancel]) assert.equal(p.y + p.h / 2, pageKit.layout.centre.bottom - 24); assert.ok(cancel.x + cancel.w / 2 + pageKit.metrics.TARGET_GAP <= yes.x - yes.w / 2 + .01);
               select(yes); assert.deepEqual(calls.at(-1), [operation === 'report' ? 'sendReport' : 'confirmBlock', safeModel.selected.id, operation === 'report' ? confirmation.reasonId : operation, yes, 'ray']); select(cancel); assert.deepEqual(calls.at(-1), ['cancel', safeModel.selected.id, cancel, 'ray']);
               uploaded = uploads.length; safety.update(confirmation); assert.equal(uploads.length, uploaded); const retained = safety.parts.slice(); select(yes); assert.ok(safety.parts.every((p, i) => p === retained[i]));
@@ -6155,7 +6277,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const data = createDataScreen({ kit: pageKit, menu }, { model: moreModel, actions: dataActions });
             // More's initial owner is unrevealed; native paging operates on the presented current body.
             data.reveal({ delay: 0 }); for (const part of data.parts) part.show = part.want;
-            assert.equal(find(data, 'multiplayer-panel').w, profile === 'desktop' ? 1300 : pageKit.layout.centre.w); controlBounds(data);
+            assert.equal(find(data, 'multiplayer-panel').w, pageKit.layout.homeCentre.w); controlBounds(data);
             const entries = data.parts.filter(p => p.controlId), duplicate = entries.filter(p => p.controlId === 'host:legal/duplicate'); assert.equal(duplicate.length, 2); assert.notEqual(duplicate[0].target.name, duplicate[1].target.name);
             const personal = ['delete', 'download', 'sharing'].map(id => find(data, `host:${id}`));
             const legal = [duplicate[0], find(data, 'host:policy'), duplicate[1]];
@@ -6177,7 +6299,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             for (const patch of [{ disabled: true }, { personal: moreModel.personal.map(row => ({ ...row, disabled: true })), legal: moreModel.legal.map(row => ({ ...row, disabled: true })) }]) { data.update({ ...moreModel, ...patch }); const n = calls.length; for (const p of entries) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); }
             const rightsModel = freezeHome({ view: 'download', title: 'Account data', explanation: [{ id: 'host:explanation', text: 'Host explanation only.' }], status: { id: 'host:status', text: 'Waiting host', tone: 'muted' }, review: null, confirm: null, done: { id: 'host:done', label: 'Done', available: true } });
             for (const view of ['download', 'delete-review', 'delete-confirm']) {
-              const rights = { ...rightsModel, view, review: view === 'delete-review' ? { id: 'host:review', label: 'Review deletion', available: true } : null, confirm: view === 'delete-confirm' ? { id: 'host:confirm', label: 'Delete account', available: true } : null }; data.update(rights); controlBounds(data); assert.equal(find(data, 'multiplayer-panel').w, profile === 'desktop' ? 760 : pageKit.layout.centre.w);
+              const rights = { ...rightsModel, view, review: view === 'delete-review' ? { id: 'host:review', label: 'Review deletion', available: true } : null, confirm: view === 'delete-confirm' ? { id: 'host:confirm', label: 'Delete account', available: true } : null }; data.update(rights); controlBounds(data); assert.equal(find(data, 'multiplayer-panel').w, pageKit.layout.homeCentre.w);
               const done = find(data, 'host:done'); assert.equal(done.y + done.h / 2, pageKit.layout.centre.bottom - 24); select(done, 'pointer'); assert.deepEqual(calls.at(-1), ['done', 'host:done', done, 'pointer']);
               if (view !== 'download') { const control = find(data, view === 'delete-review' ? 'host:review' : 'host:confirm'); assert.equal(control.w, Math.min(480, find(data, 'multiplayer-panel').w - 48)); assert.ok(complete(control)); uploaded = uploads.length; select(control); assert.deepEqual(calls.at(-1), [view === 'delete-review' ? 'reviewDeletion' : 'confirmDeletion', control.controlId, control, 'ray']); assert.equal(uploads.length, uploaded, 'Data action never advances review/confirmation/outcome locally'); }
               const retained = data.parts.slice(), targets = retained.map(p => p.target), redraws = new Map(); retained.forEach(p => { const draw = p.redraw; p.redraw = (...args) => { redraws.set(p, (redraws.get(p) ?? 0) + 1); return draw(...args); }; }); uploaded = uploads.length; data.update(rights); assert.equal(uploads.length, uploaded); assert.equal(redraws.size, 0);
@@ -6185,7 +6307,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             data.update({ ...rightsModel, explanation: [], status: null, review: null, confirm: null, done: null }); assert.ok(!data.parts.some(p => p.target || p.name === 'account-rights-explanation' || p.name === 'host:status'), 'Omitted controls/copy create no invented outcome or replacement action');
             const policy = { view: 'policy', title: 'Privacy policy', paragraphs: [], fullPolicy: { id: 'host:full-policy', label: 'Full policy', available: true }, done: { id: 'host:policy-done', label: 'Done', available: true } }; data.update(policy); controlBounds(data);
-            assert.equal(find(data, 'multiplayer-panel').w, profile === 'desktop' ? 1300 : pageKit.layout.centre.w); for (const [id, action] of [['host:full-policy', 'openPolicy'], ['host:policy-done', 'done']]) { const p = find(data, id); select(p); assert.deepEqual(calls.at(-1), [action, id, p, 'ray']); assert.equal(p.y + p.h / 2, pageKit.layout.centre.bottom - 24); }
+            assert.equal(find(data, 'multiplayer-panel').w, pageKit.layout.homeCentre.w); for (const [id, action] of [['host:full-policy', 'openPolicy'], ['host:policy-done', 'done']]) { const p = find(data, id); select(p); assert.deepEqual(calls.at(-1), [action, id, p, 'ray']); assert.equal(p.y + p.h / 2, pageKit.layout.centre.bottom - 24); }
             // A single long paragraph must have intermediate scroll stops, not only row boundaries.
             for (const paragraphs of [[{ id: 'host:long-paragraph', text: 'Supplied policy words only. '.repeat(120) }], Array.from({ length: 20 }, (_, i) => ({ id: `host:paragraph-${i}`, text: `Host paragraph ${i} with supplied policy words.` }))]) {
               // Long-prose publication reveals a fresh SHOW0 owner; settle its current visibility before native input.
@@ -6383,7 +6505,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const next = get('preview-songs-down'); if (next.disabled) break; assert.ok(steps++ < 100, 'Bounded full supplied song metadata remains reachable'); tap(next); settle();
           }
           const compact = value => value.replace(/\s+/g, ''), actual = [...seen].sort((a, b) => a[0] - b[0]).map(([, value]) => value).join(''), record = facts.playlist.songs[1];
-          assert.equal(compact(actual), compact(record.title + record.artist + ' ● ' + record.length + record.source.mapper), 'Full title/artist/length/mapper survives reserved audio width and native scrolling');
+          assert.equal(compact(actual), compact(record.title + record.artist + ' ● ' + record.length + record.source.mapper + (record.source.kind !== 'aerobeat' && record.source.mapper ? record.source.label : '') + (record.settings && (record.settings.difficulty !== facts.settings.difficulty || record.settings.charts !== facts.settings.charts) ? ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'][record.settings.difficulty === 'auto' ? 0 : record.settings.difficulty] + '•' + (record.settings.charts === 'beatsaver' ? 'BeatSaver' : 'AeroBeat') : '')), 'Full title/artist/length/mapper (and cd1v7 provider + own-level lines) survives reserved audio width and native scrolling');
           const retained = screen.parts.slice(), targets = retained.map(p => p.target), idle = uploads.length; screen.update(freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(r => ({ ...r })) } })); assert.equal(uploads.length, idle);
           for (let i = 0; i < 10; i++) advance();
           assert.equal(uploads.length, idle, 'Settled mode signs do not repaint during idle frames');

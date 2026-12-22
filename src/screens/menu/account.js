@@ -1,5 +1,6 @@
 // @ts-check
 // Canonical Account body. Only the host owns identity, services and shared bars.
+import { paintProfileCard } from './profile-card.js';
 import { part, text, rr, glyph, crown, coverRect, palette, FONT, wrapLines,
   strokeWidth, chevron, disableTarget, movingPart, scrollMotion, attachScrollTicker } from '../../menu-kit/index.js';
 
@@ -23,14 +24,10 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
   function buildBody(initial) {
     let snapshot = initial, dead = false, stopTick, panel;
     const before = new Set(kit.items), owned = [], bindings = [], gates = [], motions = new Set(), scrollParts = new Set();
-    const m = kit.metrics, L = kit.layout, centre = L.centre, narrow = m.id === 'mobile';
+    const m = kit.metrics, L = kit.layout, centre = L.homeCentre;
     const { BODY, TEXT_MIN, H2, H3, TARGET_MIN, TARGET_GAP } = m;
     const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2), PAD = 24, ctx = { kit, menu };
-    // Account is a full-band page, not Home's 760-wide middle column.
-    // Preserve authored desktop widths within the live flat frame's insets;
-    // MOBILE and VR retain their supplied centre/profile bounds.
-    const width = narrow || m.id === 'vr' ? centre.w
-      : Math.min(snapshot.signedIn ? 1300 : 760, L.width - 2 * L.inset);
+    const width = centre.w;
     const inner = width - PAD * 2, left = centre.x - inner / 2;
     let measureCanvas;
     const measure = () => measureCanvas ??= document.createElement('canvas').getContext('2d');
@@ -68,7 +65,10 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function card(name, x, y, w, h, draw, select, fill = 'rowFill', locked = false) {
       return kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.72, onSelect: select, locked,
-        draw: (g, W, H, it) => { rr(g, 0, 0, W, H, 16); g.fillStyle = palette[fill]; g.fill(); draw(g, W, H, it); } });
+        draw: (g, W, H, it) => {
+          if (fill) { rr(g, 0, 0, W, H, 16); g.fillStyle = palette[fill]; g.fill(); }
+          draw(g, W, H, it);
+        } });
     }
     function pageButton(name, label, x, y, w, select, unavailable, primary = false) {
       const it = kit.add({ kind: 'plate', noMat: true, name, label, x, y, w: Math.max(TARGET_MIN, w), h: TARGET_MIN, depth: 1.69,
@@ -103,8 +103,10 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       gate(it, () => read().disabled || !actions.selectAccountItem);
       return bind(it, () => { const entry = read(); it.locked = Boolean(entry.locked); return [entry.label, entry.sub, entry.value, entry.disabled, entry.locked]; });
     } });
-    const accountCard = { h: () => 170, make: (x, y, w, h) => bind(card('account-card', x, y, w, h, (g, W) => {
+    const profileHeight = Math.min(420, bottom - top - TARGET_GAP - TARGET_MIN);
+    const accountCard = { h: () => snapshot.account.icon ? profileHeight : 170, make: (x, y, w, h) => bind(card('account-card', x, y, w, h, (g, W, H) => {
       const a = snapshot.account;
+      if (a.icon) return paintProfileCard(g, W, H, m, a.icon, a.handle, a.tierLabel);
       if (a.avatar) {
         g.save(); g.beginPath(); g.arc(64, 64, 40, 0, Math.PI * 2); g.clip(); coverRect(g, a.avatar, 24, 24, 80, 80); g.restore();
       } else {
@@ -115,7 +117,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       tx(g, known(a.tierLabel), 124, 88, { weight: 400, color: palette.mutedText, max: W - 148 });
       tx(g, `Friend code ${known(a.friendCode)}`, PAD, 128, { weight: 400, max: W - PAD * 2 });
       tx(g, `Athlete score ${known(a.scoreLabel)}`, PAD, 158, { max: W - PAD * 2 });
-    }, undefined, 'cardFill'), () => { const a = snapshot.account; return [a.handle, a.initial, a.tierLabel, a.friendCode, a.scoreLabel, a.avatar]; }) };
+    }, undefined, snapshot.account.icon ? null : 'cardFill'), () => { const a = snapshot.account; return [a.handle, a.initial, a.tierLabel, a.friendCode, a.scoreLabel, a.avatar, a.icon]; }) };
     const progress = { h: () => 330, make(x, y, w, h) {
       const it = card('account-progress', x, y, w, h, (g, W) => {
         const p = snapshot.progress;
@@ -141,26 +143,15 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       return bind(it, () => { const p = snapshot.progress; return [p.dayStreak, p.weekStreak, p.totalHours, p.weekMinutes, p.totalCalories, p.disabled, p.trendsLocked, ...(p.trendPoints ?? [])]; });
     } };
     const rows = snapshot.rows.map((_, i) => rowItem(i));
-    const columns = narrow ? [[accountCard, ...rows, progress]] : [[accountCard, progress], rows.slice(0, 4), rows.slice(4)];
-    const shape = s => {
-      const old = snapshot; snapshot = s;
-      try {
-        const cw = (inner - TARGET_GAP * 2) / 3;
-        return [s.signedIn, Boolean(s.showBack), ...s.rows.flatMap(entry => [entry.id, rowLayout(inner, entry).h, rowLayout(cw, entry).h])];
-      } finally { snapshot = old; }
-    };
+    const shape = s => [s.signedIn, Boolean(s.showBack), Boolean(s.account?.icon),
+      ...s.rows.flatMap(entry => [entry.id, rowLayout(inner, entry).h])];
     const initialShape = shape(snapshot);
     function groupList(items) {
       const hs = items.map(it => it.h(inner)), tops = [];
       const total = hs.reduce((a, h) => a + h, 0) + TARGET_GAP * (hs.length - 1);
       let h = bottom - top;
       const scroll = total > h + 0.5;
-      if (scroll) {
-        const available = h - TARGET_GAP - TARGET_MIN;
-        let used = 0;
-        for (const ih of hs) { const next = used + (used ? TARGET_GAP : 0) + ih; if (next > available + 0.5) break; used = next; }
-        h = Math.min(available, Math.max(Math.min(hs[0], available), used));
-      }
+      if (scroll) h -= TARGET_GAP + TARGET_MIN;
       hs.reduce((at, ih) => { tops.push(at); return at + ih + TARGET_GAP; }, 0);
       const parts = items.map((it, i) => it.make(centre.x, top + tops[i] + hs[i] / 2, inner, hs[i]));
       if (!scroll) return;
@@ -169,7 +160,12 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       const places = parts.map(it => { it.scrollViewports = [viewport]; return movingPart(ctx, it, viewport, scrollParts); });
       const pos = v => { const i = Math.floor(v); return i >= limit ? tops[limit] : tops[i] + (tops[i + 1] - tops[i]) * (v - i); };
       const motion = scrollMotion(menu, 0, limit, n => { offset = n; }, (v, busy) => {
-        parts.forEach((it, i) => places[i](centre.x, top + tops[i] + hs[i] / 2 - pos(v), busy)); applyGates();
+        const start = pos(v);
+        parts.forEach((it, i) => {
+          const y = tops[i] - start;
+          places[i](centre.x, top + y + hs[i] / 2, busy, !busy && (y < -0.01 || y + hs[i] > h + 0.01));
+        });
+        applyGates();
       }, motions, panel, { axis: 'y', viewports: [viewport], stops: tops.slice(0, limit + 1), owner: panel, depth: parts[0]?.depth });
       const y = top + h + TARGET_GAP + TARGET_MIN / 2;
       motion.arrows = [chevron(ctx, 'account-list-up', centre.x - 55, y, 'up', false, () => motion.move(-1)),
@@ -192,13 +188,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
         card('account-guest-note', centre.x, top + 24 + TARGET_MIN + 32 + h / 2, inner, h, g => {
           lines.forEach((line, i) => tx(g, line, PAD, 18 + BODY * 0.95 + i * BODY * 1.32, { size: BODY, weight: 400, max: inner - PAD * 2 }));
         });
-      } else {
-        const cw = (inner - TARGET_GAP * (columns.length - 1)) / columns.length;
-        const heights = columns.map(c => c.reduce((n, it) => n + it.h(cw), 0) + TARGET_GAP * (c.length - 1));
-        if (!narrow && Math.max(...heights) <= bottom - top + 0.5) {
-          columns.forEach((column, k) => { let y = top; column.forEach(it => { const h = it.h(cw); it.make(left + cw / 2 + k * (cw + TARGET_GAP), y + h / 2, cw, h); y += h + TARGET_GAP; }); });
-        } else groupList(columns.flat());
-      }
+      } else groupList([accountCard, ...rows, progress]);
       if (snapshot.showBack) pageButton('back', 'Back', L.left + 220, L.footerY, 240, actions.back, () => snapshot.backDisabled || !actions.back);
       applyGates();
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
@@ -210,7 +200,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
     return { parts: owned,
       matches(next) {
         const live = kit.layout, nextShape = shape(next);
-        return kit.metrics.id === m.id && live.width === L.width && live.height === L.height && live.centre.x === centre.x && live.centre.w === centre.w && live.centre.top === centre.top && live.centre.h === centre.h
+        return kit.metrics.id === m.id && live.width === L.width && live.height === L.height && live.homeCentre.x === centre.x && live.homeCentre.w === centre.w && live.homeCentre.top === centre.top && live.homeCentre.h === centre.h
           && initialShape.length === nextShape.length && initialShape.every((v, i) => v === nextShape[i]);
       },
       update(next) {

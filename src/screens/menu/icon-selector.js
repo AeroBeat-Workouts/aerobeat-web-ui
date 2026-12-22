@@ -1,16 +1,20 @@
 import { part, panelSwitcher, NARROW, homeV2Chevron, disableTarget, T, glyph, rr,
-  palette, rowBackground, strokeWidth } from '../../menu-kit/index.js';
+  palette, rowBackground, strokeWidth, movingPart, scrollMotion, attachScrollTicker } from '../../menu-kit/index.js';
+
+import { paintProfileCard } from './profile-card.js';
 
 // Host supplies a stable catalogue (up to six icons per tier), entitlement and profile.
 // Browsing never changes the current icon. Host publishes the accepted selection.
 export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, actions }) {
-  const { categories } = model, m = kit.metrics, L = kit.layout, c = L.centre;
+  const m = kit.metrics, L = kit.layout, c = L.centre;
+  // Keep previous selections paintable without offering those collections for browsing.
+  const categories = model.categories.filter(({ label }) => !['Classics', 'Nature', 'Achievements'].includes(label));
   const mobile = m.id === 'mobile', pad = 24, gap = m.TARGET_GAP, min = m.TARGET_MIN;
   const barGap = c.top - (L.headerY + L.headerH / 2);
   const top = mobile ? c.top + NARROW.sectionH + barGap : c.top, height = c.bottom - top;
   const [list, grid, profile] = mobile ? [c, c, c] : L.columns(m.id === 'vr' ? [428, 614, 428] : [408, 614, 448]);
   const icons = category => [...category.free, ...category.premium];
-  const catalog = categories.flatMap(icons);
+  const catalog = model.categories.flatMap(icons);
   let category = categories.find(entry => icons(entry).some(icon => icon.id === model.selected)) ?? categories[0];
   const header = pad + m.H2 + 12;
   const count = Math.min(6, categories.length, Math.max(1, Math.floor((height - header - pad - min) / (min + gap))));
@@ -35,41 +39,54 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
     rr(g, line / 2, line / 2, W - line, H - line, 14);
     g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke();
   }
-  function syncList() {
-    rows.forEach(row => row.redraw());
-    arrows.forEach((arrow, i) => {
-      if (disableTarget(menu, arrow, i ? offset === limit : offset === 0)) arrow.redraw();
-    });
-  }
+  let stopList;
   function buildList() {
     const owner = panel('categories', list, () => 'Categories');
     const pitch = (height - header - pad - min) / count, h = pitch - gap;
-    for (let i = 0; i < count; i++) {
-      const entry = () => categories[offset + i];
+    const viewport = { x: list.x - list.w / 2 + pad, y: top + header, w: list.w - 2 * pad, h: count * pitch - gap };
+    const motions = new Set(), movers = new Set(), places = [];
+    let first = Math.floor(offset);
+    // Recycle the visible rows plus one entering row, as in the country list.
+    for (let i = 0; i <= count; i++) {
+      const entry = () => categories[first + i];
       const row = part(kit, `icon-category-${i}`, list.x, top + header + i * pitch + h / 2,
         list.w - 2 * pad, h, (g, W, H) => {
-          const current = entry(), active = current === category, r = Math.min(25, H * 0.38);
+          const current = entry(); if (!current) return;
+          const active = current === category, r = Math.min(25, H * 0.38);
           background(g, W, H, active);
           current.free[0].draw(g, 15 + r, H / 2, r);
           label(g, current.label, 28 + 2 * r, H / 2, m.BODY, W - 78 - 2 * r);
           if (active) glyph(g, 'check', W - 29, H / 2, 14, palette.highlight);
         }, () => {
-          if (dead) return;
+          if (dead || row.disabled || !entry()) return;
           category = entry();
           if (mobile) return changeTab('grid');
-          syncList(); gridPanel.redraw(); syncTiles();
+          rows.forEach(item => item.redraw()); gridPanel.redraw(); syncTiles();
         }, plate);
-      row.panel = owner; rows.push(row);
+      row.panel = owner; row.scrollViewports = [viewport]; rows.push(row);
+      places.push(movingPart({ menu }, row, viewport, movers));
     }
     for (const [i, direction] of ['up', 'down'].entries()) {
       const arrow = homeV2Chevron({ kit, menu }, `icon-${direction}`, list.x + (i ? 1 : -1) * Math.max(55, (min + gap) / 2),
         c.bottom - pad - min / 2, direction, false, () => {
-          if (dead) return;
-          offset = Math.max(0, Math.min(limit, offset + (i ? 1 : -1))); syncList();
+          if (!dead) motion.move(i ? 1 : -1);
         });
       arrow.panel = owner; arrows.push(arrow);
     }
-    syncList();
+    function paint(value, busy) {
+      const previous = first;
+      first = Math.floor(value);
+      places.forEach((place, i) => {
+        place(list.x, viewport.y + (i - (value - first)) * pitch + h / 2, busy, first + i >= categories.length);
+        if (previous !== first && !rows[i].hidden) rows[i].redraw();
+      });
+    }
+    const motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paint, motions, owner,
+      { axis: 'y', viewports: [viewport], pixelsPerUnit: pitch, depth: plate.depth, snap: true });
+    motion.arrows = arrows;
+    motion.reset(offset);
+    const stop = attachScrollTicker(menu, motions, movers);
+    stopList = () => { stop(); motions.clear(); movers.clear(); };
   }
   function eligible(icon, paid) {
     return !!icon && !icon.disabled && !model.disabled && typeof actions?.chooseIcon === 'function' && (!paid || model.premium === true);
@@ -125,31 +142,14 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
   }
   function buildProfile() {
     preview = panel('profile', profile, () => 'Profile preview', (g, W, H) => {
-      const { name, sessions, streak } = model.profile, inner = W - 2 * pad;
-      const footer = H - pad - min - (actions?.openAvatar ? min + gap : 0);
-      const body = footer - header - gap, mid = header + body / 2;
-      const r = Math.min(inner * 0.3, (body - m.H2 - m.BODY - 68) / 2);
-      const y = mid - (m.H2 + m.BODY + 32) / 2;
-      g.save(); g.translate(pad, header); rowBackground(g, inner, body); g.restore();
-      g.beginPath(); g.arc(W / 2, y, r + 11, 0, Math.PI * 2);
-      g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(4, m); g.stroke();
-      catalog.find(icon => icon.id === model.selected)?.draw(g, W / 2, y, r);
-      label(g, name, W / 2, y + r + 30 + m.H2 / 2, m.H2, inner - 24, 'center');
-      label(g, model.premium ? 'Premium' : 'Free', W / 2, y + r + 42 + m.H2 + m.BODY / 2, m.BODY, inner, 'center', palette.highlight);
-      g.save(); g.translate(pad, footer); rowBackground(g, inner, min);
-      label(g, `${sessions} sessions`, inner / 4, min / 2, m.TEXT_MIN, inner / 2 - 16, 'center');
-      label(g, `${streak} day streak`, inner * 0.75, min / 2, m.TEXT_MIN, inner / 2 - 16, 'center'); g.restore();
+      g.save(); g.translate(pad, header);
+      paintProfileCard(g, W - 2 * pad, H - pad - header, m, catalog.find(icon => icon.id === model.selected),
+        model.profile.name, model.premium ? 'Premium' : 'Free');
+      g.restore();
     });
-    if (actions?.openAvatar) {
-      const shortcut = part(kit, 'icon-avatar', profile.x, c.bottom - pad - min / 2, profile.w - 2 * pad, min,
-        (g, W, H) => {
-          rowBackground(g, W, H);
-          label(g, 'Avatar', W / 2, H / 2, m.BODY, W - 2 * pad, 'center');
-        }, () => { if (!dead) actions.openAvatar(); }, plate);
-      shortcut.panel = preview;
-    }
   }
   function clear() {
+    stopList?.(); stopList = undefined;
     for (const item of owned) { disableTarget(menu, item, true); kit.remove(item); }
     rows.length = tiles.length = arrows.length = 0; preview = gridPanel = undefined;
   }

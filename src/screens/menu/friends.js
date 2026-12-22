@@ -1,7 +1,7 @@
 // @ts-check
 // Authored Friends page only. The host owns domain truth, routes and shared bars.
 import { part, chevron, disableTarget, movingPart, scrollMotion, attachScrollTicker,
-  T, FONT, palette, rr, glyph, wrapLines, strokeWidth } from '../../menu-kit/index.js';
+  T, FONT, palette, rr, glyph, wrapLines, strokeWidth, profileIcon } from '../../menu-kit/index.js';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit and runtime.
@@ -36,8 +36,8 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
     const top = contentTop + (s.signedIn ? m.TARGET_MIN + m.TARGET_GAP : 24), bottom = c.bottom - PAD;
     const items = [];
     const spec = (name, label, action, args = [], disabled = false, primary = false) => ({ name, label, action, args, disabled, primary });
-    const text = (name, lines, fill = true) => items.push({ name, kind: 'text', lines, fill, specs: [] });
-    const row = (name, lines, specs, btnW = 170, reaction = false) => items.push({ name, kind: 'row', lines, specs, btnW, reaction, fill: true });
+    const text = (name, lines, fill = true, profileIconId = null) => items.push({ name, kind: 'text', lines, fill, profileIconId, specs: [] });
+    const row = (name, person, lines, specs, btnW = 170, reaction = false) => items.push({ name, kind: 'row', profileIconId: person.profileIconId, lines, specs, btnW, reaction, fill: true });
     const buttons = (name, specs, btnW = 320) => items.push({ name, kind: 'buttons', lines: [], specs, btnW });
     if (!s.signedIn) buttons('signin-row', [spec('friends-signin', 'Sign in', 'guestSignIn', [], s.signInDisabled, true)], 420);
     else if (s.section === 'activity' || s.section === 'you') {
@@ -45,8 +45,8 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
       if (s.section === 'you') items.push({ name: 'you-streaks', kind: 'progress', specs: [], lines: [], fill: true, progress: s.progress });
       for (const f of s.section === 'you' ? s.yourActivity : s.activity) {
         const name = `${s.section === 'you' ? 'you-activity' : 'activity'}-${f.id}`;
-        if (f.isYou || s.section === 'you' || !f.reactions.length) text(name, activityLines(f, m));
-        else row(name, activityLines(f, m), f.reactions.map(r => ({ ...spec(`react-${f.id}-${r.id}`, r.emoji, 'react', [f.id, r.id], Boolean(f.disabled || r.disabled)), selected: r.selected })), 90, true);
+        if (f.isYou || s.section === 'you' || !f.reactions.length) text(name, activityLines(f, m), true, f.profileIconId);
+        else row(name, f, activityLines(f, m), f.reactions.map(r => ({ ...spec(`react-${f.id}-${r.id}`, r.emoji, 'react', [f.id, r.id], Boolean(f.disabled || r.disabled)), selected: r.selected })), 90, true);
       }
     } else if (s.section === 'code') {
       items.push({ name: 'friends-code-card', kind: 'qr', lines: [line('Your friend code', m.TEXT_MIN, 400, 'mutedText'),
@@ -62,9 +62,9 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
         spec('kp-back', '⌫ Delete', 'deleteCodeKey', [], s.add.disabled), spec('kp-send', 'Send request', 'sendRequest', [s.add.value], s.add.disabled || s.add.sendDisabled, true)], Infinity);
       if (s.add.findHandleVisible) buttons('find-handle-row', [spec('friends-find-handle', 'Find by handle', 'findByHandle', [], s.add.disabled || s.add.findHandleDisabled)], 420);
     } else if (s.section === 'requests') {
-      for (const r of s.requests) row(`req-${r.id}`, [line(r.text, m.BODY, 700)], [spec(`req-accept-${r.id}`, 'Accept', 'acceptRequest', [r.id], r.disabled || r.acceptDisabled, true), spec(`req-decline-${r.id}`, 'Decline', 'declineRequest', [r.id], r.disabled || r.declineDisabled)]);
+      for (const r of s.requests) row(`req-${r.id}`, r, [line(r.text, m.BODY, 700)], [spec(`req-accept-${r.id}`, 'Accept', 'acceptRequest', [r.id], r.disabled || r.acceptDisabled, true), spec(`req-decline-${r.id}`, 'Decline', 'declineRequest', [r.id], r.disabled || r.declineDisabled)]);
     } else if (s.section === 'list') {
-      for (const f of s.friends) row(`friend-${f.id}`, [line(f.handle, m.BODY, 700), ...(f.last ? [line(`played ${f.last}`, m.TEXT_MIN, 400, 'mutedText')] : [])],
+      for (const f of s.friends) row(`friend-${f.id}`, f, [line(f.handle, m.BODY, 700), ...(f.last ? [line(`played ${f.last}`, m.TEXT_MIN, 400, 'mutedText')] : [])],
         ['Remove', 'Block', 'Report'].map(label => spec(`friend-${label.toLowerCase()}-${f.id}`, label, `${label.toLowerCase()}Friend`, [f.id], f.disabled || f[`${label.toLowerCase()}Disabled`])), 160);
     } else if (s.section === 'referrals') {
       text('friends-referrals', [...(s.referral.title ? [line(s.referral.title, m.BODY, 700, 'highlight')] : []), ...(s.referral.body ? [line(s.referral.body, m.TEXT_MIN)] : [])]);
@@ -76,7 +76,8 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
       item.textW = item.kind === 'row' && !item.stacked ? inner - n * (item.bw + m.TARGET_GAP) : inner;
       item.qrSize = Math.min(220, Math.round((inner - PAD * 2) * 0.36));
       const textWidth = item.kind === 'qr' ? inner - PAD * 3 - item.qrSize : item.textW - (item.fill ? PAD * 2 : 0);
-      item.textLayout = layoutLines(item.lines, textWidth, item.fill && item.kind !== 'qr' ? 18 : 0);
+      item.iconWidth = item.profileIconId ? PAD * 3 : 0;
+      item.textLayout = layoutLines(item.lines, textWidth - item.iconWidth, item.fill && item.kind !== 'qr' ? 18 : 0);
       item.textH = Math.max(item.kind === 'row' ? m.TARGET_MIN : 0, item.textLayout.h);
       item.h = item.kind === 'progress' ? 260 : item.kind === 'code' ? 160 : item.kind === 'qr' ? Math.max(item.qrSize, item.textLayout.h) + PAD * 2 : item.kind === 'buttons' ? m.TARGET_MIN : item.textH + (item.stacked ? m.TARGET_GAP + m.TARGET_MIN : 0);
     }
@@ -107,7 +108,7 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
     const { m, c, w, inner, top, h, tops, scroll, limit } = geo;
     const before = new Set(kit.items), owned = [], rows = [], controls = [], bodyPaint = [], motions = new Set(), moving = new Set();
     let pagePart;
-    const paintKey = item => JSON.stringify([item.lines, item.textLayout, item.value, item.progress]);
+    const paintKey = item => JSON.stringify([item.lines, item.textLayout, item.value, item.progress, item.profileIconId]);
     const viewport = { x: c.x - inner / 2, y: top, w: inner, h };
     offset = Math.min(limit, Math.max(0, offset));
     const blocked = b => b.disabled || (b.action !== 'nextCodeKeys' && !actions[b.action]) || (b.action !== 'guestSignIn' && b.action !== 'back' && (snapshot.disabled || Boolean(snapshot.restriction)));
@@ -200,8 +201,9 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
               }
               T(g, '-', PAD + 4 * (bw + 10) + 5, 112, { size: m.BODY, color: palette.text, max: 20 });
             } else {
-              const inset = live.kind === 'qr' ? PAD : live.fill ? PAD : 0;
-              live.textLayout.lines.forEach(l => T(g, l.text, inset, (live.kind === 'qr' ? PAD : 0) + l.y, { size: l.size, weight: l.weight, color: palette[l.color] ?? palette.text, max: live.kind === 'qr' ? W - PAD * 3 - live.qrSize : W - inset * 2 }));
+              const inset = live.fill ? PAD : 0;
+              if (live.profileIconId) profileIcon(live.profileIconId, true).draw(g, PAD * 2, H / 2, PAD);
+              live.textLayout.lines.forEach(l => T(g, l.text, inset + live.iconWidth, (live.kind === 'qr' ? PAD : 0) + l.y, { size: l.size, weight: l.weight, color: palette[l.color] ?? palette.text, max: live.kind === 'qr' ? W - PAD * 3 - live.qrSize : W - inset * 2 - live.iconWidth }));
               if (live.kind === 'qr' && live.qr) { g.fillStyle = '#fff'; g.fillRect(W - PAD - live.qrSize, PAD, live.qrSize, live.qrSize); g.drawImage(live.qr, W - PAD - live.qrSize, PAD, live.qrSize, live.qrSize); }
             }
           }, undefined, { kind: 'plate', noMat: true, depth: 1.72 });

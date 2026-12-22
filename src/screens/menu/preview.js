@@ -2,7 +2,7 @@
 import { rouletteArrowY } from './roulette-layout.js';
 // Native Preview body; the supplied host kit, services and persistent bars outlive it.
 import { part, text, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palette, toggle,
-  panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion,
+  panelSwitcher, hoverTip, disableTarget, movingPart, scrollMotion, profileIcon,
   homeV2Chevron, strokeWidth, lockBadgeLayout, crownBadge, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 import { createPreviewContent } from './preview-content.js';
 import { drawPreviewModeIcon, modeDurations } from './preview-mode-icons.js';
@@ -331,7 +331,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         || (provider === 'beatsaver' && (settings().beatsaverAvailable !== true
           || (settings().beatsaverDifficulties !== undefined && !settings().beatsaverDifficulties.includes(level))));
       panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
-      const W=w-48, gap=TARGET_GAP, cell=(W-gap)/2, h=TARGET_MIN;
+      const W=w-48, gap=TARGET_GAP, h=TARGET_MIN;
       const specs=[];
       for(const provider of ['aerobeat','beatsaver']) {
         const logo=()=>view.playlist.providerIcons?.[provider];
@@ -344,11 +344,17 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           hoverTip(kit,label,provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level":"Charts hand curated by the BeatSaver community",{width:440});
           return [label];
         }});
+        // A BeatSaver song whose mapper charts are not hosted yet says so (cd1v7).
+        if(provider==='beatsaver'&&settings().beatsaverPreparing===true) specs.push({height:h,make:(x,y,W,H)=>[plate('beatsaver-preparing',x,y,W,H,g=>{
+          text(g,'BeatSaver charts are still being prepared',W/2,H/2+TEXT_MIN*.36,{size:TEXT_MIN,align:'center',color:palette.mutedText,max:W-16});
+        })]});
         const levels=provider==='aerobeat'?[0,1,2,3,4,5]:[2,3,4,5];
-        for(let row=0;row<levels.length;row+=2) specs.push({height:h,make:(x,y)=>levels.slice(row,row+2).map((level,j)=>{
+        // AeroBeat's six levels take two rows of three so BeatSaver's Expert+ fits without scrolling in flat.
+        const per=provider==='aerobeat'?3:2, cw=(W-gap*(per-1))/per;
+        for(let row=0;row<levels.length;row+=per) specs.push({height:h,make:(x,y)=>levels.slice(row,row+per).map((level,j)=>{
           const value=level||'auto';
           const selected=()=>settings().charts===provider&&settings().difficulty===value;
-          return plate(`${provider}-${level}`,x+(j-.5)*(cell+gap),y,cell,h,(g,W,H)=>{
+          return plate(`${provider}-${level}`,x+(j-(per-1)/2)*(cw+gap),y,cw,h,(g,W,H)=>{
             rowBackground(g,W,H);text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider, level)?palette.disabled:selected()?palette.highlight:palette.text});
           },(p,input)=>{
             if (p.disabled || blocked(provider, level)) return;
@@ -493,12 +499,21 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           return;
         }
         const { gap, h } = titled ? slots : rowLayout(rows.length);
-        rows.forEach(([name, score, self, rank], i) => {
+        rows.forEach(([name, score, self, rank, , iconId], i) => {
           g.save(); g.translate(0, i * (h + gap)); rowBackground(g, W, h);
           const color = self ? palette.highlight : palette.text, y = h / 2 + TEXT_MIN * .36;
           g.font = `700 ${TEXT_MIN}px ${FONT}`;
           const scoreWidth = Math.min(g.measureText(score).width, W / 2 - 16);
-          text(g, `${rank ?? i + 1}   ${name}`, 16, y, { size: TEXT_MIN, color, max: W - 32 - scoreWidth - 8 });
+          const labelWidth = W - 32 - scoreWidth - 8, position = String(rank ?? i + 1);
+          const rankWidth = g.measureText(position).width, radius = Math.min(h * .4, TEXT_MIN * .65);
+          const nameOffset = rankWidth + 2 * radius + 16;
+          if (iconId && labelWidth - nameOffset >= TEXT_MIN) {
+            text(g, position, 16, y, { size: TEXT_MIN, color });
+            profileIcon(iconId, true).draw(g, 16 + rankWidth + 8 + radius, h / 2, radius);
+            text(g, name, 16 + nameOffset, y, { size: TEXT_MIN, color, max: labelWidth - nameOffset });
+          } else {
+            text(g, `${position}   ${name}`, 16, y, { size: TEXT_MIN, color, max: labelWidth });
+          }
           text(g, score, W - 16, y, { size: TEXT_MIN, align: 'right', color, max: W / 2 - 16 });
           g.restore();
         });
@@ -585,7 +600,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               () => [{ ...state()[0], locked: read().kind !== 'lane-changes' && read().locked }]);
           }
           // On phones the tabs occupy the space above the panel. Use the empty end of its heading.
-          hoverTip(kit, target, () => modifierTip(read()), isSeated(read())
+          // VR (gtj6w.3): every tip sits directly above its own control, so Seated does not anchor to the panel.
+          hoverTip(kit, target, () => [modifierTip(read()), read().scoreLine].filter(Boolean).join('\n'), isSeated(read()) && m.id !== 'vr'
             ? { anchor: group, width: 332, insideTopRight: narrow, gap: narrow ? 8 : m.TARGET_GAP } : undefined);
           return split ? [it, target] : [it];
         };
@@ -642,7 +658,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             }
           }, () => [...Object.values(read()), presentedModeSelected(view.modes, read())], () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }]);
           it.label = read().label; motion.it = it; modeAnimations.set(read().id, motion);
-          hoverTip(kit, it, () => read().reason ?? read().detail ?? read().label);
+          hoverTip(kit, it, () => [read().reason ?? read().detail ?? read().label,
+            view.playlist.songs.find(s => s.id === (ui.song ?? view.selectedSongId))?.modeScoreLines?.[read().id]].filter(Boolean).join('\n'));
           return it;
         });
     }

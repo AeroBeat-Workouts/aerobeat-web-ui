@@ -38,7 +38,7 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
       const panel = part(kit, id, x, (top + c.bottom) / 2, w, c.bottom - top, (g, W) => {
         text(g, title, INNER, INNER + hit / 2 + m.H2 * .36, { size: m.H2, color: palette.text, max: inner });
         if (!entries.length) text(g, 'No achievements', W / 2, start - top + hit / 2, { size: m.BODY, align: 'center', color: palette.mutedText, max: inner });
-      }, undefined, { v2Centre: true });
+      }, undefined, { v2Centre: true, frontFacing: m.id === 'vr' && x === wide.x });
       const places = entries.map((entry, i) => {
         const flash = entry.selected && entry.animate && !(current && model.achievements.some(a => a.id === entry.id && a.selected && a.animate));
         let phase = flash ? 12 : 0;

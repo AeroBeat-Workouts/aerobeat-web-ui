@@ -39,8 +39,8 @@ export function createFamilyScreen({ kit, menu = kit.menu }, { model, actions })
     return typeof s.childId !== 'string' || s.childId === '' || !c || c.available !== true || c.disabled !== false || typeof actions[node.control] !== 'function';
   }
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.centre, gap = m.TARGET_GAP;
-    const w = Math.min(m.id === 'desktop' ? 760 : c.w, L.width - L.inset * 2), inner = w - PAD * 2;
+    const m = kit.metrics, L = kit.layout, c = L.homeCentre, gap = m.TARGET_GAP;
+    const w = c.w, inner = w - PAD * 2;
     function lines(dest, text, width, size, weight, first, tone, x = 0, align = 'left', role = undefined) {
       const copy = wrap(text, width, size, weight, role);
       copy.forEach((text, i) => dest.push({ text, size, weight, role, y: first + i * size * 1.32, tone, x, align }));

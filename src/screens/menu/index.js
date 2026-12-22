@@ -44,6 +44,7 @@ export { buildThemeCollection, themeRewardCatalog } from './theme-collection.js'
 /** @typedef {import('./audio-contracts.js').AudioModel} AudioModel */
 /** @typedef {import('./audio-contracts.js').AudioActions} AudioActions */
 export { createAudioScreen } from './audio.js';
+export { createSmsScreen } from './sms.js';
 /** @typedef {import('./achievements-contracts.js').AchievementsModel} AchievementsModel */
 /** @typedef {import('./achievements-contracts.js').AchievementsActions} AchievementsActions */
 export { createAchievementsScreen } from './achievements.js';
