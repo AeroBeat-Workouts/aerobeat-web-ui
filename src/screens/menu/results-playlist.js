@@ -220,7 +220,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       const cells = reviewing
         ? [['Hits', fmt(song.hits ?? 0)], ['Misses', fmt(song.misses ?? 0)], ['Best combo', fmt(song.maxCombo ?? 0)],
           ['Bombs', fmt(song.bombs ?? 0), song.bombs > 0], ['Walls', fmt(song.walls ?? 0), song.walls > 0],
-          ['Fever', `${Math.round(100 * (song.feverShare ?? 0))}%`]]
+          ['Fever', known(song.feverShare) ? `${Math.round(100 * song.feverShare)}%` : '—']]
         : [['Best combo', fmt(song.maxCombo ?? w.maxCombo)], ['Hits', fmt(song.hits ?? w.hits)], ['Misses', fmt(song.misses ?? w.misses)]];
       nodes.push({ key: `results-song-${i}`, h: rowH + (showStats ? statsH + gap * .5 : 0), draw: (g, W, H) => songRow(g, W, H, song, showStats ? cells : null) });
     });
