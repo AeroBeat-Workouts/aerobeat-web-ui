@@ -61,7 +61,8 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     const label = ink(s.status.label, INK + shift, 43, inner - shift - 40 - percentW - (percentW ? 20 : 0), m.BODY, 700, error ? 'error' : 'text');
     const percent = ink(s.status.percent, inner - INK, 43, percentW || 1, m.BODY, 700, error ? 'muted' : 'highlight', 'right');
     const trackY = Math.max(64, bottomInk([...label, ...percent]) + 8);
-    const hintSize = m.id === 'vr' ? m.BODY : m.TEXT_MIN;
+    // The queued hint (queue position and wait) is key copy: BODY on every surface.
+    const hintSize = m.id === 'vr' || s.phase === 'queued' ? m.BODY : m.TEXT_MIN;
     const hintBaseline = m.id === 'vr' ? trackY + 16 + m.TARGET_GAP + hintSize : 118 + trackY - 64;
     const hint = ink(s.status.hint, INK + shift, hintBaseline, inner - shift - 40, hintSize, 400, 'muted');
     const progressH = Math.max(130, bottomInk([...label, ...percent, ...hint]) + 4, trackY + 16);
