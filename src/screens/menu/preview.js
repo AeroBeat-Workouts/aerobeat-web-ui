@@ -447,35 +447,40 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           const h = Math.min(H, TEXT_MIN * 18);
           rowBackground(g, W, h);
           const center = (label, y, size, color) => text(g, label, W / 2, y * h, { size, color, align: 'center', max: W - 24 });
-          const audienceCopy = audience !== 'personal' ? progress.audienceCopy?.[audience] : null;
-          const copy = audienceCopy ?? (progress.kind !== 'scores' && !progress.empty ? progress : null);
+          const personal = audience === 'personal';
+          const hasScore = personal && (progress.best?.value != null || (titled && progress.last?.value != null));
+          const copy = !hasScore && (progress.audienceCopy?.[audience] ?? (progress.kind !== 'scores' && !progress.empty ? progress : null));
+          // Only legacy playlist snapshots may fall back to the playlist cover.
+          const state = progress.completionState;
+          const done = state == null && (!titled || progress.playlistBoard) ? view.playlist.completed
+            : state === 'completed' ? true : state === 'not-completed' ? false : null;
+          const showRing = personal && typeof done === 'boolean';
+          if (showRing) {
+            const scale = titled ? h * .005 : h * .011;
+            g.save(); g.translate(titled && progress.completions ? W * .12 : W / 2, h * (titled ? .895 : .205)); g.scale(scale, scale);
+            g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
+            g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.strokeStyle = done ? palette.highlight : palette.mutedText; g.lineWidth = 2.4; g.stroke();
+            if (done) {
+              g.fillStyle = palette.highlight; g.fill(); g.strokeStyle = palette.panelFill;
+              g.beginPath(); g.moveTo(-6, 0); g.lineTo(-1.5, 5); g.lineTo(7, -6); g.stroke();
+            }
+            g.restore();
+          }
           if (copy) {
             const title = wholeLines(copy.label, W - 24, BODY);
             const detail = wholeLines(copy.detail, W - 24, TEXT_MIN);
             const titleH = title.length * BODY * 1.3, detailH = detail.length * TEXT_MIN * 1.3;
-            const copyTop = Math.max(12, (h - titleH - TARGET_GAP - detailH) / 2);
+            const copyTop = Math.max(showRing && !titled ? h * .4 : 12, (h - titleH - (detail.length ? TARGET_GAP : 0) - detailH) / 2);
             title.forEach((line, i) => text(g, line, W / 2, copyTop + BODY + i * BODY * 1.3,
               { size: BODY, color: palette.text, align: 'center' }));
             detail.forEach((line, i) => text(g, line, W / 2, copyTop + titleH + TARGET_GAP + TEXT_MIN + i * TEXT_MIN * 1.3,
               { size: TEXT_MIN, color: palette.mutedText, align: 'center' }));
-          } else if (audience !== 'personal') {
+          } else if (!personal) {
             center('No results yet', .5, BODY, palette.text);
           } else {
-            const done = view.playlist.completed === true;
-            if (!titled || progress.playlistBoard) {
-              const scale = titled ? h * .005 : h * .011;
-              g.save(); g.translate(titled && progress.completions ? W * .12 : W / 2, h * (titled ? .895 : .205)); g.scale(scale, scale);
-              g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
-              g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.strokeStyle = done ? palette.highlight : palette.mutedText; g.lineWidth = 2.4; g.stroke();
-              if (done) {
-                g.fillStyle = palette.highlight; g.fill(); g.strokeStyle = palette.panelFill;
-                g.beginPath(); g.moveTo(-6, 0); g.lineTo(-1.5, 5); g.lineTo(7, -6); g.stroke();
-              }
-              g.restore();
-            }
             if (titled) {
-              if (!attempts.some(({ key }) => progress[key]?.value != null)) {
-                center(progress.playlistBoard && done ? 'Completed' : 'No results yet', .5, BODY, palette.text);
+              if (!hasScore) {
+                center(done ? 'Completed' : 'No results yet', .5, BODY, palette.text);
               }
               for (const { key, label, y } of attempts) {
                 const value = progress[key]?.value;
@@ -489,11 +494,11 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             center(progress.name ? `${progress.name} ● Personal Best` : 'Personal Best', .45, BODY, palette.text);
             if (progress.best?.value != null || done) {
               center(progress.best?.value ?? 'Completed', .66, m.H1, palette.highlight);
-              center(progress.best?.detail ?? view.playlist.completedOn ?? '', .77, TEXT_MIN, palette.mutedText);
+              center(progress.best?.detail ?? (done ? view.playlist.completedOn : null) ?? '', .77, TEXT_MIN, palette.mutedText);
               center(progress.completions ?? '', .92, BODY, palette.text);
             } else {
               center('No results yet', .65, H2, palette.text);
-              center('Finish this playlist to score.', .8, TEXT_MIN, palette.mutedText);
+              if (done === false) center('Finish this playlist to score.', .8, TEXT_MIN, palette.mutedText);
             }
           }
           return;

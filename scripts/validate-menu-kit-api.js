@@ -4748,6 +4748,29 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 preview.update(complete); assert.ok(ink('-board').includes('Completed'));
                 preview.update({ ...complete, progress: { ...complete.progress, playlistBoard: false } });
                 assert.ok(ink('-board').includes('No results yet'), 'A song named Playlist never inherits the playlist check');
+                const ring = () => painted(item('-board')).shapes.find(s => s.op === 'stroke' && s.path[0]?.kind === 'arc')?.color;
+                assert.equal(ring(), undefined);
+                const loading = { label: 'Loading results…', detail: '' };
+                const failure = { label: 'Results unavailable', detail: 'Try again later.' };
+                for (const playlistBoard of [false, true]) {
+                  const progress = { ...complete.progress, playlistBoard, completionState: 'completed' };
+                  preview.update({ ...complete, progress });
+                  assert.deepEqual(ink('-board'), ['Completed']); assert.equal(ring(), api.palette.highlight);
+                  for (const personal of [loading, failure]) {
+                    preview.update({ ...complete, progress: { ...progress, audienceCopy: { personal } } });
+                    assert.equal(ink('-board').join(' '), [personal.label, personal.detail].filter(Boolean).join(' '));
+                    assert.equal(ring(), api.palette.highlight, 'Known completion survives a score read failure');
+                  }
+                  for (const completionState of ['not-completed', 'loading', 'failed']) {
+                    preview.update({ ...complete, progress: { ...next.progress, playlistBoard, completionState, audienceCopy: { personal: failure } } });
+                    assert.deepEqual(ink('-board'), ['Personal Best', '98 765', 'Latest', '12 345']);
+                    assert.equal(ring(), completionState === 'not-completed' ? api.palette.mutedText : undefined);
+                  }
+                }
+                preview.update({ ...complete, progress: { ...complete.progress, friends: [], global: [], audienceCopy: { friends: loading, global: loading } } });
+                for (const tab of ['-friends', '-global']) {
+                  tap(tab); assert.equal(ink('-board').join(' '), loading.label); assert.equal(ring(), undefined);
+                }
                 tap('-global');
                 preview.update({ ...next, busy: true }); tap('-right'); assert.deepEqual(steps, [[-1], [1]]);
                 preview.update({ ...next, progress: { ...next.progress, boardTitle: 'Mr. Blue Sky', boardCanCycle: false } });
@@ -4804,10 +4827,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             select(find('preview-results-personal'));
             assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, value: '54 321' } }), ['Personal Best', '54 321', 'Host best day']);
-            assert.deepEqual(publishScore({ ...model.progress, best: null }), emptyScore);
+            assert.deepEqual(publishScore({ ...model.progress, best: null, completionState: 'not-completed' }), emptyScore);
+            assert.deepEqual(publishScore({ ...model.progress, best: null, completionState: 'failed' }), ['Personal Best', 'No results yet']);
             assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, detail: null } }), ['Personal Best', '98 765']);
             let uploaded = uploads.length; const fade = boardParts.map(p => [p.disabled, p.fade]); s.update(live); assert.equal(uploads.length, uploaded); boardParts.forEach((p, i) => assert.deepEqual([p.disabled, p.fade], fade[i]));
-            s.update({ ...model, mode: 'host:unknown-mode', progress: { kind: 'scores', last: null, best: null } }); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail')); assert.deepEqual(painted(board).text.map(t => t.value), emptyScore, 'Unknown mode and null cells invent no score');
+            s.update({ ...model, mode: 'host:unknown-mode', progress: { kind: 'scores', last: null, best: null, completionState: 'not-completed' } }); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail')); assert.deepEqual(painted(board).text.map(t => t.value), emptyScore, 'Unknown mode and null cells invent no score');
             for (const progress of [{ label: 'Guest progress', detail: 'Sign in to view scores' }, { kind: 'copy', label: 'Not played yet', detail: 'Start a workout' }]) { s.update({ ...model, progress }); assert.deepEqual(painted(board).text.map(t => t.value), [progress.label, progress.detail]); }
             {
               const progress = { kind: 'copy', label: 'Not played yet', detail: 'Your last and best scores will appear here.' };
