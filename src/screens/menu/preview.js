@@ -1,4 +1,5 @@
 // @ts-check
+import { drawPlaylistAward, turn } from './results-playlist.js';
 import { rouletteArrowY } from './roulette-layout.js';
 // Native Preview body; the supplied host kit, services and persistent bars outlive it.
 import { part, text, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palette, toggle,
@@ -411,6 +412,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const boardDisabled = () => view.busy || Boolean(actions.signIn && audience === 'global');
       const rankings = () => audience === 'global' ? view.progress.global
         : audience === 'friends' && !actions.signIn ? view.progress.friends : null;
+      const twoScores = () => titled && !view.progress.playlistBoard;
       const personalH = Math.min(bodyH, TEXT_MIN * 18);
       const attempts = [{ key: 'best', label: 'Personal Best', y: .32 }, { key: 'last', label: 'Latest', y: .72 }];
       // A titled board keeps ten stable slots, so a date always tracks its painted score.
@@ -448,6 +450,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           rowBackground(g, W, h);
           const center = (label, y, size, color) => text(g, label, W / 2, y * h, { size, color, align: 'center', max: W - 24 });
           const personal = audience === 'personal';
+          const compact = twoScores();
           const hasScore = personal && (progress.best?.value != null || (titled && progress.last?.value != null));
           const copy = !hasScore && (progress.audienceCopy?.[audience] ?? (progress.kind !== 'scores' && !progress.empty ? progress : null));
           // Only legacy playlist snapshots may fall back to the playlist cover.
@@ -455,9 +458,16 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           const done = state == null && (!titled || progress.playlistBoard) ? view.playlist.completed
             : state === 'completed' ? true : state === 'not-completed' ? false : null;
           const showRing = personal && typeof done === 'boolean';
-          if (showRing) {
-            const scale = titled ? h * .005 : h * .011;
-            g.save(); g.translate(titled && progress.completions ? W * .12 : W / 2, h * (titled ? .895 : .205)); g.scale(scale, scale);
+          const award = personal && progress.playlistBoard && progress.award;
+          if (award?.grade) {
+            const ring = Math.min(W * .82, h * .37);
+            g.save(); g.translate(0, h * .205 - ring / 2);
+            drawPlaylistAward(g, W, ring, Number.isFinite(award.accuracy) ? turn(award.accuracy) : null,
+              award.feverKept === true, 0, award.grade);
+            g.restore();
+          } else if (showRing) {
+            const scale = compact ? h * .005 : h * .011;
+            g.save(); g.translate(compact && progress.completions ? W * .12 : W / 2, h * (compact ? .895 : .205)); g.scale(scale, scale);
             g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
             g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.strokeStyle = done ? palette.highlight : palette.mutedText; g.lineWidth = 2.4; g.stroke();
             if (done) {
@@ -466,11 +476,11 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             }
             g.restore();
           }
-          if (copy) {
+          if (copy && !copy.empty) {
             const title = wholeLines(copy.label, W - 24, BODY);
             const detail = wholeLines(copy.detail, W - 24, TEXT_MIN);
             const titleH = title.length * BODY * 1.3, detailH = detail.length * TEXT_MIN * 1.3;
-            const copyTop = Math.max(showRing && !titled ? h * .4 : 12, (h - titleH - (detail.length ? TARGET_GAP : 0) - detailH) / 2);
+            const copyTop = Math.max(showRing && !compact ? h * .42 : 12, (h - titleH - (detail.length ? TARGET_GAP : 0) - detailH) / 2);
             title.forEach((line, i) => text(g, line, W / 2, copyTop + BODY + i * BODY * 1.3,
               { size: BODY, color: palette.text, align: 'center' }));
             detail.forEach((line, i) => text(g, line, W / 2, copyTop + titleH + TARGET_GAP + TEXT_MIN + i * TEXT_MIN * 1.3,
@@ -478,7 +488,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           } else if (!personal) {
             center('No results yet', .5, BODY, palette.text);
           } else {
-            if (titled) {
+            if (compact) {
               if (!hasScore) {
                 center(done ? 'Completed' : 'No results yet', .5, BODY, palette.text);
               }
@@ -491,10 +501,11 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               center(progress.completions ?? '', .92, TEXT_MIN, palette.text);
               return;
             }
-            center(progress.name ? `${progress.name} ● Personal Best` : 'Personal Best', .45, BODY, palette.text);
-            if (progress.best?.value != null || done) {
-              center(progress.best?.value ?? 'Completed', .66, m.H1, palette.highlight);
-              center(progress.best?.detail ?? (done ? view.playlist.completedOn : null) ?? '', .77, TEXT_MIN, palette.mutedText);
+            const completed = progress.best?.value != null || done;
+            center(progress.name ? `${progress.name} ● Personal Best` : 'Personal Best', completed ? .49 : .45, BODY, palette.text);
+            if (completed) {
+              center(progress.best?.value ?? 'Completed', .685, m.H1, palette.highlight);
+              center(progress.best?.detail ?? (done ? view.playlist.completedOn : null) ?? '', .79, TEXT_MIN, palette.mutedText);
               center(progress.completions ?? '', .92, BODY, palette.text);
             } else {
               center('No results yet', .65, H2, palette.text);
@@ -537,7 +548,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       }
       for (const { key, y } of attempts) {
         dateTip(key, x, personalH * y - m.H1 * .36, inner * .75, m.H1 * 1.2, () =>
-          audience === 'personal' && view.progress[key]?.value != null ? view.progress[key].detail : null);
+          audience === 'personal' && twoScores() && view.progress[key]?.value != null ? view.progress[key].detail : null);
       }
       for (let i = 0; i < 10; i++) {
         dateTip(i, x + inner / 4, i * (slots.h + slots.gap) + slots.h / 2, inner / 2, slots.h,

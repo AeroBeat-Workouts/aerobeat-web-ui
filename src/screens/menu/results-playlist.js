@@ -43,6 +43,13 @@ function sequence(songs) {
   });
 }
 
+export function drawPlaylistAward(g, W, ring, position, fever, seconds, grade) {
+  if (position != null) drawRing(g, W / 2, ring / 2, ring, position, fever, seconds);
+  const size = ring * (grade.length > 1 ? .32 : .42) * (fever ? 1 + .05 * pulse(seconds) : 1);
+  T(g, grade, W / 2, ring / 2 + size * .2, { size, align: 'center',
+    color: fever ? rainbow(g, W / 2 - size * .4, ring / 2, size * .8) : palette.highlight });
+}
+
 function drawRing(g, cx, cy, size, position, fever, seconds) {
   const lap = Math.min(5, Math.floor(position)), fill = position >= 6 ? 1 : position - lap;
   const radius = size * (.42 + (fever ? .012 * pulse(seconds) : 0)), width = size * .065, start = -Math.PI / 2;
@@ -199,12 +206,8 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
         const position = step ? step.from + (step.to - step.from) * t : target;
         const fever = done && w.feverAward === true;
         const accuracy = done ? w.accuracy : fromTurn(position);
-        drawRing(g, W / 2, ring / 2, ring, position, fever, seconds);
-        // While counting the letter never shows S; S appears only at rest, for a perfect run.
         const grade = done ? w.grade : workoutGrade(accuracy);
-        const size = ring * (grade.length > 1 ? .32 : .42) * (fever ? 1 + .05 * pulse(seconds) : 1);
-        T(g, grade, W / 2, ring / 2 + size * .2, { size, align: 'center',
-          color: fever ? rainbow(g, W / 2 - size * .4, ring / 2, size * .8) : palette.highlight });
+        drawPlaylistAward(g, W, ring, position, fever, seconds, grade);
         T(g, percent(accuracy), W / 2, ring * .76, { size: Math.max(m.TEXT_MIN, ring * .1), align: 'center', color: palette.text });
         const points = step ? step.points + step.score * t : w.score;
         fitText(g, fmt(done ? w.score : points), W / 2, ring + pointsH * .72, { size: m.H1 * 1.4, align: 'center', color: palette.text, max: W });

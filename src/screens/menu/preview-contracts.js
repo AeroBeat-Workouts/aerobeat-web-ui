@@ -33,10 +33,10 @@
  * @typedef {Readonly<{id:string,name:string,summary:string,artwork:import('./contracts.js').CoverArtwork|null,largeArtwork?:()=>import('./contracts.js').CoverArtwork|null|undefined,saved:boolean|null,providerIcons?:Partial<Record<PreviewCharts,CanvasImageSource|null>>,shuffled?:boolean|null,unavailableSkippedCount:number,songs:ReadonlyArray<PreviewSong>,creator?:string|null,length?:string|null,description?:string|null,completed?:boolean|null,completedSongCount?:number|null,completedOn?:string|null,reportOptions?:ReadonlyArray<PreviewReportOption>}>} PreviewPlaylist
  * @typedef {Readonly<{enabled:boolean,locked:boolean,name:string,artwork:CanvasImageSource|null,disabled:boolean,available?:boolean,reason?:string|null}>} PreviewTheme
  * @typedef {Readonly<{label:string,value:string|null,detail:string|null}>} PreviewScoreCell
- * @typedef {Readonly<{kind?:'copy',label:string,detail:string}>} PreviewProgressCopy
+ * @typedef {Readonly<{kind?:'copy',empty?:boolean,label:string,detail:string}>} PreviewProgressCopy
  * @typedef {ReadonlyArray<readonly [string,string,boolean,number?,(string|null)?,string?]>} PreviewRankings
  * @typedef {Readonly<{kind:'scores',name?:string,completions?:string,last:PreviewScoreCell|null,best:PreviewScoreCell|null,friends?:PreviewRankings,global?:PreviewRankings}>} PreviewProgressScores
- * @typedef {(PreviewProgressCopy|PreviewProgressScores) & Readonly<{boardTitle?:string,boardCanCycle?:boolean,playlistBoard?:boolean,completionState?:'completed'|'not-completed'|'loading'|'failed',audienceCopy?:Partial<Record<'personal'|'friends'|'global',PreviewProgressCopy>>}>} PreviewProgress
+ * @typedef {(PreviewProgressCopy|PreviewProgressScores) & Readonly<{boardTitle?:string,boardCanCycle?:boolean,playlistBoard?:boolean,award?:Readonly<{grade:string,accuracy:number|null,feverKept:boolean}>|null,completionState?:'completed'|'not-completed'|'loading'|'failed',audienceCopy?:Partial<Record<'personal'|'friends'|'global',PreviewProgressCopy>>}>} PreviewProgress
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,

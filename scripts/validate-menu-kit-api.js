@@ -860,6 +860,7 @@ const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {},
   lineTo(...args) { let payload = ['lineTo', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
   strokeRect(...args) { let payload = ['strokeRect', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); }, setLineDash() {}, quadraticCurveTo() {}, bezierCurveTo() {},
   closePath() {}, fillText(text) { textDraws.push([text, this.fillStyle]); }, measureText(text) { return { width: String(text).length * 8 }; },
+  createConicGradient() { return { addColorStop() {} }; },
   createLinearGradient() { return { addColorStop() {} }; } };
 let recordedFont;
 Object.defineProperty(g, 'font', { get() { return recordedFont; }, set(value) { if (typeof value === 'string') { if (!fontpayloadcache.has(value)) fontpayloadcache.set(value, value); value = fontpayloadcache.get(value); } recordedFont = value; fontWrites.push(value); } });
@@ -4755,7 +4756,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 for (const playlistBoard of [false, true]) {
                   const progress = { ...complete.progress, playlistBoard, completionState: 'completed' };
                   preview.update({ ...complete, progress });
-                  assert.deepEqual(ink('-board'), ['Completed']); assert.equal(ring(), api.palette.highlight);
+                  assert.deepEqual(ink('-board'), playlistBoard ? ['Personal Best', 'Completed'] : ['Completed']);
+                  assert.equal(ring(), api.palette.highlight);
                   for (const personal of [loading, failure]) {
                     preview.update({ ...complete, progress: { ...progress, audienceCopy: { personal } } });
                     assert.equal(ink('-board').join(' '), [personal.label, personal.detail].filter(Boolean).join(' '));
@@ -4763,9 +4765,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   }
                   for (const completionState of ['not-completed', 'loading', 'failed']) {
                     preview.update({ ...complete, progress: { ...next.progress, playlistBoard, completionState, audienceCopy: { personal: failure } } });
-                    assert.deepEqual(ink('-board'), ['Personal Best', '98 765', 'Latest', '12 345']);
+                    assert.deepEqual(ink('-board'), playlistBoard ? ['Personal Best', '98 765', 'Host best day']
+                      : ['Personal Best', '98 765', 'Latest', '12 345']);
                     assert.equal(ring(), completionState === 'not-completed' ? api.palette.mutedText : undefined);
                   }
+                }
+                for (const feverKept of [false, true]) {
+                  preview.update({ ...complete, progress: { ...next.progress, playlistBoard: true, completionState: 'completed',
+                    award: { grade: 'A+', accuracy: 97, feverKept }, completions: '4 completions' } });
+                  assert.deepEqual(ink('-board'), ['A+', 'Personal Best', '98 765', 'Host best day', '4 completions']);
+                  date('best', null); date('last', null);
                 }
                 preview.update({ ...complete, progress: { ...complete.progress, friends: [], global: [], audienceCopy: { friends: loading, global: loading } } });
                 for (const tab of ['-friends', '-global']) {
