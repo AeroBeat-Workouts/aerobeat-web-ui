@@ -59,9 +59,9 @@ export function paint(g,i) {
     eyes(6.5,-19);
     shape('M-4 -10 Q0 -6 4 -10',null,2.2);
   } else if (i===1) { // Clownfish beside an anemone
-    for (let x=-36; x<=36; x+=9) {
-      tube(`M${x} 44 Q${x-5} 32 ${x+2} 23`,'#ff5fb4',9,5);
-      oval(x+2,23,3.5,3.5,'#ffd0ee');
+    for (let x=-30; x<=34; x+=16) {
+      tube(`M${x} 46 Q${x-6} 34 ${x+2} 25`,'#ff5fb4',13,8);
+      oval(x+2,25,4.5,4.5,'#ffd0ee');
     }
     bubble(24,-26,4); bubble(30,-16,2.5);
     const orange = blend('#ffb13d','#ff5a14');
@@ -74,8 +74,8 @@ export function paint(g,i) {
     shape('M4 -24 Q12 -4 4 16 H11 Q18 -4 11 -24Z',cream,2.5);
     g.restore();
     draw(body,null,3);
-    oval(17,-7,5,6,ink);
-    oval(15.5,-9,2,2,'white');
+    oval(16,-7,6,7,ink);
+    oval(14.2,-9.4,2.4,2.4,'white');
     oval(18,3,3,2,pink);
     shape('M19 -0 Q22 3 25 -1',null,2.2);
   } else if (i===2) { // Octopus
@@ -94,12 +94,12 @@ export function paint(g,i) {
     eyes(9,-6);
     pair(() => oval(16,4,3.5,2,pink));
     shape('M-5 5 Q0 10 5 5',null,2.4);
-  } else if (i===3) { // Shark, cool shades and a golden glint
+  } else if (i===3) { // Shark with a big grin and sparkles
     g.fillStyle='rgba(160,230,255,.13)';
     g.fill(new Path2D('M-30 -40 L-16 -40 L2 40 L-20 40Z M6 -40 L16 -40 L34 40 L16 40Z'));
     bubble(-27,-10,3.5); bubble(-31,-20,2.2); bubble(29,-14,2.8);
     const grey = blend('#c3d3e8','#5b6f8f');
-    shape('M-8 -14 Q0 -42 15 -35 Q8 -24 10 -13Z',grey,3);
+    shape('M-8 -14 Q2 -46 20 -44 Q10 -30 12 -13Z',blend('#6f84a8','#3b4d70'),3);
     pair(() => shape('M21 9 Q38 15 36 27 Q28 23 19 20Z',grey,3));
     const body = oval(0,6,28,24,grey);
     g.save(); g.clip(body);
@@ -110,11 +110,7 @@ export function paint(g,i) {
     shape('M-14 13 Q0 28 14 13 Q0 17 -14 13Z',ink,2);
     shape('M-10 14.6 L-7.5 19 L-5 15.8 M5 15.8 L7.5 19 L10 14.6',cream);
     pair(() => oval(19,13,3.5,2.2,pink));
-    pair(() => shape('M2 -8 H21 Q22 5 11 6 Q2 5 2 -8Z',ink,2));
-    shape('M-3 -6 Q0 -8 3 -6',null,3);
-    g.strokeStyle='#7ff3ff';
-    pair(() => shape('M15 -5 L9 2',null,2));
-    g.strokeStyle=ink;
+    pair(() => { oval(10,-3,6,7,ink); oval(8.2,-5.4,2.4,2.4,'white'); });
     sparkle(16,-26,6); sparkle(-22,-25,4); sparkle(28,-4,3);
   } else { // Dolphin rising from a sunset sea with a splash
     const blue = blend('#5cc0ff','#1f4fc0');
@@ -126,8 +122,8 @@ export function paint(g,i) {
     draw(body,null,3);
     oval(-4,-21,4.5,2.5,'rgba(255,255,255,.35)');
     shape('M4 6 Q0 16 7 19 Q10 12 9 5Z',blue,2.5);
-    oval(10,-16,5,6,ink);
-    oval(8.5,-18,2,2,'white');
+    oval(10,-16,6,7,ink);
+    oval(8.2,-18.4,2.4,2.4,'white');
     shape('M17 -11 Q19 -6 24 -6.5 Q28 -7 30.5 -8.5',null,2.2);
     oval(11,-6,3.5,2.2,pink);
     shape('M-40 25 Q-28 19 -18 25 Q-6 31 4 25 Q16 19 28 25 Q34 28 40 25 V42 H-40Z',blend('#9ff7ff','#1a8fe0'),3);

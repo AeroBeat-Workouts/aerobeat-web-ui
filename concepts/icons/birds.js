@@ -68,24 +68,26 @@ export function paint(g,i) {
       blend('#5dffb4','#008a86'),3);
     shape('M-15 -2 C-11 5 -4 8 1 9 C0 3 -5 -2 -10 -3Z','#ff3c8e');
     shape('M-3 10 C3 13 9 15 13 15 C9 11 4 9 -1 8Z',cream);
-    shape('M-17 -12 L-32 8 L-15 -7Z',ink,1.6);
-    oval(-9,-11,5,6,ink);
-    oval(-10.5,-13,2,2,'white');
-    oval(-1,-3,3,2,pink);
+    shape('M-17 -12 L-33 9 L-14 -6Z',ink,1.6);
+    oval(-8,-11,12,11,blend('#5dffb4','#00a890'),3);
+    oval(-6,-5,7,5,cream);
+    oval(-9,-13,5,6,ink);
+    oval(-10.5,-15,2,2,'white');
+    oval(-1,-6,3.5,2.2,pink);
     g.restore();
     g.strokeStyle='#2f9e4c';
     shape('M-25 26 Q-22 34 -14 40',null,3.2);
     g.strokeStyle=ink;
     oval(-16,32,5,2.5,'#58d16c',1.8);
-    for (let k=0; k<5; k++) at(-25,20,k*1.2566,1,() => oval(0,-6,4,6,blend('#ffe066','#ff5a3c'),2));
-    oval(-25,20,3.5,3.5,'#ffd23f',2);
+    for (let k=0; k<5; k++) at(-25,20,k*1.2566,.8,() => oval(0,-6,4,6,blend('#ffe066','#ff5a3c'),2));
+    oval(-25,20,2.8,2.8,'#ffd23f',2);
   } else if (i===2) { // Peacock
     for (let k=0; k<9; k++) {
       at(0,12,(k-4)*.36,1,() => {
         shape('M0 0 Q-12.4 -27.6 0 -46 Q12.4 -27.6 0 0Z',blend('#5ff59a','#0f8a6a'),2);
-        oval(0,-35,6.5,7.5,gold,1.8);
-        oval(0,-35,4.4,5.2,'#18b3b8');
-        oval(0,-34.5,2.4,2.8,'#1c2a8f');
+        oval(0,-35,5,6,gold,1.6);
+        oval(0,-35,3.4,4.2,'#18b3b8');
+        oval(0,-34.6,1.8,2.2,'#2a5fa8');
       });
     }
     twinkle(-30,-20,.7,'#fff3a0'); twinkle(31,-17,.55,'#fff3a0');
@@ -99,6 +101,7 @@ export function paint(g,i) {
     }
     oval(0,-4,17.5,16.5,blue,3);
     pair(() => shape('M11 -14 Q17 -16 17 -8 Q14 -11 11 -14Z',cream));
+    oval(0,-2,14,11,cream);
     eyes(7,-5);
     pair(() => oval(12,4,3.5,2.2,pink));
     shape('M-4 3 Q0 1 4 3 L0 10Z',gold,2);
@@ -111,8 +114,8 @@ export function paint(g,i) {
     pair(() => shape('M16 22 Q22 27 26 24 M10 30 Q17 35 22 31 M24 33 Q29 37 32 33',null,2));
     shape('M-17 12 Q-22 -8 -14 -20 Q0 -31 14 -20 Q22 -8 17 12 Q0 18 -17 12Z',blend('#ffffff','#e3e8ff'),3);
     shape('M-17 11 L-12 17 L-7 12 L-2 18 L2 12 L7 18 L12 12 L17 16',blend('#ffffff','#e3e8ff'),2.5);
-    eyes(8,-6);
-    pair(() => shape('M3 -13 L14 -16',null,3));
+    pair(() => { oval(8,-5,6,7,ink); oval(6.2,-7.4,2.4,2.4,'white'); });
+    pair(() => shape('M3 -15 Q8 -17 14 -15',null,2.6));
     pair(() => oval(13,4,3.5,2.2,pink));
     shape('M-7 0 Q0 -4 7 0 Q9 9 0 17 Q-9 9 -7 0Z',gold,2.5);
     shape('M-3 12 Q0 15 3 12',null,1.8);
