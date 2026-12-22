@@ -12,12 +12,12 @@
  * Modifier multipliers are already included in the scores.
  * @typedef {Readonly<{title:string,artist?:string|null,cover?:object|null,seconds?:number|null,
  * playedSeconds?:number|null,partial?:boolean,accuracy:number,score:number,grade?:string,
- * hits?:number,misses?:number,maxCombo?:number,bombs?:number,walls?:number,feverShare?:number,
- * keptFever:boolean,feverIntervals:ReadonlyArray<readonly [number,number]>}>} ResultsSong
+ * hits?:number,misses?:number,maxCombo?:number,bombs?:number,walls?:number,feverShare?:number|null,
+ * keptFever:boolean,feverIntervals:ReadonlyArray<readonly [number,number]>|null}>} ResultsSong
  * @typedef {Readonly<{name:string,note:string,multiplier:number}>} ResultsModifier
  * @typedef {Readonly<{name:string,seconds:number,score:number,accuracy:number,grade:string,
  * maxCombo:number,hits:number,misses:number,calories?:number|null,bombs:number,walls:number,
- * perfect:boolean,feverShare:number,feverAward:boolean,songs:ReadonlyArray<ResultsSong>,
+ * perfect:boolean,feverShare:number|null,feverAward:boolean,songs:ReadonlyArray<ResultsSong>,
  * modifiers?:ReadonlyArray<ResultsModifier>,multiplier?:number}>} ResultsWorkout
  * @typedef {Readonly<{
  * playlistId:string|null,title?:string|null,status?:string|null,workout?:ResultsWorkout|null,

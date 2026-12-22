@@ -16,11 +16,8 @@ const times = x => `×${Number(x.toFixed(2))}`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const known = n => Number.isFinite(n);
 export const FEVER_TIP = 'You kept the fever going for at least half the playlist!';
-// The ring fills 90% of the way quickly, then eases slowly into its resting point.
-export const FAST_SECONDS = 1.7, SLOW_SECONDS = 1.9, CONFETTI_SECONDS = 4.2;
-const SETTLED = FAST_SECONDS + SLOW_SECONDS;
-const easeInOut = k => .5 - Math.cos(Math.PI * k) / 2;
-const easeOut = k => 1 - (1 - k) ** 4;
+export const CONFETTI_SECONDS = 4.2;
+const clamp = n => Math.max(0, Math.min(1, n));
 
 /** Ring position in letter bands: each band fills one full revolution, so A and A+ stay visible. */
 export function turn(accuracy) {
@@ -32,12 +29,18 @@ function fromTurn(position) {
   const i = Math.min(5, Math.floor(position));
   return thresholds[i] + (position - i) * (thresholds[i + 1] - thresholds[i]);
 }
-/** Ring position after `seconds`: 90% of the way fast, the final 10% slowly. */
-export function settle(target, seconds) {
-  const split = target * .9;
-  if (seconds < FAST_SECONDS) return split * easeInOut(Math.max(0, seconds) / FAST_SECONDS);
-  if (seconds < SETTLED) return split + (target - split) * easeOut((seconds - FAST_SECONDS) / SLOW_SECONDS);
-  return target;
+// Each song adds its share of the playlist average. Spend equal time per
+// revolution even for narrow grades, plus enough time to read each new row.
+function sequence(songs) {
+  let sum = 0, score = 0, time = 0;
+  return songs.map(song => {
+    const from = turn(sum / songs.length), start = time, points = score;
+    sum += song.accuracy;
+    score += song.score;
+    const to = turn(sum / songs.length);
+    time += .52 + .62 * (to - from);
+    return { start, end: time, from, to, points, score: song.score };
+  });
 }
 
 function drawRing(g, cx, cy, size, position, fever, seconds) {
@@ -151,6 +154,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
   const ctx = { kit, menu };
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
   // One clock for the whole screen lifetime so a rebuild (cover load, Review) never replays the ring.
+  const steps = sequence(model.workout.songs), SETTLED = steps.at(-1)?.end ?? 0;
   const clock$ = { start: null, seconds: reduced ? SETTLED + CONFETTI_SECONDS : 0 };
   let current, removed = false, shown = false, options, reviewing = false, offset = 0;
 
@@ -190,7 +194,9 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     const ringPart = kit.add({ kind: 'plate', noMat: true, name: 'results-ring', x: left.x, y: ringY, w: ring, h: ring + pointsH,
       depth: 1.72, live: true, draw: (g, W) => {
         const seconds = clock$.seconds, done = seconds >= SETTLED;
-        const position = done ? target : settle(target, seconds);
+        const step = steps.find(step => seconds < step.end);
+        const t = step ? (seconds - step.start) / (step.end - step.start) : 1;
+        const position = step ? step.from + (step.to - step.from) * t : target;
         const fever = done && w.feverAward === true;
         const accuracy = done ? w.accuracy : fromTurn(position);
         drawRing(g, W / 2, ring / 2, ring, position, fever, seconds);
@@ -200,7 +206,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
         T(g, grade, W / 2, ring / 2 + size * .2, { size, align: 'center',
           color: fever ? rainbow(g, W / 2 - size * .4, ring / 2, size * .8) : palette.highlight });
         T(g, percent(accuracy), W / 2, ring * .76, { size: Math.max(m.TEXT_MIN, ring * .1), align: 'center', color: palette.text });
-        const points = target > 0 ? w.score * position / target : w.score;
+        const points = step ? step.points + step.score * t : w.score;
         fitText(g, fmt(done ? w.score : points), W / 2, ring + pointsH * .72, { size: m.H1 * 1.4, align: 'center', color: palette.text, max: W });
       } });
     ringPart.panel = leftPanel;
@@ -220,7 +226,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       const cells = reviewing
         ? [['Hits', fmt(song.hits ?? 0)], ['Misses', fmt(song.misses ?? 0)], ['Best combo', fmt(song.maxCombo ?? 0)],
           ['Bombs', fmt(song.bombs ?? 0), song.bombs > 0], ['Walls', fmt(song.walls ?? 0), song.walls > 0],
-          ['Fever', `${Math.round(100 * (song.feverShare ?? 0))}%`]]
+          ['Fever', known(song.feverShare) ? `${Math.round(100 * song.feverShare)}%` : '—']]
         : [['Best combo', fmt(song.maxCombo ?? w.maxCombo)], ['Hits', fmt(song.hits ?? w.hits)], ['Misses', fmt(song.misses ?? w.misses)]];
       nodes.push({ key: `results-song-${i}`, h: rowH + (showStats ? statsH + gap * .5 : 0), draw: (g, W, H) => songRow(g, W, H, song, showStats ? cells : null) });
     });
@@ -287,7 +293,11 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
           T(g, label, W / 2, H / 2 + m.BODY * .36, { size: m.BODY, align: 'center', color, max: W - 4 * m.BODY });
         }, onSelect: (p, input) => {
           if (dead || removed || !p.alive || p.removing || p.hidden || p.disabled) return;
-          if (key === 'review') { reviewing = !reviewing; offset = 0; install(model); }
+          if (key === 'review') {
+            clock$.seconds = Math.max(clock$.seconds, SETTLED + CONFETTI_SECONDS);
+            clock$.start = null;
+            reviewing = !reviewing; offset = 0; install(model);
+          }
           else if (!blocked()) actions.home?.(p, input);
         } });
       it.panel = listPanel;
@@ -339,12 +349,18 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
         if (shown) kit.reveal([confetti], { delay: 0, stagger: 0 });
       }
     }
+    // Opacity is a material property: never repaint a song texture to fade it.
+    function fadeRows() {
+      for (const { it, i } of rows) it.fade = it.baseFade = clamp((clock$.seconds - (steps[i]?.start ?? SETTLED - .2)) / .2);
+    }
+    fadeRows();
     let previous = -Infinity;
     const animation = { owner: ringPart, tick(now) {
-      if (ringPart.show < .99 || now - previous < 1000 / 30) return;
+      if (ringPart.show < .99 || listPanel.show < .99 || now - previous < 1000 / 30) return;
       previous = now;
       clock$.start ??= now - clock$.seconds * 1000;
       clock$.seconds = (now - clock$.start) / 1000;
+      if (!settledOnce) fadeRows();
       ringPart.redraw();
       if (clock$.seconds >= SETTLED) settled();
       if (confetti) {
@@ -353,7 +369,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       }
       if (clock$.seconds >= SETTLED && !confetti && w.feverAward !== true) motions.delete(animation);
     } };
-    motions.add(animation);
+    if (!reduced) motions.add(animation);
     if (clock$.seconds >= SETTLED) settled();
     motion.reset(Math.min(offset, stops.length - 1));
     stopTick = attachScrollTicker(menu, motions, moving);
