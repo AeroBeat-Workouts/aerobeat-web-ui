@@ -3311,8 +3311,6 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const p of rows) {
                 assert.equal(p.w, p.h); assert.ok(p.w >= m.TARGET_MIN);
                 const v = p.scrollViewports[0];
-                const bookmark = find(p.name.replace('result-', 'bookmark-'));
-                assert.equal(bookmark.target.disabled, p.target.disabled, 'Bookmark follows full-cover clipping');
                 if (p.hidden) { assert.ok(p.target.disabled); continue; }
                 assert.ok(p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01);
                 if (p.y - p.h / 2 < v.y - .01 || p.y + p.h / 2 > v.y + v.h + .01) {
@@ -3358,13 +3356,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.ok(cover.shapes.some(shape => check(shape) && shape.path.filter(p => p.kind === 'line').length === 2));
             assert.ok(!painted(rows[1]).shapes.some(check));
             assert.ok(!s.parts.some(p => !p.hidden && painted(p).text.some(t => t.value.includes('14 supplied results'))), 'No result count in Search header');
-            const mark = find('search-bookmark-0');
-            assert.ok(mark.x < rows[0].x && mark.y < rows[0].y && mark.depth < rows[0].depth);
-            assert.ok(!painted(mark).shapes.some(check));
-            select(mark);
-            assert.deepEqual(calls, [['bookmark', records[0].id, mark, 'ray']], 'Bookmark does not open Preview');
+            // Derrick, Dec 22: no bookmark on Search results, even when a host still supplies one (81zk4).
+            assert.ok(!s.parts.some(p => /bookmark/i.test(`${p.name} ${p.label ?? ''}`)), 'Search results have no bookmark part');
             const published = { ...model(14), results: records.map((r, i) => i ? r : { ...r, bookmarked: true, name: 'Published supplied name' }) }; s.update(published);
-            assert.ok(painted(mark).shapes.some(check));
             retained.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, targets[i]); });
             for (const direction of ['down', 'up']) { const arrow = find(`search-results-${direction}`); let moves = 0; while (!arrow.disabled && moves++ < 14) { select(arrow); assert.ok(rows.filter(p => !p.hidden).every(p => p.disabled)); settle(); capacity(14); } assert.ok(arrow.disabled); }
             assert.equal(rows.filter(p => !p.hidden && !p.disabled).length, expected);

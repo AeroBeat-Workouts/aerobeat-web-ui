@@ -1,7 +1,6 @@
 // @ts-check
 import { attachScrollTicker, clipped, coverRect, disableTarget, FONT, homeV2Chevron,
   movingPart, palette, rr, scrollMotion, strokeWidth, text } from '../../menu-kit/index.js';
-import { drawBookmark } from './bookmark-icon.js';
 import { createPlaylistHover } from './playlist-hover.js';
 
 function duration(record) {
@@ -39,7 +38,7 @@ function drawCover(g, W, H, record, metrics) {
 
 // Search owns the surrounding panel and rebuilds the grid when result identities change.
 export function createSearchGrid({ kit, menu, x, width, top, bottom, records, onSelect,
-  owner, disabled, busy, hidden, toggleBookmark, canContinue, onContinue, initialRow = 0, onRowChange, arrowY }) {
+  owner, disabled, busy, hidden, canContinue, onContinue, initialRow = 0, onRowChange, arrowY }) {
   const read = records, hoverCards = new Set();
   const ctx = { kit, menu }, { TARGET_GAP: gap, TARGET_MIN: hit } = kit.metrics;
   const columns = Math.max(2, Math.min(4, Math.floor((width + gap) / (210 + gap))));
@@ -91,27 +90,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       return playlist;
     };
     tile.hoverPanel = owner; hoverCards.add(tile);
-    const placeTile = movingPart(ctx, tile, viewport, movers);
-    const inset = (side - hit) / 2;
-    const bookmark = toggleBookmark && kit.add({ kind: 'plate', noMat: true, name: `search-bookmark-${i}`, panel: owner,
-      x: cx - inset, y: tile.y - inset, w: hit, h: hit, depth: 1.69,
-      draw(g, W, H) {
-        const selected = record().bookmarked === true;
-        rr(g, 4, 4, W - 8, H - 8, 14); g.fillStyle = palette.panelFill; g.fill();
-        g.strokeStyle = g.fillStyle = selected ? palette.highlight : palette.text;
-        g.lineWidth = strokeWidth(2.5, kit.metrics); g.lineJoin = g.lineCap = 'round';
-        drawBookmark(g, W / 2, H / 2, selected);
-      },
-      onSelect(part, input) {
-        if (!removed && !part.disabled && !busy() && !record().disabled) toggleBookmark(record().id, part, input);
-      } });
-    if (bookmark) { bookmark.label = 'Bookmark'; bookmark.scrollViewports = [viewport]; }
-    const placeBookmark = bookmark && movingPart(ctx, bookmark, viewport, movers);
-    function place(x, y, moving, absent) {
-      placeTile(x, y, moving, absent);
-      placeBookmark?.(x - inset, y - inset, tile.disabled || record().disabled, absent || typeof record().bookmarked !== 'boolean');
-    }
-    tiles.push({ tile, bookmark, place, cx, index, last: record() });
+    tiles.push({ tile, place: movingPart(ctx, tile, viewport, movers), cx, index, last: record() });
   }
   if (limit || onContinue) {
     const dx = (hit + gap) / 2;
@@ -133,7 +112,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       motion.paint();
       tiles.forEach((entry, i) => {
         const next = read()[i];
-        if (next !== entry.last) { entry.last = next; entry.tile.redraw(); entry.bookmark?.redraw(); }
+        if (next !== entry.last) { entry.last = next; entry.tile.redraw(); }
       });
     },
     remove() {
