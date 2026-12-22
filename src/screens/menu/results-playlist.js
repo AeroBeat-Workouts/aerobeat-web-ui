@@ -351,7 +351,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     }
     // Opacity is a material property: never repaint a song texture to fade it.
     function fadeRows() {
-      for (const { it, i } of rows) it.fade = clamp((clock$.seconds - (steps[i]?.start ?? SETTLED - .2)) / .2);
+      for (const { it, i } of rows) it.fade = it.baseFade = clamp((clock$.seconds - (steps[i]?.start ?? SETTLED - .2)) / .2);
     }
     fadeRows();
     let previous = -Infinity;
