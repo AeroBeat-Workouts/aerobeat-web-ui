@@ -4178,8 +4178,163 @@ function Fn(e, t) {
 	}), s("M-28 -14L-12 -4L0 -26L12 -4L28 -14L20 17L0 23L-20 17Z", i, 3), s("M-20 9L0 14L20 9L19 16L0 21L-19 16Z", "#c35a28"), s("M0 -14L10 0L0 14L-10 0Z", "#21e7ca", 3), s("M0 -11V0H-7Z", n), s("M0 11V0H7Z", "#086995"), c(0, -27, 4, n, 2)), e.restore();
 }
 //#endregion
+//#region concepts/icons/birds.js
+var In = /* @__PURE__ */ t({
+	names: () => Ln,
+	paint: () => Rn
+}), Ln = [
+	"Hoot",
+	"Zip",
+	"Plume",
+	"Summit"
+];
+function Rn(e, t) {
+	let n = "#211a40", r = "#fff9e9", i = "#ff7696", a = "#ffc42e";
+	function o(t, n) {
+		let r = e.createLinearGradient(0, -30, 0, 32);
+		return r.addColorStop(0, t), r.addColorStop(1, n), r;
+	}
+	function s(t, n, r) {
+		return n && (e.fillStyle = n, e.fill(t)), r && (e.lineWidth = r, e.stroke(t)), t;
+	}
+	let c = (e, t, n) => s(new Path2D(e), t, n);
+	function l(e, t, n, r, i, a) {
+		let o = new Path2D();
+		return o.ellipse(e, t, n, r, 0, 0, Math.PI * 2), s(o, i, a);
+	}
+	function u(t) {
+		t(), e.save(), e.scale(-1, 1), t(), e.restore();
+	}
+	function d(e, t) {
+		for (let r of [-e, e]) l(r, t, 5, 6, n), l(r - 1.5, t - 2, 2, 2, "white");
+	}
+	function f(t, n, r, i, a) {
+		e.save(), e.translate(t, n), e.rotate(r), e.scale(i, i), a(), e.restore();
+	}
+	let p = (e, t, n, r) => f(e, t, 0, n, () => c("M0 -6 Q1 -1 6 0 Q1 1 0 6 Q-1 1 -6 0 Q-1 -1 0 -6Z", r)), m = [
+		["#120d4f", "#5b4bd6"],
+		["#6a3fd8", "#ffb6d8"],
+		["#3a0f7a", "#ff8fc8"],
+		["#2f7ae5", "#ffd59a"]
+	][t];
+	if (e.save(), e.lineJoin = e.lineCap = "round", e.strokeStyle = n, e.clip(l(0, 0, 40, 40, o(...m))), t === 0) {
+		l(-28, -18, 7, 7, "#fff1a8"), l(-25, -20, 6, 6, o(...m)), p(28, -23, .8, r), p(32, -6, .5, r), p(-31, 4, .45, r), c("M-40 29 Q0 23 40 30 V40 H-40Z", o("#a8673e", "#5b2e22"), 3);
+		let e = o("#c88a57", "#6e3b2b");
+		u(() => c("M21 -4 Q36 12 22 27 Q16 12 21 -4Z", "#7b4430", 3)), c("M-24 0 Q-26 -24 -19 -32 L-9 -21 Q0 -24 9 -21 L19 -32 Q26 -24 24 0 Q24 29 0 30 Q-24 29 -24 0Z", e, 3), l(0, 19, 12, 10, o("#ffe6c2", "#f2ac72")), c("M-6 15 L-3 18 L0 15 L3 18 L6 15 M-4 21 L-1 24 M4 21 L1 24", null, 2), c("M0 -12 C-9 -24 -27 -17 -23 -4 C-21 7 -7 9 0 4 C7 9 21 7 23 -4 C27 -17 9 -24 0 -12Z", r);
+		for (let e of [-10, 10]) l(e, -5, 8.5, 8.5, "#ffcb3a", 2.5), l(e, -5, 5.5, 5.5, n), l(e - 2, -7.5, 2.2, 2.2, "white");
+		u(() => l(18, 6, 3.5, 2.2, i)), c("M-4 3 Q0 1 4 3 L0 11Z", "#ff9a22", 2), u(() => {
+			l(7, 29, 3, 3, "#ffb523", 2), l(13, 29, 3, 3, "#ffb523", 2);
+		});
+	} else if (t === 1) {
+		e.strokeStyle = "#ffffff", c("M14 -36 Q30 -30 34 -14 M20 -38 Q36 -32 39 -18", null, 2.2), e.strokeStyle = n;
+		for (let [t, n] of [[-1.35, .3], [-1.05, .45]]) e.save(), e.globalAlpha = n, f(4, -9, t, 1, () => l(17, 0, 18, 7, "#e9fff8")), e.restore();
+		f(4, -9, -.75, 1, () => l(16, 0, 17, 7, o("#e9fff8", "#7fe8d0"), 2.6)), c("M15 6 L35 17 L27 20 L33 29 L19 20Z", o("#1fc7a8", "#0a5f6a"), 3), c("M-8 -21 C4 -21 5 -9 15 2 L22 13 Q18 19 12 17 C2 15 -12 8 -16 -1 C-20 -10 -17 -21 -8 -21Z", o("#5dffb4", "#008a86"), 3), c("M-15 -2 C-11 5 -4 8 1 9 C0 3 -5 -2 -10 -3Z", "#ff3c8e"), c("M-3 10 C3 13 9 15 13 15 C9 11 4 9 -1 8Z", r), c("M-17 -12 L-32 8 L-15 -7Z", n, 1.6), l(-9, -11, 4.5, 5, n), l(-10.5, -13, 1.6, 1.6, "white"), l(-3, -5, 3, 2, i), e.strokeStyle = "#2f9e4c", c("M-25 26 Q-22 34 -14 40", null, 3.2), e.strokeStyle = n, l(-16, 32, 5, 2.5, "#58d16c", 1.8);
+		for (let e = 0; e < 5; e++) f(-25, 20, e * 1.2566, 1, () => l(0, -6, 4, 6, o("#ffe066", "#ff5a3c"), 2));
+		l(-25, 20, 3.5, 3.5, "#ffd23f", 2);
+	} else if (t === 2) {
+		for (let [e, t, n] of [[
+			11,
+			46,
+			35
+		], [
+			8,
+			33,
+			24
+		]]) for (let r = 0; r < e; r++) f(0, 12, (r - (e - 1) / 2) * (e === 11 ? .29 : .36), 1, () => {
+			c(`M0 0 Q-${t * .27} -${t * .6} 0 -${t} Q${t * .27} -${t * .6} 0 0Z`, o("#5ff59a", "#0f8a6a"), 2.2), l(0, -n, 6.5, 7.5, a, 1.8), l(0, -n, 4.4, 5.2, "#18b3b8"), l(0, -n + .5, 2.4, 2.8, "#1c2a8f");
+		});
+		p(-30, -20, .7, "#fff3a0"), p(31, -17, .55, "#fff3a0");
+		let t = o("#4cc3ff", "#1b3cb6");
+		c("M-11 4 Q-18 20 -15 40 H15 Q18 20 11 4Z", t, 3), c("M-5 22 L0 27 L5 22 M-7 31 L0 36 L7 31", null, 2), e.strokeStyle = n;
+		for (let e of [
+			-6,
+			0,
+			6
+		]) c(`M0 -14 L${e} -25`, null, 2), l(e * 1.15, -26, 2.7, 2.7, "#3fd6ff", 1.6);
+		l(0, -3, 13, 12, t, 3), u(() => c("M6 -9 Q12 -12 13 -5 Q10 -7 6 -9Z", r));
+		for (let e of [-5.5, 5.5]) l(e, -3, 3.4, 4, n), l(e - 1, -4.5, 1.3, 1.3, "white");
+		u(() => l(9, 4, 2.8, 1.8, i)), c("M-3.5 1 Q0 -.5 3.5 1 L0 6Z", a, 1.8), e.strokeStyle = a, l(0, 0, 38.5, 38.5, null, 3);
+	} else l(22, -16, 9, 9, "#fff1a8"), c("M-40 22 L-23 -3 L-15 7 L3 -19 L22 7 L30 -1 L40 12 V40 H-40Z", o("#c8d2ff", "#5b4fb0")), c("M-23 -3 L-28 4 L-24 2 L-21 5Z M3 -19 L-4 -9 L1 -11 L4 -7 L8 -11 L11 -7Z", r), c("M-38 40 Q-36 16 -16 11 Q0 15 16 11 Q36 16 38 40Z", o("#a8653a", "#4a2416"), 3), u(() => c("M16 22 Q22 27 26 24 M10 30 Q17 35 22 31 M24 33 Q29 37 32 33", null, 2)), c("M-17 12 Q-22 -8 -14 -20 Q0 -31 14 -20 Q22 -8 17 12 Q0 18 -17 12Z", o("#ffffff", "#e3e8ff"), 3), c("M-17 11 L-12 17 L-7 12 L-2 18 L2 12 L7 18 L12 12 L17 16", o("#ffffff", "#e3e8ff"), 2.5), d(8, -6), u(() => c("M3 -13 L14 -16", null, 3)), u(() => l(13, 4, 3.5, 2.2, i)), c("M-7 0 Q0 -4 7 0 Q9 9 0 17 Q-9 9 -7 0Z", a, 2.5), c("M-3 12 Q0 15 3 12", null, 1.8), e.strokeStyle = a, l(0, 0, 38.5, 38.5, null, 3);
+	e.restore();
+}
+//#endregion
+//#region concepts/icons/marine.js
+var zn = /* @__PURE__ */ t({
+	names: () => Bn,
+	paint: () => Vn
+}), Bn = [
+	"Shelly",
+	"Reef",
+	"Inky",
+	"Fin",
+	"Splash"
+];
+function Vn(e, t) {
+	let n = "#211a40", r = "#fff9e9", i = "#ff7696";
+	function a(t, n) {
+		let r = e.createLinearGradient(0, -30, 0, 32);
+		return r.addColorStop(0, t), r.addColorStop(1, n), r;
+	}
+	function o(t, n, r) {
+		return n && (e.fillStyle = n, e.fill(t)), r && (e.lineWidth = r, e.stroke(t)), t;
+	}
+	let s = (e, t, n) => o(new Path2D(e), t, n);
+	function c(e, t, n, r, i, a) {
+		let s = new Path2D();
+		return s.ellipse(e, t, n, r, 0, 0, Math.PI * 2), o(s, i, a);
+	}
+	function l(t) {
+		t(), e.save(), e.scale(-1, 1), t(), e.restore();
+	}
+	function u(e, t) {
+		for (let r of [-e, e]) c(r, t, 5, 6, n), c(r - 1.5, t - 2, 2, 2, "white");
+	}
+	function d(e, t, n) {
+		c(e, t, n, n, "rgba(255,255,255,.3)"), c(e - n * .35, t - n * .35, n * .3, n * .3, "white");
+	}
+	function f(e, t, n) {
+		let i = n * .25;
+		s(`M${e} ${t - n} Q${e + i} ${t - i} ${e + n} ${t} Q${e + i} ${t + i} ${e} ${t + n} Q${e - i} ${t + i} ${e - n} ${t} Q${e - i} ${t - i} ${e} ${t - n}Z`, r);
+	}
+	function p(t, r, i, a) {
+		s(t, null, i), e.strokeStyle = r, s(t, null, a), e.strokeStyle = n;
+	}
+	let m = [
+		["#0a6fc2", "#5ff0e0"],
+		["#0b3f9a", "#3fd3ff"],
+		["#2a2b9e", "#45e0ff"],
+		["#06164a", "#1f86e0"],
+		["#3c9bff", "#d2fbff"]
+	][t];
+	if (e.save(), e.lineJoin = e.lineCap = "round", e.strokeStyle = n, e.clip(c(0, 0, 40, 40, a(...m))), t === 0) {
+		let e = a("#c8f57a", "#5cc46a");
+		d(-27, -22, 4), d(-20, -31, 2.5), l(() => {
+			s("M17 0 Q33 -14 37 -4 Q32 7 20 10Z", e, 3), s("M14 21 Q27 30 20 34 Q11 33 9 25Z", e, 3);
+		}), c(0, 11, 25, 19, a("#3fbf5a", "#14714a"), 3), s("M-7 3 L7 3 L11 11 L7 19 L-7 19 L-11 11Z", a("#a8ef6a", "#4cbf4e"), 2.5), s("M-7 3 L-12 -6 M7 3 L12 -6 M11 11 L25 11 M-11 11 L-25 11 M-7 19 L-11 28 M7 19 L11 28", null, 2.5), l(() => c(17, 4, 3, 3, "#a8ef6a")), c(0, -17, 15, 13, e, 3), l(() => c(10, -11, 3, 2, i)), u(6.5, -19), s("M-4 -10 Q0 -6 4 -10", null, 2.2);
+	} else if (t === 1) {
+		for (let e = -36; e <= 36; e += 9) p(`M${e} 44 Q${e - 5} 32 ${e + 2} 23`, "#ff5fb4", 9, 5), c(e + 2, 23, 3.5, 3.5, "#ffd0ee");
+		d(24, -26, 4), d(30, -16, 2.5);
+		let t = a("#ffb13d", "#ff5a14");
+		s("M-18 -4 L-34 -17 Q-29 -4 -34 9Z", t, 3), s("M-8 -17 Q2 -31 14 -17Z", t, 3), s("M2 7 Q4 18 -6 17 Q-4 12 -4 8Z", t, 3);
+		let l = c(2, -4, 24, 16, t);
+		e.save(), e.clip(l), s("M-15 -24 Q-8 -4 -15 16 H-7 Q0 -4 -7 -24Z", r, 2.5), s("M4 -24 Q12 -4 4 16 H11 Q18 -4 11 -24Z", r, 2.5), e.restore(), o(l, null, 3), c(17, -7, 5, 6, n), c(15.5, -9, 2, 2, "white"), c(18, 3, 3, 2, i), s("M19 -0 Q22 3 25 -1", null, 2.2);
+	} else if (t === 2) {
+		let e = "#e35bc4";
+		d(-28, -22, 3.5), d(29, -27, 2.5), l(() => {
+			p("M14 2 Q25 14 32 5 Q35 0 30 -2", e, 11, 6), p("M7 6 Q9 26 21 28 Q28 28 26 21", e, 11, 6), p("M2 8 Q1 28 9 36", e, 11, 6), c(20, 25, 1.8, 1.8, "#ffd2f2"), c(28, 7, 1.8, 1.8, "#ffd2f2");
+		}), c(0, -9, 23, 22, a("#d98cff", "#b02fa6"), 3), c(-11, -23, 3.5, 2.5, "rgba(255,255,255,.35)"), c(11, -24, 2.5, 2, "rgba(255,255,255,.35)"), l(() => c(9, -7, 8, 9, r, 2.5)), u(9, -6), l(() => c(16, 4, 3.5, 2, i)), s("M-5 5 Q0 10 5 5", null, 2.4);
+	} else if (t === 3) {
+		e.fillStyle = "rgba(160,230,255,.13)", e.fill(new Path2D("M-30 -40 L-16 -40 L2 40 L-20 40Z M6 -40 L16 -40 L34 40 L16 40Z")), d(-27, -10, 3.5), d(-31, -20, 2.2), d(29, -14, 2.8);
+		let t = a("#c3d3e8", "#5b6f8f");
+		s("M-8 -14 Q0 -42 15 -35 Q8 -24 10 -13Z", t, 3), l(() => s("M21 9 Q38 15 36 27 Q28 23 19 20Z", t, 3));
+		let u = c(0, 6, 28, 24, t);
+		e.save(), e.clip(u), s("M-30 12 Q0 3 30 12 V34 H-30Z", r), e.restore(), o(u, null, 3), l(() => s("M21 -2 Q23 2 21 6 M24 0 Q26 4 24 8", null, 2)), s("M-14 13 Q0 28 14 13 Q0 17 -14 13Z", n, 2), s("M-10 14.6 L-7.5 19 L-5 15.8 M5 15.8 L7.5 19 L10 14.6", r), l(() => c(19, 13, 3.5, 2.2, i)), l(() => s("M2 -8 H21 Q22 5 11 6 Q2 5 2 -8Z", n, 2)), s("M-3 -6 Q0 -8 3 -6", null, 3), e.strokeStyle = "#7ff3ff", l(() => s("M15 -5 L9 2", null, 2)), e.strokeStyle = n, f(16, -26, 6), f(-22, -25, 4), f(28, -4, 3);
+	} else s("M-40 25 Q-28 19 -18 25 Q-6 31 4 25 Q16 19 28 25 Q34 28 40 25 V42 H-40Z", a("#9ff7ff", "#0a7ad0"), 3), s("M-18 -2 Q-31 -12 -27 -19 Q-17 -15 -10 -10Z", a("#3f9bff", "#1d4fb3"), 3), s("M-26 30 C-26 2 -10 -20 14 -24 Q24 -26 28 -24 L35 -21 Q31 -16 24 -16 C10 -14 -4 -2 -12 30Z", a("#4fb6ff", "#1d4fb3"), 3), s("M23 -16 C10 -14 -4 -2 -12 30 L-17 30 C-10 2 5 -10 22 -13Z", a("#e6fbff", "#9ad8ff")), s("M6 -8 Q1 5 9 9 Q12 1 11 -10Z", a("#3f9bff", "#1d4fb3"), 2.5), c(16, -20, 3, 3.5, n), c(15, -21.2, 1.2, 1.2, "white"), s("M26 -17 Q22 -14 19 -16", null, 2), c(19, -13, 2.5, 1.5, i), s("M-36 28 Q-40 14 -32 18 Q-31 8 -25 16 Q-22 4 -15 16 Q-9 9 -8 26Z", a("white", "#a8f1ff"), 2.5), c(-34, 8, 2.5, 3, r, 2), c(-6, 12, 2, 2.5, r, 2), c(-20, 2, 2, 2.5, r, 2), f(-20, -24, 7), f(27, 2, 4.5), f(4, -32, 3);
+	e.restore();
+}
+//#endregion
 //#region concepts/icons/art.js
-var In = {
+var Hn = {
 	breeds: $e,
 	friends: nt,
 	entertainment: at,
@@ -4208,9 +4363,11 @@ var In = {
 	space: Sn,
 	arcade: Tn,
 	weather: On,
-	milestones: Mn
-}, Ln = {
-	...Object.fromEntries(Object.entries(In).map(([e, t]) => [e, t.names])),
+	milestones: Mn,
+	birds: In,
+	marine: zn
+}, Un = {
+	...Object.fromEntries(Object.entries(Hn).map(([e, t]) => [e, t.names])),
 	male: [
 		"Ace",
 		"Sprint",
@@ -4244,9 +4401,25 @@ var In = {
 		"Vox",
 		"Glitch",
 		"Tempo"
+	],
+	birdsRow: [
+		"Chirp",
+		"Hoot",
+		"Zip",
+		"Flurry",
+		"Plume",
+		"Summit"
+	],
+	marineRow: [
+		"Shelly",
+		"Reef",
+		"Inky",
+		"Sonar",
+		"Fin",
+		"Splash"
 	]
 };
-function Rn(e, t, n, r, i) {
+function Wn(e, t, n, r, i) {
 	e.save(), e.translate(n, r), e.scale(i / 40, i / 40), e.lineJoin = e.lineCap = "round";
 	let a = "#082341", o = "#fffef2";
 	function s(...t) {
@@ -4268,14 +4441,14 @@ function Rn(e, t, n, r, i) {
 	function f(t, n, r) {
 		e.save(), e.translate(t, n), e.scale(r, r), l("M0 -8 Q1 -1 7 0 Q1 1 0 8 Q-1 1 -7 0 Q-1 -1 0 -8", o), e.restore();
 	}
-	for (let n of Object.values(In)) {
+	for (let n of Object.values(Hn)) {
 		let r = n.names.indexOf(t.art);
 		if (!(r < 0)) {
 			e.clip(u(0, 0, 40)), n.paint(e, r), e.restore();
 			return;
 		}
 	}
-	let p = Ye.indexOf(t.art), m = Ze.indexOf(t.art), h = Ln.female.includes(t.art), g = (h ? Ln.female : Ln.male).indexOf(t.art);
+	let p = Ye.indexOf(t.art), m = Ze.indexOf(t.art), h = Un.female.includes(t.art), g = (h ? Un.female : Un.male).indexOf(t.art);
 	if (p >= 0 || m >= 0 || g >= 0) {
 		e.clip(u(0, 0, 40)), p >= 0 ? Xe(e, p) : m >= 0 ? Qe(e, m) : _(), e.restore();
 		return;
@@ -4322,7 +4495,7 @@ function Rn(e, t, n, r, i) {
 		}
 		g === 5 && (l("M-15 -12 L-22 -28 L-8 -22 L0 -34 L8 -22 L22 -28 L15 -12Z", s("#fff595", "#ffab15", "#ffc341"), 3), u(0, -20, 4, n, 2), f(-26, -6, .8), f(24, 10, 1));
 	}
-	let v = Ln.tide.indexOf(t.art);
+	let v = Un.tide.indexOf(t.art);
 	if (v !== -1) {
 		u(0, 0, 38, v < 3 ? s(o, "#79c4df", o, "#3386ad") : s("#fffac7", "#ffae39", "#fff8c7", "#dc702f"), 3);
 		let t = [
@@ -4359,7 +4532,7 @@ function Rn(e, t, n, r, i) {
 		][v];
 		e.save(), e.clip(u(0, 0, 33, s(...t), 2)), v === 0 ? (u(15, -14, 8, "#ffffc5"), l("M-39 5 Q-20 -34 4 -14 Q12 -7 6 -2 C-6 -9 -6 19 36 3 V37 H-40Z", s("#b6ffff", "#02c2da", "#003d9d"), 3, o), l("M-34 15 Q-22 -11 -8 -11 Q-17 10 20 24 Q-13 24 -18 6Z", "#006ab7"), l("M-32 21 Q-21 15 -8 23 T32 20", null, 3, "#8fffee"), u(-5, -22, 2, o)) : v === 1 ? (u(4, -4, 18, "#fff9c1"), l("M-36 -6 L-14 3 L-7 10 L26 -3 L37 -2 V36 H-36Z", "#963764"), l("M-36 6 H36 V36 H-36Z", s("#ffb163", "#ff6953", "#9e2866")), l("M-9 8 H17 M-5 14 H11 M-2 20 H7 M1 26 H4", null, 3, "#fff7ad"), l("M-34 11 L-15 18 L-7 33 H-36Z M36 14 L18 22 L13 32 H36Z", a)) : v === 2 ? (u(-17, -13, 8, o), l("M-37 18 L-19 -4 L-11 2 L4 -24 L35 15 V36 H-36Z", "#174990"), l("M-22 19 L4 -24 L6 1 L14 13 L3 9 L-6 21Z", "#49bce9"), l("M-11 1 L4 -24 L22 0 L10 -6 L6 0 L1 -8Z", o), l("M-34 7 Q-10 27 34 7 L34 35 H-34Z", "#0b365d"), l("M-24 25 Q-1 13 28 16 Q3 19 -6 34Z", "#40eedc")) : v === 3 ? (l("M-38 -27 Q-19 13 -4 -15 T39 -23 L35 -5 Q16 -19 5 -1 T-34 -4Z", s("#0ab7c9", "#96ff9f", "#07fbe6")), l("M-36 -20 Q-20 13 -3 -11 T37 -17", null, 3, "#edffac"), f(-13, -18, .75), f(16, 1, .6), l("M-35 21 L-21 2 L-7 16 L4 3 L17 12 L31 3 L35 36 H-36Z", a), l("M-23 25 Q-3 14 29 20 Q10 20 1 33Z", "#56fada")) : v === 4 ? (u(0, -4, 19, "#ff931e", 7, "#ff7044"), u(0, -4, 18, "#270e46", 4, "#fffac1"), f(-14, -17, 1.35), l("M-38 12 Q-23 4 -6 18 Q17 7 35 13 V35 H-38Z", "#581654"), l("M-36 10 Q-7 27 37 15 L37 37 H-36Z", a), l("M-16 16 Q3 23 27 17", null, 2, "#ff9459")) : (f(-15, -16, .74), f(21, 2, .66), f(2, -24, .4), l("M-20 6 Q-8 -9 30 -26 Q9 -4 -9 15Z", "#ff6d99"), l("M-17 7 Q0 -11 25 -21 L-10 11Z", "#ffe878"), u(-13, 8, 7, o), f(-13, 8, 1.65), l("M-36 22 Q-23 14 0 20 Q18 5 34 14 V36 H-36Z", "#352777"), l("M-29 28 Q-4 12 33 25 V36 H-29Z", a)), e.restore(), l("M-31 -15 Q-23 -31 -7 -34", null, 2.5, o);
 	} else {
-		let n = Ln.orbit.indexOf(t.art), [r, i, c] = [
+		let n = Un.orbit.indexOf(t.art), [r, i, c] = [
 			[
 				"#bafffc",
 				"#20e9dc",
@@ -4439,7 +4612,7 @@ function Rn(e, t, n, r, i) {
 }
 //#endregion
 //#region src/screens/menu/avatar.js
-function zn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
+function Gn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 	let i, a = n, o = !1, s = !1, l, u = "avatar", d = "edit", f = 0, p = {
 		kit: e,
 		menu: t
@@ -4636,7 +4809,7 @@ function zn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 						make: (e, t, c) => n.map((n, l) => {
 							let u = (e) => e.models[n], d = (c - (a - 1) * b.TARGET_GAP) / a, f = -c / 2 + d / 2 + l * (d + b.TARGET_GAP), p = () => !!(i.disabled || u(i).disabled || !r.chooseModel), m = L(P(`avatar-model-${u(i).id}`, e + f, t, d, E, (e, t, n) => {
 								let r = u(i), a = r.selected ? B.highlight : B.text;
-								ee(e, t, n, r.selected), Bn(e, 40, n / 2, r.style === "female", a, b), F(e, r.label, 76, n / 2 + b.BODY * .36, b.BODY, t - 76 - 48, { color: a }), r.selected && we(e, "check", t - 30, n / 2, 11, B.highlight);
+								ee(e, t, n, r.selected), Kn(e, 40, n / 2, r.style === "female", a, b), F(e, r.label, 76, n / 2 + b.BODY * .36, b.BODY, t - 76 - 48, { color: a }), r.selected && we(e, "check", t - 30, n / 2, 11, B.highlight);
 							}, (e, t) => {
 								!s && !o && !e.disabled && !p() && r.chooseModel?.(u(i).id, e, t);
 							}), u);
@@ -4706,7 +4879,7 @@ function zn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 							let u = (e) => e.sections[n].icons[o], d = r ? s : E, f = r ? 0 : (l - (a - 1) / 2) * D, p = L(P(`avatar-${r ? "ach" : "icon"}-${u(i).id}`, e + f, t, d, E, (e, t, n) => {
 								let a = u(i);
 								if (ee(e, t, n, a.selected), r) {
-									Rn(e, a, 42, n / 2, 25, b);
+									Wn(e, a, 42, n / 2, 25, b);
 									let r = (n - (b.BODY * 1.05 + b.TEXT_MIN * 1.25)) / 2;
 									F(e, a.label, 84, r + b.BODY * .85, b.BODY, t - 140, { color: a.earned === !0 ? B.text : B.mutedText }), F(e, a.detail, 84, r + b.BODY * 1.05 + b.TEXT_MIN * .95, b.TEXT_MIN, t - 140, {
 										weight: 400,
@@ -4723,7 +4896,7 @@ function zn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 										i = l, o = i + e, s = n - i - e;
 									}
 									if (i <= 0) throw RangeError("Avatar icon has no drawable space outside actual locked badge bounds");
-									Rn(e, a, o, s, i, b);
+									Wn(e, a, o, s, i, b);
 								}
 							}, (e, t) => re(u, r, e, t), { locked: !!u(i).locked }), u);
 							return p.iconId = u(i).id, z(p, () => V(u(i), r), () => !!u(i).locked), {
@@ -4752,12 +4925,12 @@ function zn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 				e.ghostCaption,
 				e.figure?.glow,
 				!!e.figure
-			]), v = Wn(e, t, n.x, S, T, () => i.figure, () => i.previewTime);
+			]), v = Xn(e, t, n.x, S, T, () => i.figure, () => i.previewTime);
 		}
 		function oe(e) {
 			R("avatar-profile", e, (e, t) => {
 				let n = i.profile, r = t - 48;
-				F(e, n.title, 24, 69, b.H2, r), K(e, 24, 100, r, T - 100 - 24, 18), e.fillStyle = B.cardFill, e.fill(), e.beginPath(), e.arc(104, 180, 56, 0, 7), e.fillStyle = B.rowFill, e.fill(), n.glow && (e.lineWidth = c(4, b), e.strokeStyle = n.glow, e.stroke()), Rn(e, n.icon, 104, 180, 40, b);
+				F(e, n.title, 24, 69, b.H2, r), K(e, 24, 100, r, T - 100 - 24, 18), e.fillStyle = B.cardFill, e.fill(), e.beginPath(), e.arc(104, 180, 56, 0, 7), e.fillStyle = B.rowFill, e.fill(), n.glow && (e.lineWidth = c(4, b), e.strokeStyle = n.glow, e.stroke()), Wn(e, n.icon, 104, 180, 40, b);
 				let a = 24 + r - 24 - 184;
 				F(e, n.name, 184, 174, b.H3, a), F(e, n.tier, 184, 210, b.TEXT_MIN, a, {
 					weight: 400,
@@ -4841,16 +5014,16 @@ function zn({ kit: e, menu: t = e.menu }, { model: n, actions: r }) {
 		}
 	};
 }
-function Bn(e, t, n, r, i, a) {
+function Kn(e, t, n, r, i, a) {
 	e.save(), e.fillStyle = i, e.strokeStyle = i, e.lineCap = "round", e.lineWidth = c(6, a), e.beginPath(), e.arc(t, n - 16, 8, 0, 7), e.fill(), r && (e.beginPath(), e.arc(t + 9, n - 19, 4, 0, 7), e.fill()), e.beginPath(), e.moveTo(t - (r ? 9 : 12), n - 3), e.lineTo(t + (r ? 9 : 12), n - 3), e.moveTo(t, n - 3), e.lineTo(t, n + 10), e.moveTo(t, n + 10), e.lineTo(t - 7, n + 22), e.moveTo(t, n + 10), e.lineTo(t + 7, n + 22), e.stroke(), e.restore();
 }
-var Vn = {
+var qn = {
 	upper: [70, 28],
 	fore: [64, 24],
 	thigh: [110, 38],
 	shin: [104, 32]
 };
-function Hn(e, t, n) {
+function Jn(e, t, n) {
 	let r = e ? 44 : 54, i = e ? 27 : 22, a = Math.sin(t * 1.6) * 6, o = Math.sin(t * 3.2) * 3, s = {
 		head: [n + a, 382 + o],
 		hair: [n + a + 30, 374 + o],
@@ -4873,11 +5046,11 @@ function Hn(e, t, n) {
 	}
 	return s;
 }
-function Un(e, t, n, r, i) {
+function Yn(e, t, n, r, i) {
 	let a = Math.min(t, n) / 2;
 	K(e, 0, 0, t, n, a), e.fillStyle = r, e.fill(), i && (e.save(), K(e, 0, 0, t, n, a), e.clip(), e.fillStyle = i, e.fillRect(0, n * .3, t, n * .09), e.fillRect(t * .44, n * .3, t * .12, n * .55), e.restore()), e.save(), K(e, 0, 0, t, n, a), e.clip(), e.fillStyle = "rgba(255,255,255,0.22)", t >= n ? e.fillRect(0, 0, t, n * .32) : e.fillRect(0, 0, t * .3, n), e.restore();
 }
-function Wn(e, t, n, r, i, a, o) {
+function Xn(e, t, n, r, i, a, o) {
 	let s = a()?.style, c = s === "female", l = {}, u = Math.max(0, Math.min(1, (i - 24 - 145) / 481)), d = 1.7;
 	if (!s || u <= 0) return {
 		place() {},
@@ -4895,14 +5068,14 @@ function Wn(e, t, n, r, i, a, o) {
 			depth: c,
 			draw: s
 		});
-	}, p = (e, t, n) => Un(e, t, n, a().suit);
+	}, p = (e, t, n) => Yn(e, t, n, a().suit);
 	for (let e of ["l", "r"]) {
-		for (let t of Object.keys(Vn)) f(`${t}-${e}`, Vn[t][0] + Vn[t][1] * .6, Vn[t][1], p, d - (t === "upper" || t === "fore" ? .02 : 0));
+		for (let t of Object.keys(qn)) f(`${t}-${e}`, qn[t][0] + qn[t][1] * .6, qn[t][1], p, d - (t === "upper" || t === "fore" ? .02 : 0));
 		f(`hand-${e}`, 38, 38, (e, t) => {
 			e.beginPath(), e.arc(t / 2, t / 2, t / 2 - 2, 0, 7), e.fillStyle = a().accent, e.fill();
-		}, 1.67), f(`foot-${e}`, 58, 28, (e, t, n) => Un(e, t, n, a().accent), 1.69);
+		}, 1.67), f(`foot-${e}`, 58, 28, (e, t, n) => Yn(e, t, n, a().accent), 1.69);
 	}
-	f("torso", c ? 72 : 86, 168, (e, t, n) => Un(e, t, n, a().suit, a().accent), 1.71), c && f("hair", 38, 38, (e, t) => {
+	f("torso", c ? 72 : 86, 168, (e, t, n) => Yn(e, t, n, a().suit, a().accent), 1.71), c && f("hair", 38, 38, (e, t) => {
 		e.beginPath(), e.arc(t / 2, t / 2, t / 2 - 2, 0, 7), e.fillStyle = a().accent, e.fill();
 	}, 1.72), f("head", 78, 78, (e, t) => {
 		e.beginPath(), e.arc(t / 2, t / 2, t / 2 - 2, 0, 7), e.fillStyle = a().suit, e.fill(), K(e, t * .2, t * .36, t * .6, t * .2, t * .1), e.fillStyle = a().glow, e.fill();
@@ -4911,12 +5084,12 @@ function Wn(e, t, n, r, i, a, o) {
 		let e = o(), i = Number.isFinite(e) && e !== null;
 		for (let e of Object.values(l)) e.hidden = !i, e.root && (e.root.enabled = i && e.show > .001);
 		if (!i) return;
-		let a = Hn(c, e, n), s = t.context, d = (e, t, i, a = 0) => {
+		let a = Jn(c, e, n), s = t.context, d = (e, t, i, a = 0) => {
 			!e?.alive || e.removing || (e.x = n + (t - n) * u, e.y = r + 145 + (i - 343) * u, e.base.copy(s.worldAt(e.x, e.y, e.depth)), e.inner.setLocalEulerAngles(0, 0, a), e.show >= .99 && e.root.setPosition(e.base));
 		};
 		d(l.head, ...a.head), l.hair && d(l.hair, ...a.hair), d(l.torso, ...a.torso);
 		for (let e of ["l", "r"]) {
-			for (let t of Object.keys(Vn)) {
+			for (let t of Object.keys(qn)) {
 				let [n, r] = a[`${t}-${e}`];
 				d(l[`${t}-${e}`], (n[0] + r[0]) / 2, (n[1] + r[1]) / 2, Math.atan2(-(r[1] - n[1]), r[0] - n[0]) * 180 / Math.PI);
 			}
@@ -4932,7 +5105,7 @@ function Wn(e, t, n, r, i, a, o) {
 }
 //#endregion
 //#region concepts/icons/panel.js
-var Gn = () => {}, Kn = () => ({ incRefCount: Gn });
+var Zn = () => {}, Qn = () => ({ incRefCount: Zn });
 D({
 	C: {
 		ink: "#0B4566",
@@ -4944,11 +5117,11 @@ D({
 	VS: "canvas",
 	FS_TEX: "canvas",
 	FS_GLASS_TINT: "canvas",
-	sphereMesh: Kn,
-	torusMesh: Kn,
-	roundedBox: () => ({ mesh: Kn() })
+	sphereMesh: Qn,
+	torusMesh: Qn,
+	roundedBox: () => ({ mesh: Qn() })
 }), ne("light");
-var qn = class {
+var $n = class {
 	addChild() {}
 	setPosition() {}
 	setRotation() {}
@@ -4958,7 +5131,7 @@ var qn = class {
 	setLocalEulerAngles(e, t, n) {
 		this.angle = -n * Math.PI / 180;
 	}
-}, Jn = class {
+}, er = class {
 	constructor(e, t, n) {
 		this.set(e, t, n);
 	}
@@ -4975,9 +5148,9 @@ var qn = class {
 	copy(e) {
 		return Object.assign(this, e);
 	}
-}, Yn = {
-	Entity: qn,
-	Vec3: Jn,
+}, tr = {
+	Entity: $n,
+	Vec3: er,
 	Layer: class {},
 	ShaderMaterial: class {
 		setParameter() {}
@@ -4998,51 +5171,51 @@ var qn = class {
 			};
 		}
 	}
-}, Xn = {}, Zn = [], Qn = /* @__PURE__ */ new Set(), $n = {
-	hands: { targets: Zn },
+}, nr = {}, rr = [], ir = /* @__PURE__ */ new Set(), ar = {
+	hands: { targets: rr },
 	addTarget(e, t, n) {
 		let r = {
 			name: e,
 			...n
 		};
-		return Zn.push(r), r;
+		return rr.push(r), r;
 	},
 	app: {
-		on: (e, t) => Qn.add(t),
-		off: (e, t) => Qn.delete(t),
+		on: (e, t) => ir.add(t),
+		off: (e, t) => ir.delete(t),
 		scene: { layers: {
-			layerList: [Xn],
-			insert: Gn
+			layerList: [nr],
+			insert: Zn
 		} },
 		root: {
-			addChild: Gn,
-			findByName: () => ({ render: { meshInstances: [{ material: { getParameter: Gn } }] } })
+			addChild: Zn,
+			findByName: () => ({ render: { meshInstances: [{ material: { getParameter: Zn } }] } })
 		}
 	},
 	context: {
-		worldLayer: Xn,
+		worldLayer: nr,
 		camera: { camera: { layers: [] } },
 		pxAt: (e) => e / 1e3,
-		worldAt: (e, t, n) => new Jn(e, t, n),
-		mesh: Kn,
-		quad: Kn(),
-		texture: () => ({ destroy: Gn }),
+		worldAt: (e, t, n) => new er(e, t, n),
+		mesh: Qn,
+		quad: Qn(),
+		texture: () => ({ destroy: Zn }),
 		addRender(e) {
 			e.render = { meshInstances: [{}] };
 		}
 	}
-}, er = Oe($n, Yn, {
+}, or = Oe(ar, tr, {
 	profile: "desktop",
 	isReducedMotion: () => !0
-}), tr = new URLSearchParams(location.search), nr = Object.keys(Ln).find((e) => tr.has(e)) ?? "tide", rr = Ln[nr], ir = 0, ar = nr === "female" ? "female" : "male";
-function or() {
-	let e = rr.map((e, t) => ({
+}), sr = new URLSearchParams(location.search), cr = Object.keys(Un).find((e) => sr.has(e)) ?? "tide", lr = Un[cr], ur = 0, dr = cr === "female" ? "female" : "male";
+function fr() {
+	let e = lr.map((e, t) => ({
 		id: String(t),
 		label: e,
 		art: e,
-		selected: t === ir
+		selected: t === ur
 	})), t = {
-		style: ar,
+		style: dr,
 		suit: "#2074A3",
 		accent: "#FFBC45",
 		glow: "#33CFCC"
@@ -5052,7 +5225,7 @@ function or() {
 			id: e,
 			style: e,
 			label: t ? "Female" : "Male",
-			selected: e === ar
+			selected: e === dr
 		})),
 		colours: [],
 		sections: [{
@@ -5074,7 +5247,7 @@ function or() {
 			title: "Profile preview",
 			name: "Avery",
 			tier: "Premium",
-			icon: e[ir],
+			icon: e[ur],
 			glow: t.glow,
 			stats: [{ label: "24 sessions" }, { label: "7 day streak" }],
 			activityTitle: "Recent activity",
@@ -5088,45 +5261,45 @@ function or() {
 		}
 	};
 }
-var sr = zn({
-	kit: er,
-	menu: $n
+var pr = Gn({
+	kit: or,
+	menu: ar
 }, {
-	model: or(),
+	model: fr(),
 	actions: {
 		chooseIcon(e) {
-			ir = Number(e), sr.update(or());
+			ur = Number(e), pr.update(fr());
 		},
 		chooseModel(e) {
-			ar = e, sr.update(or());
+			dr = e, pr.update(fr());
 		}
 	}
-}), cr = document.querySelector("canvas"), lr = cr.getContext("2d");
-function ur() {
-	for (let e = 0; e < 12; e++) for (let e of Qn) e(1 / 30);
+}), mr = document.querySelector("canvas"), hr = mr.getContext("2d");
+function gr() {
+	for (let e = 0; e < 12; e++) for (let e of ir) e(1 / 30);
 }
-sr.reveal({ delay: 0 }), ur(), sr.parts.find((e) => e.name === "avatar-tab-icon").target.onSelect("click");
-function dr() {
-	ur();
-	let { width: e, height: t } = er.layout;
-	cr.width = innerWidth * devicePixelRatio, cr.height = innerHeight * devicePixelRatio, lr.scale(cr.width / e, cr.height / t), lr.translate(e / 2 - 800, t / 2 - 500);
-	for (let e of [...sr.parts].sort((e, t) => t.depth - e.depth)) {
+pr.reveal({ delay: 0 }), gr(), pr.parts.find((e) => e.name === "avatar-tab-icon").target.onSelect("click");
+function _r() {
+	gr();
+	let { width: e, height: t } = or.layout;
+	mr.width = innerWidth * devicePixelRatio, mr.height = innerHeight * devicePixelRatio, hr.scale(mr.width / e, mr.height / t), hr.translate(e / 2 - 800, t / 2 - 500);
+	for (let e of [...pr.parts].sort((e, t) => t.depth - e.depth)) {
 		if (e.hidden) continue;
-		lr.save(), lr.translate(e.x, e.y), lr.rotate(e.inner.angle || 0);
+		hr.save(), hr.translate(e.x, e.y), hr.rotate(e.inner.angle || 0);
 		let [t, n] = e.canvasSize;
-		lr.drawImage(e.canvas, -t / 2, -n / 2, t, n), lr.restore();
+		hr.drawImage(e.canvas, -t / 2, -n / 2, t, n), hr.restore();
 	}
 }
-function fr(e) {
-	let { width: t, height: n } = er.layout, r = 800 + (e.clientX / innerWidth - .5) * t, i = 500 + (e.clientY / innerHeight - .5) * n;
-	return sr.parts.find((e) => e.target && !e.target.disabled && Math.abs(e.x - r) <= e.w / 2 && Math.abs(e.y - i) <= e.h / 2);
+function vr(e) {
+	let { width: t, height: n } = or.layout, r = 800 + (e.clientX / innerWidth - .5) * t, i = 500 + (e.clientY / innerHeight - .5) * n;
+	return pr.parts.find((e) => e.target && !e.target.disabled && Math.abs(e.x - r) <= e.w / 2 && Math.abs(e.y - i) <= e.h / 2);
 }
-cr.onpointermove = (e) => {
-	cr.style.cursor = fr(e) ? "pointer" : "default";
-}, cr.onclick = (e) => {
-	fr(e)?.target.onSelect("click"), dr();
+mr.onpointermove = (e) => {
+	mr.style.cursor = vr(e) ? "pointer" : "default";
+}, mr.onclick = (e) => {
+	vr(e)?.target.onSelect("click"), _r();
 }, window.onresize = () => {
-	sr.update(or()), dr();
-}, dr();
+	pr.update(fr()), _r();
+}, _r();
 //#endregion
 </script></html>
