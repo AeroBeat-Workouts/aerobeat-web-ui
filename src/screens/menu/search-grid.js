@@ -71,6 +71,9 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   const side = Math.floor(Math.min(height, (width + gap) / columns - gap));
   const pitch = side + gap, visible = Math.max(1, Math.floor((height + gap) / pitch));
   const count = read().length, slots = count + (endTile && count ? 1 : 0), limit = Math.max(0, Math.ceil(slots / columns) - visible);
+  // Results alone end here; the end tile's own row is only reached once it shows.
+  const contentLimit = Math.max(0, Math.ceil(count / columns) - visible);
+  const reach = () => scroll?.state ? limit : contentLimit;
   const start = Math.min(limit, Math.max(0, Math.round(initialRow)));
   const viewport = { x: x - width / 2, y: top, w: width, h: height };
   const movers = new Set(), motions = new Set(), tiles = [];
@@ -92,7 +95,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
     for (const arrow of motion.arrows) arrow.hidden = hidden();
     paint(mute || busy());
     const down = motion.arrows[1];
-    if (down && onContinue && !mute && !motion.busy && row === limit && canContinue()) {
+    if (down && onContinue && !mute && !motion.busy && row >= reach() && canContinue()) {
       if (disableTarget(menu, down, false)) down.redraw();
     }
   };
@@ -133,7 +136,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
     const dx = (hit + gap) / 2;
     motion.arrows = [homeV2Chevron(ctx, 'search-results-up', x - dx, arrowY, 'up', !start, () => motion.move(-1)),
       homeV2Chevron(ctx, 'search-results-down', x + dx, arrowY, 'down', start === limit, () => {
-        if (row < limit) motion.move(1);
+        if (row < reach()) motion.move(1);
         else if (!removed && !motion.busy) onContinue?.();
       })];
   }
@@ -150,7 +153,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   };
   menu.app.on('update', tick);
   return {
-    limit,
+    limit: contentLimit,
     /** @param {'loading'|'end'|null} state */
     setEnd(state) {
       if (!scroll || removed || scroll.state === state) return;
