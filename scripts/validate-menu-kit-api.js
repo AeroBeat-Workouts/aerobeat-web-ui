@@ -3320,7 +3320,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 if (paging || visible.length < n) assert.ok(p.y + p.h / 2 + m.TARGET_GAP <= bottom - m.TARGET_MIN + .01);
               }
               const arrows = s.parts.filter(p => /^search-results-(up|down)$/.test(p.name));
-              if (visible.length < n) {
+              // 2f4qp: the end tile takes the next grid slot; a slot below the viewport needs the arrows.
+              const endTile = s.parts.find(p => p.name === 'search-scroll-tile'), view = rows[0]?.scrollViewports[0];
+              const endBelow = Boolean(endTile && view && endTile.y + endTile.h / 2 > view.y + view.h + .01);
+              if (endTile) { assert.equal(endTile.w, rows[0].w); assert.equal(endTile.h, rows[0].h); }
+              if (visible.length < n || endBelow) {
                 const up = find('search-results-up'), down = find('search-results-down');
                 for (const p of [up, down]) { assert.ok(!p.hidden && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.equal(p.y, arrowY); }
                 assert.ok(up.x + up.w / 2 + m.TARGET_GAP <= down.x - down.w / 2 + .01, 'Full arrow targets retain their gap');
