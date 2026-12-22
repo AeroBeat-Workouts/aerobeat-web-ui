@@ -1,6 +1,6 @@
 # Settings icon controls
 
-In progress — Derrick's Dec 21 requests, aerobeat-web-assembly-gxulv and aerobeat-web-assembly-ccrwk. Lead session-dd3b5131-dceb-44e7-a05a-ef9ac29c3702 owns tracker stick, grip, preview-flat and preview-xr. Goal cap: Maximum safe integer.
+Complete on Latest — see final results below. Derrick's Dec 21 requests, aerobeat-web-assembly-gxulv and aerobeat-web-assembly-ccrwk. Lead session-dd3b5131-dceb-44e7-a05a-ef9ac29c3702 owns tracker stick, grip, preview-flat and preview-xr. Goal cap: Maximum safe integer.
 
 1. Trace missing VR input and reuse existing list handling in icon-selector.js. Preserve arrow controls and selection.
 2. Remove Avatar and both counters from the preview. For aerobeat-web-assembly-bkn8a reuse that card for the personal profile with real player data. The selected icon must reach top navigation immediately and on reload (tracker nav, personal). Use synthetic auth only.
@@ -87,4 +87,13 @@ Tracker keys removed-flat/xr, signin-flat/xr, upload-flat/xr, note-flat/xr, enfo
 
 81cf installed Game 12a06968 (integration-CwA-H4SZ.js), Demo a2555a4 (index-DED_Zkpx.js) and UI 0f62e919. At 6:32 PM ET bb75 approved Cookie-only browser checks with synthetic signed responses. No real accounts, SMS, uploads or backend writes.
 
-Resume from Cookie `/tmp/ui92-icons-x9JICP/installed22` after Pico restarts. The serialized runs write `status` and individual logs. Collect `guest` (icon and privacy), `panels` (full Settings), `signed` (profile, peers, boards, Personal) and worker 61ad24d1’s `common` into `icons21/evidence/installed22`. The extra Guest Account variant applies only to Game: Demo Guest opens Sign in directly. Check every bundle and failure list, independently review screenshots, then update the six installed rows and Beads. Report synthetic restore and peer display to a647 and overall results to bb75. No live-service or physical headset claim.
+## Final results — December 21, 8:31 PM ET
+
+The freeze and provider interruption are clear. All six installed checks passed on Cookie in desktop and emulated VR. The other 40 tracker rows describe earlier builds (38 local, two source), not 40 more installed tests. Results and captures: Pico `.review/ui92-410/icons21/evidence/installed22`.
+
+- Settings and appearance (reviewer 04f97390): `guest`, `panels` and isolated `stereo` passed. The signed Demo header and Account match the chosen icon after reload (`demo-account`). Demo Guest previews only and opens Sign in, unlike Game Guest. This is outside the signed account request.
+- Game profile: `restored` and `recovery` verify the rejection alert and then the restored header separately. The original check sampled the temporary alert. Fresh synthetic sessions restore the icon and avatar. Friends and boards passed in `signed`. Notified a647.
+- Personal (083d5dbd): `seek` desktop waited for scroll controls; `signed` stereo passed. Both verified birthday confirmation, two parsed downloads, SMS consent through stop, stale response handling and exit. No top Back appeared. Earlier failed attempts remain alongside the reruns.
+- Shared screens (c48d27cb): `common-drivers/evidence/retry.log` records 12 successful runs including 14 Guest round trips. Removed links reach Home or a replacement. Sign-in QR decoded from the panel and enlarged eye images, not native 720-pixel eyes. Upload controls and consent worked; VR used short keyboard inputs, not a complete URL. The shared error cleared and navigation worked.
+
+No real accounts, SMS, uploads, backend writes or physical headset tests. No further work in this assignment. Separate follow-up aerobeat-web-assembly-dfya9 updates the paid music test, which still looks for the removed dialog.
