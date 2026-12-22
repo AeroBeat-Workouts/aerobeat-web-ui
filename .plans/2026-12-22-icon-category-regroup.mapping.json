@@ -1,12 +1,14 @@
 {
  "bead": "aerobeat-web-assembly-czdn4",
- "source": "aerobeat-web-ui origin/main efdc030 src/menu-kit/icons-r3 (same catalogue as Latest UI a2555a4)",
+ "source": "aerobeat-web-ui origin/main efdc030 src/menu-kit/icons-r3 (same catalogue as Latest UI a2555a4) plus 9 new placeholder icons (isNew)",
  "rule": "IDs and Free/Premium tiers unchanged; category is display grouping only",
  "default": "tide-breakwater",
  "totals": {
-  "icons": 210,
+  "icons": 219,
+  "existingIcons": 210,
+  "newIcons": 9,
   "currentCategories": 35,
-  "proposedCategories": 30
+  "proposedCategories": 31
  },
  "current": [
   {
@@ -596,19 +598,35 @@
    ],
    "premium": [
     "animals-saffron",
-    "friends-prince"
+    "friends-prince",
+    "friends-scallop",
+    "animals-gummy"
    ]
   },
   {
-   "label": "Birds & Water Animals",
+   "label": "Birds",
    "free": [
-    "animals-chirp"
+    "animals-chirp",
+    "birds-hoot",
+    "birds-zip"
    ],
    "premium": [
     "friends-flurry",
-    "friends-scallop",
-    "animals-gummy",
-    "animals-sonar"
+    "birds-plume",
+    "birds-summit"
+   ]
+  },
+  {
+   "label": "Marine",
+   "free": [
+    "marine-shelly",
+    "marine-reef",
+    "marine-inky"
+   ],
+   "premium": [
+    "animals-sonar",
+    "marine-fin",
+    "marine-splash"
    ]
   },
   {
@@ -1119,13 +1137,13 @@
    "art": "Chirp",
    "tier": "free",
    "from": "Animals",
-   "to": "Birds & Water Animals"
+   "to": "Birds"
   },
   "animals-gummy": {
    "art": "Gummy",
    "tier": "premium",
    "from": "Animals",
-   "to": "Birds & Water Animals"
+   "to": "Wild Animals"
   },
   "animals-saffron": {
    "art": "Saffron",
@@ -1137,7 +1155,7 @@
    "art": "Sonar",
    "tier": "premium",
    "from": "Animals",
-   "to": "Birds & Water Animals"
+   "to": "Marine"
   },
   "breeds-siamese": {
    "art": "Siamese",
@@ -1197,13 +1215,13 @@
    "art": "Flurry",
    "tier": "premium",
    "from": "Animal Friends",
-   "to": "Birds & Water Animals"
+   "to": "Birds"
   },
   "friends-scallop": {
    "art": "Scallop",
    "tier": "premium",
    "from": "Animal Friends",
-   "to": "Birds & Water Animals"
+   "to": "Wild Animals"
   },
   "friends-prince": {
    "art": "Prince",
@@ -2182,6 +2200,87 @@
    "tier": "premium",
    "from": "Milestones",
    "to": "Wins & Milestones"
+  },
+  "birds-hoot": {
+   "art": "Hoot",
+   "tier": "free",
+   "from": "(new art)",
+   "to": "Birds",
+   "isNew": true,
+   "species": "Owl",
+   "placeholder": "🦉"
+  },
+  "birds-zip": {
+   "art": "Zip",
+   "tier": "free",
+   "from": "(new art)",
+   "to": "Birds",
+   "isNew": true,
+   "species": "Hummingbird",
+   "placeholder": "🐦"
+  },
+  "birds-plume": {
+   "art": "Plume",
+   "tier": "premium",
+   "from": "(new art)",
+   "to": "Birds",
+   "isNew": true,
+   "species": "Peacock",
+   "placeholder": "🦚"
+  },
+  "birds-summit": {
+   "art": "Summit",
+   "tier": "premium",
+   "from": "(new art)",
+   "to": "Birds",
+   "isNew": true,
+   "species": "Eagle",
+   "placeholder": "🦅"
+  },
+  "marine-shelly": {
+   "art": "Shelly",
+   "tier": "free",
+   "from": "(new art)",
+   "to": "Marine",
+   "isNew": true,
+   "species": "Sea turtle",
+   "placeholder": "🐢"
+  },
+  "marine-reef": {
+   "art": "Reef",
+   "tier": "free",
+   "from": "(new art)",
+   "to": "Marine",
+   "isNew": true,
+   "species": "Clownfish",
+   "placeholder": "🐠"
+  },
+  "marine-inky": {
+   "art": "Inky",
+   "tier": "free",
+   "from": "(new art)",
+   "to": "Marine",
+   "isNew": true,
+   "species": "Octopus",
+   "placeholder": "🐙"
+  },
+  "marine-fin": {
+   "art": "Fin",
+   "tier": "premium",
+   "from": "(new art)",
+   "to": "Marine",
+   "isNew": true,
+   "species": "Shark",
+   "placeholder": "🦈"
+  },
+  "marine-splash": {
+   "art": "Splash",
+   "tier": "premium",
+   "from": "(new art)",
+   "to": "Marine",
+   "isNew": true,
+   "species": "Dolphin",
+   "placeholder": "🐬"
   }
  }
 }
