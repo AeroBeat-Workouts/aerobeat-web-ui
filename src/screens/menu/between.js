@@ -40,7 +40,12 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
       return lines(value, width, size, weight).map((text, i) => ({ text, x, y: baseline + i * size * 1.3, size, weight, tone, align }));
     }
     const bottomInk = copy => Math.max(0, ...copy.map(line => line.y + line.size * .3));
-    const headingW = s.heading ? Math.min(300, widthOf(s.heading, m.H3)) : 0;
+    // The heading may use the width the position label leaves free (300 floor), and
+    // never less than its two-line width, so a long status heading wraps to at most 2 lines.
+    const labelW = s.positionLabel ? widthOf(s.positionLabel, secondary, 400) + 30 : 0;
+    const words = s.heading ? String(s.heading).split(/\s+/) : [];
+    const twoLineW = Math.min(...words.map((_, i) => Math.max(widthOf(words.slice(0, i).join(' '), m.H3), widthOf(words.slice(i).join(' '), m.H3))));
+    const headingW = s.heading ? Math.min(widthOf(s.heading, m.H3), inner - INK * 2, Math.max(300, inner - INK * 2 - labelW, twoLineW + 1)) : 0;
     const headerLines = [...ink(s.heading, INK, 47, Math.max(m.H3, headingW), m.H3, 700),
       ...ink(s.positionLabel, inner - INK, 47, inner - INK * 2 - headingW - (headingW ? 30 : 0), secondary, 400, 'muted', 'right')];
     const headerH = Math.max(65, bottomInk(headerLines) + 12);
