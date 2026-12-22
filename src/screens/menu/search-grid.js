@@ -44,6 +44,7 @@ function drawScrollTile(g, W, H, state, metrics, turn) {
   g.fillStyle = palette.rowFill; g.fillRect(0, 0, W, H);
   const r = Math.min(W, H) * .18, cx = W / 2, cy = H / 2, lw = strokeWidth(4, metrics);
   g.lineCap = g.lineJoin = 'round'; g.lineWidth = lw;
+  if (!state) { g.restore(); return; }
   if (state === 'loading') {
     g.strokeStyle = palette.mutedText; g.globalAlpha = .35;
     g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
@@ -123,7 +124,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
     const index = Math.floor(count / columns), cx = x + (count % columns - (columns - 1) / 2) * pitch;
     const tile = kit.add({ kind: 'plate', noMat: true, name: 'search-scroll-tile', panel: owner,
       x: cx, y: top + side / 2 + (index - start) * pitch, w: side, h: side, depth: 1.7,
-      draw: (g, W, H) => drawScrollTile(g, W, H, scroll.state, kit.metrics, scroll.turn) });
+      draw: (g, W, H) => drawScrollTile(g, W, H, scroll?.state ?? null, kit.metrics, scroll?.turn ?? 0) });
     tile.hidden = true;
     scroll = { tile, state: null, turn: 0, cx, index, place: movingPart(ctx, tile, viewport, movers) };
     tile.label = 'End of results';
