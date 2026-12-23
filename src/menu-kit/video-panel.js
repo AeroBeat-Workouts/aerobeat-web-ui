@@ -3,9 +3,11 @@
 import { FACE } from './theme-materials.js';
 import { PANEL_FRAME_OUTSET } from './metrics.js';
 
-/** Largest panel in common-UI design pixels (a 16:9 opening), the shared 18 px corner, and the kit frame's
- * outset beyond the panel edge. 8542l: the actual panel shrinks to the video's aspect inside this box. */
-export const VIDEO_PANEL = Object.freeze({ width: 512, height: 302, radius: 18, inset: 16, contentRadius: 10, frameOutset: PANEL_FRAME_OUTSET });
+/** Largest panel in common-UI design pixels, the shared 18 px corner, and the kit frame's outset beyond the
+ * panel edge. 8542l: the actual panel shrinks to the video's aspect inside this box, and unlike other common
+ * panels the video player has no inner margin: the video runs to the panel edge (inset 0) with the panel's
+ * own corner radius, so the theme frame borders the video directly. */
+export const VIDEO_PANEL = Object.freeze({ width: 512, height: 302, radius: 18, inset: 0, contentRadius: 18, frameOutset: PANEL_FRAME_OUTSET });
 
 // Resolve the live kit for this app, not the transition sign's narrower set of art styles.
 const factories = new WeakMap();
@@ -24,16 +26,15 @@ export function createVideoPanel(app, parent, layer, texture, size = VIDEO_PANEL
 }
 
 /**
- * Pure layout in panel pixels (y down). 8542l: the panel takes the video's aspect ratio, so the video fills
- * the whole rounded opening and no panel background shows beside it. The opening is the largest rectangle
- * of that aspect inside the old 16:9 opening, so a panel is never larger than before.
- * Missing dimensions (metadata not loaded yet) use 16:9.
+ * Pure layout in panel pixels (y down). 8542l: the panel takes the video's aspect ratio and the video fills
+ * the whole panel up to the frame, so no panel background shows. The panel is the largest rectangle of that
+ * aspect inside VIDEO_PANEL, so it is never larger than before. Missing dimensions (metadata not loaded) use 16:9.
  * @param {number} videoWidth @param {number} videoHeight
  */
 export function videoPanelLayout(videoWidth, videoHeight) {
   const { width: maxWidth, height: maxHeight, radius, inset, contentRadius } = VIDEO_PANEL;
   const openWidth = maxWidth - inset * 2, openHeight = maxHeight - inset * 2;
-  const aspect = videoWidth > 0 && videoHeight > 0 ? videoWidth / videoHeight : openWidth / openHeight;
+  const aspect = videoWidth > 0 && videoHeight > 0 ? videoWidth / videoHeight : 16 / 9;
   const fitWidth = Math.min(openWidth, openHeight * aspect), fitHeight = fitWidth / aspect;
   const width = fitWidth + inset * 2, height = fitHeight + inset * 2;
   const content = { x: inset, y: inset, width: fitWidth, height: fitHeight, radius: contentRadius };

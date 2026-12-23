@@ -6,10 +6,14 @@ import { FACE } from '../src/menu-kit/theme-materials.js';
 
 const { VIDEO_PANEL, videoPanelLayout, videoPanelShowsVideo, roundedRectDistance, VIDEO_PANEL_FS } = api;
 
-// 8542l: the panel takes the video's aspect, so the video fills the whole rounded opening (no panel background beside it).
+// 8542l: the panel takes the video's aspect and, unlike other common panels, has no inner margin: the video
+// fills the whole panel up to the theme frame with the panel's own corner radius (no panel background shows).
 assert.equal(VIDEO_PANEL.radius, 18);
+assert.equal(VIDEO_PANEL.inset, 0, 'video player has no inner margin');
+assert.equal(VIDEO_PANEL.contentRadius, VIDEO_PANEL.radius, 'video corners match the panel corner inside the frame');
 const base = videoPanelLayout(1920, 1080);
-assert.deepEqual([base.width, base.height], [VIDEO_PANEL.width, VIDEO_PANEL.height], '16:9 keeps the old panel size');
+assert.deepEqual([base.width, base.height], [512, 288], '16:9 fills the full panel width');
+assert.deepEqual([base.content.x, base.content.y, base.content.width, base.content.height], [0, 0, base.width, base.height], 'video covers the whole panel');
 assert.equal(base.content.width / base.content.height, 16 / 9, 'content opening is 16:9');
 for (const [w, h] of [[1920, 1080], [1160, 480], [1080, 1920], [1440, 1080], [2560, 1080], [1000, 1000]]) {
   const { width, height, content, video } = videoPanelLayout(w, h);
