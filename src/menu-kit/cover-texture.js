@@ -3,7 +3,7 @@
 // coverRect and scrollFadeMask (top-left design pixels, not backing pixels).
 export const COVER_FACE = `
 uniform sampler2D uTex, uCover;
-uniform float uAlpha, uRadius, uArtBottom;
+uniform float uAlpha, uRadius, uArtBottom, uMaskExtension;
 uniform vec2 uSize, uCrop;
 uniform vec4 uRect, uClip, uFade, uInkCut;
 varying vec2 vUv;
@@ -11,7 +11,8 @@ void main() {
   vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
   vec2 p = uv * uSize;
   vec2 local = p - uRect.xy - 0.5 * uRect.zw;
-  vec2 q = abs(local) - 0.5 * uRect.zw + uRadius;
+  vec2 maskSize = uRect.zw + vec2(0.0, uMaskExtension);
+  vec2 q = abs(p - uRect.xy - 0.5 * maskSize) - 0.5 * maskSize + uRadius;
   float edge = uRadius - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
   float mask = smoothstep(-0.5, 0.5, edge / max(fwidth(edge), 0.01));
   vec4 art = texture2D(uCover, local / uRect.zw * uCrop + 0.5);
@@ -56,9 +57,10 @@ export function packCoverInk(canvas, cover, bands) {
   return packed;
 }
 
-export function coverLayer(image, x, y, w, h, radius, plate) {
+export function coverLayer(image, x, y, w, h, radius, plate, maskExtension = 0) {
   const aspect = (w / h) / (image.width / image.height);
   return {
+    uMaskExtension: maskExtension,
     uCover: image.coverTexture, uRect: [x, y, w, h], uRadius: radius, uInkCut: [0, 0, 0, 0],
     uCrop: [Math.min(1, aspect), Math.min(1, 1 / aspect)],
     uSize: [plate.w, plate.h], uClip: [0, 0, plate.w, plate.h], uFade: [0, 0, 0, 0],
