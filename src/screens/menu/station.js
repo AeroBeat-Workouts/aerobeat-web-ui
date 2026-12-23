@@ -51,7 +51,7 @@ export function stationPreviewModel(station, { proRequired, settings, busy = fal
     beatsaverAvailable: false, beatsaverPreparing: false });
   const source = Object.freeze({ kind: 'aerobeat', label: 'AeroBeat', mapper: null, logo: null });
   return { ...host, settings: locked, busy, message, initialPanel: 'playlist',
-    station: { id: station.id, proRequired: proRequired === true },
+    station: { id: station.id, proRequired: proRequired === true, ...(station.stats && { stats: station.stats }) },
     playlist: { id: station.id, name: station.name, summary: station.description,
       description: station.description, artwork: station.cover, saved: null, completed: null,
       unavailableSkippedCount: 0,
@@ -59,7 +59,7 @@ export function stationPreviewModel(station, { proRequired, settings, busy = fal
         artist: slot.artist, length: length(slot), artwork: slot.artwork ?? null, source, settings: locked,
         skipped: false, overridden: false, playEnabled: true, unavailableReason: null,
         nowPlaying: slot === station.now })) },
-    // A station Preview has no Scoreboard; this only satisfies the model shape.
+    // The station Scoreboard reads station.stats; this only satisfies the model shape.
     progress: { label: '', detail: '' },
     start: { label: 'Tune in', enabled: !station.offAir, reason: station.offAir ? OFF_AIR : null } };
 }

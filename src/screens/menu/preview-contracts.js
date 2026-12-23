@@ -48,10 +48,11 @@
  *
  * `station` selects the Radio Stations preview (build it with stationPreviewModel):
  * song rows are read-only with `Now playing` on the nowPlaying row, the toolbar and
- * shuffle are omitted, as are the Scoreboard (panel and phone tab; the left slot
- * stays empty) and the Difficulty row, and the main button calls
- * onTuneIn(stationId). station.proRequired replaces that button with the locked
- * Pro control.
+ * shuffle are omitted, the difficulty picker offers AeroBeat only and the main
+ * button calls onTuneIn(stationId). The Scoreboard shows station.stats (see
+ * station-contracts.js): Personal points, accuracy and grade, and Friends/Global
+ * point rankings with a Weekly / All-time switch. station.proRequired replaces the
+ * main button with the locked Pro control.
  *
  * The free playlist and song pickers send difficulty and provider together.
  * Auto and Easy use AeroBeat. BeatSaver has no Coming label; it is native-disabled unless

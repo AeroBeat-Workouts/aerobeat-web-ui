@@ -6,6 +6,7 @@ import { part, text, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palet
   homeV2Chevron, strokeWidth, lockBadgeLayout, crownBadge, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 import { createPreviewContent } from './preview-content.js';
 import { drawPreviewModeIcon, modeDurations } from './preview-mode-icons.js';
+import { workoutGrade } from './workout-grade.js';
 
 const modeIcon = choice => {
   const kind = String(choice.icon ?? choice.label).toLowerCase();
@@ -52,6 +53,8 @@ const modifierTip = c => isSeated(c) ? 'Adjusts the workout for playing in a sea
     : MODIFIER_COPY[c.kind]?.tip ?? c.reason ?? c.detail ?? c.label;
 const DIFFICULTIES = ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'];
 const chartLabel = value => ({ aerobeat: 'AeroBeat', beatsaver: 'BeatSaver' })[value];
+const PERIODS = [['weekly', 'Weekly'], ['allTime', 'All-time']];
+const formatPoints = points => Number.isFinite(points) ? points.toLocaleString('en-US') : '—';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing native kit/runtime only.
@@ -61,7 +64,7 @@ const chartLabel = value => ({ aerobeat: 'AeroBeat', beatsaver: 'BeatSaver' })[v
 export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
   const initialSong = model.station ? undefined : model.playlist.songs.find(s => s.id === model.initialSongId);
-  let audience = 'personal';
+  let audience = 'personal', period = 'weekly';
   const ui = { tab: initialSong ? 'playlist' : model.initialPanel ?? 'results', song: initialSong?.id ?? null, overlay: null, offsets: {} };
   const measure = document.createElement('canvas').getContext('2d');
   function wholeLines(value, width, size, weight = 700) {
@@ -164,8 +167,6 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     const saved = { tab: ui.tab, song: ui.song, overlay: ui.overlay, offsets: { ...ui.offsets } };
     let candidate;
     try {
-      if (next.station && ui.tab === 'results') ui.tab = 'playlist';
-      if (next.station && ui.overlay?.kind === 'difficulty') ui.overlay = null;
       if (ui.song && !next.playlist.songs.some(song => song.id === ui.song)) {
         ui.song = null;
         if (ui.overlay?.kind?.startsWith('song-')) ui.overlay = null;
@@ -335,7 +336,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
       const W=w-48, gap=TARGET_GAP, h=TARGET_MIN;
       const specs=[];
-      for(const provider of ['aerobeat','beatsaver']) {
+      // Station charts are always AeroBeat: BeatSaver is not offered there.
+      for(const provider of view.station ? ['aerobeat'] : ['aerobeat','beatsaver']) {
         const logo=()=>view.playlist.providerIcons?.[provider];
         specs.push({height:Math.max(TARGET_MIN,Math.ceil(H2*1.6)),make:(x,y,W,H)=>{
           const label=plate('provider-'+provider,x,y,W,H,g=>{
@@ -409,10 +411,22 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           bind(arrow, () => [], disabled);
         }
       }
-      const bodyTop = start + TARGET_MIN + TARGET_GAP, bodyH = bottom - bodyTop - 24;
+      // A station board keeps room below for its Weekly / All-time switch.
+      const periodH = view.station ? TARGET_MIN + TARGET_GAP : 0;
+      const bodyTop = start + TARGET_MIN + TARGET_GAP, bodyH = bottom - bodyTop - 24 - periodH;
       const boardDisabled = () => view.busy || Boolean(actions.signIn && audience === 'global');
-      const rankings = () => audience === 'global' ? view.progress.global
+      // Station boards rank total station points; guests keep the playlist sign-in rules.
+      const stationRankings = () => audience === 'personal' || (audience === 'friends' && actions.signIn) ? null
+        : view.station.stats?.leaderboards?.[audience]?.[period]?.map(row => [row.name, formatPoints(row.points), row.isSelf, row.rank]);
+      const rankings = () => view.station ? stationRankings() : audience === 'global' ? view.progress.global
         : audience === 'friends' && !actions.signIn ? view.progress.friends : null;
+      const tabFace = (g, W, H, label, active) => {
+        if (active) rowBackground(g, W, H);
+        text(g, label, W / 2, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, align: 'center',
+          color: active ? palette.highlight : palette.text, max: W - 4 });
+        if (active) { g.fillStyle = palette.highlight; g.fillRect(12, H - m.STROKE_MIN, W - 24, m.STROKE_MIN); }
+      };
+      const periods = [];
       const personalH = Math.min(bodyH, TEXT_MIN * 18);
       const attempts = [{ key: 'best', label: 'Personal Best', y: .32 }, { key: 'last', label: 'Latest', y: .72 }];
       // A titled board keeps ten stable slots, so a date always tracks its painted score.
@@ -424,13 +438,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const tabs = ['Personal', 'Friends', 'Global'].map((label, i) => {
         const key = label.toLowerCase();
         const tab = plate(`preview-results-${key}`, x + (i - 1) * step, start + TARGET_MIN / 2,
-          step - TARGET_GAP, TARGET_MIN, (g, W, H) => {
-            const active = key === audience;
-            if (active) rowBackground(g, W, H);
-            text(g, label, W / 2, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, align: 'center',
-              color: active ? palette.highlight : palette.text, max: W - 4 });
-            if (active) { g.fillStyle = palette.highlight; g.fillRect(12, H - m.STROKE_MIN, W - 24, m.STROKE_MIN); }
-          }, () => {
+          step - TARGET_GAP, TARGET_MIN, (g, W, H) => tabFace(g, W, H, label, key === audience), () => {
             audience = key;
             for (const tip of tips) disableTarget(menu, tip.part, tip.disabled());
             disableTarget(menu, board, boardDisabled());
@@ -438,13 +446,18 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             board.fade = actions.signIn && audience === 'global' ? 1 / .45 : 1;
             tabs.forEach(t => t.redraw());
             board.redraw();
+            for (const item of periods) { disableTarget(menu, item.it, item.disabled()); item.it.redraw(); }
           });
         tab.label = label;
         return tab;
       });
       const board = plate('preview-results-board', x, bodyTop + bodyH / 2, inner, bodyH, (g, W, H) => {
         const progress = view.progress;
-        const rows = titled || audience === 'global' ? rankings()?.slice(0, 10) : rankings();
+        const rows = titled || view.station || audience === 'global' ? rankings()?.slice(0, 10) : rankings();
+        if (view.station && !rows?.length) {
+          stationStats(g, W, Math.min(H, TEXT_MIN * 18));
+          return;
+        }
         if (!rows?.length) {
           const h = Math.min(H, TEXT_MIN * 18);
           rowBackground(g, W, h);
@@ -520,8 +533,38 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           g.restore();
         });
       }, actions.signIn ? (p, input) => invoke(actions.signIn, p, input) : undefined,
-      () => [view.progress, view.playlist.completed, view.playlist.completedOn, view.busy], boardDisabled);
+      () => [view.progress, view.playlist.completed, view.playlist.completedOn, view.busy, view.station?.stats], boardDisabled);
       if (actions.signIn && audience === 'global') board.fade = 1 / .45;
+      // Personal station totals, or the empty board while a tab has no rows.
+      function stationStats(g, W, h) {
+        const stats = view.station.stats;
+        rowBackground(g, W, h);
+        const at = (label, x, y, size, color, max = W - 24) => text(g, label, x, y, { size, color, align: 'center', max });
+        if (audience !== 'personal' || !stats) { at('No results yet', W / 2, .5 * h, BODY, palette.text); return; }
+        const graded = Number.isFinite(stats.accuracy);
+        at('Station Points', W / 2, .14 * h, BODY, palette.text);
+        at(formatPoints(stats.points), W / 2, .34 * h, m.H1, palette.highlight);
+        for (const [label, value, x] of [['Accuracy', graded ? `${Math.round(stats.accuracy * 10) / 10}%` : '—', W * .28],
+          ['Grade', graded ? stats.grade ?? workoutGrade(stats.accuracy) : '—', W * .72]]) {
+          at(label, x, .53 * h, BODY, palette.text, W * .44 - 8);
+          at(value, x, .72 * h, m.H1, palette.highlight, W * .44 - 8);
+        }
+        if (graded) return;
+        const lines = wholeLines('Finish a full song to get a grade', W - 24, TEXT_MIN);
+        lines.forEach((line, i) => at(line, W / 2, .89 * h + (i - (lines.length - 1) / 2) * TEXT_MIN * 1.3, TEXT_MIN, palette.mutedText));
+      }
+      if (view.station) for (const [i, [key, label]] of PERIODS.entries()) {
+        // Friends and Global only; on Personal the switch is unpainted and inert.
+        const disabled = () => view.busy || audience === 'personal';
+        const it = plate(`preview-results-${key}`, x + (i - .5) * step, bottom - 24 - TARGET_MIN / 2,
+          step - TARGET_GAP, TARGET_MIN, (g, W, H) => { if (audience !== 'personal') tabFace(g, W, H, label, key === period); }, () => {
+            period = key;
+            board.redraw();
+            for (const item of periods) item.it.redraw();
+          }, () => [view.busy], disabled);
+        it.label = label;
+        periods.push({ it, disabled });
+      }
       if (!titled) return;
       // Informational plates use the kit's hover-only path, not selectable buttons.
       function dateTip(id, cx, cy, width, height, date) {
@@ -668,8 +711,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     function workout(x, w) {
       const group = panel('preview-workout', x, w, () => 'Settings', () => view.message ?? '', () => [view.message]);
       list('preview-workout', x, w, top + 98, [{ make: modes, height: modeGeometry.h },
-        // A station picks its own charts: no Difficulty row.
-        ...(view.station ? [] : [setting('preview-difficulty', () => view.settings, actions.setChoice)]),
+        setting('preview-difficulty', () => view.settings, actions.setChoice),
         ...modifierRows(w, group)], rowH, 'preview-workout', { peek: true });
     }
     function closeSong(p, input) {
@@ -736,7 +778,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function buildBase(scope) {
       inScope(scope, () => {
-        const switcher = panelSwitcher(ctx, { id: 'preview', tabs: view.station ? TABS.filter(t => t.key !== 'results') : TABS, selected: ui.tab,
+        const switcher = panelSwitcher(ctx, { id: 'preview', tabs: TABS, selected: ui.tab,
           onSelect: key => { if (!scope.dead) selectPresentation({ tab: key }); } });
         if (narrow) {
           scope.switcher = switcher;
@@ -795,8 +837,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     try {
       buildBase(baseScope);
-      // A station has no Scoreboard: its left slot stays empty.
-      if (!narrow && !view.station) buildLaterPanel(makeScope(), () => results(slots[0].x, slots[0].w));
+      if (!narrow) buildLaterPanel(makeScope(), () => results(slots[0].x, slots[0].w));
       buildLaterPanel(settingsScope, () => workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w));
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) { owned.push(it); baseScope.parts.push(it); }
       renderOverlay();

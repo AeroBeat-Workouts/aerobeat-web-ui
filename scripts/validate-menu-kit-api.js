@@ -2842,6 +2842,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         library.remove();
         const host = { modes: [{ id: 'flow', label: 'Flow', selected: true, locked: false, disabled: false }], mode: 'flow', modifiers: [],
           settings: { difficulty: 'auto', charts: 'beatsaver', chartsLocked: false, beatsaverAvailable: true }, theme: null };
+        assert.equal(radioStations[0].stats?.grade, 'A');
+        assert.equal(radioStations[1].stats?.accuracy, null, 'One fixture station has no full song yet');
         const station = radioStations[0], model = stationPreviewModel(station, { ...host, proRequired: false });
         assert.equal(model.playlist.completed, null);
         assert.equal(model.settings.charts, 'aerobeat');
@@ -2851,10 +2853,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const preview = createPreviewScreen({ kit: radioKit, menu }, { model, actions });
         preview.reveal({ delay: 0 });
         const songRows = () => preview.parts.filter(p => /^preview-song-slot:/.test(p.name));
-        const scoreboard = p => /^preview-(results|tab-results)/.test(p.name);
-        const difficulty = p => p.name === 'preview-difficulty';
-        assert.ok(!preview.parts.some(scoreboard), `${profile}: a station has no Scoreboard`);
-        assert.ok(!preview.parts.some(difficulty), `${profile}: a station has no Difficulty row`);
+        const live = name => preview.parts.find(p => p.name === name && p.alive && !p.removing);
+        const openTab = tab => { if (profile === 'mobile') press(live(`preview-tab-${tab}`)); };
+        assert.equal(model.station.stats, station.stats);
         assert.equal(songRows().length, 4);
         assert.ok(songRows().every(p => !p.target), `${profile}: station songs are not clickable`);
         assert.ok(paintedPart(songRows()[0]).values.includes('Now playing'));
@@ -2868,16 +2869,55 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const moved = { ...station, now: station.next[0], next: station.next.slice(1) };
         preview.update(stationPreviewModel(moved, { ...host, proRequired: false }));
         assert.deepEqual(songRows().filter(p => p.alive && !p.removing).map(p => p.name), stationPreviewModel(moved, { ...host, proRequired: false }).playlist.songs.map(s => `preview-song-${s.id}`));
-        assert.ok(!preview.parts.some(p => !p.removing && (scoreboard(p) || difficulty(p))), `${profile}: a station update adds neither back`);
-        // The same host facts on a normal playlist keep both.
+        // Difficulty: the normal picker with every AeroBeat level including Auto, and no BeatSaver.
+        openTab('workout');
+        press(live('preview-difficulty'));
+        const offered = () => preview.parts.filter(p => p.alive && !p.removing && /^(provider|aerobeat|beatsaver)-/.test(p.name)).map(p => p.name).sort();
+        assert.deepEqual(offered(), ['aerobeat-0', 'aerobeat-1', 'aerobeat-2', 'aerobeat-3', 'aerobeat-4', 'aerobeat-5', 'provider-aerobeat'],
+          `${profile}: station difficulty offers AeroBeat only, with Auto`);
+        assert.ok(paintedPart(live('aerobeat-0')).values.includes('Auto'));
+        const hard = live('aerobeat-3'); press(hard);
+        assert.deepEqual(calls.at(-1), ['choice', 3, 'aerobeat', hard, 'ray']);
+        // Scoreboard: station totals and point rankings.
+        openTab('results');
+        assert.ok(live('preview-results'), `${profile}: a station has a Scoreboard`);
+        const boardInk = () => paintedPart(live('preview-results-board')).values;
+        const periodInk = key => paintedPart(live(`preview-results-${key}`)).values;
+        for (const value of ['Station Points', '48,250', 'Accuracy', '91.4%', 'Grade', 'A']) assert.ok(boardInk().includes(value), `${profile}: Personal shows ${value}`);
+        assert.ok(live('preview-results-weekly').target.disabled && !periodInk('weekly').length, 'Personal has no period switch');
+        press(live('preview-results-friends'));
+        assert.ok(!live('preview-results-weekly').target.disabled);
+        assert.deepEqual([periodInk('weekly'), periodInk('allTime')], [['Weekly'], ['All-time']]);
+        assert.ok(boardInk().includes('12,840') && !boardInk().includes('45,910'), `${profile}: Friends starts on Weekly`);
+        press(live('preview-results-allTime'));
+        assert.ok(boardInk().includes('45,910') && !boardInk().includes('12,840'), `${profile}: Friends All-time`);
+        press(live('preview-results-global'));
+        assert.ok(boardInk().includes('214,600'), `${profile}: the period stays across tabs`);
+        press(live('preview-results-weekly'));
+        assert.ok(boardInk().includes('33,120') && !boardInk().includes('214,600'), `${profile}: Global Weekly`);
+        // Before the first full song, then with no stats at all.
+        press(live('preview-results-personal'));
+        preview.update(stationPreviewModel(radioStations[1], { ...host, proRequired: false }));
+        openTab('results');
+        assert.ok(boardInk().includes('1,320') && boardInk().filter(v => v === '—').length === 2, `${profile}: no accuracy or grade yet`);
+        assert.ok(boardInk().join(' ').replace(/\s+/g, ' ').includes('Finish a full song to get a grade'));
+        preview.update(stationPreviewModel({ ...radioStations[1], stats: undefined }, { ...host, proRequired: false }));
+        assert.ok(boardInk().includes('No results yet') && !boardInk().includes('Station Points'), `${profile}: missing stats read empty`);
+        press(live('preview-results-global'));
+        assert.ok(boardInk().includes('No results yet'));
+        press(live('preview-results-personal'));
+        // The same host facts on a normal playlist keep BeatSaver and no period switch.
+        openTab('workout');
         preview.update({ ...model, station: undefined, initialPanel: 'results' });
         if (profile === 'mobile') {
           assert.ok(preview.parts.some(p => p.name === 'preview-tab-results' && !p.removing), 'Playlists keep the Scoreboard tab');
           press(preview.parts.find(p => p.name === 'preview-tab-results' && !p.removing));
         }
-        assert.ok(preview.parts.some(p => p.name === 'preview-results' && !p.removing), `${profile}: playlists keep the Scoreboard`);
-        if (profile === 'mobile') press(preview.parts.find(p => p.name === 'preview-tab-workout' && !p.removing));
-        assert.ok(preview.parts.some(p => difficulty(p) && !p.removing), `${profile}: playlists keep the Difficulty row`);
+        assert.ok(live('preview-results'), `${profile}: playlists keep the Scoreboard`);
+        assert.ok(!live('preview-results-weekly') && !live('preview-results-allTime'), 'Playlists have no period switch');
+        openTab('workout');
+        press(live('preview-difficulty'));
+        assert.ok(live('provider-beatsaver'), `${profile}: playlists keep BeatSaver`);
         preview.remove();
         const free = createPreviewScreen({ kit: radioKit, menu }, { model: stationPreviewModel(station, { ...host, proRequired: true }), actions });
         free.reveal({ delay: 0 });
