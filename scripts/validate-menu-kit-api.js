@@ -861,6 +861,7 @@ const g = { scale() {}, save() {}, restore() {}, beginPath() {}, roundRect() {},
   lineTo(...args) { let payload = ['lineTo', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); },
   strokeRect(...args) { let payload = ['strokeRect', ...args]; if (args.every(n => Number.isFinite(n) && !Object.is(n, -0))) { const key = JSON.stringify(payload), cached = shapepayloadcache.get(key); if (cached) payload = cached; else shapepayloadcache.set(key, payload); } shapeDraws.push(payload); }, setLineDash() {}, quadraticCurveTo() {}, bezierCurveTo() {},
   closePath() {}, fillText(text) { textDraws.push([text, this.fillStyle]); }, measureText(text) { return { width: String(text).length * 8 }; },
+  createConicGradient() { return { addColorStop() {} }; },
   createLinearGradient() { return { addColorStop() {} }; } };
 let recordedFont;
 Object.defineProperty(g, 'font', { get() { return recordedFont; }, set(value) { if (typeof value === 'string') { if (!fontpayloadcache.has(value)) fontpayloadcache.set(value, value); value = fontpayloadcache.get(value); } recordedFont = value; fontWrites.push(value); } });
@@ -3470,8 +3471,6 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const p of rows) {
                 assert.equal(p.w, p.h); assert.ok(p.w >= m.TARGET_MIN);
                 const v = p.scrollViewports[0];
-                const bookmark = find(p.name.replace('result-', 'bookmark-'));
-                assert.equal(bookmark.target.disabled, p.target.disabled, 'Bookmark follows full-cover clipping');
                 if (p.hidden) { assert.ok(p.target.disabled); continue; }
                 assert.ok(p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01);
                 if (p.y - p.h / 2 < v.y - .01 || p.y + p.h / 2 > v.y + v.h + .01) {
@@ -3526,13 +3525,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.ok(cover.shapes.some(shape => check(shape) && shape.path.filter(p => p.kind === 'line').length === 2));
             assert.ok(!painted(rows[1]).shapes.some(check));
             assert.ok(!s.parts.some(p => !p.hidden && painted(p).text.some(t => t.value.includes('14 supplied results'))), 'No result count in Search header');
-            const mark = find('search-bookmark-0');
-            assert.ok(mark.x < rows[0].x && mark.y < rows[0].y && mark.depth < rows[0].depth);
-            assert.ok(!painted(mark).shapes.some(check));
-            select(mark);
-            assert.deepEqual(calls, [['bookmark', records[0].id, mark, 'ray']], 'Bookmark does not open Preview');
+            // Derrick, Dec 22: no bookmark on Search results, even when a host still supplies one (81zk4).
+            assert.ok(!s.parts.some(p => /bookmark/i.test(`${p.name} ${p.label ?? ''}`)), 'Search results have no bookmark part');
             const published = { ...model(14), results: records.map((r, i) => i ? r : { ...r, bookmarked: true, name: 'Published supplied name' }) }; s.update(published);
-            assert.ok(painted(mark).shapes.some(check));
             retained.forEach((p, i) => { assert.equal(s.parts[i], p); assert.equal(p.target, targets[i]); });
             for (const direction of ['down', 'up']) { const arrow = find(`search-results-${direction}`); let moves = 0; while (!arrow.disabled && moves++ < 14) { select(arrow); assert.ok(rows.filter(p => !p.hidden).every(p => p.disabled)); settle(); capacity(14); } assert.ok(arrow.disabled); }
             assert.equal(rows.filter(p => !p.hidden && !p.disabled).length, expected);
@@ -4572,13 +4567,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       console.log('Avatar editor choices, preview state and disposal passed (source-only).');
     }
     // Both Settings hosts use the full approved catalogue, not just Tide and Orbit.
-    assert.equal(api.avatarIconCategories.length, 35);
+    // Approved regroup (czdn4): 31 natural categories, 219 icons, IDs and tiers unchanged.
+    assert.equal(api.avatarIconCategories.length, 31);
     const approvedIds = api.avatarIconCategories.flatMap(({ label, free, premium }) => {
-      assert.equal(free.length, 3, label);
-      assert.equal(premium.length, 3, label);
+      // The picker grid shows up to six icons per tier.
+      assert.ok(free.length >= 1 && free.length <= 6, label);
+      assert.ok(premium.length >= 1 && premium.length <= 6, label);
       return [...free, ...premium].map(icon => icon.id);
     });
-    assert.equal(new Set(approvedIds).size, 210);
+    assert.equal(new Set(approvedIds).size, 219);
+    assert.deepEqual(api.avatarIconCategories.map(c => c.label).slice(4, 9), ['Cats', 'Dogs', 'Wild Animals', 'Birds', 'Marine']);
     // Icon is now a separate Settings screen. The host owns entitlement and selection.
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const kit = api.createKit(menu, pc, { profile }), calls = [], mobile = profile === 'mobile';
@@ -4916,6 +4914,37 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 preview.update(complete); assert.ok(ink('-board').includes('Completed'));
                 preview.update({ ...complete, progress: { ...complete.progress, playlistBoard: false } });
                 assert.ok(ink('-board').includes('No results yet'), 'A song named Playlist never inherits the playlist check');
+                const ring = () => painted(item('-board')).shapes.find(s => s.op === 'stroke' && s.path[0]?.kind === 'arc')?.color;
+                assert.equal(ring(), undefined);
+                const loading = { label: 'Loading results…', detail: '' };
+                const failure = { label: 'Results unavailable', detail: 'Try again later.' };
+                for (const playlistBoard of [false, true]) {
+                  const progress = { ...complete.progress, playlistBoard, completionState: 'completed' };
+                  preview.update({ ...complete, progress });
+                  assert.deepEqual(ink('-board'), playlistBoard ? ['Personal Best', 'Completed'] : ['Completed']);
+                  assert.equal(ring(), api.palette.highlight);
+                  for (const personal of [loading, failure]) {
+                    preview.update({ ...complete, progress: { ...progress, audienceCopy: { personal } } });
+                    assert.equal(ink('-board').join(' '), [personal.label, personal.detail].filter(Boolean).join(' '));
+                    assert.equal(ring(), api.palette.highlight, 'Known completion survives a score read failure');
+                  }
+                  for (const completionState of ['not-completed', 'loading', 'failed']) {
+                    preview.update({ ...complete, progress: { ...next.progress, playlistBoard, completionState, audienceCopy: { personal: failure } } });
+                    assert.deepEqual(ink('-board'), playlistBoard ? ['Personal Best', '98 765', 'Host best day']
+                      : ['Personal Best', '98 765', 'Latest', '12 345']);
+                    assert.equal(ring(), completionState === 'not-completed' ? api.palette.mutedText : undefined);
+                  }
+                }
+                for (const feverKept of [false, true]) {
+                  preview.update({ ...complete, progress: { ...next.progress, playlistBoard: true, completionState: 'completed',
+                    name: 'Sky', award: { grade: 'A+', accuracy: 97, feverKept }, completions: '4 completions' } });
+                  assert.deepEqual(ink('-board'), ['A+', 'Personal Best', '98 765', 'Host best day', '4 completions']);
+                  date('best', null); date('last', null);
+                }
+                preview.update({ ...complete, progress: { ...complete.progress, friends: [], global: [], audienceCopy: { friends: loading, global: loading } } });
+                for (const tab of ['-friends', '-global']) {
+                  tap(tab); assert.equal(ink('-board').join(' '), loading.label); assert.equal(ring(), undefined);
+                }
                 tap('-global');
                 preview.update({ ...next, busy: true }); tap('-right'); assert.deepEqual(steps, [[-1], [1]]);
                 preview.update({ ...next, progress: { ...next.progress, boardTitle: 'Mr. Blue Sky', boardCanCycle: false } });
@@ -4972,10 +5001,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             select(find('preview-results-personal'));
             assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, value: '54 321' } }), ['Personal Best', '54 321', 'Host best day']);
-            assert.deepEqual(publishScore({ ...model.progress, best: null }), emptyScore);
+            assert.deepEqual(publishScore({ ...model.progress, best: null, completionState: 'not-completed' }), emptyScore);
+            assert.deepEqual(publishScore({ ...model.progress, best: null, completionState: 'failed' }), ['Personal Best', 'No results yet']);
             assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, detail: null } }), ['Personal Best', '98 765']);
             let uploaded = uploads.length; const fade = boardParts.map(p => [p.disabled, p.fade]); s.update(live); assert.equal(uploads.length, uploaded); boardParts.forEach((p, i) => assert.deepEqual([p.disabled, p.fade], fade[i]));
-            s.update({ ...model, mode: 'host:unknown-mode', progress: { kind: 'scores', last: null, best: null } }); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail')); assert.deepEqual(painted(board).text.map(t => t.value), emptyScore, 'Unknown mode and null cells invent no score');
+            s.update({ ...model, mode: 'host:unknown-mode', progress: { kind: 'scores', last: null, best: null, completionState: 'not-completed' } }); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail')); assert.deepEqual(painted(board).text.map(t => t.value), emptyScore, 'Unknown mode and null cells invent no score');
             for (const progress of [{ label: 'Guest progress', detail: 'Sign in to view scores' }, { kind: 'copy', label: 'Not played yet', detail: 'Start a workout' }]) { s.update({ ...model, progress }); assert.deepEqual(painted(board).text.map(t => t.value), [progress.label, progress.detail]); }
             {
               const progress = { kind: 'copy', label: 'Not played yet', detail: 'Your last and best scores will appear here.' };

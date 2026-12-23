@@ -5,6 +5,7 @@ import { bindMenuTheme } from '../src/menu-kit/theme-bindings.js';
 import { createKit, glyph, hairline, toggle } from '../src/menu-kit/kit.js';
 import { SIZE_PROFILES, menuLayout } from '../src/menu-kit/metrics.js';
 import { setTheme } from '../src/menu-kit/themes.js';
+import { createVideoPanel } from '../src/menu-kit/video-panel.js';
 import { buildHomeV2Bars, header, button as barButton, part, disableTarget } from '../src/menu-kit/bars.js';
 import { mock } from 'node:test';
 import { showMenuToast, headerUtilities, mountScrollInput } from '../src/menu-kit/index.js';
@@ -726,6 +727,23 @@ try {
   }
   const rootBefore = child.root, targetBefore = child.target, planeBefore = child.base.clone();
   const geometryBefore = [...kit.items].flatMap(it => it.renders.map(row => row.instance.mesh));
+  const sign = new Entity('sign'), texture = {};
+  const video = createVideoPanel(menu.app, sign, worldLayer.id, texture);
+  const [face, slab] = video.root.children[0].children;
+  assert.equal(sign.children[0], video.root);
+  assert.deepEqual(face.render.layers, [worldLayer.id]);
+  assert.deepEqual(slab.render.layers, [worldLayer.id]);
+  for (const [name, inset] of [['winter-holidays', 10], ['new-years', 10], ['frutiger-aero', 0], ['frutiger-aqua', 0]]) {
+    setTheme(name); video.update(.6);
+    const rim = slab.render.meshInstances[0].material;
+    assert.equal(rim.params.get('uMode'), centre.frameEntity.render.meshInstances[0].material.params.get('uMode'), name);
+    assert.equal(slab.enabled, centre.frameEntity.enabled, name);
+    assert.equal(rim.params.get('uAlpha'), .6);
+    assert.equal(video.material.params.get('uInset'), inset, name);
+    assert.equal(face.render.meshInstances[0].material.params.get('uVideo'), texture);
+    if (name === 'frutiger-aqua') assert.equal(rim.params.get('uBase'), .05, 'Aqua uses real panel glass');
+  }
+  video.destroy(); assert.ok(video.root.destroyed);
   for (const name of ['frutiger-aero--aero-aurora', 'winter-holidays--christmas-lights', 'frutiger-aqua']) {
     setTheme(name); tick(); assertPolicy(); after(child, panel);
     assert.deepEqual([...kit.items].flatMap(it => it.renders.map(row => row.instance.mesh)), geometryBefore, 'Reskin preserves native mesh identities');

@@ -15,7 +15,8 @@
  * hits?:number,misses?:number,maxCombo?:number,bombs?:number,walls?:number,feverShare?:number|null,
  * keptFever:boolean,feverIntervals:ReadonlyArray<readonly [number,number]>|null}>} ResultsSong
  * @typedef {Readonly<{name:string,note:string,multiplier:number}>} ResultsModifier
- * @typedef {Readonly<{name:string,seconds:number,score:number,accuracy:number,grade:string,
+ * Only the host can confirm a full run. Skipped songs may have no visible row.
+ * @typedef {Readonly<{name:string,complete:boolean,seconds:number,score:number,accuracy:number,grade:string,
  * maxCombo:number,hits:number,misses:number,calories?:number|null,bombs:number,walls:number,
  * perfect:boolean,feverShare:number|null,feverAward:boolean,songs:ReadonlyArray<ResultsSong>,
  * modifiers?:ReadonlyArray<ResultsModifier>,multiplier?:number}>} ResultsWorkout

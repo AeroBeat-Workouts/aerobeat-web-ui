@@ -2,7 +2,8 @@
 // Canvas/PlayCanvas menu primitives. Coordinates are design px on the 1600x1000
 // frame; depth is metres from the eye. Theme shaders and meshes remain host-owned.
 import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, assertMenuThemeBound } from './theme-bindings.js';
-import { SOFT, palette } from './palette.js';
+import { SOFT, palette, fillPanel } from './palette.js';
+import { VIDEO_PANEL, VIDEO_PANEL_FS, bindVideoPanel } from './video-panel.js';
 import { COVER_FACE, coverLayer, packCoverInk } from './cover-texture.js';
 import { theme, themeTokens, onThemeChange } from './themes.js';
 import { FRAME, FACE, frameMode, paintFrame } from './theme-materials.js';
@@ -125,12 +126,13 @@ export function coverDisc(g, img, cx, cy, r) {
   g.restore();
   g.lineWidth = strokeWidth(1.2, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.30)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
 }
-export function coverRect(g, img, x, y, w, h, r = 14, inkBands = undefined, captionHeight = 0) {
-  g.save(); rr(g, x, y, w, h, r); g.clip();
+export function coverRect(g, img, x, y, w, h, r = 14, inkBands = undefined, captionHeight = 0, maskExtension = 0) {
+  // A separate caption extends the card outline, never the sampled artwork.
+  g.save(); rr(g, x, y, w, h + maskExtension, r); g.clip();
   if (img?.coverTexture && TEXT_BOX.current) {
     // Cut out the row fill, leaving subsequent labels and badges above the art.
     g.clearRect(x, y, w, h);
-    TEXT_BOX.current.cover = coverLayer(img, x, y, w, h, r, TEXT_BOX.current);
+    TEXT_BOX.current.cover = coverLayer(img, x, y, w, h, r, TEXT_BOX.current, maskExtension);
     TEXT_BOX.current.cover.uArtBottom = y + h - captionHeight;
     TEXT_BOX.current.inkBands = inkBands;
   } else if (img) { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k); }
@@ -427,8 +429,9 @@ void main() {
     const framed = !!(theme.active && theme.border && it.frameEntity);
     if (framed && !it.frameMat) {
       it.frameMat = material('theme-frame', FRAME, { params: { uSink: 1 } });
-      it.framedPlateMat = material('theme-face', FACE, { params: { uSink: 1 } });
-      it.mats.push(it.frameMat, it.framedPlateMat);
+      it.framedPlateMat = it.videoTexture ? it.nativePlateMat : material('theme-face', FACE, { params: { uSink: 1 } });
+      it.mats.push(it.frameMat);
+      if (!it.videoTexture) it.mats.push(it.framedPlateMat);
     }
     it.framed = framed;
     it.plateMat = it.hasCover ? it.coverMat : framed ? it.framedPlateMat : it.nativePlateMat;
@@ -559,9 +562,12 @@ void main() {
     // Existing movers and camera fitting must use the actual rendered plane.
     it.depth = depth;
     it.px = px;
-    const root = new pc.Entity(it.id); menu.app.root.addChild(root);
-    it.root = root; it.base = ctx.worldAt(o.x, o.y, depth);
-    root.setPosition(it.base); root.setRotation(ctx.cameraRotation); root.setLocalScale(px, px, px);
+    const root = new pc.Entity(it.id); (o.worldParent ?? menu.app.root).addChild(root);
+    it.root = root;
+    if (!o.worldParent) {
+      it.base = ctx.worldAt(o.x, o.y, depth);
+      root.setPosition(it.base); root.setRotation(ctx.cameraRotation); root.setLocalScale(px, px, px);
+    }
     const inner = new pc.Entity('inner'); root.addChild(inner); it.inner = inner;
     const order = o.order ?? (o.kind === 'panel' || o.kind === 'plate' ? 150 : 160);
     const w = o.w, h = o.h ?? o.w;
@@ -570,7 +576,10 @@ void main() {
     const plateH = o.kind === 'bubble' ? w * 0.86 : o.kind === 'ring' ? w * 0.7 : h;
     it.plateSize = [plateW, plateH];
     const plate = new pc.Entity('plate'); inner.addChild(plate);
-    it.plateMat = texMat(o.sparkle); it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
+    it.plateMat = o.videoTexture ? material('video-face', VIDEO_PANEL_FS, { params: {
+      uVideo: o.videoTexture, uFrameSize: it.plateSize, uInset: 0, uContentRadius: VIDEO_PANEL.contentRadius, uSink: 1,
+    } }) : texMat(o.sparkle);
+    it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
     partRender(it, plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
     plate.setLocalScale(plateW, plateH, 1); it.plate = plate;
     if (o.kind === 'panel' || o.kind === 'pill') {
@@ -691,6 +700,11 @@ void main() {
       panelRendering(it); it.redraw(); sortParts();
     };
     reskinPart(it);
+    if (o.worldParent) {
+      // The gameplay owner positions, fades and releases this part outside menu layout.
+      it.redraw();
+      return it;
+    }
     if (paintGroup) it.pendingPaint = paintGroup;
     else it.redraw();
     root.enabled = false;
@@ -715,6 +729,28 @@ void main() {
     }
     items.add(it); placeOnPanel(it); sortParts(); return it;
   }
+
+  disposeCallbacks.add(bindVideoPanel(menu.app, (parent, layer, videoTexture) => {
+    const it = add({ name: 'aero-song-video', kind: 'panel', worldParent: parent, videoTexture,
+      w: VIDEO_PANEL.width, h: VIDEO_PANEL.height, noMat: true,
+      draw: (g, w, h) => fillPanel(g, w, h) });
+    for (const entity of [it.plate, it.frameEntity]) entity.render.layers = [layer];
+    const unsubscribe = onThemeChange(() => {
+      it.nativePlateMat.setParameter('uInset', 0);
+      reskinPart(it);
+      it.redraw();
+    });
+    const release = () => { unsubscribe(); disposeCallbacks.delete(release); destroy(it); };
+    disposeCallbacks.add(release);
+    return { root: it.root, material: it.nativePlateMat, destroy: release,
+      update(alpha) {
+        for (const m of it.mats) m.setParameter('uAlpha', alpha);
+        if (it.framed) {
+          it.frameMat.setParameter('uTime', frameTime);
+          it.frameMat.setParameter('uEnv', environmentTexture());
+        }
+      } };
+  }));
 
   /** Default white mat, icon, label and sub-line, plus a crown if locked. */
   function drawContent(g, w, h, it) {

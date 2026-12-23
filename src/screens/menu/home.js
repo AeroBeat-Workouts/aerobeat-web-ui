@@ -166,7 +166,10 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         }
         const h = w / aspect, x = (W - w) / 2, y = (H - strip - h) / 2;
         right = x + w; top = y;
-        if (art && w > 0) coverRect(g, art, x, y, w, h, 0, { top: y + 44, bottom: strip + y + 6 });
+        // Clip the fitted card, not just its larger tile. Keep the art/caption seam square.
+        const radius = Math.min(18, w / 5);
+        rr(g, x, y, w, h + strip, radius); g.clip();
+        if (art && w > 0) coverRect(g, art, x, y, w, h, radius, { top: y + 44, bottom: strip + y + 6 }, 0, strip);
         g.fillStyle = sc.strip; g.fillRect(x, y + h, w, strip);
         g.save(); g.translate(x, y + h); g.scale(scale, scale);
         lines.forEach((line, i) => text(g, line, INNER, INNER + size + i * lineH, { size, color: sc.text }));

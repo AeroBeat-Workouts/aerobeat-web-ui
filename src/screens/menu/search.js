@@ -162,7 +162,6 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         // An empty loading grid has no settled row to save over the returning athlete's position.
         initialRow: snapshot.feed.status === 'loading' && !snapshot.results.length ? 0 : row,
         onRowChange: n => { row = n; },
-        toggleBookmark: actions.toggleBookmark,
         disabled: item => busy() || item.disabled || !actions.openResult,
         onSelect(item, p, input) { if (dead || removed) return; actions.rememberPosition?.(filter, row); actions.openResult?.(item.id, p, input); } });
       dispose = grid.remove;
