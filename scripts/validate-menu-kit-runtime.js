@@ -5,7 +5,7 @@ import { bindMenuTheme } from '../src/menu-kit/theme-bindings.js';
 import { createKit, glyph, hairline, toggle } from '../src/menu-kit/kit.js';
 import { SIZE_PROFILES, menuLayout } from '../src/menu-kit/metrics.js';
 import { setTheme } from '../src/menu-kit/themes.js';
-import { createVideoPanel } from '../src/menu-kit/video-panel.js';
+import { createVideoPanel, videoPanelLayout } from '../src/menu-kit/video-panel.js';
 import { buildHomeV2Bars, header, button as barButton, part, disableTarget } from '../src/menu-kit/bars.js';
 import { mock } from 'node:test';
 import { showMenuToast, headerUtilities, mountScrollInput } from '../src/menu-kit/index.js';
@@ -729,6 +729,13 @@ try {
   const geometryBefore = [...kit.items].flatMap(it => it.renders.map(row => row.instance.mesh));
   const sign = new Entity('sign'), texture = {};
   const video = createVideoPanel(menu.app, sign, worldLayer.id, texture);
+  {
+    // 8542l: a fitted (wide) panel builds its plate and frame at that size.
+    const wide = videoPanelLayout(1160, 480), fitted = createVideoPanel(menu.app, sign, worldLayer.id, texture, wide);
+    const [fittedFace] = fitted.root.children[0].children;
+    assert.deepEqual([fittedFace.getLocalScale().x, fittedFace.getLocalScale().y].map(v => +v.toFixed(6)), [wide.width, wide.height].map(v => +v.toFixed(6)), 'video plate takes the fitted size');
+    fitted.destroy();
+  }
   const [face, slab] = video.root.children[0].children;
   assert.equal(sign.children[0], video.root);
   assert.deepEqual(face.render.layers, [worldLayer.id]);
