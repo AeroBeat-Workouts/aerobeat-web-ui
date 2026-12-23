@@ -8,11 +8,14 @@ export const VIDEO_PANEL = Object.freeze({ width: 512, height: 302, radius: 18, 
 // Resolve the live kit for this app, not the transition sign's narrower set of art styles.
 const factories = new WeakMap();
 export function bindVideoPanel(app, factory) {
-  factories.set(app, factory);
-  return () => { if (factories.get(app) === factory) factories.delete(app); };
+  // A temporary preview kit can share the gameplay app and be disposed first.
+  const active = factories.get(app) ?? new Set();
+  active.add(factory);
+  factories.set(app, active);
+  return () => active.delete(factory);
 }
 export function createVideoPanel(app, parent, layer, texture) {
-  const factory = factories.get(app);
+  const factory = factories.get(app)?.values().next().value;
   if (!factory) throw new Error('Song video requires the active menu kit');
   return factory(parent, layer, texture);
 }

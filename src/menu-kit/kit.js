@@ -562,9 +562,12 @@ void main() {
     // Existing movers and camera fitting must use the actual rendered plane.
     it.depth = depth;
     it.px = px;
-    const root = new pc.Entity(it.id); menu.app.root.addChild(root);
-    it.root = root; it.base = ctx.worldAt(o.x, o.y, depth);
-    root.setPosition(it.base); root.setRotation(ctx.cameraRotation); root.setLocalScale(px, px, px);
+    const root = new pc.Entity(it.id); (o.worldParent ?? menu.app.root).addChild(root);
+    it.root = root;
+    if (!o.worldParent) {
+      it.base = ctx.worldAt(o.x, o.y, depth);
+      root.setPosition(it.base); root.setRotation(ctx.cameraRotation); root.setLocalScale(px, px, px);
+    }
     const inner = new pc.Entity('inner'); root.addChild(inner); it.inner = inner;
     const order = o.order ?? (o.kind === 'panel' || o.kind === 'plate' ? 150 : 160);
     const w = o.w, h = o.h ?? o.w;
@@ -697,7 +700,7 @@ void main() {
       panelRendering(it); it.redraw(); sortParts();
     };
     reskinPart(it);
-    if (o.worldPanel) {
+    if (o.worldParent) {
       // The gameplay owner positions, fades and releases this part outside menu layout.
       it.redraw();
       return it;
@@ -728,11 +731,9 @@ void main() {
   }
 
   disposeCallbacks.add(bindVideoPanel(menu.app, (parent, layer, videoTexture) => {
-    const it = add({ name: 'aero-song-video', kind: 'panel', worldPanel: true, videoTexture,
-      x: 0, y: 0, w: VIDEO_PANEL.width, h: VIDEO_PANEL.height, noMat: true,
+    const it = add({ name: 'aero-song-video', kind: 'panel', worldParent: parent, videoTexture,
+      w: VIDEO_PANEL.width, h: VIDEO_PANEL.height, noMat: true,
       draw: (g, w, h) => fillPanel(g, w, h) });
-    it.root.reparent(parent);
-    it.root.setLocalEulerAngles(0, 0, 0);
     for (const entity of [it.plate, it.frameEntity]) entity.render.layers = [layer];
     const unsubscribe = onThemeChange(() => {
       it.nativePlateMat.setParameter('uInset', 0);
