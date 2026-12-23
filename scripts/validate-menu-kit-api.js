@@ -5523,6 +5523,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   const text = painted(find(`results-song-${i}`)).text.map(t => t.value);
                   assert.deepEqual(text.slice(-12), ['Hits', '87', 'Misses', '3', 'Best combo', '42', 'Bombs', '1', 'Walls', '2', 'Fever', share], `${profile}: song details before input`);
                 }
+                const row = find('results-song-0');
+                for (const coverTexture of [{}, {}]) {
+                  const cover = { width: 256, height: 256, coverTexture };
+                  s.update({ ...finished, workout: { ...workout, songs: [{ ...song, cover }, workout.songs[1]] } });
+                  assert.equal(find('results-song-0'), row, 'late artwork does not replay the reveal');
+                  assert.equal(row.plateMat.params.get('uCover'), coverTexture, 'redraw binds the current cover');
+                }
                 const home = find('results-home');
                 assert.deepEqual(footer().map(p => p.name), ['results-home']);
                 assert.ok(home.x > find('results-list-panel').x);
