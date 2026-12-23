@@ -477,9 +477,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               { size: BODY, color: palette.text, align: 'center' }));
             detail.forEach((line, i) => text(g, line, W / 2, copyTop + titleH + TARGET_GAP + TEXT_MIN + i * TEXT_MIN * 1.3,
               { size: TEXT_MIN, color: palette.mutedText, align: 'center' }));
-          } else if (!personal) {
-            center('No results yet', .5, BODY, palette.text);
-          } else {
+          } else if (personal) {
             const completed = hasScore || done;
             center('Personal Best', completed ? .49 : .45, BODY, palette.text);
             if (completed) {

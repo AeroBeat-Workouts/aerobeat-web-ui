@@ -4661,7 +4661,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.ok(heading.y < value.y && value.y < detail.y);
             assert.ok(scoreInk.every(t => t.x === score.w / 2 && t.width <= score.w && t.y <= score.h));
             for (const key of ['friends', 'global']) {
-              select(find(`preview-results-${key}`)); assert.deepEqual(boardText(), ['No results yet']);
+              select(find(`preview-results-${key}`)); assert.deepEqual(boardText(), [], 'Empty social boards have no sentence');
             }
             select(find('preview-results-personal'));
             narrow('workout');
@@ -4711,7 +4711,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               assert.deepEqual([...boardRedraws], ['preview-results-board'], 'Progress replacement redraws only the retained Scoreboard');
               assert.deepEqual(publishScore(ranked), audienceText(ranked, key));
             }
-            // xyquq: the host owns board selection. Dates are native hover-only information.
+            // The host owns board selection. Personal shows the Best date; social dates use hover.
             for (const guest of [false, true]) {
               const steps = [], extra = guest ? { signIn: () => steps.push('signIn') } : {};
               const global = Array.from({ length: 11 }, (_, i) => [`World${i}`, '98,750', false, 1, `Day ${i}`]);
@@ -4841,7 +4841,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.equal(text(), `${label} ${copy.detail}`);
                 }
                 tap(part('preview-results-friends'));
-                assert.equal(text(), 'No results yet', 'Guest cannot see supplied Friends rows');
+                assert.equal(text(), '', 'Guest cannot see supplied Friends rows');
                 assert.equal(signIns.length, 0);
                 tap(part('preview-results-personal'));
                 assert.equal(text(), audienceText(ranked, 'personal').join(' '), 'Guest audience copy never replaces the supplied Personal best');
