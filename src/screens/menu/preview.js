@@ -498,7 +498,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               return;
             }
             const completed = progress.best?.value != null || done;
-            center(progress.name ? `${progress.name} ● Personal Best` : 'Personal Best', completed ? .49 : .45, BODY, palette.text);
+            center('Personal Best', completed ? .49 : .45, BODY, palette.text);
             if (completed) {
               center(progress.best?.value ?? 'Completed', .685, m.H1, palette.highlight);
               center(progress.best?.detail ?? (done ? view.playlist.completedOn : null) ?? '', .79, TEXT_MIN, palette.mutedText);

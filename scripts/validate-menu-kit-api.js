@@ -4778,7 +4778,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 }
                 for (const feverKept of [false, true]) {
                   preview.update({ ...complete, progress: { ...next.progress, playlistBoard: true, completionState: 'completed',
-                    award: { grade: 'A+', accuracy: 97, feverKept }, completions: '4 completions' } });
+                    name: 'Sky', award: { grade: 'A+', accuracy: 97, feverKept }, completions: '4 completions' } });
                   assert.deepEqual(ink('-board'), ['A+', 'Personal Best', '98 765', 'Host best day', '4 completions']);
                   date('best', null); date('last', null);
                 }
