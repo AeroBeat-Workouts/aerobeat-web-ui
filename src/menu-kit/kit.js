@@ -730,9 +730,9 @@ void main() {
     items.add(it); placeOnPanel(it); sortParts(); return it;
   }
 
-  disposeCallbacks.add(bindVideoPanel(menu.app, (parent, layer, videoTexture) => {
+  disposeCallbacks.add(bindVideoPanel(menu.app, (parent, layer, videoTexture, size = VIDEO_PANEL) => {
     const it = add({ name: 'aero-song-video', kind: 'panel', worldParent: parent, videoTexture,
-      w: VIDEO_PANEL.width, h: VIDEO_PANEL.height, noMat: true,
+      w: size.width, h: size.height, noMat: true,
       draw: (g, w, h) => fillPanel(g, w, h) });
     for (const entity of [it.plate, it.frameEntity]) entity.render.layers = [layer];
     const unsubscribe = onThemeChange(() => {
