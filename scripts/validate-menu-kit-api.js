@@ -6707,9 +6707,21 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const target of menu.hands.targets) target.hover = false;
               p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1);
               const tip = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
-              assert.ok(tip && !tip.hidden); assert.equal(painted(tip).text.map(t => t.value).join(' '), expected);
+              assert.ok(tip && !tip.hidden);
+              const lines = painted(tip).text.map(t => t.value);
+              assert.equal(lines.join(' '), expected);
               p.target.hover = false; api.updateV2Common(scoped, .1);
+              return lines;
             };
+            const row = seek(rowName(records[0].id));
+            hoverCopy(row, 'Click to change');
+            for (const settingsLimited of [true, false]) {
+              publish({ ...prior, playlist: { ...prior.playlist, songs: prior.playlist.songs.map((r, i) => i ? r : { ...r, playedBefore: true, settingsLimited }) } });
+              const normal = 'Played before · Click to change';
+              const lines = hoverCopy(row, settingsLimited ? `${normal} Short song - some settings disabled.` : normal);
+              if (settingsLimited) assert.ok(lines.some(line => line.startsWith('Short song')), 'Short song notice starts on a new line');
+            }
+            publish(prior);
             for (const editor of [false, true]) {
               publish(audioFacts({ playing: false, enabled: true }));
               if (editor) { tap(seek(rowName(records[0].id))); assert.equal(editorOpen(), true); }
