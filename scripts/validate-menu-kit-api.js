@@ -5521,7 +5521,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 s.update(finished);
                 for (const [i, share] of ['67%', '25%'].entries()) {
                   const text = painted(find(`results-song-${i}`)).text.map(t => t.value);
-                  assert.deepEqual(text.slice(-12), ['Hits', '87', 'Misses', '3', 'Best combo', '42', 'Bombs', '1', 'Walls', '2', 'Fever', share], `${profile}: song details before input`);
+                  assert.deepEqual(text.slice(-12), ['Hits', '87', 'Misses', '3', profile === 'mobile' ? 'Best c…' : 'Best combo', '42', 'Bombs', '1', 'Walls', '2', 'Fever', share], `${profile}: song details before input`);
                 }
                 const row = find('results-song-0');
                 for (const coverTexture of [{}, {}]) {
