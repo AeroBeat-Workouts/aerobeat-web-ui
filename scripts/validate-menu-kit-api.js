@@ -3306,7 +3306,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const m = searchKit.metrics, panel = find('search-results'), bottom = panel.y + panel.h / 2 - 24, arrowY = bottom - m.TARGET_MIN / 2;
               if (m.id === 'vr') assert.equal(panel.frontFacing, true, 'The shared Search and Library results face forward');
               const rows = s.parts.filter(p => p.scrollList === 'results'), visible = rows.filter(p => !p.hidden && !p.disabled);
-              assert.equal(rows.length, n); assert.ok(!n || visible.length);
+              assert.equal(rows.length, n); assert.ok(!n || visible.length || s.parts.some(p => p.name === 'search-scroll-tile' && !p.hidden), 'A row shows results, or the end tile alone at the very end');
               const columns = new Set(rows.map(p => p.x)).size;
               assert.ok(columns >= Math.min(n, 2) && columns <= 4);
               for (const p of rows) {
@@ -3321,7 +3321,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 if (paging || visible.length < n) assert.ok(p.y + p.h / 2 + m.TARGET_GAP <= bottom - m.TARGET_MIN + .01);
               }
               const arrows = s.parts.filter(p => /^search-results-(up|down)$/.test(p.name));
-              if (visible.length < n) {
+              // 2f4qp: the end tile takes the next grid slot; a slot below the viewport needs the arrows.
+              const endTile = s.parts.find(p => p.name === 'search-scroll-tile'), view = rows[0]?.scrollViewports[0];
+              const endBelow = Boolean(endTile && view && endTile.y + endTile.h / 2 > view.y + view.h + .01);
+              if (endTile) { assert.equal(endTile.w, rows[0].w); assert.equal(endTile.h, rows[0].h); }
+              if (visible.length < n || endBelow) {
                 const up = find('search-results-up'), down = find('search-results-down');
                 for (const p of [up, down]) { assert.ok(!p.hidden && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.equal(p.y, arrowY); }
                 assert.ok(up.x + up.w / 2 + m.TARGET_GAP <= down.x - down.w / 2 + .01, 'Full arrow targets retain their gap');
@@ -3334,12 +3338,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             };
             for (const n of [14, 3, 2, 1, 0]) {
               s.update(model(n)); capacity(n); settle();
-              const footer = find('search-scroll-status');
+              // 2f4qp: the end of results is a cover-sized tile with no text and no target.
+              const footer = s.parts.find(p => p.name === 'search-scroll-tile');
+              assert.ok(!s.parts.some(p => p.name === 'search-scroll-status'));
               if (n === 1) {
-                assert.equal(footer.hidden, false);
-                assert.equal(painted(footer).text[0].value, 'End of results');
+                const first = find('search-result-0');
+                assert.equal(footer.hidden, false); assert.equal(footer.label, 'End of results'); assert.ok(!footer.target);
+                assert.equal(footer.w, first.w); assert.equal(footer.h, first.h); assert.equal(footer.y, first.y);
+                assert.deepEqual(painted(footer).text, [], 'End tile draws no text');
               }
-              if (n === 14 || !n) assert.equal(footer.hidden, true);
+              if (n === 14) assert.equal(footer.hidden, true);
+              if (!n) assert.equal(footer, undefined);
               if (!n) assert.equal(find('search-results-empty').hidden, false);
             }
             s.update(model(14)); const rows = s.parts.filter(p => p.scrollList === 'results'), expected = capacity(14), retained = s.parts.slice(), targets = retained.map(p => p.target);
@@ -3404,14 +3413,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const more = [], page = (n, state = {}) => ({ ...model(n), paging: { id: 'query', canNext: true, ...state } });
             const stream = createSearchScreen({ kit: searchKit, menu }, { model: page(1), actions: { ...actions, loadMore: id => more.push(id) } });
             assert.ok(!stream.parts.some(p => p.name.startsWith('search-page-')));
-            const status = () => stream.parts.find(p => p.name === 'search-scroll-status');
+            const status = () => stream.parts.find(p => p.name === 'search-scroll-tile');
             settle(); assert.deepEqual(more, ['query']);
-            stream.update(page(1, { loading: true })); settle(); assert.equal(painted(status()).text[0].value, 'Loading more…');
+            stream.update(page(1, { loading: true })); settle(); assert.equal(status().hidden, false); assert.equal(status().label, 'Loading more results'); assert.deepEqual(painted(status()).text, []);
             const down = () => stream.parts.find(p => p.name === 'search-results-down');
             assert.ok(down().disabled);
             stream.update(page(2)); settle(); assert.deepEqual(more, ['query'], 'adding sparse matches must not rearm automatic loading');
             assert.ok(!down().disabled); select(down()); settle(); assert.deepEqual(more, ['query', 'query']);
-            stream.update(page(2, { canNext: false })); settle(); assert.equal(painted(status()).text[0].value, 'End of results');
+            stream.update(page(2, { canNext: false })); settle(); assert.equal(status().hidden, false); assert.equal(status().label, 'End of results'); assert.ok(!status().target);
             stream.remove(); assert.equal(updates.size, baseline);
           } finally { searchKit.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
