@@ -2850,10 +2850,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.deepEqual(model.playlist.songs.map(s => s.title), [station.now, ...station.next].map(s => s.title));
         const actions = { onTuneIn: record('tune'), start: record('start'), setChoice: record('choice'), setSongSkipped: record('skip'),
           setSaved: record('saved'), sharePlaylist: record('share'), shuffle: record('shuffle') };
+        draw.createConicGradient = () => ({ addColorStop() {} });
         const preview = createPreviewScreen({ kit: radioKit, menu }, { model, actions });
         preview.reveal({ delay: 0 });
         const songRows = () => preview.parts.filter(p => /^preview-song-slot:/.test(p.name));
-        draw.createConicGradient = () => ({ addColorStop() {} });
         const live = name => preview.parts.find(p => p.name === name && p.alive && !p.removing);
         const openTab = tab => { if (profile === 'mobile') press(live(`preview-tab-${tab}`)); };
         assert.equal(model.station.stats, station.stats);
