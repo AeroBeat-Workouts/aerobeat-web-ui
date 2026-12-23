@@ -2,9 +2,9 @@
 // Source regression for the in-game video panel layout and rounded mask. Not pixel or headset evidence.
 import assert from 'node:assert/strict';
 import * as api from '@aerobeat/web-ui/video-panel';
-import { frameMode } from '../src/menu-kit/theme-materials.js';
+import { FACE } from '../src/menu-kit/theme-materials.js';
 
-const { VIDEO_PANEL, videoPanelLayout, videoPanelShowsVideo, videoPanelStyle, roundedRectDistance, paintVideoPanel, VIDEO_PANEL_FS } = api;
+const { VIDEO_PANEL, videoPanelLayout, videoPanelShowsVideo, roundedRectDistance, VIDEO_PANEL_FS } = api;
 
 // Common-panel geometry: the shared 18 px corner, and a 16:9 content opening.
 assert.equal(VIDEO_PANEL.radius, 18);
@@ -38,20 +38,14 @@ assert.ok(!videoPanelShowsVideo(tall, tall.content.x + 4, tall.content.y + tall.
 assert.equal(roundedRectDistance(0, 0, 10, 5, 2), -5);
 assert.ok(Math.abs(roundedRectDistance(10, 5, 10, 5, 2) - (Math.SQRT2 * 2 - 2)) < 1e-12);
 
-// Theme mapping matches each world's common panel border.
-assert.deepEqual([videoPanelStyle('aqua').border, videoPanelStyle('winter').border, videoPanelStyle('newyear').border], ['glass-bubble', 'christmas-lights', 'gold-sparkle']);
-assert.equal(videoPanelStyle('winter').mode, frameMode('christmas-lights'));
-assert.equal(videoPanelStyle('newyear').mode, frameMode('gold-sparkle'));
-assert.equal(videoPanelStyle('aqua').mode, 0, 'Aqua glass rim is static');
-assert.equal(videoPanelStyle('unknown').border, 'glass-bubble');
-
-// Painting records the themed fill, the rounded outline and the rim, in panel pixels.
-const calls = [];
-const g = new Proxy({}, { get: (_, key) => key === 'createLinearGradient' ? () => ({ addColorStop() {} }) : (...args) => calls.push([key, ...args]), set: (_, key, value) => { calls.push(['set', key, value]); return true; } });
-paintVideoPanel(/** @type {any} */ (g), 'winter', 2);
-assert.deepEqual(calls.find(([key]) => key === 'setTransform'), ['setTransform', 2, 0, 0, 2, 0, 0]);
-assert.ok(calls.some(([key, k, v]) => key === 'set' && k === 'fillStyle' && v === '#123E8C'), 'Winter surface');
-assert.ok(calls.some(([key, x, y, w, h, r]) => key === 'roundRect' && x === 0 && y === 0 && w === VIDEO_PANEL.width && h === VIDEO_PANEL.height && r === 18), 'rounded outer panel');
-assert.ok(calls.filter(([key]) => key === 'ellipse').length > 20, 'Christmas bulbs painted');
+// The sign style must not stand in for the app's active panel or supply its own rim.
+const app = {}, parent = {}, texture = {};
+const unbind = api.bindVideoPanel(app, (...args) => args);
+assert.deepEqual(api.createVideoPanel(app, parent, 3, texture), [parent, 3, texture]);
+assert.throws(() => api.createVideoPanel({}, parent, 3, texture), /active menu kit/);
+unbind();
+assert.throws(() => api.createVideoPanel(app, parent, 3, texture), /active menu kit/);
+assert.ok(VIDEO_PANEL_FS.includes(FACE), 'kit face controls panel clipping and paint');
+assert.doesNotMatch(VIDEO_PANEL_FS, /uMode|uTime/, 'lighting belongs to the shared slab');
 assert.match(VIDEO_PANEL_FS, /uContentRadius/);
 console.log('PASS video panel: fixed 16:9 common panel, fitted letterbox/pillarbox per aspect, rounded content mask, theme borders. Source-only.');
