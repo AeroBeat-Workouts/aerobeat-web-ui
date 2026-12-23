@@ -6,24 +6,23 @@ import { FACE } from '../src/menu-kit/theme-materials.js';
 
 const { VIDEO_PANEL, videoPanelLayout, videoPanelShowsVideo, roundedRectDistance, VIDEO_PANEL_FS } = api;
 
-// Common-panel geometry: the shared 18 px corner, and a 16:9 content opening.
+// 8542l: the panel takes the video's aspect, so the video fills the whole rounded opening (no panel background beside it).
 assert.equal(VIDEO_PANEL.radius, 18);
 const base = videoPanelLayout(1920, 1080);
+assert.deepEqual([base.width, base.height], [VIDEO_PANEL.width, VIDEO_PANEL.height], '16:9 keeps the old panel size');
 assert.equal(base.content.width / base.content.height, 16 / 9, 'content opening is 16:9');
-assert.deepEqual(base.video, { x: base.content.x, y: base.content.y, width: base.content.width, height: base.content.height }, '16:9 video fills the opening');
-
-// Other aspects are fitted inside the opening and centred; the panel itself never changes.
-for (const [w, h] of [[1080, 1920], [1440, 1080], [2560, 1080], [1000, 1000]]) {
+for (const [w, h] of [[1920, 1080], [1160, 480], [1080, 1920], [1440, 1080], [2560, 1080], [1000, 1000]]) {
   const { width, height, content, video } = videoPanelLayout(w, h);
-  assert.deepEqual([width, height], [VIDEO_PANEL.width, VIDEO_PANEL.height]);
-  assert.ok(Math.abs(video.width / video.height - w / h) < 1e-9, `${w}x${h}: aspect kept`);
-  assert.ok(video.x >= content.x - 1e-9 && video.y >= content.y - 1e-9, `${w}x${h}: inside content`);
-  assert.ok(video.x + video.width <= content.x + content.width + 1e-9 && video.y + video.height <= content.y + content.height + 1e-9);
-  assert.ok(Math.abs(video.width - content.width) < 1e-9 || Math.abs(video.height - content.height) < 1e-9, `${w}x${h}: touches two sides`);
-  assert.ok(Math.abs(video.x + video.width / 2 - (content.x + content.width / 2)) < 1e-9 && Math.abs(video.y + video.height / 2 - (content.y + content.height / 2)) < 1e-9, 'centred');
+  assert.deepEqual(video, { x: content.x, y: content.y, width: content.width, height: content.height }, `${w}x${h}: video fills the opening`);
+  assert.ok(Math.abs(content.width / content.height - w / h) < 1e-9, `${w}x${h}: opening has the video aspect`);
+  assert.ok(Math.abs(width - content.width - 2 * VIDEO_PANEL.inset) < 1e-9 && Math.abs(height - content.height - 2 * VIDEO_PANEL.inset) < 1e-9, `${w}x${h}: same rim all round`);
+  assert.ok(width <= VIDEO_PANEL.width + 1e-9 && height <= VIDEO_PANEL.height + 1e-9, `${w}x${h}: never larger than the old panel`);
+  assert.ok(Math.abs(width - VIDEO_PANEL.width) < 1e-9 || Math.abs(height - VIDEO_PANEL.height) < 1e-9, `${w}x${h}: as large as fits`);
+  for (const [x, y] of [[content.x + 1, content.y + content.height / 2], [content.x + content.width - 1, content.y + content.height / 2], [content.x + content.width / 2, content.y + 1], [content.x + content.width / 2, content.y + content.height - 1]])
+    assert.ok(videoPanelShowsVideo(videoPanelLayout(w, h), x, y), `${w}x${h}: video reaches every edge of the opening`);
 }
-// Missing dimensions (metadata not loaded yet) fall back to the opening.
-assert.deepEqual(videoPanelLayout(0, 0).video, videoPanelLayout(1920, 1080).video);
+assert.ok(videoPanelLayout(1160, 480).height < VIDEO_PANEL.height, 'a wide video gives a shorter panel');
+assert.deepEqual(videoPanelLayout(0, 0), videoPanelLayout(1920, 1080), 'missing metadata uses 16:9');
 
 // Rounded mask: corners of the opening are cut, edges and centre are video.
 const { content } = base;
@@ -33,19 +32,19 @@ assert.ok(!videoPanelShowsVideo(base, content.x + 0.5, content.y + 0.5), 'rounde
 assert.ok(!videoPanelShowsVideo(base, content.x + content.width - 0.5, content.y + content.height - 0.5));
 assert.ok(videoPanelShowsVideo(base, content.x + content.radius, content.y + content.radius), 'corner arc centre is inside');
 assert.ok(!videoPanelShowsVideo(base, 4, 4), 'panel rim never shows video');
-const tall = videoPanelLayout(1080, 1920);
-assert.ok(!videoPanelShowsVideo(tall, tall.content.x + 4, tall.content.y + tall.content.height / 2), 'pillarbox bar shows panel, not video');
 assert.equal(roundedRectDistance(0, 0, 10, 5, 2), -5);
 assert.ok(Math.abs(roundedRectDistance(10, 5, 10, 5, 2) - (Math.SQRT2 * 2 - 2)) < 1e-12);
 
 // The sign style must not stand in for the app's active panel or supply its own rim.
 const app = {}, parent = {}, texture = {};
 const unbind = api.bindVideoPanel(app, (...args) => args);
-assert.deepEqual(api.createVideoPanel(app, parent, 3, texture), [parent, 3, texture]);
+assert.deepEqual(api.createVideoPanel(app, parent, 3, texture), [parent, 3, texture, { width: VIDEO_PANEL.width, height: VIDEO_PANEL.height }]);
+const wide = videoPanelLayout(1160, 480);
+assert.deepEqual(api.createVideoPanel(app, parent, 3, texture, wide)[3], { width: wide.width, height: wide.height }, 'the kit builds the panel at the fitted size');
 assert.throws(() => api.createVideoPanel({}, parent, 3, texture), /active menu kit/);
 unbind();
 assert.throws(() => api.createVideoPanel(app, parent, 3, texture), /active menu kit/);
 assert.ok(VIDEO_PANEL_FS.includes(FACE), 'kit face controls panel clipping and paint');
 assert.doesNotMatch(VIDEO_PANEL_FS, /uMode|uTime/, 'lighting belongs to the shared slab');
 assert.match(VIDEO_PANEL_FS, /uContentRadius/);
-console.log('PASS video panel: fixed 16:9 common panel, fitted letterbox/pillarbox per aspect, rounded content mask, theme borders. Source-only.');
+console.log('PASS video panel: common panel sized to the video aspect (no background beside the video), rounded content mask, theme borders. Source-only.');

@@ -1,9 +1,11 @@
 // @ts-check
 // The renderer supplies the decoded texture and world transform. The kit owns the whole panel.
 import { FACE } from './theme-materials.js';
+import { PANEL_FRAME_OUTSET } from './metrics.js';
 
-/** Panel size in common-UI design pixels: the shared 18 px corner and a 16:9 content opening. */
-export const VIDEO_PANEL = Object.freeze({ width: 512, height: 302, radius: 18, inset: 16, contentRadius: 10 });
+/** Largest panel in common-UI design pixels (a 16:9 opening), the shared 18 px corner, and the kit frame's
+ * outset beyond the panel edge. 8542l: the actual panel shrinks to the video's aspect inside this box. */
+export const VIDEO_PANEL = Object.freeze({ width: 512, height: 302, radius: 18, inset: 16, contentRadius: 10, frameOutset: PANEL_FRAME_OUTSET });
 
 // Resolve the live kit for this app, not the transition sign's narrower set of art styles.
 const factories = new WeakMap();
@@ -14,23 +16,28 @@ export function bindVideoPanel(app, factory) {
   factories.set(app, active);
   return () => active.delete(factory);
 }
-export function createVideoPanel(app, parent, layer, texture) {
+/** @param {{width:number,height:number}} [size] Panel size in design pixels, from videoPanelLayout. */
+export function createVideoPanel(app, parent, layer, texture, size = VIDEO_PANEL) {
   const factory = factories.get(app)?.values().next().value;
   if (!factory) throw new Error('Song video requires the active menu kit');
-  return factory(parent, layer, texture);
+  return factory(parent, layer, texture, { width: size.width, height: size.height });
 }
 
 /**
- * Pure layout in panel pixels (y down). The content rect is the rounded opening inside the rim;
- * the video keeps its own aspect and is letterboxed or pillarboxed inside it.
+ * Pure layout in panel pixels (y down). 8542l: the panel takes the video's aspect ratio, so the video fills
+ * the whole rounded opening and no panel background shows beside it. The opening is the largest rectangle
+ * of that aspect inside the old 16:9 opening, so a panel is never larger than before.
+ * Missing dimensions (metadata not loaded yet) use 16:9.
  * @param {number} videoWidth @param {number} videoHeight
  */
 export function videoPanelLayout(videoWidth, videoHeight) {
-  const { width, height, radius, inset, contentRadius } = VIDEO_PANEL;
-  const content = { x: inset, y: inset, width: width - inset * 2, height: height - inset * 2, radius: contentRadius };
-  const aspect = videoWidth > 0 && videoHeight > 0 ? videoWidth / videoHeight : content.width / content.height;
-  const fitWidth = Math.min(content.width, content.height * aspect), fitHeight = fitWidth / aspect;
-  const video = { x: content.x + (content.width - fitWidth) / 2, y: content.y + (content.height - fitHeight) / 2, width: fitWidth, height: fitHeight };
+  const { width: maxWidth, height: maxHeight, radius, inset, contentRadius } = VIDEO_PANEL;
+  const openWidth = maxWidth - inset * 2, openHeight = maxHeight - inset * 2;
+  const aspect = videoWidth > 0 && videoHeight > 0 ? videoWidth / videoHeight : openWidth / openHeight;
+  const fitWidth = Math.min(openWidth, openHeight * aspect), fitHeight = fitWidth / aspect;
+  const width = fitWidth + inset * 2, height = fitHeight + inset * 2;
+  const content = { x: inset, y: inset, width: fitWidth, height: fitHeight, radius: contentRadius };
+  const video = { x: inset, y: inset, width: fitWidth, height: fitHeight };
   return { width, height, radius, content, video };
 }
 
