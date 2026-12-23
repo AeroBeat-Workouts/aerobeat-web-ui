@@ -13,7 +13,7 @@ import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
 import { CALIBRATION_PATHS } from '../src/menu-kit/calibration-art.js';
 // Node's canvas recorder models the native Path2D call boundary, not its pixels.
 const originalPath2D = globalThis.Path2D;
-globalThis.Path2D = class { constructor(data) { this.data = data; } };
+globalThis.Path2D = class { constructor(data) { this.data = data; } moveTo() {} lineTo() {} arc() {} arcTo() {} ellipse() {} rect() {} roundRect() {} closePath() {} bezierCurveTo() {} quadraticCurveTo() {} addPath() {} };
 
 const expected = ['bindMenuTheme', 'setTheme', 'themeList', 'createKit', 'questKeyboard', 'createTextEntry', 'T', 'textFont', 'loadBrandFonts', 'rr', 'toggle', 'glyph', 'wrapLines',
   'makeCanvas', 'mat', 'sunPill', 'coverDisc', 'coverRect', 'crown', 'crownBadge',
@@ -2835,6 +2835,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(first.arcs, 0, `${profile}: station tiles paint no completion circle`);
         assert.ok(paintedPart(tiles[2]).values.includes('Off air today'));
         assert.deepEqual([tiles[0].baseFade, tiles[2].baseFade], [1, .5], 'Off air uses the muted tile fade');
+        // The fade sits below the whole rows and above the arrows, so the next row peeks out.
+        const view = tiles[0].scrollViewports[0], down = library.parts.find(p => p.name === 'search-results-down');
+        const rowsIn = tiles.filter(p => !p.hidden && p.y + p.h / 2 > view.y + view.h + .01);
+        assert.ok(rowsIn.length && view.y + view.h <= down.y - down.h / 4, `${profile}: a further row peeks above the arrows`);
+        assert.ok(library.parts.some(p => p.name === 'search-scroll-tile') && !library.parts.some(p => p.name === 'search-scroll-status'),
+          `${profile}: Radio Stations ends in the album-style tile, not a text line`);
         const before = calls.length; press(tiles[2]);
         assert.equal(calls.length, before, 'An off-air station cannot be opened');
         press(tiles[0]);
@@ -2890,13 +2896,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           return { fever, arcs, values };
         };
         const periodInk = key => paintedPart(live(`preview-results-${key}`)).values;
-        for (const value of ['Station Points', '48,250', 'Accuracy', '91.4%', 'Grade', 'A']) assert.ok(boardInk().includes(value), `${profile}: Personal shows ${value}`);
+        for (const value of ['A', 'Accuracy', '91%', 'Points', '48,250']) assert.ok(boardInk().includes(value), `${profile}: Personal shows ${value}`);
         assert.ok(live('preview-results-weekly').target.disabled && !periodInk('weekly').length, 'Personal has no period switch');
         assert.equal(gradeRing().fever, 1, `${profile}: kept Fever paints the Fever ring on the station grade`);
         press(live('preview-results-friends'));
         assert.ok(!live('preview-results-weekly').target.disabled);
         assert.deepEqual([periodInk('weekly'), periodInk('allTime')], [['Weekly'], ['All-time']]);
         assert.ok(boardInk().includes('12,840') && !boardInk().includes('45,910'), `${profile}: Friends starts on Weekly`);
+        // The athlete icon sits between the position and the name, so they paint separately.
+        assert.ok(boardInk().includes('RiverDemo') && boardInk().includes('1'), `${profile}: station rows leave room for the athlete icon`);
         press(live('preview-results-allTime'));
         assert.ok(boardInk().includes('45,910') && !boardInk().includes('12,840'), `${profile}: Friends All-time`);
         press(live('preview-results-global'));
@@ -2914,7 +2922,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         preview.update(stationPreviewModel(radioStations[3], { ...host, proRequired: false }));
         openTab('results');
         const plainRing = gradeRing();
-        assert.ok(plainRing.fever === 0 && plainRing.arcs > 0 && plainRing.values.includes('C') && plainRing.values.includes('78.2%'),
+        assert.ok(plainRing.fever === 0 && plainRing.arcs > 0 && plainRing.values.includes('C') && plainRing.values.includes('78%'),
           `${profile}: a grade without kept Fever has the plain ring`);
         press(live('preview-results-friends'));
         assert.ok(!boardInk().some(v => /no results/i.test(v)), `${profile}: empty friends boards are blank`);
@@ -2924,7 +2932,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         press(live('preview-results-personal'));
         assert.ok(boardInk().includes('7,640'), `${profile}: Personal stays with empty friends`);
         preview.update(stationPreviewModel({ ...radioStations[1], stats: undefined }, { ...host, proRequired: false }));
-        assert.ok(!boardInk().some(v => /no results/i.test(v) || v === 'Station Points'), `${profile}: missing stats leave a blank board`);
+        assert.ok(!boardInk().some(v => /no results/i.test(v) || v === 'Points'), `${profile}: missing stats leave a blank board`);
         press(live('preview-results-global'));
         assert.ok(!boardInk().some(v => /no results/i.test(v)), `${profile}: Global without stats is blank`);
         press(live('preview-results-personal'));
@@ -3456,7 +3464,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const m = searchKit.metrics, panel = find('search-results'), bottom = panel.y + panel.h / 2 - 24, arrowY = bottom - m.TARGET_MIN / 2;
               if (m.id === 'vr') assert.equal(panel.frontFacing, true, 'The shared Search and Library results face forward');
               const rows = s.parts.filter(p => p.scrollList === 'results'), visible = rows.filter(p => !p.hidden && !p.disabled);
-              assert.equal(rows.length, n); assert.ok(!n || visible.length);
+              assert.equal(rows.length, n); assert.ok(!n || visible.length || s.parts.some(p => p.name === 'search-scroll-tile' && !p.hidden), 'A row shows results, or the end tile alone at the very end');
               const columns = new Set(rows.map(p => p.x)).size;
               assert.ok(columns >= Math.min(n, 2) && columns <= 4);
               for (const p of rows) {
@@ -3473,7 +3481,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 if (paging || visible.length < n) assert.ok(p.y + p.h / 2 + m.TARGET_GAP <= bottom - m.TARGET_MIN + .01);
               }
               const arrows = s.parts.filter(p => /^search-results-(up|down)$/.test(p.name));
-              if (visible.length < n) {
+              // 2f4qp: the end tile takes the next grid slot; a slot below the viewport needs the arrows.
+              const endTile = s.parts.find(p => p.name === 'search-scroll-tile'), view = rows[0]?.scrollViewports[0];
+              const endBelow = Boolean(endTile && view && endTile.y + endTile.h / 2 > view.y + view.h + .01);
+              if (endTile) { assert.equal(endTile.w, rows[0].w); assert.equal(endTile.h, rows[0].h); }
+              if (visible.length < n || endBelow) {
                 const up = find('search-results-up'), down = find('search-results-down');
                 for (const p of [up, down]) { assert.ok(!p.hidden && p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.equal(p.y, arrowY); }
                 assert.ok(up.x + up.w / 2 + m.TARGET_GAP <= down.x - down.w / 2 + .01, 'Full arrow targets retain their gap');
@@ -3486,12 +3498,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             };
             for (const n of [14, 3, 2, 1, 0]) {
               s.update(model(n)); capacity(n); settle();
-              const footer = find('search-scroll-status');
+              // 2f4qp: the end of results is a cover-sized tile with no text and no target.
+              const footer = s.parts.find(p => p.name === 'search-scroll-tile');
+              assert.ok(!s.parts.some(p => p.name === 'search-scroll-status'));
               if (n === 1) {
-                assert.equal(footer.hidden, false);
-                assert.equal(painted(footer).text[0].value, 'End of results');
+                const first = find('search-result-0');
+                assert.equal(footer.hidden, false); assert.equal(footer.label, 'End of results'); assert.ok(!footer.target);
+                assert.equal(footer.w, first.w); assert.equal(footer.h, first.h); assert.equal(footer.y, first.y);
+                assert.deepEqual(painted(footer).text, [], 'End tile draws no text');
               }
-              if (n === 14 || !n) assert.equal(footer.hidden, true);
+              if (n === 14) assert.equal(footer.hidden, true);
+              if (!n) assert.equal(footer, undefined);
               if (!n) assert.equal(find('search-results-empty').hidden, false);
             }
             s.update(model(14)); const rows = s.parts.filter(p => p.scrollList === 'results'), expected = capacity(14), retained = s.parts.slice(), targets = retained.map(p => p.target);
@@ -3560,14 +3577,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const more = [], page = (n, state = {}) => ({ ...model(n), paging: { id: 'query', canNext: true, ...state } });
             const stream = createSearchScreen({ kit: searchKit, menu }, { model: page(1), actions: { ...actions, loadMore: id => more.push(id) } });
             assert.ok(!stream.parts.some(p => p.name.startsWith('search-page-')));
-            const status = () => stream.parts.find(p => p.name === 'search-scroll-status');
+            const status = () => stream.parts.find(p => p.name === 'search-scroll-tile');
             settle(); assert.deepEqual(more, ['query']);
-            stream.update(page(1, { loading: true })); settle(); assert.equal(painted(status()).text[0].value, 'Loading more…');
+            stream.update(page(1, { loading: true })); settle(); assert.equal(status().hidden, false); assert.equal(status().label, 'Loading more results'); assert.deepEqual(painted(status()).text, []);
             const down = () => stream.parts.find(p => p.name === 'search-results-down');
             assert.ok(down().disabled);
             stream.update(page(2)); settle(); assert.deepEqual(more, ['query'], 'adding sparse matches must not rearm automatic loading');
             assert.ok(!down().disabled); select(down()); settle(); assert.deepEqual(more, ['query', 'query']);
-            stream.update(page(2, { canNext: false })); settle(); assert.equal(painted(status()).text[0].value, 'End of results');
+            stream.update(page(2, { canNext: false })); settle(); assert.equal(status().hidden, false); assert.equal(status().label, 'End of results'); assert.ok(!status().target);
             stream.remove(); assert.equal(updates.size, baseline);
           } finally { searchKit.dispose(); }
           assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
@@ -4837,7 +4854,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               global: [['World B', '95 000', false], ['You', '92 000', true]] });
             const audienceText = (progress, key) => key === 'personal'
               ? ['Personal Best', progress.best.value, progress.best.detail]
-              : progress[key].flatMap(([name, value], i) => [`${i + 1}   ${name}`, value]);
+              : progress[key].flatMap(([name, value], i) => [String(i + 1), name, value]);
             publishScore(ranked);
             for (const key of ['personal', 'friends', 'global']) {
               const beforeCalls = calls.length;
@@ -4847,7 +4864,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               assert.deepEqual(boardText(), audienceText(ranked, key), `${profile}/${key}: native tab displays its supplied audience`);
               if (key !== 'personal') {
                 const ink = painted(board).text;
-                ranked[key].forEach((row, i) => assert.ok(ink.slice(i * 2, i * 2 + 2).every(t => t.color === (row[2] ? api.palette.highlight : api.palette.text)), 'Only supplied self rows receive the highlight'));
+                ranked[key].forEach((row, i) => assert.ok(ink.slice(i * 3, i * 3 + 3).every(t => t.color === (row[2] ? api.palette.highlight : api.palette.text)), 'Only supplied self rows receive the highlight'));
               }
               boardRedraws.clear();
               assert.deepEqual(publishScore(refreshed), audienceText(refreshed, key), `${profile}/${key}: immutable progress replacement refreshes the selected audience`);
@@ -4882,9 +4899,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.deepEqual(ink('-board'), ['Personal Best', '98 765', 'Latest', '12 345']);
                 date('best', 'Host best day'); date('last', 'Host last day'); date(0, null);
                 tap('-friends'); date('best', null); date(0, guest ? null : 'Yesterday');
-                assert.equal(ink('-board').includes('1   Friend'), !guest);
+                assert.equal(ink('-board').includes('Friend'), !guest);
                 tap('-global'); date(9, 'Day 9');
-                assert.equal(ink('-board').length, 20); assert.ok(!item('-date-10'));
+                assert.equal(ink('-board').length, 30); assert.ok(!item('-date-10'));
                 assert.ok(item('-date-9').y + item('-date-9').h / 2 <= item('-board').y + item('-board').h / 2 + .01);
                 for (const side of ['-left', '-right']) {
                   const p = item(side), tab = item('-global');
@@ -4893,7 +4910,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 }
                 assert.deepEqual(steps, [[-1], [1]]); assert.deepEqual(ink(''), ['Girly Cupid']);
                 next = freezeHome({ ...next, progress: { ...next.progress, boardTitle: 'Playlist', global: [['B', '200', false, 1]] } });
-                preview.update(next); assert.deepEqual(ink(''), ['Playlist']); assert.deepEqual(ink('-board'), ['1   B', '200']); date(0, null);
+                preview.update(next); assert.deepEqual(ink(''), ['Playlist']); assert.deepEqual(ink('-board'), ['1', 'B', '200']); date(0, null);
                 tap('-personal');
                 const complete = { ...next, playlist: { ...next.playlist, completed: true }, progress: { ...next.progress, playlistBoard: true, best: null, last: null } };
                 preview.update(complete); assert.ok(ink('-board').includes('Completed'));
@@ -4903,7 +4920,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 preview.update({ ...next, busy: true }); tap('-right'); assert.deepEqual(steps, [[-1], [1]]);
                 preview.update({ ...next, progress: { ...next.progress, boardTitle: 'Mr. Blue Sky', boardCanCycle: false } });
                 assert.deepEqual(ink(''), ['Mr. Blue Sky']); assert.ok(!item('-left') && !item('-right'));
-                assert.deepEqual(ink('-board'), ['1   B', '200']);
+                assert.deepEqual(ink('-board'), ['1', 'B', '200']);
               } finally { preview.remove(); }
             }
             // Empty Guest audiences show distinct supplied copy, never the supplied Personal best.
@@ -4936,7 +4953,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const global = Array.from({ length: 11 }, (_, i) => [`Athlete${i}`, i < 2 ? '100,000' : `9${10 - i},000`, false, i < 2 ? 1 : i + 1]);
                 guest.update(freezeHome({ ...guestModel, progress: { ...ranked, global } }));
                 const publicInk = painted(publicBoard).text;
-                assert.deepEqual(publicInk.map(t => t.value), global.slice(0, 10).flatMap(([name, points, , rank]) => [`${rank}   ${name}`, points]), `${profile}: Guest sees top ten in supplied order with ties`);
+                assert.deepEqual(publicInk.map(t => t.value), global.slice(0, 10).flatMap(([name, points, , rank]) => [String(rank), name, points]), `${profile}: Guest sees top ten in supplied order with ties`);
                 assert.ok(publicInk.every(t => t.size >= m.TEXT_MIN && t.color === api.palette.text));
                 assert.ok(publicBoard.h >= 10 * m.TEXT_MIN, `${profile}: room for ten lines at the text floor`);
                 assert.equal(publicBoard.target.disabled, true);

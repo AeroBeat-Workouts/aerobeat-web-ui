@@ -21,10 +21,11 @@
  * - `leaderboards.friends|global.weekly|allTime`: rows ranked by total station
  *   points, in display order: the top ten, plus the athlete when outside it;
  *   `isSelf` highlights the athlete. Friends arrays are empty while Friends
- *   sharing is off; that tab is then blank.
+ *   sharing is off; that tab is then blank. Each row shows the athlete icon left
+ *   of the name (`profileIconId`, or the catalogue default).
  * Omit `stats` (or any board) while it is loading or unknown.
  *
- * @typedef {Readonly<{rank:number,name:string,points:number,isSelf:boolean}>} StationLeaderRow
+ * @typedef {Readonly<{rank:number,name:string,points:number,isSelf:boolean,profileIconId?:string}>} StationLeaderRow
  * @typedef {Readonly<{weekly?:ReadonlyArray<StationLeaderRow>,allTime?:ReadonlyArray<StationLeaderRow>}>} StationLeaderboard
  * @typedef {Readonly<{points:number,weeklyPoints?:number,accuracy:number|null,grade?:string|null,feverKept?:boolean|null,leaderboards?:Readonly<{friends?:StationLeaderboard,global?:StationLeaderboard}>}>} StationStats
  * @typedef {Readonly<{i:number,startSec:number,endSec:number,title:string,artist:string,artwork?:import('./contracts.js').CoverArtwork|null}>} StationSlot

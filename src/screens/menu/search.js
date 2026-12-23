@@ -155,8 +155,10 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         actions.loadMore(snapshot.paging.id, owner, undefined);
       }
       const grid = createSearchGrid({ kit, menu, owner, x, width, top: top + pad, bottom: arrowY - hit / 2 - gap, arrowY,
+        // Library: the fade sits just above the drawn arrows, so the next row of covers peeks out.
+        peek: snapshot.libraryFilter ? gap + hit / 10 : 0,
         canContinue, onContinue: snapshot.paging && actions.loadMore ? requestMore : undefined,
-        records: () => snapshot.results, busy, hidden,
+        records: () => snapshot.results, busy, hidden, endTile: !snapshot.paging || Boolean(actions.loadMore),
         // An empty loading grid has no settled row to save over the returning athlete's position.
         initialRow: snapshot.feed.status === 'loading' && !snapshot.results.length ? 0 : row,
         onRowChange: n => { row = n; },
@@ -166,18 +168,11 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       dispose = grid.remove;
       paint = () => { empty.hidden = snapshot.results.length > 0 || hidden(); if (!empty.hidden) empty.redraw(); grid.refresh(); };
       if (!snapshot.paging || actions.loadMore) {
-        const statusW = width / 2 - pitch - gap;
-        let label = '';
-        const status = part(kit, 'search-scroll-status', x + (width - statusW) / 2, arrowY, statusW, hit,
-          (g, W, H) => text(g, label, W / 2, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, align: 'center', max: W - 8 }),
-          undefined, { kind: 'plate', noMat: true, depth: 1.7 });
-        status.hidden = true;
         const checkEnd = () => {
           const page = snapshot.paging, count = snapshot.results.length;
           if (dead || removed) return;
           const atEnd = !page?.canNext && row >= grid.limit && snapshot.feed.status === 'ready';
-          const next = hidden() || !count ? '' : page?.loading ? 'Loading more…' : atEnd ? 'End of results' : '';
-          if (label !== next) { label = next; status.hidden = !label; if (label) status.redraw(); }
+          grid.setEnd(hidden() || !count ? null : page?.loading ? 'loading' : atEnd ? 'end' : null);
           // Sparse matches can rebuild the grid without moving the athlete.
           if (page && row >= grid.limit - 1 && row > requestedRow) requestMore();
         };

@@ -418,7 +418,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const boardDisabled = () => view.busy || Boolean(actions.signIn && audience === 'global');
       // Station boards rank total station points; guests keep the playlist sign-in rules.
       const stationRankings = () => audience === 'personal' || (audience === 'friends' && actions.signIn) ? null
-        : view.station.stats?.leaderboards?.[audience]?.[period]?.map(row => [row.name, formatPoints(row.points), row.isSelf, row.rank]);
+        : view.station.stats?.leaderboards?.[audience]?.[period]?.map(row => [row.name, formatPoints(row.points), row.isSelf, row.rank, undefined, row.profileIconId]);
       const rankings = () => view.station ? stationRankings() : audience === 'global' ? view.progress.global
         : audience === 'friends' && !actions.signIn ? view.progress.friends : null;
       const tabFace = (g, W, H, label, active) => {
@@ -524,7 +524,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           const labelWidth = W - 32 - scoreWidth - 8, position = String(rank ?? i + 1);
           const rankWidth = g.measureText(position).width, radius = Math.min(h * .4, TEXT_MIN * .65);
           const nameOffset = rankWidth + 2 * radius + 16;
-          if (iconId && labelWidth - nameOffset >= TEXT_MIN) {
+          // Song, playlist and station boards: the athlete icon sits left of the name
+          // (the catalogue default when the athlete has not chosen one).
+          if (labelWidth - nameOffset >= TEXT_MIN) {
             text(g, position, 16, y, { size: TEXT_MIN, color });
             profileIcon(iconId, true).draw(g, 16 + rankWidth + 8 + radius, h / 2, radius);
             text(g, name, 16 + nameOffset, y, { size: TEXT_MIN, color, max: labelWidth - nameOffset });
@@ -537,24 +539,26 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       }, actions.signIn ? (p, input) => invoke(actions.signIn, p, input) : undefined,
       () => [view.progress, view.playlist.completed, view.playlist.completedOn, view.busy, view.station?.stats], boardDisabled);
       if (actions.signIn && audience === 'global') board.fade = 1 / .45;
-      // Personal station totals, or a blank board while a tab has no rows.
+      // Personal station record in the playlist Personal layout: grade ring first,
+      // then Accuracy and Points on one row. Other tabs stay blank without rows.
       function stationStats(g, W, h) {
         const stats = view.station.stats;
         rowBackground(g, W, h);
         const at = (label, x, y, size, color, max = W - 24) => text(g, label, x, y, { size, color, align: 'center', max });
         if (audience !== 'personal' || !stats) return;
         const graded = Number.isFinite(stats.accuracy);
-        at('Station Points', W / 2, .14 * h, BODY, palette.text);
-        at(formatPoints(stats.points), W / 2, .34 * h, m.H1, palette.highlight);
-        for (const [label, x] of [['Accuracy', W * .28], ['Grade', W * .72]]) at(label, x, .47 * h, BODY, palette.text, W * .44 - 8);
-        const mid = .70 * h, baseline = mid + m.H1 * .36;
-        at(graded ? `${Math.round(stats.accuracy * 10) / 10}%` : '—', W * .28, baseline, m.H1, palette.highlight, W * .44 - 8);
-        if (!graded) { at('—', W * .72, baseline, m.H1, palette.highlight, W * .44 - 8); return; }
-        // The playlist Scoreboard's grade ring; kept Fever paints its Fever ring.
-        const ring = Math.min(W * .44, h * .37);
-        g.save(); g.translate(W * .22, mid - ring / 2);
-        drawPlaylistAward(g, W, ring, turn(stats.accuracy), stats.feverKept === true, 0, stats.grade ?? workoutGrade(stats.accuracy));
-        g.restore();
+        if (graded) {
+          // The playlist Personal grade ring; kept Fever paints its Fever ring.
+          const ring = Math.min(W * .82, h * .37);
+          g.save(); g.translate(0, h * .205 - ring / 2);
+          drawPlaylistAward(g, W, ring, turn(stats.accuracy), stats.feverKept === true, 0, stats.grade ?? workoutGrade(stats.accuracy));
+          g.restore();
+        } else at('—', W / 2, h * .205 + m.H1 * .36, m.H1, palette.highlight);
+        for (const [label, value, x] of [['Accuracy', graded ? `${Math.round(stats.accuracy)}%` : '—', W * .27],
+          ['Points', formatPoints(stats.points), W * .73]]) {
+          at(label, x, .49 * h, BODY, palette.text, W * .46 - 8);
+          at(value, x, .685 * h, m.H1, palette.highlight, W * .46 - 8);
+        }
       }
       if (view.station) for (const [i, [key, label]] of PERIODS.entries()) {
         // Friends and Global only; on Personal the switch is unpainted and inert.
