@@ -5513,6 +5513,23 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 for (const key of ['home', 'playAgain']) for (const capability of [{ available: false }, { available: null }, { available: undefined }, { available: true, disabled: true }]) { s.update({ ...paired, [key]: capability }); const p = find(key === 'home' ? 'results-home' : 'play-again'), n = calls.length; assert.ok(p.disabled); select(p); assert.equal(calls.length, n); }
                 long = { ...paired, title: 'Long host title '.repeat(18), status: 'Host status prose '.repeat(20), accountLine: 'Supplied athlete prose '.repeat(18), friendLine: 'Supplied comparison prose '.repeat(18), stats: Array.from({ length: 17 }, (_, i) => ({ id: `host:long-stat/${i}`, label: i ? `Label ${i}` : 'HOSTLABELTOKEN'.repeat(15), value: i ? `Value ${i}` : 'HOSTVALUETOKEN'.repeat(18), emphasis: i === 8 })) }; replacement = { ...paired, stats: model.stats.map(c => ({ ...c, id: `replacement:${c.id}` })), title: 'Changed height host title '.repeat(6) };
               }
+              if (kind === 'results') {
+                const song = { title: 'First', score: 1000, accuracy: 90, hits: 87, misses: 3, maxCombo: 42, bombs: 1, walls: 2, feverShare: .67 };
+                const workout = { complete: true, name: 'Host set', seconds: 300, score: 2000, accuracy: 90, grade: 'A', maxCombo: 42,
+                  songs: [song, { ...song, title: 'Second', feverShare: .25 }] };
+                const finished = { ...model, workout, home: { available: true } };
+                s.update(finished);
+                for (const [i, share] of ['67%', '25%'].entries()) {
+                  const text = painted(find(`results-song-${i}`)).text.map(t => t.value);
+                  assert.deepEqual(text.slice(-12), ['Hits', '87', 'Misses', '3', 'Best combo', '42', 'Bombs', '1', 'Walls', '2', 'Fever', share], `${profile}: song details before input`);
+                }
+                const home = find('results-home');
+                assert.deepEqual(footer().map(p => p.name), ['results-home']);
+                assert.ok(home.x > find('results-list-panel').x);
+                native(home, ['home', home, 'ray']);
+                s.update({ ...finished, busy: true });
+                assert.ok(home.disabled && home.target.disabled);
+              }
               s.update(long); walk(); identical(long);
               // Preserve the actual nonzero scroll offset through both staged failure paths.
               rewind(); if (arrow('down') && !arrow('down').disabled) { select(arrow('down')); settle(); } const old = s.parts.slice(), positions = old.map(p => [p.x, p.y, p.disabled]), ticks = updates.size, add = scoped.add, reveal = scoped.reveal; let allocated = [], count = 0;

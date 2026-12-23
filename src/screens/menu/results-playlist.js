@@ -92,14 +92,6 @@ function strip(g, x, y, W, H, cells, m) {
 }
 export const stripHeight = m => m.TEXT_MIN * 1.3 + m.BODY * 1.05 + 1.6 * m.TARGET_GAP;
 
-function listGlyph(g, cx, cy, u, ink) {
-  g.save(); g.fillStyle = ink;
-  for (let i = -1; i <= 1; i++) {
-    rr(g, cx - u, cy + i * u * .7 - u * .18, u * .36, u * .36, u * .1); g.fill();
-    rr(g, cx - u * .45, cy + i * u * .7 - u * .13, u * 1.45, u * .26, u * .13); g.fill();
-  }
-  g.restore();
-}
 function homeGlyph(g, cx, cy, u, ink) {
   g.save(); g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = u * .26; g.lineCap = 'round'; g.lineJoin = 'round';
   g.beginPath(); g.moveTo(cx - u, cy - u * .05); g.lineTo(cx, cy - u * .9); g.lineTo(cx + u, cy - u * .05); g.stroke();
@@ -160,10 +152,10 @@ function drawConfetti(g, W, H, age, origin, scale) {
 export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, actions }) {
   const ctx = { kit, menu };
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-  // One clock for the whole screen lifetime so a rebuild (cover load, Review) never replays the ring.
+  // One clock for the whole screen lifetime so a cover rebuild never replays the ring.
   const steps = sequence(model.workout.songs), SETTLED = steps.at(-1)?.end ?? 0;
   const clock$ = { start: null, seconds: reduced ? SETTLED + CONFETTI_SECONDS : 0 };
-  let current, removed = false, shown = false, options, reviewing = false, offset = 0;
+  let current, removed = false, shown = false, options, offset = 0;
 
   function columns(m, L, c) {
     if (m.id !== 'mobile') return L.columns([560, 960]);
@@ -220,18 +212,16 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       } });
     factsPart.panel = leftPanel;
 
-    // ---- Centre: song list, modifiers, Review/Home ----
+    // ---- Centre: song list, modifiers, Home ----
     const LP = gap * 1.2, listInner = wide.w - 2 * LP, footerH = Math.max(m.TARGET_MIN, m.BODY * 2);
     const rowH = Math.round(m.BODY * 1.3 + m.TEXT_MIN * 2.9 + 2 * gap);
-    const statsH = stripHeight(m), showStats = reviewing || single;
+    const statsH = stripHeight(m);
     const nodes = [];
     w.songs.forEach((song, i) => {
-      const cells = reviewing
-        ? [['Hits', fmt(song.hits ?? 0)], ['Misses', fmt(song.misses ?? 0)], ['Best combo', fmt(song.maxCombo ?? 0)],
-          ['Bombs', fmt(song.bombs ?? 0), song.bombs > 0], ['Walls', fmt(song.walls ?? 0), song.walls > 0],
-          ['Fever', known(song.feverShare) ? `${Math.round(100 * song.feverShare)}%` : '—']]
-        : [['Best combo', fmt(song.maxCombo ?? w.maxCombo)], ['Hits', fmt(song.hits ?? w.hits)], ['Misses', fmt(song.misses ?? w.misses)]];
-      nodes.push({ key: `results-song-${i}`, h: rowH + (showStats ? statsH + gap * .5 : 0), draw: (g, W, H) => songRow(g, W, H, song, showStats ? cells : null) });
+      const cells = [['Hits', fmt(song.hits ?? 0)], ['Misses', fmt(song.misses ?? 0)], ['Best combo', fmt(song.maxCombo ?? 0)],
+        ['Bombs', fmt(song.bombs ?? 0), song.bombs > 0], ['Walls', fmt(song.walls ?? 0), song.walls > 0],
+        ['Fever', known(song.feverShare) ? `${Math.round(100 * song.feverShare)}%` : '—']];
+      nodes.push({ key: `results-song-${i}`, h: rowH + statsH + gap * .5, draw: (g, W, H) => songRow(g, W, H, song, cells) });
     });
     const mods = Array.isArray(w.modifiers) ? w.modifiers : [];
     if (mods.length) {
@@ -285,28 +275,19 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       rail.panel = listPanel;
     }
     const buttonW = (listInner - gap) / 2, buttonY = panelTop + LP + viewH + gap + footerH / 2;
-    const buttons = [['review', reviewing ? 'Summary' : 'Review', listGlyph], ['home', s.home?.label ?? 'Home', homeGlyph]].map(([key, label, icon], i) => {
-      const primary = key === 'home';
-      const it = kit.add({ kind: 'plate', noMat: true, name: `results-${key}`, label, x: wide.x + (i ? 1 : -1) * (buttonW + gap) / 2, y: buttonY,
-        w: buttonW, h: footerH, depth: 1.7, draw: (g, W, H, item) => {
-          const fill = primary && !item.disabled;
-          rr(g, 0, 0, W, H, 18); g.fillStyle = fill ? palette.cta : palette.rowFill; g.fill();
-          const color = fill ? palette.ctaText : item.disabled ? palette.mutedText : palette.text;
-          icon(g, 24 + m.BODY * .6, H / 2, m.BODY * .5, color);
-          T(g, label, W / 2, H / 2 + m.BODY * .36, { size: m.BODY, align: 'center', color, max: W - 4 * m.BODY });
-        }, onSelect: (p, input) => {
-          if (dead || removed || !p.alive || p.removing || p.hidden || p.disabled) return;
-          if (key === 'review') {
-            clock$.seconds = Math.max(clock$.seconds, SETTLED + CONFETTI_SECONDS);
-            clock$.start = null;
-            reviewing = !reviewing; offset = 0; install(model);
-          }
-          else if (!blocked()) actions.home?.(p, input);
-        } });
-      it.panel = listPanel;
-      if (primary) disableTarget(menu, it, Boolean(blocked()));
-      return it;
-    });
+    const label = s.home?.label ?? 'Home';
+    const home = kit.add({ kind: 'plate', noMat: true, name: 'results-home', label, x: wide.x + (buttonW + gap) / 2, y: buttonY,
+      w: buttonW, h: footerH, depth: 1.7, draw: (g, W, H, item) => {
+        rr(g, 0, 0, W, H, 18); g.fillStyle = item.disabled ? palette.rowFill : palette.cta; g.fill();
+        const color = item.disabled ? palette.mutedText : palette.ctaText;
+        homeGlyph(g, 24 + m.BODY * .6, H / 2, m.BODY * .5, color);
+        T(g, label, W / 2, H / 2 + m.BODY * .36, { size: m.BODY, align: 'center', color, max: W - 4 * m.BODY });
+      }, onSelect: (p, input) => {
+        if (dead || removed || !p.alive || p.removing || p.hidden || p.disabled || blocked()) return;
+        actions.home?.(p, input);
+      } });
+    home.panel = listPanel;
+    disableTarget(menu, home, Boolean(blocked()));
 
     function songRow(g, W, H, song, cells) {
       rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
@@ -327,7 +308,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       smallRing(g, badgeX, rowH / 2, badge, song, m);
       fitText(g, fmt(song.score), W - pad, rowH / 2 - m.BODY * .05, { size: m.BODY, align: 'right', color: palette.text, max: scoreW });
       T(g, percent(song.accuracy), W - pad, rowH / 2 + m.TEXT_MIN * 1.25, { size: m.TEXT_MIN, align: 'right', color: palette.highlight, max: scoreW });
-      if (cells) strip(g, pad, rowH, W - 2 * pad, statsH, cells, m);
+      strip(g, pad, rowH, W - 2 * pad, statsH, cells, m);
     }
     function modRow(g, W, H, name, note, x, totalRow) {
       rr(g, 0, 0, W, H, 14); g.fillStyle = totalRow ? palette.selectedFill : palette.rowFill; g.fill();
@@ -385,7 +366,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     return { get parts() { return confetti ? [...parts, confetti] : parts; }, remove,
       update(next) {
         s = next;
-        for (const it of buttons) if (it.key === 'results-home') disableTarget(menu, it, Boolean(blocked()));
+        disableTarget(menu, home, Boolean(blocked()));
         for (const it of parts) if (it.alive && it !== ringPart) it.redraw();
       } };
   }
