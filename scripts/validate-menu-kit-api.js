@@ -4820,7 +4820,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.ok(heading.y < value.y && value.y < detail.y);
             assert.ok(scoreInk.every(t => t.x === score.w / 2 && t.width <= score.w && t.y <= score.h));
             for (const key of ['friends', 'global']) {
-              select(find(`preview-results-${key}`)); assert.deepEqual(boardText(), ['No results yet']);
+              select(find(`preview-results-${key}`)); assert.deepEqual(boardText(), [], 'Empty social boards have no sentence');
             }
             select(find('preview-results-personal'));
             narrow('workout');
@@ -4840,7 +4840,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               assert.equal(uploads.length, start + 1, 'Only Scoreboard uploads on progress change');
               return painted(board).text.map(t => t.value).filter(Boolean);
             };
-            const emptyScore = ['Personal Best', 'No results yet', 'Finish this playlist to score.'];
+            const noScore = ['Personal Best', 'No results yet'];
+            const emptyScore = [...noScore, 'Finish this playlist to score.'];
             // 1l3p: real native audience callbacks consume distinct supplied rankings, not host intents.
             const ranked = freezeHome({ ...model.progress,
               friends: [['Friend A', '41 000', false], ['You', '39 000', true]],
@@ -4869,7 +4870,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               assert.deepEqual([...boardRedraws], ['preview-results-board'], 'Progress replacement redraws only the retained Scoreboard');
               assert.deepEqual(publishScore(ranked), audienceText(ranked, key));
             }
-            // xyquq: the host owns board selection. Dates are native hover-only information.
+            // The host owns board selection. Personal shows the Best date; social dates use hover.
             for (const guest of [false, true]) {
               const steps = [], extra = guest ? { signIn: () => steps.push('signIn') } : {};
               const global = Array.from({ length: 11 }, (_, i) => [`World${i}`, '98,750', false, 1, `Day ${i}`]);
@@ -4894,9 +4895,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               try {
                 preview.reveal({ delay: 0 });
                 assert.deepEqual(ink(''), ['Girly Cupid']);
-                assert.deepEqual(ink('-board'), ['Personal Best', '98 765', 'Latest', '12 345']);
-                date('best', 'Host best day'); date('last', 'Host last day'); date(0, null);
-                tap('-friends'); date('best', null); date(0, guest ? null : 'Yesterday');
+                assert.deepEqual(ink('-board'), ['Personal Best', '98 765', 'Host best day']);
+                assert.ok(!item('-date-best') && !item('-date-last')); date(0, null);
+                tap('-friends'); date(0, guest ? null : 'Yesterday');
                 assert.equal(ink('-board').includes('Friend'), !guest);
                 tap('-global'); date(9, 'Day 9');
                 assert.equal(ink('-board').length, 30); assert.ok(!item('-date-10'));
@@ -4913,15 +4914,22 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const complete = { ...next, playlist: { ...next.playlist, completed: true }, progress: { ...next.progress, playlistBoard: true, best: null, last: null } };
                 preview.update(complete); assert.ok(ink('-board').includes('Completed'));
                 preview.update({ ...complete, progress: { ...complete.progress, playlistBoard: false } });
-                assert.ok(ink('-board').includes('No results yet'), 'A song named Playlist never inherits the playlist check');
+                assert.deepEqual(ink('-board'), noScore, 'A song named Playlist never inherits the playlist check');
                 const ring = () => painted(item('-board')).shapes.find(s => s.op === 'stroke' && s.path[0]?.kind === 'arc')?.color;
                 assert.equal(ring(), undefined);
                 const loading = { label: 'Loading results…', detail: '' };
                 const failure = { label: 'Results unavailable', detail: 'Try again later.' };
                 for (const playlistBoard of [false, true]) {
                   const progress = { ...complete.progress, playlistBoard, completionState: 'completed' };
+                  preview.update({ ...complete, progress: { ...progress, completionState: 'not-completed' } });
+                  assert.deepEqual(ink('-board'), playlistBoard ? emptyScore : [...noScore, 'Finish this song to score.']);
+                  assert.equal(ring(), api.palette.mutedText);
+                  if (!playlistBoard) {
+                    preview.update({ ...complete, playlist: { ...complete.playlist, completedOn: 'Playlist day' }, progress });
+                    assert.deepEqual(ink('-board'), ['Personal Best', 'Completed']);
+                  }
                   preview.update({ ...complete, progress });
-                  assert.deepEqual(ink('-board'), playlistBoard ? ['Personal Best', 'Completed'] : ['Completed']);
+                  assert.deepEqual(ink('-board'), ['Personal Best', 'Completed']);
                   assert.equal(ring(), api.palette.highlight);
                   for (const personal of [loading, failure]) {
                     preview.update({ ...complete, progress: { ...progress, audienceCopy: { personal } } });
@@ -4930,16 +4938,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   }
                   for (const completionState of ['not-completed', 'loading', 'failed']) {
                     preview.update({ ...complete, progress: { ...next.progress, playlistBoard, completionState, audienceCopy: { personal: failure } } });
-                    assert.deepEqual(ink('-board'), playlistBoard ? ['Personal Best', '98 765', 'Host best day']
-                      : ['Personal Best', '98 765', 'Latest', '12 345']);
+                    assert.deepEqual(ink('-board'), ['Personal Best', '98 765', 'Host best day']);
                     assert.equal(ring(), completionState === 'not-completed' ? api.palette.mutedText : undefined);
                   }
                 }
-                for (const feverKept of [false, true]) {
-                  preview.update({ ...complete, progress: { ...next.progress, playlistBoard: true, completionState: 'completed',
-                    name: 'Sky', award: { grade: 'A+', accuracy: 97, feverKept }, completions: '4 completions' } });
-                  assert.deepEqual(ink('-board'), ['A+', 'Personal Best', '98 765', 'Host best day', '4 completions']);
-                  date('best', null); date('last', null);
+                for (const playlistBoard of [false, true]) {
+                  for (const feverKept of [false, true]) {
+                    preview.update({ ...complete, progress: { ...next.progress, playlistBoard, completionState: 'completed',
+                      name: 'Sky', award: { grade: 'A+', accuracy: 97, feverKept }, completions: '4 completions' } });
+                    assert.deepEqual(ink('-board'), ['A+', 'Personal Best', '98 765', 'Host best day', '4 completions']);
+                  }
                 }
                 preview.update({ ...complete, progress: { ...complete.progress, friends: [], global: [], audienceCopy: { friends: loading, global: loading } } });
                 for (const tab of ['-friends', '-global']) {
@@ -4992,7 +5000,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.equal(text(), `${label} ${copy.detail}`);
                 }
                 tap(part('preview-results-friends'));
-                assert.equal(text(), 'No results yet', 'Guest cannot see supplied Friends rows');
+                assert.equal(text(), '', 'Guest cannot see supplied Friends rows');
                 assert.equal(signIns.length, 0);
                 tap(part('preview-results-personal'));
                 assert.equal(text(), audienceText(ranked, 'personal').join(' '), 'Guest audience copy never replaces the supplied Personal best');
@@ -5002,7 +5010,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             select(find('preview-results-personal'));
             assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, value: '54 321' } }), ['Personal Best', '54 321', 'Host best day']);
             assert.deepEqual(publishScore({ ...model.progress, best: null, completionState: 'not-completed' }), emptyScore);
-            assert.deepEqual(publishScore({ ...model.progress, best: null, completionState: 'failed' }), ['Personal Best', 'No results yet']);
+            assert.deepEqual(publishScore({ ...model.progress, best: null, completionState: 'failed' }), noScore);
             assert.deepEqual(publishScore({ ...model.progress, best: { ...model.progress.best, detail: null } }), ['Personal Best', '98 765']);
             let uploaded = uploads.length; const fade = boardParts.map(p => [p.disabled, p.fade]); s.update(live); assert.equal(uploads.length, uploaded); boardParts.forEach((p, i) => assert.deepEqual([p.disabled, p.fade], fade[i]));
             s.update({ ...model, mode: 'host:unknown-mode', progress: { kind: 'scores', last: null, best: null, completionState: 'not-completed' } }); assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail')); assert.deepEqual(painted(board).text.map(t => t.value), emptyScore, 'Unknown mode and null cells invent no score');
