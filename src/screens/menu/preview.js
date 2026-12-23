@@ -1,4 +1,5 @@
 // @ts-check
+import { drawPlaylistAward, turn } from './results-playlist.js';
 import { rouletteArrowY } from './roulette-layout.js';
 // Native Preview body; the supplied host kit, services and persistent bars outlive it.
 import { part, text, FONT, wrapLines, rr, glyph, coverRect, rowBackground, palette, toggle,
@@ -453,7 +454,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       });
       const board = plate('preview-results-board', x, bodyTop + bodyH / 2, inner, bodyH, (g, W, H) => {
         const progress = view.progress;
-        const rows = titled || view.station || audience === 'global' ? rankings()?.slice(0, 10) : rankings();
+        // Station boards are the top ten, plus the athlete when outside it.
+        const rows = view.station ? rankings()?.slice(0, 11) : titled || audience === 'global' ? rankings()?.slice(0, 10) : rankings();
         if (view.station && !rows?.length) {
           stationStats(g, W, Math.min(H, TEXT_MIN * 18));
           return;
@@ -544,14 +546,15 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         const graded = Number.isFinite(stats.accuracy);
         at('Station Points', W / 2, .14 * h, BODY, palette.text);
         at(formatPoints(stats.points), W / 2, .34 * h, m.H1, palette.highlight);
-        for (const [label, value, x] of [['Accuracy', graded ? `${Math.round(stats.accuracy * 10) / 10}%` : '—', W * .28],
-          ['Grade', graded ? stats.grade ?? workoutGrade(stats.accuracy) : '—', W * .72]]) {
-          at(label, x, .53 * h, BODY, palette.text, W * .44 - 8);
-          at(value, x, .72 * h, m.H1, palette.highlight, W * .44 - 8);
-        }
-        if (graded) return;
-        const lines = wholeLines('Finish a full song to get a grade', W - 24, TEXT_MIN);
-        lines.forEach((line, i) => at(line, W / 2, .89 * h + (i - (lines.length - 1) / 2) * TEXT_MIN * 1.3, TEXT_MIN, palette.mutedText));
+        for (const [label, x] of [['Accuracy', W * .28], ['Grade', W * .72]]) at(label, x, .47 * h, BODY, palette.text, W * .44 - 8);
+        const mid = .70 * h, baseline = mid + m.H1 * .36;
+        at(graded ? `${Math.round(stats.accuracy * 10) / 10}%` : '—', W * .28, baseline, m.H1, palette.highlight, W * .44 - 8);
+        if (!graded) { at('—', W * .72, baseline, m.H1, palette.highlight, W * .44 - 8); return; }
+        // The playlist Scoreboard's grade ring; kept Fever paints its Fever ring.
+        const ring = Math.min(W * .44, h * .37);
+        g.save(); g.translate(W * .22, mid - ring / 2);
+        drawPlaylistAward(g, W, ring, turn(stats.accuracy), stats.feverKept === true, 0, stats.grade ?? workoutGrade(stats.accuracy));
+        g.restore();
       }
       if (view.station) for (const [i, [key, label]] of PERIODS.entries()) {
         // Friends and Global only; on Personal the switch is unpainted and inert.

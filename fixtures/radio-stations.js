@@ -17,7 +17,7 @@ const SONGS = [['Glass Harbour', 'The Sample Tides', 184], ['Second Wind', 'Mira
 const rows = list => Object.freeze(list.map(([rank, name, points, isSelf = false]) => Object.freeze({ rank, name, points, isSelf })));
 const board = (weekly, allTime) => Object.freeze({ weekly: rows(weekly), allTime: rows(allTime) });
 const STATS = {
-  'warm-up-wave': Object.freeze({ points: 48250, accuracy: 91.4, grade: 'A', leaderboards: Object.freeze({
+  'warm-up-wave': Object.freeze({ points: 48250, weeklyPoints: 11310, accuracy: 91.4, grade: 'A', feverKept: true, leaderboards: Object.freeze({
     friends: board([[1, 'RiverDemo', 12840], [2, 'You', 11310, true], [3, 'MiraSample', 8420]],
       [[1, 'You', 48250, true], [2, 'RiverDemo', 45910], [3, 'MiraSample', 30275], [4, 'FixtureFox', 9180]]),
     global: board([[1, 'NovaDemo', 33120], [2, 'BeatSample', 29870], [3, 'TideRunner', 27440], [4, 'EchoFixture', 22010],
@@ -27,11 +27,19 @@ const STATS = {
       [5, 'EchoFixture', 122480], [6, 'PaceMaker', 98760], [7, 'JetSample', 75310], [8, 'OrbitDemo', 61040],
       [9, 'You', 48250, true], [10, 'RiverDemo', 45910]]) }) }),
   // Partial songs only: points count, no accuracy or grade yet.
-  'chill-flow': Object.freeze({ points: 1320, accuracy: null, grade: null, leaderboards: Object.freeze({
+  'chill-flow': Object.freeze({ points: 1320, weeklyPoints: 1320, accuracy: null, grade: null, feverKept: null, leaderboards: Object.freeze({
     friends: board([[1, 'You', 1320, true]], [[1, 'You', 1320, true]]), global: board([], []) }) }),
+  // Friends sharing off: no friend rows. The athlete is outside this week's global top ten.
+  'neon-drive': Object.freeze({ points: 7640, weeklyPoints: 2210, accuracy: 78.2, grade: 'C', feverKept: false, leaderboards: Object.freeze({
+    friends: board([], []),
+    global: board([[1, 'NovaDemo', 21400], [2, 'TideRunner', 19860], [3, 'BeatSample', 18230], [4, 'LumaDemo', 15540],
+      [5, 'EchoFixture', 13980], [6, 'PaceMaker', 11720], [7, 'JetSample', 9310], [8, 'OrbitDemo', 8044],
+      [9, 'RiverDemo', 6120], [10, 'MiraSample', 5480], [27, 'You', 2210, true]],
+    [[1, 'NovaDemo', 98200], [2, 'BeatSample', 87340], [3, 'You', 7640, true]]) }) }),
 };
 
-/** Pulse Pop is off air; Warm-Up Wave has stats, Chill Flow no full song yet. @type {ReadonlyArray<import('../src/screens/menu/station-contracts.js').Station>} */
+/** Pulse Pop is off air; Warm-Up Wave has stats with Fever kept,
+ * Chill Flow no full song yet, Neon Drive empty friends boards. @type {ReadonlyArray<import('../src/screens/menu/station-contracts.js').Station>} */
 export const radioStations = Object.freeze(STATION_IDS.map((id, index) => {
   let at = 0;
   const [now, ...next] = SONGS.map(([title, artist, seconds], i) => {

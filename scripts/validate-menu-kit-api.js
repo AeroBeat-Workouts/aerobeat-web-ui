@@ -2882,9 +2882,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         openTab('results');
         assert.ok(live('preview-results'), `${profile}: a station has a Scoreboard`);
         const boardInk = () => paintedPart(live('preview-results-board')).values;
+        const gradeRing = () => {
+          const conic = draw.createConicGradient; let fever = 0;
+          draw.createConicGradient = (...args) => { fever++; return conic.apply(draw, args); };
+          try { const { arcs, values } = paintedPart(live('preview-results-board')); return { fever, arcs, values }; }
+          finally { draw.createConicGradient = conic; }
+        };
         const periodInk = key => paintedPart(live(`preview-results-${key}`)).values;
         for (const value of ['Station Points', '48,250', 'Accuracy', '91.4%', 'Grade', 'A']) assert.ok(boardInk().includes(value), `${profile}: Personal shows ${value}`);
         assert.ok(live('preview-results-weekly').target.disabled && !periodInk('weekly').length, 'Personal has no period switch');
+        assert.equal(gradeRing().fever, 1, `${profile}: kept Fever paints the Fever ring on the station grade`);
         press(live('preview-results-friends'));
         assert.ok(!live('preview-results-weekly').target.disabled);
         assert.deepEqual([periodInk('weekly'), periodInk('allTime')], [['Weekly'], ['All-time']]);
@@ -2900,7 +2907,21 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         preview.update(stationPreviewModel(radioStations[1], { ...host, proRequired: false }));
         openTab('results');
         assert.ok(boardInk().includes('1,320') && boardInk().filter(v => v === '—').length === 2, `${profile}: no accuracy or grade yet`);
-        assert.ok(boardInk().join(' ').replace(/\s+/g, ' ').includes('Finish a full song to get a grade'));
+        assert.ok(!boardInk().some(v => /full song/i.test(v)), 'No sentence before the first full song');
+        assert.deepEqual([gradeRing().fever, gradeRing().arcs], [0, 0], `${profile}: no ring without a grade`);
+        // Friends sharing off, a plain ring without Fever, and the athlete outside the top ten.
+        preview.update(stationPreviewModel(radioStations[3], { ...host, proRequired: false }));
+        openTab('results');
+        const plainRing = gradeRing();
+        assert.ok(plainRing.fever === 0 && plainRing.arcs > 0 && plainRing.values.includes('C') && plainRing.values.includes('78.2%'),
+          `${profile}: a grade without kept Fever has the plain ring`);
+        press(live('preview-results-friends'));
+        assert.ok(boardInk().includes('No results yet'), `${profile}: empty friends boards read empty`);
+        press(live('preview-results-global'));
+        press(live('preview-results-weekly'));
+        assert.ok(boardInk().some(v => v.includes('27')) && boardInk().includes('2,210'), `${profile}: the athlete outside the top ten is listed`);
+        press(live('preview-results-personal'));
+        assert.ok(boardInk().includes('7,640'), `${profile}: Personal stays with empty friends`);
         preview.update(stationPreviewModel({ ...radioStations[1], stats: undefined }, { ...host, proRequired: false }));
         assert.ok(boardInk().includes('No results yet') && !boardInk().includes('Station Points'), `${profile}: missing stats read empty`);
         press(live('preview-results-global'));
