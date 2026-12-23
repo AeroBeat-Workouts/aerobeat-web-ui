@@ -2917,16 +2917,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(plainRing.fever === 0 && plainRing.arcs > 0 && plainRing.values.includes('C') && plainRing.values.includes('78.2%'),
           `${profile}: a grade without kept Fever has the plain ring`);
         press(live('preview-results-friends'));
-        assert.ok(boardInk().includes('No results yet'), `${profile}: empty friends boards read empty`);
+        assert.ok(!boardInk().some(v => /no results/i.test(v)), `${profile}: empty friends boards are blank`);
         press(live('preview-results-global'));
         press(live('preview-results-weekly'));
         assert.ok(boardInk().some(v => v.includes('27')) && boardInk().includes('2,210'), `${profile}: the athlete outside the top ten is listed`);
         press(live('preview-results-personal'));
         assert.ok(boardInk().includes('7,640'), `${profile}: Personal stays with empty friends`);
         preview.update(stationPreviewModel({ ...radioStations[1], stats: undefined }, { ...host, proRequired: false }));
-        assert.ok(boardInk().includes('No results yet') && !boardInk().includes('Station Points'), `${profile}: missing stats read empty`);
+        assert.ok(!boardInk().some(v => /no results/i.test(v) || v === 'Station Points'), `${profile}: missing stats leave a blank board`);
         press(live('preview-results-global'));
-        assert.ok(boardInk().includes('No results yet'));
+        assert.ok(!boardInk().some(v => /no results/i.test(v)), `${profile}: Global without stats is blank`);
         press(live('preview-results-personal'));
         // The same host facts on a normal playlist keep BeatSaver and no period switch.
         openTab('workout');

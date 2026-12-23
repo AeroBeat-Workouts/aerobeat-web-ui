@@ -537,12 +537,12 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       }, actions.signIn ? (p, input) => invoke(actions.signIn, p, input) : undefined,
       () => [view.progress, view.playlist.completed, view.playlist.completedOn, view.busy, view.station?.stats], boardDisabled);
       if (actions.signIn && audience === 'global') board.fade = 1 / .45;
-      // Personal station totals, or the empty board while a tab has no rows.
+      // Personal station totals, or a blank board while a tab has no rows.
       function stationStats(g, W, h) {
         const stats = view.station.stats;
         rowBackground(g, W, h);
         const at = (label, x, y, size, color, max = W - 24) => text(g, label, x, y, { size, color, align: 'center', max });
-        if (audience !== 'personal' || !stats) { at('No results yet', W / 2, .5 * h, BODY, palette.text); return; }
+        if (audience !== 'personal' || !stats) return;
         const graded = Number.isFinite(stats.accuracy);
         at('Station Points', W / 2, .14 * h, BODY, palette.text);
         at(formatPoints(stats.points), W / 2, .34 * h, m.H1, palette.highlight);

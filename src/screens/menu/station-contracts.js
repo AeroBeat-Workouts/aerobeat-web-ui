@@ -21,7 +21,7 @@
  * - `leaderboards.friends|global.weekly|allTime`: rows ranked by total station
  *   points, in display order: the top ten, plus the athlete when outside it;
  *   `isSelf` highlights the athlete. Friends arrays are empty while Friends
- *   sharing is off; that tab then reads empty.
+ *   sharing is off; that tab is then blank.
  * Omit `stats` (or any board) while it is loading or unknown.
  *
  * @typedef {Readonly<{rank:number,name:string,points:number,isSelf:boolean}>} StationLeaderRow
