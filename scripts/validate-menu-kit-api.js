@@ -2853,6 +2853,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const preview = createPreviewScreen({ kit: radioKit, menu }, { model, actions });
         preview.reveal({ delay: 0 });
         const songRows = () => preview.parts.filter(p => /^preview-song-slot:/.test(p.name));
+        draw.createConicGradient = () => ({ addColorStop() {} });
         const live = name => preview.parts.find(p => p.name === name && p.alive && !p.removing);
         const openTab = tab => { if (profile === 'mobile') press(live(`preview-tab-${tab}`)); };
         assert.equal(model.station.stats, station.stats);
@@ -2883,10 +2884,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(live('preview-results'), `${profile}: a station has a Scoreboard`);
         const boardInk = () => paintedPart(live('preview-results-board')).values;
         const gradeRing = () => {
-          const conic = draw.createConicGradient; let fever = 0;
-          draw.createConicGradient = (...args) => { fever++; return conic.apply(draw, args); };
-          try { const { arcs, values } = paintedPart(live('preview-results-board')); return { fever, arcs, values }; }
-          finally { draw.createConicGradient = conic; }
+          let fever = 0;
+          draw.createConicGradient = () => { fever++; return { addColorStop() {} }; };
+          const { arcs, values } = paintedPart(live('preview-results-board'));
+          return { fever, arcs, values };
         };
         const periodInk = key => paintedPart(live(`preview-results-${key}`)).values;
         for (const value of ['Station Points', '48,250', 'Accuracy', '91.4%', 'Grade', 'A']) assert.ok(boardInk().includes(value), `${profile}: Personal shows ${value}`);
