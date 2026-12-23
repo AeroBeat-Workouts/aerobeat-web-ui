@@ -43,10 +43,10 @@ export function stationResults(stations) {
  * new model through update() when the playing slot changes.
  * @param {Station} station
  * @param {Pick<import('./preview-contracts.js').PreviewModel,'modes'|'mode'|'modifiers'|'settings'|'theme'>
- *   & {proRequired:boolean,busy?:boolean,message?:string|null,progress?:import('./preview-contracts.js').PreviewProgress}} host
+ *   & {proRequired:boolean,busy?:boolean,message?:string|null}} host
  * @returns {import('./preview-contracts.js').PreviewModel}
  */
-export function stationPreviewModel(station, { proRequired, settings, busy = false, message = null, progress, ...host }) {
+export function stationPreviewModel(station, { proRequired, settings, busy = false, message = null, ...host }) {
   const locked = Object.freeze({ ...settings, charts: 'aerobeat', chartsLocked: true,
     beatsaverAvailable: false, beatsaverPreparing: false });
   const source = Object.freeze({ kind: 'aerobeat', label: 'AeroBeat', mapper: null, logo: null });
@@ -59,7 +59,7 @@ export function stationPreviewModel(station, { proRequired, settings, busy = fal
         artist: slot.artist, length: length(slot), artwork: slot.artwork ?? null, source, settings: locked,
         skipped: false, overridden: false, playEnabled: true, unavailableReason: null,
         nowPlaying: slot === station.now })) },
-    // A station cannot be completed, so the Scoreboard shows copy, never a completion circle.
-    progress: progress ?? { label: 'Live station', detail: 'Tune in to join the song playing now.' },
+    // A station Preview has no Scoreboard; this only satisfies the model shape.
+    progress: { label: '', detail: '' },
     start: { label: 'Tune in', enabled: !station.offAir, reason: station.offAir ? OFF_AIR : null } };
 }

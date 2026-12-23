@@ -164,6 +164,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     const saved = { tab: ui.tab, song: ui.song, overlay: ui.overlay, offsets: { ...ui.offsets } };
     let candidate;
     try {
+      if (next.station && ui.tab === 'results') ui.tab = 'playlist';
+      if (next.station && ui.overlay?.kind === 'difficulty') ui.overlay = null;
       if (ui.song && !next.playlist.songs.some(song => song.id === ui.song)) {
         ui.song = null;
         if (ui.overlay?.kind?.startsWith('song-')) ui.overlay = null;
@@ -316,7 +318,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         rowBackground(g,W,H);
         const {difficulty:d}=read(), y=H/2+TEXT_MIN*.36;
         text(g,'Difficulty',16,y,{size:TEXT_MIN,max:W/2-77});
-        text(g,`${DIFFICULTIES[d==='auto'?0:d]} ● ${view.station?'AeroBeat':chartLabel(read().charts)??'AeroBeat'}`,W-16,y,{size:TEXT_MIN,align:'right',max:W*.56-77});
+        text(g,`${DIFFICULTIES[d==='auto'?0:d]} ● ${chartLabel(read().charts)??'AeroBeat'}`,W-16,y,{size:TEXT_MIN,align:'right',max:W*.56-77});
         for(let k=0;k<5;k++) {
           g.beginPath(); g.arc(W*.44+(k-2)*24,H/2,8,0,Math.PI*2);
           g.strokeStyle=palette.disabled; g.lineWidth=strokeWidth(2,m); g.stroke();
@@ -333,7 +335,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
       const W=w-48, gap=TARGET_GAP, h=TARGET_MIN;
       const specs=[];
-      for(const provider of view.station ? ['aerobeat'] : ['aerobeat','beatsaver']) {
+      for(const provider of ['aerobeat','beatsaver']) {
         const logo=()=>view.playlist.providerIcons?.[provider];
         specs.push({height:Math.max(TARGET_MIN,Math.ceil(H2*1.6)),make:(x,y,W,H)=>{
           const label=plate('provider-'+provider,x,y,W,H,g=>{
@@ -666,7 +668,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     function workout(x, w) {
       const group = panel('preview-workout', x, w, () => 'Settings', () => view.message ?? '', () => [view.message]);
       list('preview-workout', x, w, top + 98, [{ make: modes, height: modeGeometry.h },
-        setting('preview-difficulty', () => view.settings, actions.setChoice),
+        // A station picks its own charts: no Difficulty row.
+        ...(view.station ? [] : [setting('preview-difficulty', () => view.settings, actions.setChoice)]),
         ...modifierRows(w, group)], rowH, 'preview-workout', { peek: true });
     }
     function closeSong(p, input) {
@@ -733,7 +736,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function buildBase(scope) {
       inScope(scope, () => {
-        const switcher = panelSwitcher(ctx, { id: 'preview', tabs: TABS, selected: ui.tab,
+        const switcher = panelSwitcher(ctx, { id: 'preview', tabs: view.station ? TABS.filter(t => t.key !== 'results') : TABS, selected: ui.tab,
           onSelect: key => { if (!scope.dead) selectPresentation({ tab: key }); } });
         if (narrow) {
           scope.switcher = switcher;
@@ -792,7 +795,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     try {
       buildBase(baseScope);
-      if (!narrow) buildLaterPanel(makeScope(), () => results(slots[0].x, slots[0].w));
+      // A station has no Scoreboard: its left slot stays empty.
+      if (!narrow && !view.station) buildLaterPanel(makeScope(), () => results(slots[0].x, slots[0].w));
       buildLaterPanel(settingsScope, () => workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w));
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) { owned.push(it); baseScope.parts.push(it); }
       renderOverlay();

@@ -2851,6 +2851,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const preview = createPreviewScreen({ kit: radioKit, menu }, { model, actions });
         preview.reveal({ delay: 0 });
         const songRows = () => preview.parts.filter(p => /^preview-song-slot:/.test(p.name));
+        const scoreboard = p => /^preview-(results|tab-results)/.test(p.name);
+        const difficulty = p => p.name === 'preview-difficulty';
+        assert.ok(!preview.parts.some(scoreboard), `${profile}: a station has no Scoreboard`);
+        assert.ok(!preview.parts.some(difficulty), `${profile}: a station has no Difficulty row`);
         assert.equal(songRows().length, 4);
         assert.ok(songRows().every(p => !p.target), `${profile}: station songs are not clickable`);
         assert.ok(paintedPart(songRows()[0]).values.includes('Now playing'));
@@ -2864,11 +2868,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const moved = { ...station, now: station.next[0], next: station.next.slice(1) };
         preview.update(stationPreviewModel(moved, { ...host, proRequired: false }));
         assert.deepEqual(songRows().filter(p => p.alive && !p.removing).map(p => p.name), stationPreviewModel(moved, { ...host, proRequired: false }).playlist.songs.map(s => `preview-song-${s.id}`));
-        if (profile === 'desktop') {
-          press(preview.parts.find(p => p.name === 'preview-difficulty' && !p.removing));
-          assert.ok(preview.parts.some(p => p.name === 'provider-aerobeat'));
-          assert.ok(!preview.parts.some(p => p.name === 'provider-beatsaver' || /^beatsaver-/.test(p.name)), 'Station charts are AeroBeat only');
+        assert.ok(!preview.parts.some(p => !p.removing && (scoreboard(p) || difficulty(p))), `${profile}: a station update adds neither back`);
+        // The same host facts on a normal playlist keep both.
+        preview.update({ ...model, station: undefined, initialPanel: 'results' });
+        if (profile === 'mobile') {
+          assert.ok(preview.parts.some(p => p.name === 'preview-tab-results' && !p.removing), 'Playlists keep the Scoreboard tab');
+          press(preview.parts.find(p => p.name === 'preview-tab-results' && !p.removing));
         }
+        assert.ok(preview.parts.some(p => p.name === 'preview-results' && !p.removing), `${profile}: playlists keep the Scoreboard`);
+        if (profile === 'mobile') press(preview.parts.find(p => p.name === 'preview-tab-workout' && !p.removing));
+        assert.ok(preview.parts.some(p => difficulty(p) && !p.removing), `${profile}: playlists keep the Difficulty row`);
         preview.remove();
         const free = createPreviewScreen({ kit: radioKit, menu }, { model: stationPreviewModel(station, { ...host, proRequired: true }), actions });
         free.reveal({ delay: 0 });
