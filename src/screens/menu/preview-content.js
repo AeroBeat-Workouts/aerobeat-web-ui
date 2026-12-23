@@ -193,7 +193,11 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
       const parts = [it], control = split ? plate(`preview-song-${read().id}`, editX, editY, layout.editW, target, () => {}, select) : it;
       if (split) parts.push(control);
-      hoverTip(kit, control, () => `${typeof read().playedBefore === 'boolean' ? read().playedBefore ? 'Played before · ' : 'Not played before · ' : ''}Click to change`);
+      hoverTip(kit, control, () => {
+        const { playedBefore, settingsLimited } = read();
+        const history = typeof playedBefore === 'boolean' ? playedBefore ? 'Played before · ' : 'Not played before · ' : '';
+        return `${history}Click to change${settingsLimited === true ? '\nShort song - some settings disabled.' : ''}`;
+      });
       if (layout.audio) parts.push(audioButton(`preview-song-row-preview-${read().id}`, read,
         layout.stacked ? x : left + W - target / 2,
         layout.stacked ? y + H / 2 - target / 2 : y, target, target));
