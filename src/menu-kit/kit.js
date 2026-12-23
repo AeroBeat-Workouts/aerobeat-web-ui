@@ -125,12 +125,13 @@ export function coverDisc(g, img, cx, cy, r) {
   g.restore();
   g.lineWidth = strokeWidth(1.2, TEXT_BOX.current?.metrics); g.strokeStyle = 'rgba(11,69,102,0.30)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
 }
-export function coverRect(g, img, x, y, w, h, r = 14, inkBands = undefined, captionHeight = 0) {
-  g.save(); rr(g, x, y, w, h, r); g.clip();
+export function coverRect(g, img, x, y, w, h, r = 14, inkBands = undefined, captionHeight = 0, maskExtension = 0) {
+  // A separate caption extends the card outline, never the sampled artwork.
+  g.save(); rr(g, x, y, w, h + maskExtension, r); g.clip();
   if (img?.coverTexture && TEXT_BOX.current) {
     // Cut out the row fill, leaving subsequent labels and badges above the art.
     g.clearRect(x, y, w, h);
-    TEXT_BOX.current.cover = coverLayer(img, x, y, w, h, r, TEXT_BOX.current);
+    TEXT_BOX.current.cover = coverLayer(img, x, y, w, h, r, TEXT_BOX.current, maskExtension);
     TEXT_BOX.current.cover.uArtBottom = y + h - captionHeight;
     TEXT_BOX.current.inkBands = inkBands;
   } else if (img) { const k = Math.max(w / img.width, h / img.height); g.drawImage(img, x + (w - img.width * k) / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k); }
