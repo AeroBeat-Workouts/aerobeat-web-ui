@@ -52,8 +52,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     function refresh() {
       for (const b of bindings) {
         const values = b.values(), changed = disableTarget(menu, b.it, Boolean(snapshot.disabled || b.disabled()));
-        // An out-of-view row repaints when it scrolls into view.
-        if (changed || values.some((v, i) => v !== b.last[i])) { b.last = values; if (!b.it.hidden) b.it.redraw(); }
+        // An out-of-view or not yet placed row paints when it scrolls into view.
+        if (changed || values.some((v, i) => v !== b.last[i])) { b.last = values; if (!b.it.hidden && !(b.it.paintOnShow && !b.it.tex)) b.it.redraw(); }
       }
       paint?.();
     }
@@ -115,8 +115,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           actions.selectFilter?.(filter, read().id, p, input);
           if (workspace && narrow && !removed) { panel = 'results'; install(); }
         }, disabled, () => [read().label, read().selected, read().disabled],
-        // Hidden until movingPart places it, which paints it when it is first in view.
-        { depth: 1.7, paintOnShow: true, hidden: true });
+        // movingPart paints a row when it is first in view.
+        { depth: 1.7, paintOnShow: true });
         it.scrollViewports = [viewport]; it.scrollList = 'filters';
         hoverTip(kit, it, () => read().tip ?? read().label, { width: 360, height: hit });
         rows.push({ it, place: movingPart(ctx, it, viewport, movers), disabled });
