@@ -37,7 +37,7 @@ function reactionIcon(g, label, x, y, color) {
 export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   let removed = false, revealed = false, revealOptions, current;
   const ui = { panel: model.initialPanel ?? 'workouts', community: model.initialCommunity ?? 'friends',
-    heroId: model.initialPlaylistId ?? null, carouselIndex: null, friendsOffset: 0, activityOffset: 0 };
+    heroId: model.initialPlaylistId ?? null, carouselIndex: null, homeOffset: 0, friendsOffset: 0, activityOffset: 0 };
   let notifiedHero;
   function notifyHero() {
     const id = current.parts.some(part => part.name === 'v2-hero') ? ui.heroId : null;
@@ -52,8 +52,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const previousUI = { ...ui };
     let body, panel;
     try {
-      if (!communityOnly) body = buildBody(next, false);
-      if (kit.metrics.id !== 'mobile' || ui.panel === 'community') panel = buildBody(next, true);
+      if (!communityOnly || kit.metrics.phonePortrait) body = buildBody(next, false);
+      if (!kit.metrics.phonePortrait && (kit.metrics.id !== 'mobile' || ui.panel === 'community')) panel = buildBody(next, true);
       if (revealed) kit.reveal([...(body?.parts ?? []), ...(panel?.parts ?? [])], revealOptions);
     } catch (error) {
       body?.remove(); panel?.remove(); Object.assign(ui, previousUI); throw error;
@@ -71,11 +71,15 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     // Orientation is a live viewport fact, independent of the selected text profile.
     const isPortrait = () => !menu.xr.active && (globalThis.innerWidth ?? L.width) < (globalThis.innerHeight ?? L.height);
     // Phones have a full-width Workouts panel: stack the roulette below the cover.
-    const portrait = !narrow && isPortrait();
+    const phone = Boolean(m.phonePortrait), portrait = !phone && !narrow && isPortrait();
+    const page = { x: L.centre.x - L.centre.w / 2, y: L.centre.top, w: L.centre.w, h: L.centre.bottom - L.centre.top };
+    const pageGuards = new Map();
+    let pagePanel, pageBusy = false, pageOffset = 0, repaintStrip;
     const { TEXT_MIN, BODY, H2, H3, TARGET_MIN, TARGET_GAP } = m;
     const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2), CARD_GAP = TARGET_GAP;
-    const BAND_TOP = L.centre.top + (narrow ? NARROW.sectionH + L.centre.top - (L.headerY + L.headerH / 2) : 0);
-    const BAND_H = L.centre.bottom - BAND_TOP, dy = BAND_TOP - 198, bandMid = () => BAND_TOP + BAND_H / 2;
+    let BAND_TOP = L.centre.top + (narrow && !phone ? NARROW.sectionH + L.centre.top - (L.headerY + L.headerH / 2) : 0);
+    let BAND_H = L.centre.bottom - BAND_TOP, dy = BAND_TOP - 198;
+    const bandMid = () => BAND_TOP + BAND_H / 2;
     const ctx = { kit, menu }, stroke = width => strokeWidth(width, m);
     let measureCanvas = null;
     const measure = () => measureCanvas ??= document.createElement('canvas').getContext('2d');
@@ -104,6 +108,18 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       return motion;
     }
     function peekMover(it, inputs, peek, scroll, unavailable = () => false) {
+      if (phone) {
+        if (it.scrollList !== 0) {
+          pageGuards.set(it, unavailable);
+          return;
+        }
+        const v = inputs[0];
+        const place = kitMovingPart(ctx, it, { ...page, x: v.x - peek, w: v.w + 2 * peek }, scrollParts);
+        return (x, y, busy) => {
+          const partial = x - it.w / 2 < v.x - .01 || x + it.w / 2 > v.x + v.w + .01;
+          place(x, y - pageOffset, busy || pageBusy || partial || unavailable());
+        };
+      }
       const raw = it.draw, axis = scroll().axis;
       const peeks = inputs.map(v => axis === 'x' ? { ...v, x: v.x - peek, w: v.w + 2 * peek } : { ...v, y: v.y - peek, h: v.h + 2 * peek });
       const place = kitMovingPart(ctx, it, peeks, scrollParts), clipDraw = it.draw;
@@ -251,7 +267,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       stat('POINTS', 'points', 1, 0);
       stat('TIME', 'lifetimeWorkoutMinutes', 0, 1, workoutTime);
       stat('CALORIES', 'lifetimeEstimatedCalories', 1, 1, n => Math.round(n).toLocaleString('en-US'));
-      statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress),
+      statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress, undefined, phone ? { kind: 'plate', noMat: true, depth: 1.75 } : {}),
         () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }
     function feedState(name, x, width, read, retry = false) {
@@ -269,7 +285,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       }
     }
     function workouts(width) {
-      const panel = part(kit, 'v2-workouts', 800, bandMid(), width, BAND_H);
+      const panel = pagePanel ?? part(kit, 'v2-workouts', 800, bandMid(), width, BAND_H);
       if (snapshot.feed.status !== 'ready') { feedState('v2-feed-state', 800, width, () => snapshot.feed, snapshot.feed.status === 'error'); return; }
       // Flatten only the presentation: keep every supplied occurrence and its native ID.
       const cards = snapshot.rows.flatMap((row, r) => row.cards.map((_, i) => ({ r, i })));
@@ -314,7 +330,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       panel.columns = visible; panel.carouselAxis = axis;
       const readHero = () => readAt(selected);
       const hero = tile('v2-hero', heroX, heroY, heroW, heroH, readHero, panel, { hero: true });
-      const heroPlace = kitMovingPart(ctx, hero, [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
+      const heroPlace = kitMovingPart(ctx, hero, phone ? page : [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
+      const placeHero = () => {
+        heroPlace(heroX, heroY - pageOffset, pageBusy);
+        if (!actions.openPlaylist || readHero().disabled) disableTarget(menu, hero, true);
+      };
       const moving = [];
       const promote = value => {
         if (dead || removed) return;
@@ -326,8 +346,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           bindings.find(b => b.it === hero).previous = cardValues(hero.playlist, true);
           hero.redraw();
         }
-        heroPlace(heroX, heroY);
-        if (!actions.openPlaylist || readHero().disabled) disableTarget(menu, hero, true);
+        placeHero();
         moving[previous]?.it.redraw(); if (previous !== selected) moving[selected]?.it.redraw();
         notifyHero();
       };
@@ -338,9 +357,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           // VR slides stay on the masked cockpit plane; flat keeps its roulette pose.
           it.inner.setLocalEulerAngles(0, m.id === 'vr' ? 0 : Math.max(-55, Math.min(55, -distance * 12)), 0);
         });
-        heroPlace(heroX, heroY);
-        if (!actions.openPlaylist || readHero().disabled) disableTarget(menu, hero, true);
-      }, { axis, viewports: viewport, pixelsPerUnit: stride, owner: panel, depth: 1.7, snap: true, wrap: cards.length >= 3, onSettled: promote });
+        placeHero();
+      }, { axis, viewports: phone ? () => {
+        const y = stripTop - pageOffset;
+        return y >= page.y && y + side <= page.y + page.h ? [{ ...viewport[0], y }] : [];
+      } : viewport, pixelsPerUnit: stride, owner: panel, depth: 1.7, snap: true, wrap: cards.length >= 3, onSettled: promote });
       cards.forEach(({ r, i }, index) => {
         const read = () => snapshot.rows[r].cards[i];
         const it = tile(`v2-card-${r}-${i}`, portrait ? stripX : center + distanceFromCenter(index, initial) * stride,
@@ -357,6 +378,14 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         portrait ? top + TARGET_MIN / 2 : arrowsY, portrait ? 'up' : 'left', false, () => motion.move(-1)),
       chevron('v2-carousel-next', portrait ? stripX : left + innerW - TARGET_MIN / 2,
         portrait ? bottom - TARGET_MIN / 2 : arrowsY, portrait ? 'down' : 'right', false, () => motion.move(1))];
+      if (phone) {
+        const paint = motion.paint;
+        const arrows = motion.arrows.map(it => ({ it, place: kitMovingPart(ctx, it, page, scrollParts) }));
+        repaintStrip = motion.paint = () => {
+          paint();
+          for (const { it, place } of arrows) place(it.x, arrowsY - pageOffset, pageBusy || it.disabled, !motion.limit());
+        };
+      }
       motion.paint();
     }
     function activityEntry(room) {
@@ -378,13 +407,13 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const visible = Math.max(1, Math.floor((scrollRoom(top, peek) + pitch - rowH + 0.5) / pitch));
         return { top, h: visible * pitch - (pitch - rowH), visible, peek };
       };
-      const top = 312 + dy, entry = activityEntry(scrollRoom(top));
+      const top = 312 + dy, entry = activityEntry(phone ? Infinity : scrollRoom(top));
       // Friends ends on a complete card; only Activity retains decorative vertical peeks.
       return { friends: list(316 + dy, nf, 114, 122, 0), activity: { ...list(top, na, entry.h, entry.h + (narrow ? 8 : 14)), entry }, arrowsY };
     }
     function community(x, W) {
       const rowW = W - INNER * 2, wide = rowW < 400;
-      const panel = part(kit, 'v2-community', x, bandMid(), W, BAND_H);
+      const panel = pagePanel ?? part(kit, 'v2-community', x, bandMid(), W, BAND_H);
       const view = communityView(snapshot.friends.items.length, snapshot.activity.items.length, !wide), tabW = (rowW - TARGET_GAP) / 2;
       for (const [i, tab] of ['friends', 'activity'].entries()) button(kit, `v2-community-${tab}`, x + (i ? 1 : -1) * (tabW + TARGET_GAP) / 2, 262 + dy, tabW, TARGET_MIN,
         tab === 'friends' ? 'Friends' : 'Activity', (part, input) => {
@@ -418,7 +447,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const limit = Math.max(0, friends.length - visible), offset = Math.max(0, Math.min(limit, ui.friendsOffset));
         ui.friendsOffset = offset;
         const moving = [], viewport = [{ x: x - rowW / 2, y: top, w: rowW, h }], rowY = (i, value) => top + rowH / 2 + (i - value) * pitch;
-        const motion = scrollMotion(offset, limit, n => { ui.friendsOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0 }) => place(x + dx, rowY(i, value), busy)),
+        const motion = phone ? null : scrollMotion(offset, limit, n => { ui.friendsOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0 }) => place(x + dx, rowY(i, value), busy)),
           { axis: 'y', viewports: viewport, pixelsPerUnit: pitch, owner: panel, depth: 1.75 });
         const joinDX = rowW / 2 - INNER - joinW / 2;
         friends.forEach((p, i) => {
@@ -444,13 +473,14 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             moving.push({ place: peekMover(join, viewport, peek, feed, () => !actions.joinFriend || !read().joinEnabled), i, dx: joinDX });
           }
         });
+        if (!motion) return;
         motion.arrows = [chevron('v2-friends-up', x - (TARGET_MIN + TARGET_GAP) / 2, view.arrowsY, 'up', false, () => motion.move(-1)), chevron('v2-friends-down', x + (TARGET_MIN + TARGET_GAP) / 2, view.arrowsY, 'down', false, () => motion.move(1))];
         motion.paint();
       } else {
         const activities = snapshot.activity.items, { top, h, visible, peek, entry: E } = view.activity, entryH = E.h, pitch = entryH + (wide ? 14 : 8);
         const limit = Math.max(0, activities.length - visible), offset = Math.max(0, Math.min(limit, ui.activityOffset)); ui.activityOffset = offset;
         const moving = [], viewport = [{ x: x - rowW / 2, y: top, w: rowW, h }], entryY = (i, value) => top + entryH / 2 + (i - value) * pitch;
-        const motion = scrollMotion(offset, limit, n => { ui.activityOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0, dy = 0 }) => place(x + dx, entryY(i, value) + dy, busy)),
+        const motion = phone ? null : scrollMotion(offset, limit, n => { ui.activityOffset = n; }, (value, busy) => moving.forEach(({ place, i, dx = 0, dy = 0 }) => place(x + dx, entryY(i, value) + dy, busy)),
           { axis: 'y', viewports: viewport, pixelsPerUnit: pitch, owner: panel, depth: 1.75 });
         const feed = () => ({ axis: 'y', offset: motion.value * pitch, contentSize: activities.length * pitch - (pitch - entryH) });
         const tileSide = Math.min(rowW - INNER * 2, E.tileH), tileDY = E.tileTop + E.tileH / 2 - entryH / 2;
@@ -496,9 +526,44 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             moving.push({ place: peekMover(reaction, viewport, peek, feed, () => !actions.react || !read().reactions[type].enabled), i, dx: reactX(k), dy: reactY });
           });
         });
+        if (!motion) return;
         motion.arrows = [chevron('v2-activity-up', x - (TARGET_MIN + TARGET_GAP) / 2, view.arrowsY, 'up', false, () => motion.move(-1)), chevron('v2-activity-down', x + (TARGET_MIN + TARGET_GAP) / 2, view.arrowsY, 'down', false, () => motion.move(1))];
         motion.paint();
       }
+    }
+    function phoneHome() {
+      const { x, w } = L.centre;
+      pagePanel = part(kit, 'v2-workouts', x, bandMid(), w, page.h);
+      // Author each shared section in document coordinates. Only the outer
+      // viewport scrolls vertically, including every row of the selected feed.
+      BAND_H = snapshot.feed.status === 'ready' && snapshot.rows.some(r => r.cards.length)
+        ? Math.min(page.h, w + 200) : 440;
+      workouts(w);
+      BAND_TOP += BAND_H + TARGET_GAP;
+      BAND_H = 660;
+      stats(x, w);
+      BAND_TOP += BAND_H + TARGET_GAP;
+      dy = BAND_TOP - 198;
+      const friends = ui.community === 'friends', source = friends ? snapshot.friends : snapshot.activity;
+      const count = source.status === 'ready' ? source.items.length : 0;
+      const pitch = friends ? 122 : activityEntry(Infinity).h + 8;
+      BAND_H = count ? 118 + count * pitch + INNER : 480;
+      community(x, w);
+
+      const moving = [];
+      for (const it of kit.items) {
+        if (before.has(it) || it.keep || it === pagePanel || scrollParts.has(it)) continue;
+        const guard = pageGuards.get(it);
+        const disabled = it.disabled;
+        moving.push({ place: kitMovingPart(ctx, it, page, scrollParts), x: it.x, y: it.y, guard, disabled });
+      }
+      const limit = Math.max(0, BAND_TOP + BAND_H - L.centre.bottom);
+      ui.homeOffset = Math.min(ui.homeOffset, limit);
+      scrollMotion(ui.homeOffset, limit, value => { ui.homeOffset = value; }, (value, busy) => {
+        pageOffset = value; pageBusy = busy;
+        for (const row of moving) row.place(row.x, row.y - value, busy || (row.guard ? row.guard() : row.disabled));
+        repaintStrip?.();
+      }, { axis: 'y', viewports: [page], pixelsPerUnit: 1, owner: pagePanel }).paint();
     }
     let lastHoverAt = null;
     // Structural comparison uses only layout/content identities, never image serialization.
@@ -528,7 +593,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     try {
       const slots = narrow ? null : L.columns([360, m.id === 'vr' ? 760 : Math.max(760, L.width - 2 * L.inset - 2 * L.columnGutter - 720), 360]);
-      if (communityOnly) {
+      if (phone) phoneHome();
+      else if (communityOnly) {
         const slot = slots ? slots[2] : L.centre;
         community(slot.x, slot.w);
       } else if (!slots) {
@@ -551,7 +617,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     return { parts: owned, get model() { return snapshot; },
       matches(next) {
         const nextShape = structure(next), live = kit.layout;
-        return kit.metrics.id === m.id && live.width === L.width && live.height === L.height && live.centre.top === L.centre.top && live.centre.bottom === L.centre.bottom && live.centre.w === L.centre.w
+        return Boolean(kit.metrics.phonePortrait) === phone && kit.metrics.id === m.id && live.width === L.width && live.height === L.height && live.centre.top === L.centre.top && live.centre.bottom === L.centre.bottom && live.centre.w === L.centre.w
           && shape.length === nextShape.length && shape.every((v, i) => v === nextShape[i]);
       },
       update(next) {
