@@ -552,22 +552,29 @@ void main() {
     try { return build(); } finally { paintGroup = previous; }
   }
 
-  // With a paint budget, new parts paint a few per update, panels first then in
-  // reading order. Until painted a part is not rendered or selectable.
+  // With a paint budget, new parts paint a few per update: controls, then panels,
+  // then content tiles, each in reading order. Until painted a part is not rendered
+  // or selectable.
+  // WHY: controls are exempt from the budget. They are small, and a slow device
+  // painting one part per update left tabs unselectable behind every tile above
+  // them. Painting them on the next update is preferred to a live target with no
+  // art, which could be selected unseen. Content tiles (readPlaylist) stay budgeted.
   let paintBudget = null;
-  const readingOrder = (a, b) => Number(b.kind === 'panel') - Number(a.kind === 'panel')
+  const isControl = it => Boolean(it.onSelect) && !it.readPlaylist;
+  const paintRank = it => isControl(it) ? 0 : it.kind === 'panel' ? 1 : 2;
+  const readingOrder = (a, b) => paintRank(a) - paintRank(b)
     || (a.y - (a.h ?? a.w) / 2) - (b.y - (b.h ?? b.w) / 2) || (a.x - a.w / 2) - (b.x - b.w / 2);
   function paintQueued() {
     const queue = [...items].filter(it => it.queued && !it.removing && !it.hidden).sort(readingOrder);
     const start = performance.now();
     let pixels = 0;
     for (let n = 0; n < queue.length; n++) {
+      const it = queue[n], [w, h] = it.plateSize, budgeted = n > 0 && !isControl(it);
       // Always at least one, so the queue drains on any device.
-      if (n && (n >= (paintBudget?.parts ?? Infinity) || performance.now() - start >= (paintBudget?.ms ?? Infinity))) break;
+      if (budgeted && (n >= (paintBudget?.parts ?? Infinity) || performance.now() - start >= (paintBudget?.ms ?? Infinity))) break;
       // Uploads land after this loop, so the time budget cannot see them: cap backing pixels too.
-      const it = queue[n], [w, h] = it.plateSize;
       pixels += w * h * (it.canvasScale ?? (it.kind === 'panel' || it.kind === 'plate' ? 2 : 3)) ** 2;
-      if (n && pixels > (paintBudget?.pixels ?? Infinity)) break;
+      if (budgeted && pixels > (paintBudget?.pixels ?? Infinity)) break;
       it.queued = false; it.redraw();
     }
   }
@@ -1053,7 +1060,7 @@ void main() {
   return {
     ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, items, textBounds,
     get profile() { return metrics().id; },
-    /** `{ ms, parts, pixels }` caps first paints per update for parts added afterwards; null paints on add. */
+    /** `{ ms, parts, pixels }` caps first paints of non-controls per update for parts added afterwards; null paints on add. */
     set paintBudget(value) { paintBudget = value; },
     get paintBudget() { return paintBudget; },
     /** Shared presenters use the same host motion policy as native kit art. */
