@@ -59,6 +59,9 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
 
   // World parts are never projected onto a menu panel and draw over everything.
   const own = float ? { panel: false, overlay: true } : {}, order = float ? 900 : 151;
+  // Key faces are copied into row plates right away, so the keyboard never waits for a page's paint budget.
+  const budget = kit.paintBudget;
+  if (budget) kit.paintBudget = null;
   const slab = kit.add({ kind: 'plate', noMat: true, name: 'keyboard-slab', x: cx, y: cy, w: slabW, h: slabH,
     depth, order, text, draw: drawSlab, ...own });
   const keys = [];
@@ -115,6 +118,7 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
       rows.push({ row, members });
     }
   }
+  if (budget) kit.paintBudget = budget;
   const parts = [slab, ...keys, ...rows.map(({ row }) => row)];
   const pose = world ? worldPose(kit, parts, cx, cy, depth, slabW, slabH) : null;
 
