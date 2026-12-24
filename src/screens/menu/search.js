@@ -199,7 +199,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     } };
   }
   function replace(area) {
-    const next = build(area), old = sections.get(area);
+    const next = kit.batch(() => build(area)), old = sections.get(area);
     sections.set(area, next); old?.remove();
     if (revealed) kit.reveal(next.parts, revealOptions);
   }
