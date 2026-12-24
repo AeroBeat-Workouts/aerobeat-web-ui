@@ -8,6 +8,9 @@ function duration(record) {
   return value ? `${String(value).replace(/\s*min$/i, '')} min` : '';
 }
 
+// Models are rebuilt on every host update: compare what the tile paints, not object identity.
+const painted = r => [r.id, r.name, duration(r), r.chartLabel, r.completed, r.artwork];
+
 function drawCover(g, W, H, record, metrics) {
   const size = metrics.TEXT_MIN, ink = palette.cover;
   g.save();
@@ -119,7 +122,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       return playlist;
     };
     tile.hoverPanel = owner; hoverCards.add(tile);
-    tiles.push({ tile, place: movingPart(ctx, tile, viewport, movers), cx, index, last: record() });
+    tiles.push({ tile, place: movingPart(ctx, tile, viewport, movers), cx, index, last: painted(record()) });
   }
   // The end tile has no target: it is status, never a button.
   let scroll = null;
@@ -164,8 +167,8 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       if (removed) return;
       motion.paint();
       tiles.forEach((entry, i) => {
-        const next = read()[i];
-        if (next !== entry.last) { entry.last = next; entry.tile.redraw(); }
+        const next = painted(read()[i]);
+        if (next.some((v, k) => v !== entry.last[k])) { entry.last = next; entry.tile.redraw(); }
       });
     },
     remove() {
