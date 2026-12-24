@@ -225,7 +225,11 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       const prior = snapshot, reset = next.libraryFilter !== prior.libraryFilter || next.proRequired !== prior.proRequired || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
       snapshot = next; if (reset) { row = 0; requestedRow = -1; }
       const live = kit.layout;
-      if (profile !== kit.metrics.id || live.width !== layout.width || live.height !== layout.height || live.centre.top !== layout.centre.top || live.centre.bottom !== layout.centre.bottom || live.centre.w !== layout.centre.w) return install();
+      // Phones show one panel at a time: a submitted search opens its results.
+      const found = !workspace && next.submitted !== prior.submitted && profile === 'mobile' && panel !== 'results';
+      if (found) panel = 'results';
+      // A phone keyboard shrinks the page while typing; lay out again once it closes.
+      if (found || !next.typing && (profile !== kit.metrics.id || live.width !== layout.width || live.height !== layout.height || live.centre.top !== layout.centre.top || live.centre.bottom !== layout.centre.bottom || live.centre.w !== layout.centre.w)) return install();
       if (sections.has('filters')) {
         if (next.filters[filter].options.length !== prior.filters[filter].options.length) replace('filters');
         else sections.get('filters').refresh();

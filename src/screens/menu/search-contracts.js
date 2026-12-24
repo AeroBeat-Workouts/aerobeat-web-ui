@@ -11,7 +11,7 @@
  * @typedef {Readonly<{status:SearchStatus,title?:string,detail?:string,summary?:string}>} SearchFeed
  * @typedef {Readonly<{id:string,canPrevious:boolean,canNext:boolean,loading?:boolean,previousLabel?:string,nextLabel?:string}>} SearchPaging
  * @typedef {Readonly<{
- * query:string,queryDisabled?:boolean,typing?:boolean,disabled?:boolean,
+ * query:string,queryDisabled?:boolean,typing?:boolean,submitted?:number,disabled?:boolean,
  * filters:Readonly<Record<SearchFilterKey,SearchFilter>>,results:ReadonlyArray<SearchResult>,
  * feed:SearchFeed,paging?:SearchPaging,initialRow?:number,
  * initialPanel?:SearchPanel,initialFilter?:SearchFilterKey
