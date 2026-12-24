@@ -80,17 +80,25 @@ export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true 
     if (!drags(e)) return;
     if (e.pointerType === 'mouse') hover = { x: e.clientX, y: e.clientY };
     if (drag?.id !== e.pointerId) return;
-    const { region, id } = drag;
-    if (!canDrag(e) || !(e.buttons & 1) || !getScrollRegions(menu).includes(region)) return cancel();
+    const { id } = drag, regions = getScrollRegions(menu);
+    if (!canDrag(e) || !(e.buttons & 1) || !regions.includes(drag.region)) return cancel();
     if (!drag.moved) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < slop(e)) return;
+      const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+      if (Math.hypot(dx, dy) < slop(e)) return;
+      // A touch starting on a carousel can still scroll its enclosing page.
+      // Pick once, at the drag threshold, never chain at a list boundary.
+      if (e.pointerType === 'touch' && dx !== dy) {
+        const axis = dx > dy ? 'x' : 'y';
+        if (drag.region.axis !== axis) drag.region = regions.find(r => r.axis === axis && r.contains(drag.start.x, drag.start.y)) ?? drag.region;
+      }
       drag.moved = true; suppress = id;
       canvas.setPointerCapture(id);
-      region.beginDrag(drag.time);
+      drag.region.beginDrag(drag.time);
     }
     consume(e);
     const point = toDesign(e.clientX, e.clientY);
     if (!point) return cancel();
+    const { region } = drag;
     region.dragBy(drag.start[region.axis] - point[region.axis], e.timeStamp);
     drag.start = point;
   }, capture);
