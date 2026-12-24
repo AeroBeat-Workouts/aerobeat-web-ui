@@ -233,18 +233,19 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
     if (shader) {
       const v = viewports[0], l = v.x - left, t = v.y - top;
       const fx = Math.min(18, .49 * v.w), fy = Math.min(18, .49 * v.h);
-      if (!full) it.setCrop([l, t, l + v.w, t + v.h], [left < v.x - 0.01 ? fx : 0, top < v.y - 0.01 ? fy : 0,
-        left + it.w > v.x + v.w + 0.01 ? fx : 0, top + it.h > v.y + v.h + 0.01 ? fy : 0]);
-      else it.setCrop([0, 0, it.w, it.h], [0, 0, 0, 0]);
+      const cut = [left < v.x - 0.01, top < v.y - 0.01, left + it.w > v.x + v.w + 0.01, top + it.h > v.y + v.h + 0.01];
+      // Uncut sides clip past the plate, so its anti-aliased edge survives.
+      it.setCrop([cut[0] ? l : -4, cut[1] ? t : -4, cut[2] ? l + v.w : it.w + 4, cut[3] ? t + v.h : it.h + 4],
+        [cut[0] ? fx : 0, cut[1] ? fy : 0, cut[2] ? fx : 0, cut[3] ? fy : 0]);
     }
     const crop = shader || full ? 'full' : viewports.map(v => [Math.max(0, v.x - left), Math.max(0, v.y - top), Math.min(it.w, v.x + v.w - left), Math.min(it.h, v.y + v.h - top)].join(',')).join(';');
     if (!it.hidden && crop !== lastCrop) {
       // Budgeted parts coming back into view repaint through the queue, like first paints.
-      if (lastCrop === null && it.budgeted && it.tex) it.queued = true;
+      if (lastCrop === null && shader && it.budgeted && it.tex) it.queued = true;
       else it.redraw();
     }
     lastCrop = it.hidden ? null : crop;
-    it.root.enabled = !it.hidden && !it.queued && it.show > 0.001;
+    it.root.enabled = !it.hidden && !(it.queued && !it.tex) && it.show > 0.001;
     if (it.show >= 0.99) it.root.setPosition(it.base);
   };
 }

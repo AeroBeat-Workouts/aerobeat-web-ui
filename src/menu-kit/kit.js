@@ -794,7 +794,8 @@ void main() {
       it.redraw();
       return it;
     }
-    it.budgeted = Boolean(paintBudget && !o.live);
+    // Parts born hidden (tooltips, hover cards) show from their own update: keep painting those on add.
+    it.budgeted = Boolean(paintBudget && !o.live && !o.hidden);
     if (it.budgeted) it.queued = true;
     else if (paintGroup) it.pendingPaint = paintGroup;
     else if (!o.paintOnShow) it.redraw();
@@ -932,7 +933,8 @@ void main() {
   // Only a change in rendered eligibility may release a native mute. A normal
   // visible frame must not overwrite an independent host mute.
   function setRendered(it, visible) {
-    if (it.toastMuted || it.queued) visible = false;
+    // A queued part with earlier art keeps showing it until its repaint lands.
+    if (it.toastMuted || (it.queued && !it.tex)) visible = false;
     // Scroll masks own `hidden` and can change it between reveal ticks.
     it.root.enabled = visible && !it.hidden;
     if (!it.target || Boolean(it.renderMuted) === !visible) return;
