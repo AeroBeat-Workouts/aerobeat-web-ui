@@ -2846,6 +2846,30 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(calls.length, before, 'An off-air station cannot be opened');
         press(tiles[0]);
         assert.deepEqual(calls.at(-1).slice(0, 2), ['open', 'warm-up-wave']);
+        // Changed-tile repaint (zyfct): the host rebuilds models on every update, so only painted facts repaint.
+        const redrawn = [];
+        const watched = () => library.parts.filter(p => (/^search-result-\d+$/.test(p.name) || p.scrollList === 'filters') && p.alive && !p.removing);
+        for (const p of watched()) { const redraw = p.redraw.bind(p); p.redraw = () => { redrawn.push(p.name); redraw(); }; }
+        const shown = (stations, proLocked) => ({ query: '', filter: 'radio-stations', row: 0, results: [], stations, proLocked });
+        const repainted = (stations, proLocked = false) => { redrawn.length = 0; library.update(shown(stations, proLocked)); return [...redrawn]; };
+        repainted(radioStations);
+        assert.deepEqual(repainted(radioStations.map(s => ({ ...s }))), [], `${profile}: rebuilt but unchanged station records repaint nothing`);
+        const offAir = radioStations.map((s, i) => i ? s : { ...s, offAir: true, now: null, next: [] });
+        assert.deepEqual(repainted(offAir), [tiles[0].name], `${profile}: a station going off air repaints its tile only`);
+        assert.equal(tiles[0].baseFade, .5);
+        assert.deepEqual(repainted(radioStations), [tiles[0].name], `${profile}: and again when it returns`);
+        assert.equal(tiles[0].baseFade, 1);
+        const covered = radioStations.map((s, i) => i === 1 ? { ...s, cover: { width: 256, height: 256 } } : s);
+        assert.deepEqual(repainted(covered), [tiles[1].name], `${profile}: an arriving station cover repaints its tile only`);
+        if (profile !== 'mobile') {
+          repainted(covered, false);
+          const rows = () => watched().filter(p => p.scrollList === 'filters' && p.locked);
+          assert.equal(rows().length, 0);
+          assert.equal(repainted(covered, true).length, 2, `${profile}: losing Pro repaints both locked categories`);
+          assert.equal(rows().length, 2);
+          assert.equal(repainted(covered, false).length, 2, `${profile}: gaining Pro repaints both categories`);
+          assert.equal(rows().length, 0);
+        }
         library.remove();
         const host = { modes: [{ id: 'flow', label: 'Flow', selected: true, locked: false, disabled: false }], mode: 'flow', modifiers: [],
           settings: { difficulty: 'auto', charts: 'beatsaver', chartsLocked: false, beatsaverAvailable: true }, theme: null };
