@@ -22,7 +22,7 @@ Both waits resolved in the test driver. Calibrate at 1280×720 with held T-pose 
 
 Desktop reproduced 12 visibility failures in 56 baseline frames; IWER reproduced 8 in 46. Candidate: zero failures or page errors across 57 desktop and 47 IWER frames. At fractional rest both retain 210 px of profile, plus 36 px of Download on desktop or 78 px of Delete in IWER. Clipped targets stay disabled. Full actions remain selectable. In paired fractional-rest title, full action and arrow regions, 0% of pixels differed by more than 16 in any RGB channel. Fresh reviewer 23a11c1f inspected 24 captures including motion, reverse and endpoints: GO, no changes.
 
-Requested bb75 GO. Next: 81cf integrates product 1ef95db after GO. Verify signed-in scroll at fractional rest on Latest before closure. No physical headset or installed pass claimed.
+Dec 24, 4:37 PM ET: bb75 approved. Sent 81cf product 1ef95db as a separate Latest step after the current queue. Rebase onto current UI, retaining performance 0794688e and switch-colour changes if landed first. Rerun the menu validator before publishing. Next: review 81cf’s published pins and signed-in fractional scroll evidence before closure. No physical headset or installed pass claimed.
 
 1. Diagnose the reported blank upper half when only Edit birthday and SMS text alerts remain. Fix the Account renderer and protect it with the existing menu validator.
 2. Capture real signed-in synthetic Account at top, intermediate, end and reverse scroll on desktop and emulated Quest. Check continuous rows, both fades, hit areas and arrows. Compare unaffected controls to baseline (5% tolerance). Independent review before publisher handoff.
