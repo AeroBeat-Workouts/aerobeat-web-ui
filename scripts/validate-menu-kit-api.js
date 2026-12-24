@@ -3567,6 +3567,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             library.update({ ...daily, results: [] });
             library.update({ ...daily, results: [], proRequired: true });
             assert.ok(library.parts.some(p => p.name === 'library-for-you-pro'), 'Free replaces even an empty Pro grid');
+            library.update({ query: '', row: 0, filter: 'radio-stations', results: [], stations: [], proRequired: true, proLocked: true });
+            const radioOffer = library.parts.find(p => p.name === 'library-for-you-pro');
+            assert.ok(radioOffer?.locked && painted(radioOffer).text.some(t => t.value === 'Radio Stations with Pro'));
+            const lockedRows = () => library.parts.filter(p => p.scrollList === 'filters' && p.alive && !p.removing && p.locked);
+            assert.equal(lockedRows().length, 2, `${profile}: For You and Radio Stations are locked without Pro`);
+            const before = notices.length;
+            for (const p of lockedRows()) { p.show = p.want = 1; select(p); }
+            assert.equal(notices.length, before + 2);
+            library.update({ ...daily, stations: [], proLocked: false });
+            assert.equal(lockedRows().length, 0);
             library.remove(); searchKit.onPremiumNotice = undefined;
             assert.equal(updates.size, baseline);
             const more = [], page = (n, state = {}) => ({ ...model(n), paging: { id: 'query', canNext: true, ...state } });

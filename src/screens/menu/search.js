@@ -1,7 +1,7 @@
 // @ts-check
 // Search owns presentation. Hosts own queries, provider paging and Preview routes.
 import { rr, glyph, palette, hoverTip, panelSwitcher, NARROW, text, part, homeV2Chevron,
-  disableTarget, movingPart, scrollMotion, attachScrollTicker, strokeWidth, clipped } from '../../menu-kit/index.js';
+  disableTarget, movingPart, scrollMotion, attachScrollTicker, strokeWidth, clipped, lockBadgeLayout } from '../../menu-kit/index.js';
 import { createSearchGrid } from './search-grid.js';
 import { paintSearchFailed } from '../../menu-kit/search-failed-art.js';
 import { rouletteArrowY } from './roulette-layout.js';
@@ -52,7 +52,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     function refresh() {
       for (const b of bindings) {
         const values = b.values(), changed = disableTarget(menu, b.it, Boolean(snapshot.disabled || b.disabled()));
-        if (changed || values.some((v, i) => v !== b.last[i])) { b.last = values; b.it.redraw(); }
+        if (changed || values.some((v, i) => v !== b.last[i])) { b.last = values; b.lock?.(); b.it.redraw(); }
       }
       paint?.();
     }
@@ -109,11 +109,14 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           rr(g, 1, 1, W - 2, H - 2, 18); g.strokeStyle = item.selected ? palette.text : palette.disabled; g.lineWidth = stroke(2); g.stroke();
           g.beginPath(); g.arc(36, H / 2, 11, 0, Math.PI * 2); g.stroke();
           if (item.selected) { g.beginPath(); g.arc(36, H / 2, 5.5, 0, Math.PI * 2); g.fillStyle = palette.text; g.fill(); }
-          text(g, clipped(g, item.label, W - 80, size), 64, H / 2 + 11, { size, max: W - 80 });
+          const room = item.locked ? lockBadgeLayout(W, H, m).left - 72 : W - 80;
+          text(g, clipped(g, item.label, room, size), 64, H / 2 + 11, { size, max: room });
         }, (p, input) => {
           actions.selectFilter?.(filter, read().id, p, input);
           if (workspace && narrow && !removed) { panel = 'results'; install(); }
-        }, disabled, () => [read().label, read().selected, read().disabled], { depth: 1.7 });
+        }, disabled, () => [read().label, read().selected, read().disabled, read().locked],
+        { depth: 1.7, locked: Boolean(read().locked) });
+        bindings.at(-1).lock = () => { it.locked = Boolean(read().locked); };
         it.scrollViewports = [viewport]; it.scrollList = 'filters';
         hoverTip(kit, it, () => read().tip ?? read().label, { width: 360, height: hit });
         rows.push({ it, place: movingPart(ctx, it, viewport, movers), disabled });
@@ -130,10 +133,11 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       const owner = part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top, undefined, undefined, { frontFacing: m.id === 'vr' });
       if (workspace) return workspace.render({ kit, x, width, first, pitch, hit, gap, bottom: bottom - pad, plate, snapshot });
       if (snapshot.proRequired) {
+        const label = snapshot.libraryFilter === 'radio-stations' ? 'Radio Stations with Pro' : 'Daily For You with Pro';
         // The kit handles the crown and explicit Premium notice instead of selection.
         kit.add({ kind: 'pill', name: 'library-for-you-pro', panel: owner, x, y: (top + bottom) / 2,
           w: Math.min(width, 660), h: 2 * hit, depth: 1.7, locked: true,
-          label: 'Daily For You with Pro', onSelect() {} });
+          label, onSelect() {} });
         return;
       }
       // The VR keyboard floats below the panels, so results stay visible while typing.
