@@ -115,8 +115,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           actions.selectFilter?.(filter, read().id, p, input);
           if (workspace && narrow && !removed) { panel = 'results'; install(); }
         }, disabled, () => [read().label, read().selected, read().disabled],
-        // movingPart paints a row when it is first in view; the preset state stops refresh() painting it first.
-        { depth: 1.7, paintOnShow: true, disabled: Boolean(snapshot.disabled || disabled()) });
+        // Hidden until movingPart places it, which paints it when it is first in view.
+        { depth: 1.7, paintOnShow: true, hidden: true });
         it.scrollViewports = [viewport]; it.scrollList = 'filters';
         hoverTip(kit, it, () => read().tip ?? read().label, { width: 360, height: hit });
         rows.push({ it, place: movingPart(ctx, it, viewport, movers), disabled });
