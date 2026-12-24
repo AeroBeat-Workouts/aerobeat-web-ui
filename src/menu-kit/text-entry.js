@@ -118,7 +118,7 @@ export function createTextEntry(kit, menu) {
             set(key === 'back' ? current.slice(0, -1) : current + key);
             if (input) input.value = current;
           },
-          onDone: submit, onHide: hide });
+          onDone: enter, onHide: hide });
       } catch (error) {
         cleanup();
         throw error;
