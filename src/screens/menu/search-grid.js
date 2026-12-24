@@ -130,7 +130,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   let scroll = null;
   if (slots > count) {
     const index = Math.floor(count / columns), cx = x + (count % columns - (columns - 1) / 2) * pitch;
-    const tile = kit.add({ kind: 'plate', noMat: true, name: 'search-scroll-tile', panel: owner,
+    const tile = kit.add({ kind: 'plate', noMat: true, name: 'search-scroll-tile', panel: owner, paintOnShow: true,
       x: cx, y: top + side / 2 + (index - start) * pitch, w: side, h: side, depth: 1.7,
       draw: (g, W, H) => drawScrollTile(g, W, H, scroll?.state ?? null, kit.metrics, scroll?.turn ?? 0) });
     tile.hidden = true;
