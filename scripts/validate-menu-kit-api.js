@@ -2870,6 +2870,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.equal(repainted(covered, false).length, 2, `${profile}: gaining Pro repaints both categories`);
           assert.equal(rows().length, 0);
         }
+        // Tiles paint no bookmark mark: bookmarking changes the Bookmarks result list, which rebuilds the grid.
+        const saved = ['A', 'B'].map(name => ({ id: `saved:${name}`, name, artwork: null }));
+        const bookmarks = results => library.update({ query: '', filter: 'bookmarks', row: 0, results, stations: radioStations });
+        const savedTiles = () => library.parts.filter(p => /^search-result-\d+$/.test(p.name) && p.alive && !p.removing)
+          .map(p => paintedPart(p).values.find(v => v === 'A' || v === 'B'));
+        bookmarks(saved); assert.deepEqual(savedTiles(), ['A', 'B']);
+        bookmarks([saved[1]]); assert.deepEqual(savedTiles(), ['B'], `${profile}: unbookmarking repaints the grid`);
+        bookmarks(saved); assert.deepEqual(savedTiles(), ['A', 'B'], `${profile}: bookmarking repaints the grid`);
         library.remove();
         const host = { modes: [{ id: 'flow', label: 'Flow', selected: true, locked: false, disabled: false }], mode: 'flow', modifiers: [],
           settings: { difficulty: 'auto', charts: 'beatsaver', chartsLocked: false, beatsaverAvailable: true }, theme: null };
