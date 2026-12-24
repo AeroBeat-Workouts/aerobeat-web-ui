@@ -2,7 +2,9 @@
 
 In progress. Derrick via bb75 Dec 24, 2:39 PM ET. aerobeat-web-ui-xud3, owner pico/session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. Branch fix/account-scroll-1916 from d1f8201. Publisher 81cf. No manual GitHub issue.
 
-Source checkpoint, Dec 24, 2:48 PM ET: Account now leaves partial rows to the shared mask. The menu validator checks fractional drag release and both endpoints. No changes to account actions, identity or other menus. QA child df6b651b-1bd6-492d-a64e-5d47787b4aa6 prepared desktop wheel and emulated grip captures. No test or build result yet. Next: run the validator and paired Assembly beb7a474 builds on Cookie slot 2 after knee QA releases the lock and load falls below 20. Use only synthetic adult data. Then inspect the captures and request fresh review.
+Source checkpoint, Dec 24, 2:48 PM ET: Account now leaves partial rows to the shared mask. The menu validator checks fractional drag release and both endpoints. No changes to account actions, identity or other menus. QA child df6b651b-1bd6-492d-a64e-5d47787b4aa6 prepared desktop wheel and emulated grip captures. Source and regression pushed as 1ef95db. Steward mirror #461.
+
+Dec 24, 3:29 PM ET: No test or build result yet. Cookie load and lock prevented staging. Backend3 confirmed Spark A cannot safely run a browser during converter phase changes. Next: coordinate the approved Chip window with 992441ca. Run the validator and paired Assembly beb7a474 builds with synthetic adult data only. Use one browser, up to four cores, nice 19 and MemoryMax 4G. Stop above load 20. Retrieve captures and remove owned scratch. Get fresh independent review and bb75 GO before the 81cf handoff.
 
 ## Diagnosis and debugging record
 
