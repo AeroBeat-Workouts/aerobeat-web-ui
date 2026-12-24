@@ -37,7 +37,7 @@ export function createTextEntry(kit, menu) {
     let unwatch = null;
     const keyboardEvents = ['keydown', 'keyup', 'keypress'];
     let composition;
-    const queryEvents = { search: submit, change: submit, beforeinput: softEnter,
+    const queryEvents = { search: enter, change: committed, beforeinput: softEnter,
       compositionstart: startComposition, compositionupdate: previewComposition, compositionend: change };
 
     function cleanup() {
@@ -79,24 +79,28 @@ export function createTextEntry(kit, menu) {
       if (input.value !== value) input.value = value;
       if (value !== current) set(value);
     }
-    function submit() {
+    // entered: the athlete pressed Enter or Search, rather than leaving the field.
+    function enter() { submit({ entered: true }); }
+    // Some phone keyboards commit with only a change event; it still has focus then, unlike on blur.
+    function committed() { submit({ entered: document.activeElement === input }); }
+    function submit({ entered = false } = {}) {
       if (ended) return;
       // A system keyboard can commit its final value without an intermediate input event.
       if (input) current = input.value.slice(0, maxLength);
       cleanup();
-      onSubmit?.(current);
+      onSubmit?.(current, { entered });
     }
     function softEnter(event) {
       if (event.isComposing || !['insertLineBreak', 'insertParagraph'].includes(event.inputType)) return;
       event.preventDefault();
-      submit();
+      enter();
     }
     function keyEvent(event) {
       event.stopPropagation();
       if (event.type !== 'keydown' || ended || event.isComposing) return;
       if (event.key === 'Enter') {
         event.preventDefault();
-        submit();
+        enter();
       } else if (event.key === 'Escape') {
         event.preventDefault();
         cleanup();
