@@ -100,6 +100,17 @@ try {
       assert.deepEqual(shared.transitionSignPose(kind, phase, theme, 1800), model.transitionSignPose(kind, phase, theme, 1800));
     }
   });
+  check('theme hand colours recolour only the sabers and gloves', () => {
+    const hands = { left: '#123456', right: '#ABCDEF' };
+    const paint = (kind, theme, colours) => nativeInk(kind, .32, theme, 2400, (g, k, p, t, d) => shared.paintTransitionSign(g, k, p, t, d, true, 0, '', colours));
+    for (const theme of themes) for (const kind of kinds) {
+      const [left, right] = shared.transitionPalettes[theme], before = paint(kind, theme, null);
+      const wanted = kind === 'flow' || kind === 'boxing' ? before.map(call => call[1] === 'fillStyle' && call[2] === left ? ['set', 'fillStyle', hands.left]
+        : call[1] === 'fillStyle' && call[2] === right ? ['set', 'fillStyle', hands.right] : call) : before;
+      assert.deepEqual(paint(kind, theme, hands), wanted, `${kind}/${theme}`);
+      if (kind === 'flow' || kind === 'boxing') assert.notDeepEqual(wanted, before);
+    }
+  });
   const defaults = model.createTransitionCueTimeline([]).durations;
   for (const kind of kinds) for (const theme of themes) check(`wrapper loop/once/custom/pause/seek/restart ${kind}/${theme}`, () => {
     const key = kind === 'left' || kind === 'right' ? 'arrow' : kind;
