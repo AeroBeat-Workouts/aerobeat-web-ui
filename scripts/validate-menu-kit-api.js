@@ -3545,7 +3545,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const notices = [], opened = [];
             searchKit.onPremiumNotice = message => notices.push(message);
             const library = createLibraryScreen({ kit: searchKit, menu }, { model: { ...daily, proRequired: true },
-              actions: { openResult: id => opened.push(id) } });
+              actions: { openResult: id => opened.push(id), setFilter: id => opened.push(id) } });
             const offer = library.parts.find(p => p.name === 'library-for-you-pro');
             assert.ok(offer?.locked && painted(offer).text.some(t => t.value === 'Daily For You with Pro'));
             assert.ok(!library.parts.some(p => p.scrollList === 'results' || p.name === 'search-results-empty'));
@@ -3571,10 +3571,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const radioOffer = library.parts.find(p => p.name === 'library-for-you-pro');
             assert.ok(radioOffer?.locked && painted(radioOffer).text.some(t => t.value === 'Radio Stations with Pro'));
             const lockedRows = () => library.parts.filter(p => p.scrollList === 'filters' && p.alive && !p.removing && p.locked);
-            assert.equal(lockedRows().length, 2, `${profile}: For You and Radio Stations are locked without Pro`);
-            const before = notices.length;
-            for (const p of lockedRows()) { p.show = p.want = 1; select(p); }
-            assert.equal(notices.length, before + 2);
+            // Phones keep the filter list on its own tab, so rows exist only on wider layouts.
+            if (profile !== 'mobile') {
+              assert.equal(lockedRows().length, 2, `${profile}: For You and Radio Stations are locked without Pro`);
+              const lockedNotices = notices.length;
+              for (const p of lockedRows()) { p.show = p.want = 1; select(p); }
+              assert.equal(notices.length, lockedNotices + 2);
+              assert.ok(!opened.includes('radio-stations'), 'A locked category is never selected');
+            }
             library.update({ ...daily, stations: [], proLocked: false });
             assert.equal(lockedRows().length, 0);
             library.remove(); searchKit.onPremiumNotice = undefined;
