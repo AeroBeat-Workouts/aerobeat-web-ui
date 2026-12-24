@@ -357,7 +357,23 @@ void main() {
   float a = glint(p-vec2(0.79,-0.62), uPulse) + glint(p+vec2(0.83,-0.56), 1.0-uPulse);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0,0.98,0.79)*gl_FragColor.a, a);
 }`;
-  const texMat = (sparkle) => material(sparkle ? 'icon-glint' : 'tex', sparkle ? sparkleFS : FS_TEX, { params: { uTex: null, uSink: 1 } });
+  // Reveal a ring painted once, clockwise from noon with round ends. uRing is radius, half width.
+  const sweepFS = `#define main paintPlate
+${FS_TEX}
+#undef main
+uniform float uSweep;
+uniform vec2 uRing;
+void main() {
+  paintPlate();
+  vec2 p = vec2(vUv.x,1.0-vUv.y)-0.5;
+  float turn = uSweep*6.2831853;
+  float inside = step(fract(atan(p.x,-p.y)/6.2831853), uSweep);
+  float cap = min(distance(p,vec2(0.0,-uRing.x)), distance(p,uRing.x*vec2(sin(turn),-cos(turn))));
+  gl_FragColor *= uSweep <= 0.0 ? 0.0 : max(inside, 1.0-smoothstep(uRing.y-0.002,uRing.y+0.002,cap));
+}`;
+  const texMat = (sparkle, sweep) => sweep
+    ? material('ring-sweep', sweepFS, { params: { uTex: null, uSink: 1, uSweep: 0, uRing: sweep } })
+    : material(sparkle ? 'icon-glint' : 'tex', sparkle ? sparkleFS : FS_TEX, { params: { uTex: null, uSink: 1 } });
   const items = new Set();
   const disposeCallbacks = new Set();
   let disposed = false;
@@ -578,7 +594,7 @@ void main() {
     const plate = new pc.Entity('plate'); inner.addChild(plate);
     it.plateMat = o.videoTexture ? material('video-face', VIDEO_PANEL_FS, { params: {
       uVideo: o.videoTexture, uFrameSize: it.plateSize, uInset: 0, uContentRadius: VIDEO_PANEL.contentRadius, uSink: 1,
-    } }) : texMat(o.sparkle);
+    } }) : texMat(o.sparkle, o.sweep);
     it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
     partRender(it, plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
     plate.setLocalScale(plateW, plateH, 1); it.plate = plate;
@@ -602,6 +618,20 @@ void main() {
       partRender(it, ring, torus(R - tube, tube), gm, order + 1);
     }
     it.toggleSlots = [];
+    // Looping art: paint and upload each frame once, then only swap textures.
+    // An ordinary redraw (theme or profile change) discards the stored frames.
+    const frames = new Map();
+    const dropFrames = () => { for (const tex of frames.values()) if (tex !== it.tex) tex.destroy(); frames.clear(); };
+    it.showFrame = (key) => {
+      if (!frames.has(key)) {
+        const [pw, ph] = it.plateSize, previousBox = TEXT_BOX.current;
+        TEXT_BOX.current = { name: it.key ?? it.id, w: pw, h: ph, metrics: metrics(), reducedMotion };
+        try { frames.set(key, ctx.texture(makeCanvas(pw, ph, g => drawContent(g, pw, ph, it), o.canvasScale ?? 2), { mips: false })); }
+        finally { TEXT_BOX.current = previousBox; }
+      }
+      it.nativePlateMat.setParameter('uTex', frames.get(key));
+    };
+    it.dropFrames = dropFrames;
     it.redraw = (draw = it.draw) => {
       it.draw = draw;
       const [pw, ph] = it.plateSize;
@@ -679,6 +709,7 @@ void main() {
       it.framedPlateMat?.setParameter('uTex', it.tex);
       it.frameMat?.setParameter('uFace', it.tex);
       if (old && old !== it.tex) old.destroy();
+      if (frames.size) dropFrames();
     };
     // Logical eligibility and temporary modal ownership share this native handle.
     it.nativeTargetMutes = 0;
@@ -824,7 +855,7 @@ void main() {
     if (!it.alive) return;
     it.alive = false; items.delete(it);
     it.toggleSlots.length = 0;
-    it.root.destroy(); it.tex?.destroy();
+    it.root.destroy(); it.dropFrames(); it.tex?.destroy();
     for (const m of it.mats) m.destroy();
     if (it.target) {
       if (menu.removeTarget) menu.removeTarget(it.id);
