@@ -3558,6 +3558,28 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(screen.parts.find(part => part.name === row.name), row);
         const before = calls.length; row.target.onSelect('ray'); assert.equal(calls.length, before, 'Disabled Account row does not invoke host');
         const back = screen.parts.find(part => part.name === 'back'); back.show = back.want = 1; back.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['back', back, 'ray']);
+        const panel = screen.parts.find(p => p.name === 'account-panel');
+        panel.show = panel.want = 1;
+        const region = api.getScrollRegions(menu).find(r => r.owner === panel);
+        const card = screen.parts.find(p => p.name === 'account-card');
+        const viewport = card.scrollViewports[0];
+        const drag = pixels => {
+          assert.ok(region.beginDrag(0));
+          assert.ok(region.dragBy(pixels, 100));
+          assert.ok(region.endDrag(200));
+          for (const p of screen.parts.filter(p => p.scrollViewports)) {
+            const top = p.y - p.h / 2, bottom = top + p.h;
+            const outside = bottom <= viewport.y || top >= viewport.y + viewport.h;
+            assert.equal(p.hidden, outside, `${profile}: ${p.name} culled only outside Account after release`);
+            if (top < viewport.y || bottom > viewport.y + viewport.h) assert.ok(!p.target || p.target.disabled);
+          }
+        };
+        drag(card.h / 2);
+        assert.ok(card.y - card.h / 2 < viewport.y && !card.hidden);
+        drag(10000);
+        assert.ok(card.hidden);
+        drag(-10000);
+        assert.ok(!card.hidden);
         screen.update({ ...accountModel, signedIn: false });
         assert.equal(screen.parts.find(part => part.name === 'account-panel').w, accountKit.layout.homeCentre.w, 'Guest matches Goal width');
         const signin = screen.parts.find(part => part.name === 'account-signin'); assert.ok(signin?.target); signin.show = signin.want = 1; signin.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['signin', signin, 'ray']);

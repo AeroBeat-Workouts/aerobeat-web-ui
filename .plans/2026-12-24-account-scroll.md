@@ -2,7 +2,7 @@
 
 In progress. Derrick via bb75 Dec 24, 2:39 PM ET. aerobeat-web-ui-xud3, owner pico/session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. Branch fix/account-scroll-1916 from d1f8201. Publisher 81cf. No manual GitHub issue.
 
-Next: check which rows are drawn while scrolling. Reuse the existing scroll mask and culling. No changes to account actions, identity or other menus. bb75 assigned Cookie slot 2 after knee QA, under load 20, synthetic only. QA child df6b651b-1bd6-492d-a64e-5d47787b4aa6 verified running: adapt existing paired driver to capture signed-in Account on both surfaces; parent runs it.
+Source checkpoint, Dec 24, 2:48 PM ET: Account now leaves partial rows to the shared mask. The menu validator checks fractional drag release and both endpoints. No changes to account actions, identity or other menus. QA child df6b651b-1bd6-492d-a64e-5d47787b4aa6 prepared desktop wheel and emulated grip captures. No test or build result yet. Next: run the validator and paired Assembly beb7a474 builds on Cookie slot 2 after knee QA releases the lock and load falls below 20. Use only synthetic adult data. Then inspect the captures and request fresh review.
 
 ## Diagnosis and debugging record
 
