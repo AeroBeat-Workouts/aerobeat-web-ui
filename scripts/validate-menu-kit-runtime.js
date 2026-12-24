@@ -103,6 +103,11 @@ const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
       const second = { ...touch, pointerId: 10, isPrimary: false };
       send(canvas, 'pointerdown', second); send(canvas, 'pointermove', { ...second, clientX: 0 }); assert.equal(f.motion.value, rest + 1);
       send(win, 'pointerup', touch); assert.ok(send(canvas, 'click', touch), 'Finger drag cancels the tap');
+      finish(f);
+      const typing = f.motion.value; canvas.ownerDocument.activeElement = { matches: () => true };
+      send(canvas, 'pointerdown', touch); send(canvas, 'pointermove', { ...touch, clientX: 50 }); send(win, 'pointerup', touch);
+      assert.equal(f.motion.value, typing + 1, 'One finger scrolls while a field has focus');
+      canvas.ownerDocument.activeElement = null;
       off(); assert.ok(!send(canvas, 'wheel', { deltaY: 50 }));
     }
     // The SDK router consumes input at the innermost viewport even without travel.

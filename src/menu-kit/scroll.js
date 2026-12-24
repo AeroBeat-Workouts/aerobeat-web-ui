@@ -39,6 +39,8 @@ export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true 
   const slop = e => e.pointerType === 'touch' ? 10 : 6;
   const editing = el => el?.isContentEditable || el?.matches?.('input,textarea,select');
   const allowed = e => enabled() && !e.defaultPrevented && !editing(e.target) && !editing(canvas.ownerDocument.activeElement);
+  // A finger scrolls even while a search field keeps its focus and keyboard.
+  const canDrag = e => e.pointerType === 'touch' ? enabled() && !e.defaultPrevented && !editing(e.target) : allowed(e);
   const hit = point => point && getScrollRegions(menu).find(r => r.contains(point.x, point.y));
   const consume = e => { e.preventDefault(); e.stopImmediatePropagation(); };
   function cancel() {
@@ -70,7 +72,7 @@ export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true 
   }, capture);
   canvas.addEventListener('pointerdown', e => {
     if (!drag) suppress = null;
-    if (!drags(e) || e.button !== 0 || drag || !allowed(e)) return;
+    if (!drags(e) || e.button !== 0 || drag || !canDrag(e)) return;
     const start = toDesign(e.clientX, e.clientY), region = hit(start);
     if (region) drag = { id: e.pointerId, region, start, x: e.clientX, y: e.clientY, moved: false, time: e.timeStamp };
   }, capture);
@@ -79,7 +81,7 @@ export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true 
     if (e.pointerType === 'mouse') hover = { x: e.clientX, y: e.clientY };
     if (drag?.id !== e.pointerId) return;
     const { region, id } = drag;
-    if (!allowed(e) || !(e.buttons & 1) || !getScrollRegions(menu).includes(region)) return cancel();
+    if (!canDrag(e) || !(e.buttons & 1) || !getScrollRegions(menu).includes(region)) return cancel();
     if (!drag.moved) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < slop(e)) return;
       drag.moved = true; suppress = id;
@@ -98,7 +100,7 @@ export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true 
     const { moved, region } = drag;
     drag = null;
     if (moved) {
-      if (allowed(e)) region.endDrag(e.timeStamp); else region.cancelDrag();
+      if (canDrag(e)) region.endDrag(e.timeStamp); else region.cancelDrag();
     }
   }, capture);
   canvas.addEventListener('click', e => {
