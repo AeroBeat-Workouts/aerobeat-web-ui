@@ -34,9 +34,11 @@ const arrowHeadPath=arrowSource.path.slice(arrowSource.path.indexOf('C178.05 291
 /** Paths are created lazily only with a real Canvas implementation. */
 let paths;
 function nativePaths(){return paths??=( {saber:new Path2D(saberPath),glove:new Path2D(gloveSource.paths.join(' ')),foot:new Path2D(footPaths.join(' ')),arrow:new Path2D(arrowSource.path),arrowHead:new Path2D(arrowHeadPath+'Z'),arrowHeadEdge:new Path2D(arrowHeadPath)} );}
-/** @param {CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D} ctx @param {string} kind @param {number} phase @param {'aqua'|'winter'|'newyear'} theme @param {number} boxingDurationMs */
-export function paintTransitionSign(ctx,kind,phase,theme,boxingDurationMs,caption=true,minimumOutline=0,ink=''){
- const palette=transitionPalettes[theme],colors=ink?[ink,ink,palette[2]]:palette,art=nativePaths();ctx.save();ctx.scale(transitionIconScale(theme),transitionIconScale(theme));ctx.lineJoin='round';ctx.lineCap='round';
+/** `hands` gives the sabers and gloves the theme's left/right note colours; frame, caption, arrows and feet keep the sign palette.
+ * @param {CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D} ctx @param {string} kind @param {number} phase @param {'aqua'|'winter'|'newyear'} theme @param {number} boxingDurationMs
+ * @param {boolean} [caption] @param {number} [minimumOutline] @param {string} [ink] @param {Readonly<{left:string,right:string}>|null} [hands] */
+export function paintTransitionSign(ctx,kind,phase,theme,boxingDurationMs,caption=true,minimumOutline=0,ink='',hands=null){
+ const palette=transitionPalettes[theme],colors=ink?[ink,ink,palette[2]]:hands&&(kind==='flow'||kind==='boxing')?[hands.left,hands.right,palette[2]]:palette,art=nativePaths();ctx.save();ctx.scale(transitionIconScale(theme),transitionIconScale(theme));ctx.lineJoin='round';ctx.lineCap='round';
  if(kind==='flow'){for(const h of flowPose(phase).hands){ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.angle);ctx.scale(h.scale,h.scale);ctx.translate(0,-h.pivotY);ctx.strokeStyle=colors[2];ctx.lineWidth=Math.max(.085,minimumOutline/(h.scale*transitionIconScale(theme)));ctx.stroke(art.saber);ctx.fillStyle=colors[h.sign<0?0:1];ctx.fill(art.saber,'evenodd');ctx.restore();}}
  else if(kind==='boxing'){for(const h of [...boxingPose(phase,theme,boxingDurationMs).hands].sort((a,b)=>b.depth-a.depth)){ctx.save();ctx.translate(h.x,h.y);ctx.scale(-h.sign*h.scale,h.scale);ctx.scale(.008,-.008);ctx.translate(-256,-256);ctx.transform(.../** @type {[number,number,number,number,number,number]} */(gloveSource.matrix));ctx.fillStyle=colors[h.sign<0?0:1];ctx.fill(art.glove,'evenodd');ctx.restore();}}
  else if(kind==='stance'){for(const sign of [-1,1]){const f=footPose(sign,phase);ctx.save();ctx.translate(f.x*.9,.55+f.y*.9);ctx.rotate(f.angle);ctx.scale(-sign*.9*.0064,-.9*.0064);ctx.translate(-88.298415,-188.026505);ctx.fillStyle=colors[sign<0?0:1];ctx.fill(art.foot,'evenodd');ctx.restore();}}

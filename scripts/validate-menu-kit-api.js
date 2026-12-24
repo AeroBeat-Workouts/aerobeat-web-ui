@@ -3288,6 +3288,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       try {
         for (const [profile, width, height] of [['desktop', 1600, 1000], ['mobile', 768, 1024], ['mobile', 900, 900], ['mobile', 1024, 768], ['mobile', 390, 844], ['vr', 1280, 800]]) {
           globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = profile === 'vr';
+          // zyfct: a loaded device paints one part per update; every control must still be selectable after the first.
+          const slowKit = api.createKit(menu, pc, { profile });
+          try {
+            slowKit.paintBudget = { ms: 0, parts: 1, pixels: 1 };
+            const results = Array.from({ length: 24 }, (_, i) => ({ ...searchModel.results[0], id: `slow:${i}`, name: `Slow ${i}` }));
+            const slow = createSearchScreen({ kit: slowKit, menu }, { model: { ...searchModel, filters: { ...searchModel.filters, source: { options: ['all', 'aerobeat', 'beatsaver'].map(id => ({ id, label: id, selected: id === 'all' })) } }, paging: null, results, feed: { status: 'ready' } }, actions: { openResult() {}, requestQuery() {}, selectFilter() {} } });
+            for (const fn of updates) fn(.016);
+            const targets = slow.parts.filter(p => p.target && !p.hidden), controls = targets.filter(p => !p.readPlaylist);
+            assert.ok(controls.length && controls.some(p => p.name.startsWith(profile === 'mobile' ? 'search-tab-' : 'search-tab-source')), `${profile}: Search controls exist`);
+            for (const p of controls) assert.ok(p.tex && p.root.enabled && p.target.disabled === Boolean(p.disabled), `${profile}: ${p.name} is selectable after one update`);
+            assert.ok(targets.some(p => p.readPlaylist && !p.tex && p.target.disabled), `${profile}: content tiles still wait for the budget`);
+            // Switching filter tabs while tiles are queued takes effect and its radios are selectable next update.
+            if (profile !== 'mobile') {
+              const tab = slow.parts.find(p => p.name === 'search-tab-source'); tab.show = tab.want = 1; tab.target.onSelect('ray');
+              for (const fn of updates) fn(.016);
+              const radio = slow.parts.find(p => p.name === 'search-radio-1' && !p.removing);
+              assert.ok(radio?.tex && radio.root.enabled && !radio.target.disabled, `${profile}: Provider options are selectable after one update`);
+            }
+            slow.remove();
+          } finally { slowKit.dispose(); }
           const searchKit = api.createKit(menu, pc, { profile });
           try {
             const chrome = searchKit.add({ kind: 'plate', name: 'search-critic-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); api.hoverTip(searchKit, chrome, 'Host chrome'); const baseline = updates.size, before = new Set(updates), calls = []; let inputCleanups = 0;

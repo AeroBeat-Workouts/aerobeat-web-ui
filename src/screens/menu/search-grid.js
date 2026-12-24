@@ -108,7 +108,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   kit.batch(() => { for (let i = 0; i < count; i++) {
     const index = Math.floor(i / columns), cx = x + (i % columns - (columns - 1) / 2) * pitch;
     const record = () => read()[i];
-    const tile = kit.add({ kind: 'plate', noMat: true, name: `search-result-${i}`, panel: owner, paintOnShow: true,
+    const tile = kit.add({ kind: 'plate', noMat: true, name: `search-result-${i}`, panel: owner, paintOnShow: true, cropInShader: true,
       x: cx, y: top + side / 2 + (index - start) * pitch, w: side, h: side, depth: 1.7,
       draw: (g, W, H) => drawCover(g, W, H, record(), kit.metrics),
       onSelect(part, input) { if (!removed && !part.disabled && !disabled(record())) onSelect(record(), part, input); } });

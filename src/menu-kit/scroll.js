@@ -33,8 +33,14 @@ export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true 
   const listeners = new AbortController();
   const capture = { capture: true, signal: listeners.signal };
   let hover = null, drag = null, suppress = null;
+  // One finger scrolls like a mouse drag. Without this the browser takes the gesture for the page.
+  canvas.style?.setProperty('touch-action', 'none');
+  const drags = e => e.pointerType === 'mouse' || (e.pointerType === 'touch' && e.isPrimary !== false);
+  const slop = e => e.pointerType === 'touch' ? 10 : 6;
   const editing = el => el?.isContentEditable || el?.matches?.('input,textarea,select');
   const allowed = e => enabled() && !e.defaultPrevented && !editing(e.target) && !editing(canvas.ownerDocument.activeElement);
+  // A finger scrolls even while a search field keeps its focus and keyboard.
+  const canDrag = e => e.pointerType === 'touch' ? enabled() && !e.defaultPrevented && !editing(e.target) : allowed(e);
   const hit = point => point && getScrollRegions(menu).find(r => r.contains(point.x, point.y));
   const consume = e => { e.preventDefault(); e.stopImmediatePropagation(); };
   function cancel() {
@@ -65,19 +71,19 @@ export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true 
     consume(e); region.step(e.key === keys[0] ? -1 : 1);
   }, capture);
   canvas.addEventListener('pointerdown', e => {
-    suppress = null;
-    if (e.pointerType !== 'mouse' || e.button !== 0 || drag || !allowed(e)) return;
+    if (!drag) suppress = null;
+    if (!drags(e) || e.button !== 0 || drag || !canDrag(e)) return;
     const start = toDesign(e.clientX, e.clientY), region = hit(start);
     if (region) drag = { id: e.pointerId, region, start, x: e.clientX, y: e.clientY, moved: false, time: e.timeStamp };
   }, capture);
   canvas.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
-    hover = { x: e.clientX, y: e.clientY };
+    if (!drags(e)) return;
+    if (e.pointerType === 'mouse') hover = { x: e.clientX, y: e.clientY };
     if (drag?.id !== e.pointerId) return;
     const { region, id } = drag;
-    if (!allowed(e) || !(e.buttons & 1) || !getScrollRegions(menu).includes(region)) return cancel();
+    if (!canDrag(e) || !(e.buttons & 1) || !getScrollRegions(menu).includes(region)) return cancel();
     if (!drag.moved) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < slop(e)) return;
       drag.moved = true; suppress = id;
       canvas.setPointerCapture(id);
       region.beginDrag(drag.time);
@@ -94,7 +100,7 @@ export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true 
     const { moved, region } = drag;
     drag = null;
     if (moved) {
-      if (allowed(e)) region.endDrag(e.timeStamp); else region.cancelDrag();
+      if (canDrag(e)) region.endDrag(e.timeStamp); else region.cancelDrag();
     }
   }, capture);
   canvas.addEventListener('click', e => {
@@ -195,8 +201,10 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
   const ctx = menu.context;
   const draw = it.draw, origin = { x: it.x, y: it.y, base: ctx.worldAt(it.x, it.y, it.depth) };
   let lastCrop = null;
+  // One viewport can crop in the shader (same clip and fade, no repaint while scrolling).
+  const shader = Boolean(it.setCrop) && viewports.length === 1;
   const dx = ctx.worldAt(it.x + 1, it.y, it.depth).sub(origin.base), dy = ctx.worldAt(it.x, it.y + 1, it.depth).sub(origin.base);
-  it.draw = (g, W, H, item) => {
+  it.draw = shader ? draw : (g, W, H, item) => {
     g.save(); g.beginPath();
     for (const v of viewports) g.rect(v.x - (item.x - W / 2), v.y - (item.y - H / 2), v.w, v.h);
     g.clip(); draw?.(g, W, H, item);
@@ -228,10 +236,22 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
     disableTarget(menu, it, busy || !full || it.hidden);
     // Disabled hit regions must not dim scrolling artwork.
     it.fade = (it.disabled ? 1 / 0.45 : 1) * (it.baseFade ?? 1);
-    const crop = full ? 'full' : viewports.map(v => [Math.max(0, v.x - left), Math.max(0, v.y - top), Math.min(it.w, v.x + v.w - left), Math.min(it.h, v.y + v.h - top)].join(',')).join(';');
-    if (!it.hidden && crop !== lastCrop) it.redraw();
+    if (shader) {
+      const v = viewports[0], l = v.x - left, t = v.y - top;
+      const fx = Math.min(18, .49 * v.w), fy = Math.min(18, .49 * v.h);
+      const cut = [left < v.x - 0.01, top < v.y - 0.01, left + it.w > v.x + v.w + 0.01, top + it.h > v.y + v.h + 0.01];
+      // Uncut sides clip past the plate, so its anti-aliased edge survives.
+      it.setCrop([cut[0] ? l : -4, cut[1] ? t : -4, cut[2] ? l + v.w : it.w + 4, cut[3] ? t + v.h : it.h + 4],
+        [cut[0] ? fx : 0, cut[1] ? fy : 0, cut[2] ? fx : 0, cut[3] ? fy : 0]);
+    }
+    const crop = shader || full ? 'full' : viewports.map(v => [Math.max(0, v.x - left), Math.max(0, v.y - top), Math.min(it.w, v.x + v.w - left), Math.min(it.h, v.y + v.h - top)].join(',')).join(';');
+    if (!it.hidden && crop !== lastCrop) {
+      // Budgeted parts coming back into view repaint through the queue, like first paints.
+      if (lastCrop === null && shader && it.budgeted && it.tex) it.queued = true;
+      else it.redraw();
+    }
     lastCrop = it.hidden ? null : crop;
-    it.root.enabled = !it.hidden && it.show > 0.001;
+    it.root.enabled = !it.hidden && !(it.queued && !it.tex) && it.show > 0.001;
     if (it.show >= 0.99) it.root.setPosition(it.base);
   };
 }
