@@ -523,6 +523,14 @@ void main() {
     try { return build(); } finally { paintGroup = previous; }
   }
 
+  // Bulk builders sort once, after the last add.
+  let batching = false;
+  function batch(build) {
+    const previous = batching;
+    batching = true;
+    try { return build(); } finally { batching = previous; if (!batching) sortParts(); }
+  }
+
   /**
    * Add one part on the design frame. Custom draw callbacks receive its canvas dimensions.
    * @param {object} o
@@ -551,6 +559,7 @@ void main() {
    * @param {boolean} [o.live] Frequently repainted art: reuse one texture without mipmaps.
    * @param {boolean} [o.keep]
    * @param {boolean} [o.hidden]
+   * @param {boolean} [o.paintOnShow] Skip the initial paint; the caller redraws before the part is first shown.
    * @param {Array<{x:number,y:number,w:number,h:number}>|{x:number,y:number,w:number,h:number}} [o.scrollViewports] Live design-frame crop for the complete painted face.
    */
   function add(o) {
@@ -706,7 +715,7 @@ void main() {
       return it;
     }
     if (paintGroup) it.pendingPaint = paintGroup;
-    else it.redraw();
+    else if (!o.paintOnShow) it.redraw();
     root.enabled = false;
     if (o.onSelect) {
       it.target = menu.addTarget(it.id, root, {
@@ -727,7 +736,7 @@ void main() {
       // Hosts may expose a setter-backed handle rather than the registration.
       it.syncTargetDisabled();
     }
-    items.add(it); placeOnPanel(it); sortParts(); return it;
+    items.add(it); placeOnPanel(it); if (!batching) sortParts(); return it;
   }
 
   disposeCallbacks.add(bindVideoPanel(menu.app, (parent, layer, videoTexture, size = VIDEO_PANEL) => {
@@ -951,7 +960,7 @@ void main() {
   globalThis.__mlTextBounds = textBounds;
 
   return {
-    ctx, pc, menu, uiLayer, add, deferInitialPaint, remove, items, textBounds,
+    ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, items, textBounds,
     get profile() { return metrics().id; },
     /** Shared presenters use the same host motion policy as native kit art. */
     get motionPaused() { return Boolean(isMotionPaused()); },

@@ -103,10 +103,12 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
     }
   };
 
-  for (let i = 0; i < count; i++) {
+  // Every tile starts unpainted: movingPart paints it when it is first in view, in reading order.
+  // Off-screen results cost no canvas or upload until the athlete scrolls to them.
+  kit.batch(() => { for (let i = 0; i < count; i++) {
     const index = Math.floor(i / columns), cx = x + (i % columns - (columns - 1) / 2) * pitch;
     const record = () => read()[i];
-    const tile = kit.add({ kind: 'plate', noMat: true, name: `search-result-${i}`, panel: owner,
+    const tile = kit.add({ kind: 'plate', noMat: true, name: `search-result-${i}`, panel: owner, paintOnShow: true,
       x: cx, y: top + side / 2 + (index - start) * pitch, w: side, h: side, depth: 1.7,
       draw: (g, W, H) => drawCover(g, W, H, record(), kit.metrics),
       onSelect(part, input) { if (!removed && !part.disabled && !disabled(record())) onSelect(record(), part, input); } });
@@ -123,7 +125,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
     };
     tile.hoverPanel = owner; hoverCards.add(tile);
     tiles.push({ tile, place: movingPart(ctx, tile, viewport, movers), cx, index, last: painted(record()) });
-  }
+  } });
   // The end tile has no target: it is status, never a button.
   let scroll = null;
   if (slots > count) {
@@ -168,7 +170,8 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       motion.paint();
       tiles.forEach((entry, i) => {
         const next = painted(read()[i]);
-        if (next.some((v, k) => v !== entry.last[k])) { entry.last = next; entry.tile.redraw(); }
+        // A hidden tile repaints when it next comes into view.
+        if (next.some((v, k) => v !== entry.last[k])) { entry.last = next; if (!entry.tile.hidden) entry.tile.redraw(); }
       });
     },
     remove() {
