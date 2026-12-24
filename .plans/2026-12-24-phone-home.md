@@ -10,4 +10,6 @@ Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing 
 4. p1yzv: queue this step alone with publisher 81cf; test installed Latest Game as guest and tell bb75 what to try.
 5. Document behavior in README, update results and push. Repeat separately for Search and detail screens.
 
+Home coder 68ba9522-8b5a-41e6-b604-ce106a41679d finished the stack in 5c51c7f. Lead integrated header, popup and viewport in 0f96646. Coordinator specified before UI 802b2454 (touch + pre-shell) and after 5949b7f4; both on publisher glove assembly bf09d329. Cookie slot 1 only; publisher owns slot 2. Guarded build and guest checks queued at /mnt/dsh-scratch/p1yzv-35d5. Next: inspect glove.guard and results for phone touch, desktop and IWER left eye. No review, publication or installed proof yet.
+
 References: assembly verification standard (Nov 30), release process (Dec 1), UI approved-baseline. No new framework or feature flag.

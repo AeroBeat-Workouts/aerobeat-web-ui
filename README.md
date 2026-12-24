@@ -66,6 +66,10 @@ The raw SVG is exported as `@aerobeat/web-ui/brand/logo.svg`; `BRAND_LOGO_URL` i
 
 The focused producer check is `npm run check:brand:browser`. Build without launching a browser using `BRAND_BUILD_ONLY=1`; run the emitted HTML on an assigned browser host with `BRAND_BUILT_DIR` and `BRAND_BUILT_HTML`, plus its existing `PLAYWRIGHT_MODULE`/`CHROMIUM_PATH` when needed. This is actual public-font/Canvas/asset proof, not a normal mock/game journey. Do not launch browsers on Pico; use the Coordinator's assigned host.
 
+## Portrait phone Home
+
+On touch phones up to 600 CSS pixels wide in portrait, scroll down from the playlist and carousel to see My Goal and Community. The upper-right menu combines account, navigation and device controls. Tap it again to dismiss. The other layouts keep their existing bars.
+
 ## Home progress
 
 Home’s My Goal panel is read-only. Below Monday through Sunday, the first row shows Level and Points. The second shows Time (`progress.lifetimeWorkoutMinutes`, rounded to minutes and displayed as `4h:29m`) and estimated Calories (`progress.lifetimeEstimatedCalories`). Level and Points use compact notation. Home, Account and workout Results display numeric calorie estimates to the nearest whole kcal without changing the supplied values. A dash marks missing data; zero remains visible.
