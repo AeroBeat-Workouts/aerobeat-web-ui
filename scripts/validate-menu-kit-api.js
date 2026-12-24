@@ -651,6 +651,22 @@ try {
   globalThis.innerWidth = 1600; globalThis.innerHeight = 900; cleanup.tick();
   assert.equal(fov, 2 * Math.atan(tanBase) * 180 / Math.PI);
   const wideWrites = writes; cleanup.tick(); assert.equal(writes, wideWrites, 'Wide reset is once only');
+  // A phone keyboard resizes the page while its field has focus: keep the screen, then rebuild once after typing.
+  {
+    const savedDocument = globalThis.document, savedSet = globalThis.setTimeout, savedClear = globalThis.clearTimeout;
+    const timers = new Map(); let next = 0, focused = { matches: selector => selector.includes('input') };
+    const run = () => { const due = [...timers.values()]; timers.clear(); due.forEach(fn => fn()); };
+    try {
+      globalThis.setTimeout = fn => (timers.set(++next, fn), next); globalThis.clearTimeout = id => { timers.delete(id); };
+      globalThis.document = { get activeElement() { return focused; } };
+      const before = refreshes, resize = windowListeners.get('resize');
+      resize(); resize(); run(); assert.equal(refreshes, before, 'Typing keeps the screen');
+      focused = null; resize(); resize(); assert.equal(refreshes, before, 'The closing keyboard is still moving');
+      run(); assert.equal(refreshes, before + 1, 'One rebuild after typing'); assert.equal(timers.size, 0);
+      resize(); assert.equal(refreshes, before + 2, 'Ordinary resizes rebuild at once');
+    } finally { globalThis.setTimeout = savedSet; globalThis.clearTimeout = savedClear;
+      if (savedDocument === undefined) delete globalThis.document; else globalThis.document = savedDocument; }
+  }
   cleanup(); cleanup();
   assert.equal(appListeners.size, 0); assert.equal(windowListeners.size, 0);
   const deadMotion = { owner: { alive: false }, tick() { throw new Error('Dead owner ticked'); } };

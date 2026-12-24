@@ -17,6 +17,7 @@ export function attachMenuFraming(menu, nav, { isMenuVisible, framedScreens = na
   const tanBase = Math.tan(camera.fov * Math.PI / 360) * Math.min(1, innerWidth / innerHeight / 1.6);
   let narrowed = false;
   let disposed = false;
+  let held = false, timer = 0;
 
   const visibleFlatMenu = () => !menu.xr?.active && isMenuVisible();
   function reset() {
@@ -37,9 +38,22 @@ export function attachMenuFraming(menu, nav, { isMenuVisible, framedScreens = na
     const fitHeight = Math.max(layout.height + (confirm ? 2 * CONFIRM_CLEARANCE : 0), layout.width / (innerWidth / innerHeight));
     camera.fov = 2 * Math.atan(tanBase * fitHeight / 1000) * 180 / Math.PI;
   }
+  // Opening a phone keyboard resizes the page. A rebuild then would remove the field being typed in.
+  const editing = () => Boolean(globalThis.document?.activeElement?.matches?.('input,textarea,select'));
   function onResize() {
     if (disposed) return;
     tick();
+    if (!held && !editing()) { rebuild(); return; }
+    held = true;
+    clearTimeout(timer); timer = setTimeout(settle, 300);
+  }
+  // One rebuild after typing ends and the keyboard has finished closing.
+  function settle() {
+    if (disposed) return;
+    if (editing()) { timer = setTimeout(settle, 300); return; }
+    held = false; tick(); rebuild();
+  }
+  function rebuild() {
     // Rebuild both narrow and wide layouts, but only on a visible, framed flat menu.
     if (visibleFlatMenu() && framedScreens.has(nav.current)) nav.refresh();
   }
@@ -47,6 +61,7 @@ export function attachMenuFraming(menu, nav, { isMenuVisible, framedScreens = na
   window.addEventListener('resize', onResize);
   function cleanup() {
     if (disposed) return;
+    clearTimeout(timer);
     menu.app.off('update', tick);
     window.removeEventListener('resize', onResize);
     reset();
