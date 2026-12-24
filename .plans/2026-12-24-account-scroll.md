@@ -14,7 +14,15 @@ Execution path and root cause: account.js groupList positions the card, rows and
 
 Minimal reproduction and verification: scroll an adult Account by less than one card height and let it settle. Compare partial card visibility and input gating against geometry before and after. Check lower rows too. Exact screenshot offset unknown; use several positions and both directions.
 
-Corrective action: omit the absent override. Shared movingPart already culls outside rows and disables partial hits. Related files: src/screens/menu/account.js and scripts/validate-menu-kit-api.js. Remaining uncertainty: actual desktop and emulated headset output until capture.
+Corrective action: omit the absent override. Shared movingPart already culls outside rows and disables partial hits. Related files: src/screens/menu/account.js and scripts/validate-menu-kit-api.js. No user instructions changed.
+
+## Dec 24, 4:21 PM ET — ready for integration
+
+Both waits resolved in the test driver. Calibrate at 1280×720 with held T-pose before resizing to 1600×1000. Reacquire the active top bar and hold the emulated trigger for three frames. Chip browser returned to 992441ca. Local synthetic adult Game captures and row logs: Pico `/tmp/preview1916/qa461/{before,after}/account-scroll-{flat,xr}*`.
+
+Desktop reproduced 12 visibility failures in 56 baseline frames; IWER reproduced 8 in 46. Candidate: zero failures or page errors across 57 desktop and 47 IWER frames. At fractional rest both retain 210 px of profile, plus 36 px of Download on desktop or 78 px of Delete in IWER. Clipped targets stay disabled. Full actions remain selectable. In paired fractional-rest title, full action and arrow regions, 0% of pixels differed by more than 16 in any RGB channel. Fresh reviewer 23a11c1f inspected 24 captures including motion, reverse and endpoints: GO, no changes.
+
+Requested bb75 GO. Next: 81cf integrates product 1ef95db after GO. Verify signed-in scroll at fractional rest on Latest before closure. No physical headset or installed pass claimed.
 
 1. Diagnose the reported blank upper half when only Edit birthday and SMS text alerts remain. Fix the Account renderer and protect it with the existing menu validator.
 2. Capture real signed-in synthetic Account at top, intermediate, end and reverse scroll on desktop and emulated Quest. Check continuous rows, both fades, hit areas and arrows. Compare unaffected controls to baseline (5% tolerance). Independent review before publisher handoff.
