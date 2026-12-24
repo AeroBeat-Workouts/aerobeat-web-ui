@@ -2,7 +2,7 @@
 
 In progress · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Next: exercise portrait Home and its menu at Moto and narrow iPhone sizes. Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
+Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Next: verify the published Home as Guest on Cookie slot 1, then send Moto instructions to bb75. Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
 
 1. aerobeat-web-assembly-p1yzv: isolate current UI, coordinate pins and maintain the existing desktop and VR baseline.
 2. aerobeat-web-assembly-pxfit: compose Home from shared parts in one full-width phone scroll. p1yzv: give phones a logo and hamburger with both bars' actions. Leave other sizes, gameplay and XR unchanged.
@@ -10,6 +10,10 @@ Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing 
 4. p1yzv: queue this step alone with publisher 81cf; test installed Latest Game as guest and tell bb75 what to try.
 5. Document behavior in README, update results and push. Repeat separately for Search and detail screens.
 
-Home coder 68ba9522-8b5a-41e6-b604-ce106a41679d finished the stack in 5c51c7f. Lead integrated header, popup and viewport in 0f96646. Coordinator specified before UI 802b2454 (touch + pre-shell) and after 5949b7f4; both on publisher glove assembly bf09d329. Cookie slot 1 only; publisher owns slot 2. Guarded build and guest checks queued at /mnt/dsh-scratch/p1yzv-35d5. Next: inspect glove.guard and results for phone touch, desktop and IWER left eye. No review, publication or installed proof yet.
+Home coder 68ba9522-8b5a-41e6-b604-ce106a41679d finished the stack in 5c51c7f. Lead integrated header, popup and viewport in 0f96646. On the first build, vertical swipes starting over a horizontal strip got stuck. df4facb0 chooses the matching axis after the touch threshold. README updated in 8eaab79.
+
+Chip built assembly bf09d329 with UI 802b2454 before and df4facb0 after. Chromium touch at 412×810 and 320×568 passed 9/9 each (not physical devices or Safari). A multi-playlist fixture passed 4/4: sideways swipe changed selection, vertical swipe scrolled without activation, then tap opened preview. The PlayCanvas runtime checks and inverse nesting probe passed. Independent reviewer 75b977fe-9595-4f3f-9a9e-d2d0911ddecb gave GO with no required changes.
+
+Moving scenery varied between captures. With native reduced motion, desktop and repeated headset left-eye captures matched all 1,600,000 pixels. The first headset candidate varied by one green level on two goal numeral edges. See phone-proof-driver/{retest,multi,runtime,still,variance,again}.log and results under the AeroBeat workspace. At 6:17 PM ET bb75 gave GO; sent 81cf the separate Latest-only step after gloves. Waiting on publication; do not treat local fixtures as installed proof.
 
 References: assembly verification standard (Nov 30), release process (Dec 1), UI approved-baseline. No new framework or feature flag.
