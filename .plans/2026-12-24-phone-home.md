@@ -16,4 +16,6 @@ Chip built assembly bf09d329 with UI 802b2454 before and df4facb0 after. Chromiu
 
 Moving scenery varied between captures. With native reduced motion, desktop and repeated headset left-eye captures matched all 1,600,000 pixels. The first headset candidate varied by one green level on two goal numeral edges. See phone-proof-driver/{retest,multi,runtime,still,variance,again}.log and results under the AeroBeat workspace. At 6:17 PM ET bb75 gave GO; sent 81cf the separate Latest-only step after gloves. Waiting on publication; do not treat local fixtures as installed proof.
 
+Publisher 81cf requested a new base. The current Home candidate is ae117c9b after 6ddo6 Search (cb68af8f), not df4facb0. On assembly 08ac1ec2, both widths again passed 9/9 and multi-playlist gestures passed 4/4. Desktop and the repeated headset frame matched exactly. The initial headset diff showed only active pointer rays. See stack.log and stack-repeat.log. Reviewer 6a95cfb1-088a-4c7c-910b-874f8ee1942e gave GO. The offline fixture proves Search navigation only, not results. At 6:26 PM ET bb75 approved and 81cf received the revised queue request. Wait for the installed build notice before running the Guest test on Cookie.
+
 References: assembly verification standard (Nov 30), release process (Dec 1), UI approved-baseline. No new framework or feature flag.
