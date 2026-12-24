@@ -371,6 +371,19 @@ void main() {
   float cap = min(distance(p,vec2(0.0,-uRing.x)), distance(p,uRing.x*vec2(sin(turn),-cos(turn))));
   gl_FragColor *= uSweep <= 0.0 ? 0.0 : max(inside, 1.0-smoothstep(uRing.y-0.002,uRing.y+0.002,cap));
 }`;
+  // A scrolling plate's viewport clip and edge fade as uniforms, so scrolling repaints nothing.
+  const cropFS = `#define main paintPlate
+${FS_TEX}
+#undef main
+uniform vec2 uSize;
+uniform vec4 uClip, uFade;
+void main() {
+  paintPlate();
+  vec2 p = vec2(vUv.x,1.0-vUv.y)*uSize;
+  vec4 d = vec4(p-uClip.xy, uClip.zw-p);
+  vec4 f = clamp(d/max(uFade,vec4(0.0001)), 0.0, 1.0);
+  gl_FragColor *= f.x*f.y*f.z*f.w;
+}`;
   const texMat = (sparkle, sweep) => sweep
     ? material('ring-sweep', sweepFS, { params: { uTex: null, uSink: 1, uSweep: 0, uRing: sweep } })
     : material(sparkle ? 'icon-glint' : 'tex', sparkle ? sparkleFS : FS_TEX, { params: { uTex: null, uSink: 1 } });
@@ -539,6 +552,21 @@ void main() {
     try { return build(); } finally { paintGroup = previous; }
   }
 
+  // With a paint budget, new parts paint a few per update, panels first then in
+  // reading order. Until painted a part is not rendered or selectable.
+  let paintBudget = null;
+  const readingOrder = (a, b) => Number(b.kind === 'panel') - Number(a.kind === 'panel')
+    || (a.y - (a.h ?? a.w) / 2) - (b.y - (b.h ?? b.w) / 2) || (a.x - a.w / 2) - (b.x - b.w / 2);
+  function paintQueued() {
+    const queue = [...items].filter(it => it.queued && !it.removing && !it.hidden).sort(readingOrder);
+    const start = performance.now();
+    for (let n = 0; n < queue.length; n++) {
+      // Always at least one, so the queue drains on any device.
+      if (n && (n >= (paintBudget?.parts ?? Infinity) || performance.now() - start >= (paintBudget?.ms ?? Infinity))) break;
+      queue[n].queued = false; queue[n].redraw();
+    }
+  }
+
   // Bulk builders sort once, after the last add.
   let batching = false;
   function batch(build) {
@@ -575,6 +603,7 @@ void main() {
    * @param {boolean} [o.live] Frequently repainted art: reuse one texture without mipmaps.
    * @param {boolean} [o.keep]
    * @param {boolean} [o.hidden]
+   * @param {boolean} [o.cropInShader] Bare scrolling plate: movingPart crops and fades it without repainting.
    * @param {boolean} [o.paintOnShow] Skip the initial paint; the caller redraws before the part is first shown.
    * @param {Array<{x:number,y:number,w:number,h:number}>|{x:number,y:number,w:number,h:number}} [o.scrollViewports] Live design-frame crop for the complete painted face.
    */
@@ -643,6 +672,8 @@ void main() {
     it.dropFrames = dropFrames;
     it.redraw = (draw = it.draw) => {
       it.draw = draw;
+      // The queue paints it later with whatever is current then.
+      if (it.queued) return;
       const [pw, ph] = it.plateSize;
       it.textBounds = [];
       const previousBox = TEXT_BOX.current;
@@ -654,7 +685,7 @@ void main() {
       try {
         c = makeCanvas(pw, ph, (g) => {
           const viewports = Array.isArray(it.scrollViewports) ? it.scrollViewports : it.scrollViewports ? [it.scrollViewports] : [];
-          const cropped = viewports.length > 0;
+          const cropped = viewports.length > 0 && !it.shaderCrop;
           if (cropped) {
             // Custom drawing restores its clip before common badges, frames and hold strokes.
             g.save(); g.beginPath();
@@ -705,6 +736,7 @@ void main() {
           it.mats.push(it.coverMat);
         }
         for (const [key, value] of Object.entries(drawBox.cover)) it.coverMat.setParameter(key, value);
+        if (it.crop) applyCrop(it);
         it.coverMat.setParameter('uTex', it.tex);
       } else if (it.coverMat) {
         it.coverMat.setParameter('uCover', null);
@@ -739,13 +771,26 @@ void main() {
       if (Object.prototype.hasOwnProperty.call(patch, 'disabled')) it.syncTargetDisabled(true);
       panelRendering(it); it.redraw(); sortParts();
     };
+    // Bare scrolling plates may crop in the shader; anything with a mat or frame keeps canvas crop.
+    if (o.cropInShader && o.kind === 'plate' && o.noMat && !o.sparkle && !o.sweep && !o.videoTexture) it.setCrop = (clip, fade) => {
+      if (!it.shaderCrop) {
+        it.shaderCrop = true;
+        const m = material('tex-crop', cropFS, { params: { uTex: it.tex ?? null, uSink: 1, uSize: it.plateSize } });
+        it.mats.splice(it.mats.indexOf(it.nativePlateMat), 1, m);
+        it.nativePlateMat.destroy();
+        it.nativePlateMat = m; it.crop = { clip, fade };
+        reskinPart(it);
+      }
+      it.crop = { clip, fade }; applyCrop(it);
+    };
     reskinPart(it);
     if (o.worldParent) {
       // The gameplay owner positions, fades and releases this part outside menu layout.
       it.redraw();
       return it;
     }
-    if (paintGroup) it.pendingPaint = paintGroup;
+    if (paintBudget && !o.live) it.queued = true;
+    else if (paintGroup) it.pendingPaint = paintGroup;
     else if (!o.paintOnShow) it.redraw();
     root.enabled = false;
     if (o.onSelect) {
@@ -854,6 +899,12 @@ void main() {
     }
   }
 
+  function applyCrop(it) {
+    for (const m of [it.nativePlateMat, it.coverMat]) if (m) {
+      m.setParameter('uClip', it.crop.clip); m.setParameter('uFade', it.crop.fade);
+    }
+  }
+
   function remove(it) {
     it.want = 0; it.removing = true; it.syncTargetDisabled();
     if (it.revealPanel === it) for (const member of items) {
@@ -875,7 +926,7 @@ void main() {
   // Only a change in rendered eligibility may release a native mute. A normal
   // visible frame must not overwrite an independent host mute.
   function setRendered(it, visible) {
-    if (it.toastMuted) visible = false;
+    if (it.toastMuted || it.queued) visible = false;
     // Scroll masks own `hidden` and can change it between reveal ticks.
     it.root.enabled = visible && !it.hidden;
     if (!it.target || Boolean(it.renderMuted) === !visible) return;
@@ -901,6 +952,7 @@ void main() {
       }
       it.show = it.want > it.show ? Math.min(it.want, it.show + step / 0.375) : Math.max(it.want, it.show - dt / 0.32);
     }
+    paintQueued();
     let painting;
     for (const it of [...items]) {
       const owner = it.revealPanel;
@@ -993,6 +1045,9 @@ void main() {
   return {
     ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, items, textBounds,
     get profile() { return metrics().id; },
+    /** `{ ms, parts }` caps first paints per update for parts added afterwards; null paints on add. */
+    set paintBudget(value) { paintBudget = value; },
+    get paintBudget() { return paintBudget; },
     /** Shared presenters use the same host motion policy as native kit art. */
     get motionPaused() { return Boolean(isMotionPaused()); },
     get reducedMotion() { return Boolean(reducedMotion()); },

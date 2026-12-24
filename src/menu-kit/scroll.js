@@ -195,8 +195,10 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
   const ctx = menu.context;
   const draw = it.draw, origin = { x: it.x, y: it.y, base: ctx.worldAt(it.x, it.y, it.depth) };
   let lastCrop = null;
+  // One viewport can crop in the shader (same clip and fade, no repaint while scrolling).
+  const shader = Boolean(it.setCrop) && viewports.length === 1;
   const dx = ctx.worldAt(it.x + 1, it.y, it.depth).sub(origin.base), dy = ctx.worldAt(it.x, it.y + 1, it.depth).sub(origin.base);
-  it.draw = (g, W, H, item) => {
+  it.draw = shader ? draw : (g, W, H, item) => {
     g.save(); g.beginPath();
     for (const v of viewports) g.rect(v.x - (item.x - W / 2), v.y - (item.y - H / 2), v.w, v.h);
     g.clip(); draw?.(g, W, H, item);
@@ -228,10 +230,17 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
     disableTarget(menu, it, busy || !full || it.hidden);
     // Disabled hit regions must not dim scrolling artwork.
     it.fade = (it.disabled ? 1 / 0.45 : 1) * (it.baseFade ?? 1);
-    const crop = full ? 'full' : viewports.map(v => [Math.max(0, v.x - left), Math.max(0, v.y - top), Math.min(it.w, v.x + v.w - left), Math.min(it.h, v.y + v.h - top)].join(',')).join(';');
+    if (shader) {
+      const v = viewports[0], l = v.x - left, t = v.y - top;
+      const fx = Math.min(18, .49 * v.w), fy = Math.min(18, .49 * v.h);
+      if (!full) it.setCrop([l, t, l + v.w, t + v.h], [left < v.x - 0.01 ? fx : 0, top < v.y - 0.01 ? fy : 0,
+        left + it.w > v.x + v.w + 0.01 ? fx : 0, top + it.h > v.y + v.h + 0.01 ? fy : 0]);
+      else it.setCrop([0, 0, it.w, it.h], [0, 0, 0, 0]);
+    }
+    const crop = shader || full ? 'full' : viewports.map(v => [Math.max(0, v.x - left), Math.max(0, v.y - top), Math.min(it.w, v.x + v.w - left), Math.min(it.h, v.y + v.h - top)].join(',')).join(';');
     if (!it.hidden && crop !== lastCrop) it.redraw();
     lastCrop = it.hidden ? null : crop;
-    it.root.enabled = !it.hidden && it.show > 0.001;
+    it.root.enabled = !it.hidden && !it.queued && it.show > 0.001;
     if (it.show >= 0.99) it.root.setPosition(it.base);
   };
 }
