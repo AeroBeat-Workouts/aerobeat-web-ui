@@ -5526,7 +5526,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const row = find('results-song-0');
                 for (const coverTexture of [{}, {}]) {
                   const cover = { width: 256, height: 256, coverTexture };
+                  const painted = uploads.length;
                   s.update({ ...finished, workout: { ...workout, songs: [{ ...song, cover }, workout.songs[1]] } });
+                  assert.equal(uploads.length, painted + 1, 'a late cover repaints only its own song row');
                   assert.equal(find('results-song-0'), row, 'late artwork does not replay the reveal');
                   assert.equal(row.plateMat.params.get('uCover'), coverTexture, 'redraw binds the current cover');
                 }
