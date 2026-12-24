@@ -33,6 +33,10 @@ export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true 
   const listeners = new AbortController();
   const capture = { capture: true, signal: listeners.signal };
   let hover = null, drag = null, suppress = null;
+  // One finger scrolls like a mouse drag. Without this the browser takes the gesture for the page.
+  canvas.style?.setProperty('touch-action', 'none');
+  const drags = e => e.pointerType === 'mouse' || (e.pointerType === 'touch' && e.isPrimary !== false);
+  const slop = e => e.pointerType === 'touch' ? 10 : 6;
   const editing = el => el?.isContentEditable || el?.matches?.('input,textarea,select');
   const allowed = e => enabled() && !e.defaultPrevented && !editing(e.target) && !editing(canvas.ownerDocument.activeElement);
   const hit = point => point && getScrollRegions(menu).find(r => r.contains(point.x, point.y));
@@ -65,19 +69,19 @@ export function mountScrollInput(menu, { canvas, toDesign, enabled = () => true 
     consume(e); region.step(e.key === keys[0] ? -1 : 1);
   }, capture);
   canvas.addEventListener('pointerdown', e => {
-    suppress = null;
-    if (e.pointerType !== 'mouse' || e.button !== 0 || drag || !allowed(e)) return;
+    if (!drag) suppress = null;
+    if (!drags(e) || e.button !== 0 || drag || !allowed(e)) return;
     const start = toDesign(e.clientX, e.clientY), region = hit(start);
     if (region) drag = { id: e.pointerId, region, start, x: e.clientX, y: e.clientY, moved: false, time: e.timeStamp };
   }, capture);
   canvas.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
-    hover = { x: e.clientX, y: e.clientY };
+    if (!drags(e)) return;
+    if (e.pointerType === 'mouse') hover = { x: e.clientX, y: e.clientY };
     if (drag?.id !== e.pointerId) return;
     const { region, id } = drag;
     if (!allowed(e) || !(e.buttons & 1) || !getScrollRegions(menu).includes(region)) return cancel();
     if (!drag.moved) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < slop(e)) return;
       drag.moved = true; suppress = id;
       canvas.setPointerCapture(id);
       region.beginDrag(drag.time);
