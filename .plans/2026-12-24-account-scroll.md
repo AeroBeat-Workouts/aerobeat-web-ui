@@ -1,0 +1,21 @@
+# Signed-in Account scroll edges
+
+In progress. Derrick via bb75 Dec 24, 2:39 PM ET. aerobeat-web-ui-xud3, owner pico/session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. Branch fix/account-scroll-1916 from d1f8201. Publisher 81cf. No manual GitHub issue.
+
+Next: check which rows are drawn while scrolling. Reuse the existing scroll mask and culling. No changes to account actions, identity or other menus. bb75 assigned Cookie slot 2 after knee QA, under load 20, synthetic only. QA child df6b651b-1bd6-492d-a64e-5d47787b4aa6 verified running: adapt existing paired driver to capture signed-in Account on both surfaces; parent runs it.
+
+## Diagnosis and debugging record
+
+Problem and observed symptom: Derrick reports the upper half disappears at rest partway down, leaving Edit birthday and SMS text alerts. Expected: every intersecting row remains clipped and fades at the viewport edge, even when motion ends.
+
+Execution path and root cause: account.js groupList positions the card, rows and progress in movingPart. Wheel and drag can stop between indices. scrollMotion.complete clears busy and paints the same position. Account line 166 then sets absent for any partial card. scroll.js:226 hides it outright, bypassing the existing crop and gradient at 199–209. This explains why a tall profile can leave a large gap. Missing account data is less likely (the same card draws during motion); a missing shared mask is contradicted by the helper. No prior attempts.
+
+Minimal reproduction and verification: scroll an adult Account by less than one card height and let it settle. Compare partial card visibility and input gating against geometry before and after. Check lower rows too. Exact screenshot offset unknown; use several positions and both directions.
+
+Corrective action: omit the absent override. Shared movingPart already culls outside rows and disables partial hits. Related files: src/screens/menu/account.js and scripts/validate-menu-kit-api.js. Remaining uncertainty: actual desktop and emulated headset output until capture.
+
+1. Diagnose the reported blank upper half when only Edit birthday and SMS text alerts remain. Fix the Account renderer and protect it with the existing menu validator.
+2. Capture real signed-in synthetic Account at top, intermediate, end and reverse scroll on desktop and emulated Quest. Check continuous rows, both fades, hit areas and arrows. Compare unaffected controls to baseline (5% tolerance). Independent review before publisher handoff.
+3. Review Latest Game and UI evidence with 81cf. Record results and any documentation impact, push and close once verified.
+
+References: Derrick’s report and existing AeroBeat scroll views, not a new mockup. Native tracker keys account-scroll-flat, account-scroll-xr, account-scroll-latest. Prior rows unchanged.
