@@ -560,10 +560,15 @@ void main() {
   function paintQueued() {
     const queue = [...items].filter(it => it.queued && !it.removing && !it.hidden).sort(readingOrder);
     const start = performance.now();
+    let pixels = 0;
     for (let n = 0; n < queue.length; n++) {
       // Always at least one, so the queue drains on any device.
       if (n && (n >= (paintBudget?.parts ?? Infinity) || performance.now() - start >= (paintBudget?.ms ?? Infinity))) break;
-      queue[n].queued = false; queue[n].redraw();
+      // Uploads land after this loop, so the time budget cannot see them: cap backing pixels too.
+      const it = queue[n], [w, h] = it.plateSize;
+      pixels += w * h * (it.canvasScale ?? (it.kind === 'panel' || it.kind === 'plate' ? 2 : 3)) ** 2;
+      if (n && pixels > (paintBudget?.pixels ?? Infinity)) break;
+      it.queued = false; it.redraw();
     }
   }
 
@@ -789,7 +794,8 @@ void main() {
       it.redraw();
       return it;
     }
-    if (paintBudget && !o.live) it.queued = true;
+    it.budgeted = Boolean(paintBudget && !o.live);
+    if (it.budgeted) it.queued = true;
     else if (paintGroup) it.pendingPaint = paintGroup;
     else if (!o.paintOnShow) it.redraw();
     root.enabled = false;
@@ -1045,7 +1051,7 @@ void main() {
   return {
     ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, items, textBounds,
     get profile() { return metrics().id; },
-    /** `{ ms, parts }` caps first paints per update for parts added afterwards; null paints on add. */
+    /** `{ ms, parts, pixels }` caps first paints per update for parts added afterwards; null paints on add. */
     set paintBudget(value) { paintBudget = value; },
     get paintBudget() { return paintBudget; },
     /** Shared presenters use the same host motion policy as native kit art. */

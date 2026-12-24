@@ -238,7 +238,11 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
       else it.setCrop([0, 0, it.w, it.h], [0, 0, 0, 0]);
     }
     const crop = shader || full ? 'full' : viewports.map(v => [Math.max(0, v.x - left), Math.max(0, v.y - top), Math.min(it.w, v.x + v.w - left), Math.min(it.h, v.y + v.h - top)].join(',')).join(';');
-    if (!it.hidden && crop !== lastCrop) it.redraw();
+    if (!it.hidden && crop !== lastCrop) {
+      // Budgeted parts coming back into view repaint through the queue, like first paints.
+      if (lastCrop === null && it.budgeted && it.tex) it.queued = true;
+      else it.redraw();
+    }
     lastCrop = it.hidden ? null : crop;
     it.root.enabled = !it.hidden && !it.queued && it.show > 0.001;
     if (it.show >= 0.99) it.root.setPosition(it.base);
