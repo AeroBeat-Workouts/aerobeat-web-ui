@@ -1,12 +1,14 @@
 # Partial playlist Results — 21tnz #2205
 
-Decision: December 22, 5:18 PM ET, bb75 assigned the title fix on an isolated branch. Only a full, non-partial run may say Complete. Owner pico/session-992441ca-a9bb-4f92-a9b7-2649d179e59b. Goal cap: Maximum safe integer. December 24: 81cf confirmed Latest d99a70f9 pins d1f82012, already including both product changes and the Game test. No republish. Flat, IWER and Guest passed locally. Sent to 81cf for installed full versus skipped-final checks before Derrick’s acceptance. The separate Review navigation test mismatch is tracked in aerobeat-web-assembly-be33b.
+Decision: December 22, 5:18 PM ET, bb75 assigned the title fix on an isolated branch. Only a full, non-partial run may say Complete. Owner pico/session-992441ca-a9bb-4f92-a9b7-2649d179e59b. Goal cap: Maximum safe integer. December 24: 81cf confirmed Latest d99a70f9 pins d1f82012, already including both product changes and the Game test. No republish. Flat, IWER and Guest passed locally. Published Game beb7a474 / d1f82012 on Chip: flat Guest full and skipped-final checks passed. Next: emulated Quest. Per bb75, close on Game checks. Stale UI demo 79957cc5 / efdc0303 still uses the unconditional title; refresh tracked separately in P3 4dofi. The separate Review navigation test mismatch is tracked in aerobeat-web-assembly-be33b.
 
 Problem: five of seven Results tests stop before checking the title. Observed symptom: “Cannot read properties of undefined (reading 'setParameter')”. Root cause: the Game test kit returns a plain plate without the material used by the new sweep. Evidence: vite24.log:355–374 traces fixture → renderResultsV2 → build → paintRing at results-playlist.js:238. A wrong completion flag cannot explain this unconditional call. Failed approaches: the old gradient stub only handles canvas calls. The missing npm script was separate; direct Vite built successfully. Verification test: run the Results and Playlist Complete subset with only the missing material method supplied. Corrective action: adapt the test fixture, not the product. Related file: test/integration-gameplay-v2.test.js. Remaining uncertainty: further fixture drift and browser behavior.
 
 1. Complete: claim aerobeat-web-assembly-21tnz and link #2205. Diagnose on UI 1d31aa1f, branch fix/21tnz-results.
 2. Complete: UI f7b56d5 corrects shared Results and documents the host flag. Game 7f3997b2 adds regression coverage only. Both pushed on fix/21tnz-results.
 3. Local evidence complete: flat and emulated Quest (IWER) full and partial runs. Tracker rows 21tnz-flat and 21tnz-iwer in owner session. No publish.
+
+4. In progress: tracker 21tnz-latest. QA 5f94beb7-f185-4bec-badf-0e73e560b5d0 verified running, then independently checked the published flat Guest evidence in .review/cs2px-9924/{flat-full-chip1,flat-partial-chip2}. Both used integration-DVRlNZz3.js and synthetic content. Two songs in 0:16 said PLAYLIST COMPLETE; skipping the final song left one song in 0:08 and said PARTIAL PLAYLIST. Repeat in emulated Quest.
 
 ## December 24 verification
 
