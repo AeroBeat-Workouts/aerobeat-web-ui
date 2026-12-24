@@ -52,7 +52,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     function refresh() {
       for (const b of bindings) {
         const values = b.values(), changed = disableTarget(menu, b.it, Boolean(snapshot.disabled || b.disabled()));
-        if (changed || values.some((v, i) => v !== b.last[i])) { b.last = values; b.it.redraw(); }
+        // An out-of-view or not yet placed row paints when it scrolls into view.
+        if (changed || values.some((v, i) => v !== b.last[i])) { b.last = values; if (!b.it.hidden && !(b.it.paintOnShow && !b.it.tex)) b.it.redraw(); }
       }
       paint?.();
     }
@@ -113,7 +114,9 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         }, (p, input) => {
           actions.selectFilter?.(filter, read().id, p, input);
           if (workspace && narrow && !removed) { panel = 'results'; install(); }
-        }, disabled, () => [read().label, read().selected, read().disabled], { depth: 1.7 });
+        }, disabled, () => [read().label, read().selected, read().disabled],
+        // movingPart paints a row when it is first in view.
+        { depth: 1.7, paintOnShow: true });
         it.scrollViewports = [viewport]; it.scrollList = 'filters';
         hoverTip(kit, it, () => read().tip ?? read().label, { width: 360, height: hit });
         rows.push({ it, place: movingPart(ctx, it, viewport, movers), disabled });
@@ -147,7 +150,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         const y = (noMatches ? art : art / 2) + heading + 20;
         text(g, title, W / 2, y, { size: heading, align: 'center', max: W });
         text(g, f.detail ?? (noMatches ? 'Try a different filter or search.' : ''), W / 2, y + detail + 20, { size: detail, weight: 400, color: palette.mutedText, align: 'center', max: W });
-      }, undefined, { kind: 'plate', noMat: true, depth: 1.7 });
+      }, undefined, { kind: 'plate', noMat: true, depth: 1.7, paintOnShow: true });
       const canContinue = () => !dead && !removed && !busy() && snapshot.paging?.canNext && !snapshot.paging.loading && snapshot.feed.status !== 'error';
       function requestMore() {
         if (!canContinue()) return;
@@ -199,7 +202,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     } };
   }
   function replace(area) {
-    const next = build(area), old = sections.get(area);
+    const next = kit.batch(() => build(area)), old = sections.get(area);
     sections.set(area, next); old?.remove();
     if (revealed) kit.reveal(next.parts, revealOptions);
   }
