@@ -11,6 +11,7 @@ export const SIZE_PROFILES = Object.freeze({
   DESKTOP: Object.freeze({ id: 'desktop', TEXT_MIN: 18, BODY: 24, H3: 28, H2: 32, H1: 40, TARGET_MIN: 56, TARGET_HAND: 64, TARGET_GAP: 16, STROKE_MIN: 2, ICON: 36 }),
   VR: Object.freeze({ id: 'vr', TEXT_MIN: 25, BODY: 38, H3: 40, H2: 45, H1: 55, TARGET_MIN: 75, TARGET_HAND: 94, TARGET_GAP: 25, STROKE_MIN: 4, ICON: 48 }),
 });
+const PHONE_PORTRAIT = Object.freeze({ ...SIZE_PROFILES.MOBILE, phonePortrait: true });
 /** @param {string} [profile] */
 export function sizeProfile(profile = 'desktop') {
   const key = String(profile).toUpperCase();
@@ -28,6 +29,7 @@ export function menuMetrics(menu = {}, requested, viewport) {
   if (menu.xr?.active) return SIZE_PROFILES.VR;
   const width = viewport?.width ?? (typeof innerWidth === 'number' ? innerWidth : 1600);
   const height = viewport?.height ?? (typeof innerHeight === 'number' ? innerHeight : 1000);
+  if (width <= 600 && width < height && globalThis.matchMedia?.('(pointer: coarse)').matches) return PHONE_PORTRAIT;
   const aspect = width / height, desktopFrameWidth = Math.max(1600, 1000 * aspect);
   const desktopTextPx = width / desktopFrameWidth * SIZE_PROFILES.DESKTOP.TEXT_MIN;
   return aspect < 0.6 || desktopTextPx < 12 ? SIZE_PROFILES.MOBILE : SIZE_PROFILES.DESKTOP;

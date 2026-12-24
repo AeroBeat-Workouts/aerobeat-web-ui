@@ -38,7 +38,7 @@ function rowPaint(g, W, H, { label, icon, selected, primary, labelSize = BODY },
  * Selection closes/restores input before calling onSelect(key). No backdrop or input loop.
  */
 export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
-  rows = [], selected, labelSize, frontFacing = false, keepTargets = [], onSelect, onClose } = {}) {
+  rows = [], selected, labelSize, frontFacing = false, keepTargets = [], columns = 1, onSelect, onClose } = {}) {
   const { kit, menu = kit.menu } = ctx;
   const metrics = metricsFor(kit), { TARGET_MIN, TARGET_GAP } = metrics;
   labelSize ??= metrics.H3;
@@ -52,15 +52,17 @@ export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
     target.hover = false; target.arm = 0;
   }
   const width = Math.max(TARGET_MIN + PAD * 2, w);
-  const h = PAD * 2 + rows.length * TARGET_MIN + Math.max(0, rows.length - 1) * TARGET_GAP;
+  const lines = Math.ceil(rows.length / columns), cell = (width - PAD * 2 - (columns - 1) * TARGET_GAP) / columns;
+  const h = PAD * 2 + lines * TARGET_MIN + Math.max(0, lines - 1) * TARGET_GAP;
   let open = true;
   const panel = kit.add({ kind: 'panel', name, x, y, w: width, h, depth: 1.3, order: 480, overlay: true, frontFacing,
     draw: (g, W, H) => fillPanel(g, W, H) });
   const parts = [panel, ...rows.map((row, i) => plate(kit, {
-    name: `${name}-${row.key}`, x, y: y - h / 2 + PAD + TARGET_MIN / 2 + i * (TARGET_MIN + TARGET_GAP),
-    w: width - PAD * 2, h: TARGET_MIN, depth: 1.25, order: 490, panel, overlay: true,
+    name: row.name ?? `${name}-${row.key}`, x: x + (i % columns - (columns - 1) / 2) * (cell + TARGET_GAP),
+    y: y - h / 2 + PAD + TARGET_MIN / 2 + Math.floor(i / columns) * (TARGET_MIN + TARGET_GAP),
+    w: cell, h: TARGET_MIN, depth: 1.25, order: 490, panel, overlay: true, locked: row.locked, disabled: row.disabled,
     draw: (g, W, H) => rowPaint(g, W, H, { ...row, selected: row.key === selected, labelSize }, metrics),
-    onSelect: () => { if (!open) return; close(); onSelect?.(row.key); },
+    onSelect: (part, input) => { if (!open) return; close(); onSelect?.(row.key, part, input); },
   }))];
   let unregister = () => {};
   function close() {

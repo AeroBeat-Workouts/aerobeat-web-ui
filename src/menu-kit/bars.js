@@ -290,9 +290,68 @@ export function bottom(ctx, narrow, options = {}) {
   if (rows.length) unsubscribe = kit.onDispose(dispose);
   return Object.assign(footer, { closeMore, isMoreOpen, dispose, layout });
 }
+// Portrait Home keeps the header reachable while the body scrolls. The same
+// native popup as More owns input exclusion, lock routing and target cleanup.
+function phoneBars(ctx, account, utilities, navigation) {
+  const { kit } = ctx, m = metricsFor(kit), layout = layoutFor(kit);
+  const { headerY: y, headerH: H, centre: { w: W } } = layout;
+  const notice = headerToast(kit, W, H, m), live = utilities.map(u => ({ ...u }));
+  let popup, disposed = false;
+  const isMoreOpen = () => Boolean(popup?.isOpen());
+  const closeMore = () => popup?.close();
+  const background = part(kit, 'v2-header-bg', 800, y, W, H, g => {
+    if (!notice.draw(g)) text(g, 'AEROBEAT', INNER, H / 2 + m.H1 * .36, { role: 'title', size: m.H1, max: W - H - 2 * INNER });
+  });
+  const anchor = part(kit, 'v2-hamburger', 800 + W / 2 - H / 2, y, H, H, g => {
+    g.strokeStyle = isMoreOpen() ? palette.highlight : palette.text;
+    g.lineWidth = 6; g.lineCap = 'round'; g.beginPath();
+    for (const offset of [-15, 0, 15]) {
+      g.moveTo(H / 2 - 22, H / 2 + offset); g.lineTo(H / 2 + 22, H / 2 + offset);
+    }
+    g.stroke();
+  }, toggle, { kind: 'plate', noMat: true });
+  const bars = [background, anchor];
+  notice.bind([background, anchor]);
+  function toggle() {
+    if (disposed) return;
+    if (isMoreOpen()) return closeMore();
+    const rows = [{ key: 'account', name: 'v2-top-bar', get label() { return account.label || 'Account'; } },
+      ...NAV_ITEMS.map(({ key, label }) => ({ key, label, name: `v2-nav-${key}` })),
+      ...live.map(u => ({ key: u.id, name: `v2-utility-${u.id}`, locked: u.locked, disabled: u.disabled,
+        get label() { return u.tip ?? ({ fullscreen: 'Fullscreen', headset: 'Enter VR', exitvr: 'Exit VR', volume: 'Volume' })[u.icon]; } }))];
+    popup = modalPopup(ctx, { name: 'v2-phone-menu', rows, columns: 2, w: W, y: layout.centre.y,
+      labelSize: m.BODY, selected: navigation.selected, keepTargets: [anchor.id],
+      onSelect(key, item, input) {
+        if (key === 'account') return account.onSelect?.(item, input);
+        const utility = live.find(u => u.id === key);
+        if (utility) return utility.onSelect?.(item, input);
+        navigation.onSelect?.(key);
+      },
+      onClose() { bars.splice(2); popup = null; if (!disposed) anchor.redraw(); },
+    });
+    // The host updates account and surroundings by native part name.
+    bars.push(...popup.parts); anchor.redraw();
+  }
+  const dispose = () => { disposed = true; closeMore(); unsubscribe(); };
+  const unsubscribe = kit.onDispose(dispose);
+  return Object.assign(bars, { layout, closeMore, isMoreOpen, dispose, update(patch = {}) {
+    if (Object.hasOwn(patch, 'selected')) { navigation.selected = patch.selected; closeMore(); }
+    for (const change of patch.utilities ?? []) {
+      const utility = live.find(u => u.id === change.id);
+      if (!utility) continue;
+      Object.assign(utility, change);
+      const item = bars.find(p => p.name === `v2-utility-${change.id}`);
+      if (!item) continue;
+      item.locked = Boolean(utility.locked);
+      if (Object.hasOwn(change, 'disabled')) disableTarget(kit.menu, item, Boolean(change.disabled));
+      item.redraw();
+    }
+  } });
+}
 export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect, ...footerOptions } = {}) {
   const narrow = metricsFor(ctx.kit).id === 'mobile';
   const navigation = { ...footerOptions, items, selected, onSelect };
+  if (metricsFor(ctx.kit).phonePortrait && selected === 'home' && !items) return phoneBars(ctx, account ?? {}, utilities, navigation);
   const top = header(ctx, narrow, { account, utilities }), footer = bottom(ctx, narrow, navigation);
   const bars = [...top, ...footer];
   return Object.assign(bars, { closeMore: footer.closeMore, isMoreOpen: footer.isMoreOpen, dispose: footer.dispose, layout: layoutFor(ctx.kit),

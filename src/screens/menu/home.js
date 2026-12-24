@@ -72,13 +72,15 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const isPortrait = () => !menu.xr.active && (globalThis.innerWidth ?? L.width) < (globalThis.innerHeight ?? L.height);
     // Phones have a full-width Workouts panel: stack the roulette below the cover.
     const phone = Boolean(m.phonePortrait), portrait = !phone && !narrow && isPortrait();
-    const page = { x: L.centre.x - L.centre.w / 2, y: L.centre.top, w: L.centre.w, h: L.centre.bottom - L.centre.top };
+    // Only Home gives the footer space back to the page on portrait phones.
+    const pageBottom = phone ? L.bottom - L.inset : L.centre.bottom;
+    const page = { x: L.centre.left, y: L.centre.top, w: L.centre.w, h: pageBottom - L.centre.top };
     const pageGuards = new Map();
     let pagePanel, pageBusy = false, pageOffset = 0, repaintStrip;
     const { TEXT_MIN, BODY, H2, H3, TARGET_MIN, TARGET_GAP } = m;
     const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2), CARD_GAP = TARGET_GAP;
     let BAND_TOP = L.centre.top + (narrow && !phone ? NARROW.sectionH + L.centre.top - (L.headerY + L.headerH / 2) : 0);
-    let BAND_H = L.centre.bottom - BAND_TOP, dy = BAND_TOP - 198;
+    let BAND_H = pageBottom - BAND_TOP, dy = BAND_TOP - 198;
     const bandMid = () => BAND_TOP + BAND_H / 2;
     const ctx = { kit, menu }, stroke = width => strokeWidth(width, m);
     let measureCanvas = null;
@@ -557,7 +559,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const disabled = it.disabled;
         moving.push({ place: kitMovingPart(ctx, it, page, scrollParts), x: it.x, y: it.y, guard, disabled });
       }
-      const limit = Math.max(0, BAND_TOP + BAND_H - L.centre.bottom);
+      const limit = Math.max(0, BAND_TOP + BAND_H - pageBottom);
       ui.homeOffset = Math.min(ui.homeOffset, limit);
       scrollMotion(ui.homeOffset, limit, value => { ui.homeOffset = value; }, (value, busy) => {
         pageOffset = value; pageBusy = busy;
