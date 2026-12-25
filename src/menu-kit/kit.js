@@ -15,6 +15,7 @@ import { BRAND_TYPOGRAPHY } from '../brand/index.js';
 
 /** Canvas font string shared by brand-role measurement and painting. */
 export function textFont({ size, weight = 700, font = FONT, role } = {}) {
+  if (role === 'subtitle') return `400 ${size}px ${font}`; // Subtitles use the normal menu font.
   const brand = role ? BRAND_TYPOGRAPHY[role] : null;
   if (role && !brand) throw new RangeError(`Unknown brand text role: ${role}`);
   return `${brand?.style === 'italic' ? 'italic ' : ''}${brand?.weight ?? weight} ${size}px ${brand ? `"${brand.family}"` : font}`;
