@@ -25,7 +25,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
   const sections = new Map(), ctx = { kit, menu, ctx: menu.context };
   const parts = () => [...sections.values()].flatMap(section => section.parts);
   const isPhone = () => Boolean(kit.metrics.phonePortrait && !workspace && model.initialFilter !== 'library');
-  let phone, pageOffset, requestedRow = -1;
+  let phone, folded = true, pageOffset, requestedRow = -1;
   function stopInput() { epoch++; const end = cleanup; cleanup = null; end?.(); }
   function startInput(p, input) {
     if (snapshot.queryDisabled || (menu.xr.active && snapshot.typing)) return;
@@ -103,18 +103,19 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       if (!library) FILTERS.forEach(([key, label, icon], i) => {
         const tx = x + (i - (FILTERS.length - 1) / 2) * step;
         const tab = plate(`search-tab-${key}`, tx, first + pitch, Math.min(hit, step - 2), (g, W, H) => {
-          const on = filter === key; rr(g, 1, 1, W - 2, H - 2, 16);
+          const on = filter === key && (!phone || !folded); rr(g, 1, 1, W - 2, H - 2, 16);
           if (on) { g.fillStyle = palette.selectedFill; g.fill(); } else { g.strokeStyle = palette.divider; g.lineWidth = stroke(2); g.stroke(); }
           glyph(g, icon, W / 2, H / 2, ICON / 2, on ? palette.highlight : palette.text);
         }, () => {
-          if (key === filter) return;
+          if (!phone && key === filter) return;
+          if (phone) folded = key === filter && !folded;
           stopInput(); filter = key; offset = 0; replace('filters');
           if (phone) sections.get('results').grid.reflow();
         }, () => snapshot.filters[key].disabled, () => [snapshot.filters[key].disabled], { filterTab: key, iconOnly: true });
         hoverTip(kit, tab, label, { width: 220, height: hit });
       });
       }
-      const facet = () => snapshot.filters[filter], count = facet().options.length;
+      const facet = () => snapshot.filters[filter], count = phone && folded ? 0 : facet().options.length;
       const room = bottom - pad - listTop, fits = count * pitch - gap <= room + .5;
       const visible = Math.max(1, fits ? count : Math.floor((room - hit + .5) / pitch));
       const viewport = { x: x - width / 2, y: listTop, w: width, h: visible * pitch - gap };
@@ -186,12 +187,18 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         actions.loadMore(snapshot.paging.id, owner, undefined);
       }
       const placeEmpty = phone && movingPart(ctx, empty, window, moving);
+      const back = phone && homeV2Chevron(ctx, 'search-back-top', x + (width - hit) / 2,
+        bottom - pad - hit / 2, 'up', true, () => {
+          if (!dead && !removed && !back.disabled && !snapshot.disabled) grid.showTop();
+        }, { size: hit * .45, filled: true });
       const scrollPage = phone ? {
         get prefix() { return sections.get('filters').prefix; },
         get offset() { return pageOffset; },
         set offset(value) { pageOffset = value; },
         viewport: window, emptyHeight: empty.h, footer: snapshot.paging && !actions.loadMore ? pitch : 0,
         place(position, muted, height) {
+          back.hidden = position < window.h;
+          if (disableTarget(menu, back, back.hidden || muted || Boolean(snapshot.disabled))) back.redraw();
           sections.get('filters').placeBindings(-position, muted);
           const y = window.y + this.prefix - position;
           placeEmpty(x, y + empty.h / 2, muted, snapshot.results.length > 0);

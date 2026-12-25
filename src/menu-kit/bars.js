@@ -62,14 +62,16 @@ export function disableTarget(menu, it, disabled) {
 /** Caller-positioned directional control. Vertical list Up/Down controls belong
  * together as a centred pair beneath the list, never beside or above it.
  */
-export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect, { size = 18 } = {}) {
+export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect, { size = 18, filled = false } = {}) {
   const m = metricsFor(kit), targetSize = Math.max(m.TARGET_MIN, size * 2 + strokeWidth(2.5, m)), scale = size / 18;
   const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: targetSize, h: targetSize, depth: 1.8, disabled,
     draw: (g, W, H, item) => {
       const cx = W / 2, cy = H / 2;
       g.strokeStyle = item.disabled ? palette.disabled : palette.text; g.lineWidth = strokeWidth(2.5, m);
       g.lineCap = 'round'; g.lineJoin = 'round';
-      g.beginPath(); g.arc(cx, cy, size, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(cx, cy, size, 0, Math.PI * 2);
+      if (filled) { g.fillStyle = palette.rowFill; g.fill(); }
+      g.stroke();
       const angle = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[direction];
       g.save(); g.translate(cx, cy); g.rotate(angle);
       g.beginPath(); g.moveTo(-4 * scale, -7 * scale); g.lineTo(4 * scale, 0); g.lineTo(-4 * scale, 7 * scale); g.stroke(); g.restore();
