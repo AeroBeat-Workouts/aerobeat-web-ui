@@ -22,9 +22,9 @@ assert.match(provider, /<rect x="0" y="0" width="256" height="256" rx="48" fill=
 assert.deepEqual(brand.BRAND_TYPOGRAPHY, {
   title: { family: 'AeroBeat Michroma', weight: 400, style: 'normal', skewDegrees: -12, simulatedSlant: true },
   mode: { family: 'AeroBeat Exo 2', weight: 600, style: 'italic', skewDegrees: 0, simulatedSlant: false },
-  subtitle: { family: 'AeroBeat Barlow', weight: 300, style: 'normal', skewDegrees: 0, simulatedSlant: false },
+  subtitle: { family: null, weight: 400, style: 'normal', skewDegrees: 0, simulatedSlant: false },
 });
-for (const [role, path] of Object.entries({ title: 'michroma/Michroma-Regular.ttf', mode: 'exo2/Exo2-Italic[wght].ttf', subtitle: 'barlow/Barlow-Light.ttf' })) {
+for (const [role, path] of Object.entries({ title: 'michroma/Michroma-Regular.ttf', mode: 'exo2/Exo2-Italic[wght].ttf' })) {
   assert.equal(brand.BRAND_FONT_URLS[role], new URL(`../src/brand/fonts/${path}`, import.meta.url).href);
 }
 assert.match(await readFile(resolve(repo, 'src/menu-kit/index.js'), 'utf8'), /export \{[^}]*\bBRAND_PROVIDER_LOGO_URL\b[^}]*\} from '\.\.\/brand\/index\.js';/, 'Existing menu-kit entry re-exports provider URL');
@@ -121,12 +121,12 @@ try {
   await page.screenshot({path:resolve(evidence,'built-brand-candidate.png'),fullPage:true});
   await writeFile(resolve(evidence,'result.json'),JSON.stringify(result,null,2)+'\n');
   assert.equal(result.samePromise,true);
-  assert.equal(result.faces.length,3);assert.ok(result.faces.every(face=>face.status==='loaded'));
+  assert.equal(result.faces.length,2);assert.ok(result.faces.every(face=>face.status==='loaded'));
   for(const row of result.records){assert.equal(row.loaded,true);assert.ok(row.ink>0);assert.equal(row.edge,0);assert.notEqual(row.width,row.fallbackWidth);assert.equal(row.paint.font,row.canonicalFont);assert.ok(row.bounds.left>=0&&row.bounds.right<=1000&&row.bounds.top>=0&&row.bounds.bottom<=100);assert.ok(Math.abs(row.paint.matrix[2]-(row.role==='title'?Math.tan(-12*Math.PI/180):0))<1e-7,'Canvas float matrix round-trip preserves selected slant');}
   assert.equal(result.bodyBefore,result.bodyAfter);assert.equal(result.boundFont,'Arial');assert.equal(result.bodyPaint,result.expectedBodyFont);
   for(const row of result.logos){assert.ok(row.ink>0);assert.equal(row.differentPixels,0);}
   assert.ok(requests.every(url=>url.startsWith(`http://127.0.0.1:${server.address().port}/`)||url.startsWith('data:')));
   assert.deepEqual(errors,[]);
-  console.log('PASS built public brand boundary:3 real loaded local faces, actual Canvas roles/slant/ink/bounds, body retention,6 original-SVG16/32 comparisons=0%; no errors/external requests. Candidate only; actual mock/game/physical/family fidelity remain separate.');
+  console.log('PASS built public brand boundary:2 real loaded local faces, actual Canvas roles/slant/ink/bounds, body retention,6 original-SVG16/32 comparisons=0%; no errors/external requests. Candidate only; actual mock/game/physical/family fidelity remain separate.');
   console.log(JSON.stringify(result,null,2));
 } finally {await browser?.close();await new Promise(done=>server.close(done));}

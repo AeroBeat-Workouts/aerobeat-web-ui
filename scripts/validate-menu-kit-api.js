@@ -269,7 +269,7 @@ assert.equal(api.clipped(canvas, 'abcdef', 40, 18), 'abc…');
   for (const role of Object.values(brand.BRAND_TYPOGRAPHY)) assert.ok(Object.isFrozen(role));
   assert.equal(api.textFont({ size: 38, role: 'title' }), '400 38px "AeroBeat Michroma"');
   assert.equal(api.textFont({ size: 38, role: 'mode' }), 'italic 600 38px "AeroBeat Exo 2"');
-  assert.equal(api.textFont({ size: 25, role: 'subtitle' }), '300 25px "AeroBeat Barlow"');
+  assert.equal(api.textFont({ size: 25, role: 'subtitle' }), `400 25px ${api.FONT}`);
   assert.throws(() => api.textFont({ size: 38, role: 'body' }), /Unknown brand/);
   api.T(canvas, 'FLOW', 0, 50, { role: 'mode' });
   assert.equal(canvas.font, api.textFont({ size: api.BODY, role: 'mode' }));
@@ -300,9 +300,9 @@ assert.equal(api.clipped(canvas, 'abcdef', 40, 18), 'abc…');
   assert.equal(first, concurrent);
   await first;
   assert.equal(brand.loadBrandFonts(doc), first);
-  assert.equal(loaded.length, 3); assert.equal(registered.size, 3);
+  assert.equal(loaded.length, 2); assert.equal(registered.size, 2);
   assert.deepEqual(loaded.map(face => [face.family, face.descriptors.style, face.descriptors.weight]), [
-    ['AeroBeat Michroma', 'normal', '400'], ['AeroBeat Exo 2', 'italic', '100 900'], ['AeroBeat Barlow', 'normal', '300']]);
+    ['AeroBeat Michroma', 'normal', '400'], ['AeroBeat Exo 2', 'italic', '100 900']]);
   assert.ok(loaded.every(face => face.source.startsWith('url("file:')));
   await assert.rejects(brand.loadBrandFonts({}), /Brand fonts require/);
   assert.equal(new URL(brand.BRAND_LOGO_URL).pathname.endsWith('/src/brand/01-wrist-trace.svg'), true);
@@ -6035,7 +6035,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const disc = centered.shapes.find(shape => shape.op === 'fill' && shape.color === api.palette.panelFill && shape.path[0]?.kind === 'arc'); assert.ok(disc);
                 assert.deepEqual(disc.path[0].p, [ring.w / 2, ring.h / 2]); assert.ok(tx >= 0 && ty >= 0 && tx + glyphW <= ring.w && ty + glyphH <= ring.h && Math.hypot(glyphW / 2, glyphH / 2) < disc.path[0].r, 'Entire canonical glyph bounds fit within centered fill disc');
                 assert.equal(header.text[1].color, profile === 'vr' ? api.palette.text : api.palette.mutedText, 'F2 Calibration VR subtitle uses readable primary ink; non-VR muted ink unchanged');
-                if (profile === 'vr') { assert.ok([...header.text, ...painted(status).text].every(t => t.size >= m.TEXT_MIN), 'Actual VR center-panel header/subtext/status ink never falls below Quest profile TEXT_MIN'); assert.equal(header.text[1].font, '300 38px "AeroBeat Barlow"', 'VR calibration-header supplied subtitle now uses existing BODY38 for readability, not a global floor reduction'); }
+                if (profile === 'vr') { assert.ok([...header.text, ...painted(status).text].every(t => t.size >= m.TEXT_MIN), 'Actual VR center-panel header/subtext/status ink never falls below Quest profile TEXT_MIN'); assert.equal(header.text[1].font, `400 38px ${api.FONT}`, 'VR calibration-header supplied subtitle uses the menu font at existing BODY38 for readability, not a global floor reduction'); }
                 const captionTicks = updates.size, captionCalls = calls.length, captioned = api.calibrationPanel({ kit: scoped, state: { input: profile === 'vr' ? 'vr' : 'camera' } }, { name: 'calibration-legacy-caption-test', title: '', subtitle: '', caption: true });
                 try {
                   const legacy = painted(captioned.ring), [xs, ys, xx, yy] = legacy.artTransforms[0]; assert.equal(legacy.artTransforms.length, 1);
@@ -6063,9 +6063,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 // Root467-confirmed BOTH-HANDS host copy only, never a producer
                 // default or an inference about one-handed controller input.
                 const confirmedPrompt = { ...model, subtitle: 'Hold your controllers out to the sides in a T-pose. No buttons are required.' }; s.update(confirmedPrompt);
-                const confirmedInk = painted(find('calibration-header')).text.filter(t => t.font.startsWith('300 ')); assert.equal(confirmedInk.map(t => t.value).join('').replace(/\s+/g, ''), confirmedPrompt.subtitle.replace(/\s+/g, '')); assert.ok(confirmedInk.every(t => t.size === subtitleSize && t.size >= m.TEXT_MIN), 'Confirmed supplied pose/no-buttons instruction retains actual native role/floor'); walk(); identical({ ...confirmedPrompt }); assert.equal(calls.length, promptCount);
+                const confirmedInk = painted(find('calibration-header')).text.filter(t => t.font.startsWith('400 ')); assert.equal(confirmedInk.map(t => t.value).join('').replace(/\s+/g, ''), confirmedPrompt.subtitle.replace(/\s+/g, '')); assert.ok(confirmedInk.every(t => t.size === subtitleSize && t.size >= m.TEXT_MIN), 'Confirmed supplied pose/no-buttons instruction retains actual native role/floor'); walk(); identical({ ...confirmedPrompt }); assert.equal(calls.length, promptCount);
                 const fullPrompt = { ...model, subtitle: 'HOST supplied instruction ' + 'UNBROKEN-INSTRUCTION-TOKEN'.repeat(9) }; stage(fullPrompt);
-                const completePrompt = painted(find('calibration-header')).text.filter(t => t.font.startsWith('300 ')); assert.equal(completePrompt.map(t => t.value).join('').replace(/\s+/g, ''), fullPrompt.subtitle.replace(/\s+/g, '')); assert.ok(completePrompt.every(t => t.size >= m.TEXT_MIN), 'Actual supplied VR prompt retains existing TEXT_MIN floor');
+                const completePrompt = painted(find('calibration-header')).text.filter(t => t.font.startsWith('400 ')); assert.equal(completePrompt.map(t => t.value).join('').replace(/\s+/g, ''), fullPrompt.subtitle.replace(/\s+/g, '')); assert.ok(completePrompt.every(t => t.size >= m.TEXT_MIN), 'Actual supplied VR prompt retains existing TEXT_MIN floor');
                 walk(); identical({ ...fullPrompt }); assert.equal(calls.length, promptCount, 'Instruction publication/paging never creates input or calibration outcome'); assert.equal(animations.size, 0); assert.equal(find('tpose-ring').progress, model.progress); assert.notEqual(find('tpose-ring').done, true);
                 long = { ...model, title: 'HOSTTITLETOKEN'.repeat(24), subtitle: 'Supplied subtitle prose '.repeat(28), status: 'HOSTSTATUSTOKEN'.repeat(18) }; stage(long); assert.ok(painted(find('calibration-header')).text.filter(t => t.font.startsWith('700 ')).every(t => t.size === titleSize), 'F2 long Calibration heading wraps without shrinking'); walk(); const longNotice = { ...noticeModel, title: 'Supplied title '.repeat(20), subtitle: 'HOSTSUBTITLETOKEN'.repeat(24), notice: 'HOSTNOTICETOKEN'.repeat(32), noticeAction: { ...noticeModel.noticeAction, label: 'Supplied host action label '.repeat(3) } }; stage(longNotice); walk(); identical({ ...longNotice, noticeAction: { ...longNotice.noticeAction } }); stage(long);
                 replacements = [{ ...model, title: 'Replacement host heading '.repeat(20), locked: true }, { ...xrNotice, title: 'Replacement host heading '.repeat(20) }];
@@ -6259,8 +6259,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const titleSize = m.H1, subtitleSize = m.BODY, labelSize = m.H2;
                 const header = paint(find('setup-header')).text;
                 assert.ok(header.filter(t => t.font.startsWith('700 ')).every(t => t.size === titleSize), 'Setup H1 title across profiles');
-                assert.ok(header.filter(t => t.font.startsWith('300 ')).every(t => t.size === subtitleSize), 'Setup BODY subtitle across profiles');
-                assert.ok(header.filter(t => t.font.startsWith('300 ')).every(t => t.color === (profile === 'vr' ? api.palette.text : api.palette.mutedText)), 'F2 Setup VR subtitle uses readable primary ink; non-VR muted ink unchanged');
+                assert.ok(header.filter(t => t.font.startsWith('400 ')).every(t => t.size === subtitleSize), 'Setup BODY subtitle across profiles');
+                assert.ok(header.filter(t => t.font.startsWith('400 ')).every(t => t.color === (profile === 'vr' ? api.palette.text : api.palette.mutedText)), 'F2 Setup VR subtitle uses readable primary ink; non-VR muted ink unchanged');
                 assert.equal(header[0].y, 62 + (titleSize - m.H3) * .95, 'F2 header baseline keeps enlarged title ink inside native viewport');
                 copy(find('setup-header'), source.title + (source.subtitle ?? ''));
                 for (const [name, value] of source.view === 'input' ? source.choices.map(choice => [`setup-${choice.id}`, choice]) : source.view === 'vr' ? [['enter-vr', source.entry]] : []) {
