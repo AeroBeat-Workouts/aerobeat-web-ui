@@ -534,7 +534,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       // Author each shared section in document coordinates. Only the outer
       // viewport scrolls vertically, including every row of the selected feed.
       BAND_H = snapshot.feed.status === 'ready' && snapshot.rows.some(r => r.cards.length)
-        ? Math.min(page.h, w + 200) + (TARGET_MIN + TARGET_GAP) / 2 : 440;
+        ? Math.min(page.h, w + 200 + (TARGET_MIN + TARGET_GAP) / 2) : 440;
       workouts(w);
       BAND_TOP += BAND_H + TARGET_GAP;
       BAND_H = 660;
