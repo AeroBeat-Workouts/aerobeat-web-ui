@@ -380,11 +380,13 @@ try {
   }
   for (const [width, height, narrow] of [[390, 844, true], [560, 1000, true], [599, 1000, true],
     [600, 1000, true], [601, 1000, true], [768, 1024, true], [800, 900, true], [900, 900, true], [1024, 768, true],
-    [1049, 1000, true], [1050, 1000, true], [1066, 900, true], [1067, 900, false], [1280, 800, false], [1600, 900, false],
-    [1199, 2000, true], [1200, 2000, false], [1800, 600, true], [1800, 667, false]]) {
+    [844, 390, true], [568, 320, true], [899, 900, true], [901, 900, true], [1280, 800, false], [1600, 900, false],
+    [1066, 667, true], [1067, 667, false], [1067, 666, true], [1200, 1200, false], [1200, 1201, true],
+    [1199, 2000, true], [1200, 2000, true], [1800, 600, true], [1800, 667, false]]) {
     globalThis.innerWidth = width; globalThis.innerHeight = height;
     assert.equal(api.isNarrow(menu), narrow, `Composition for ${width}x${height}`);
     assert.equal(api.menuMetrics(menu).id, narrow ? 'mobile' : 'desktop');
+    assert.equal(Boolean(api.menuMetrics(menu).phonePortrait), narrow);
     assert.equal(api.menuMetrics(menu, 'mobile').id, 'mobile', 'Explicit phone profile still wins on tablets');
     if (width === 768 || width === 800) {
       assert.equal(api.menuLayout(menu).width, 648, 'Small rendered desktop type switches to the existing mobile frame');
@@ -400,7 +402,7 @@ try {
     const sharedBars = api.buildHomeV2Bars({ kit, menu });
     assert.equal(sharedBars.find(part => part.name === 'v2-nav-bg').w, narrow ? 600 : 760, 'Bars follow the shared breakpoint');
   }
-  for (const [width, height] of [[768, 1024], [900, 900], [1024, 768], [1280, 600]]) {
+  for (const [width, height] of [[768, 1024], [900, 901], [800, 900], [900, 1280]]) {
     globalThis.innerWidth = width; globalThis.innerHeight = height;
     const layout = api.menuLayout(menu), ready = api.readyPanel({ kit });
     assert.equal(layout.height, 1000, `${width}x${height}: mobile retains its minimum frame height`);
@@ -413,8 +415,8 @@ try {
     assert.ok(ready.continue.y + ready.continue.h / 2 <= layout.footerY + layout.footerH / 2);
     ready.burst.alive = false; // Do not start the delayed celebration after this fixture ends.
   }
-  globalThis.innerWidth = 1200; globalThis.innerHeight = 2000;
-  assert.equal(api.isNarrow(menu), false, 'Aspect breakpoint stays strict at0.6 when desktop minimum text remains legible');
+  globalThis.innerWidth = 1200; globalThis.innerHeight = 1200;
+  assert.equal(api.isNarrow(menu), false, 'Square viewports use desktop');
   assert.equal(api.menuLayout(menu, { viewport: { width: 768, height: 1024 } }).profile, 'mobile', 'Pure layout selects from its supplied viewport, not browser globals');
   assert.equal(api.menuLayout(menu, { profile: 'desktop', viewport: { width: 768, height: 1024 } }).profile, 'desktop', 'Explicit profiles still override automatic selection');
   assert.equal(api.menuLayout({ xr: { active: true } }, { viewport: { width: 768, height: 1024 } }).profile, 'vr', 'XR retains VR on small viewports');
@@ -631,13 +633,18 @@ try {
   const tanBase = Math.tan(110 * Math.PI / 360) * (390 / 844 / 1.6);
   cleanup.tick();
   assert.equal(fov, 2 * Math.atan(tanBase * 0.648 / (390 / 844)) * 180 / Math.PI);
-  for (const [width, height] of [[768, 1024], [900, 900], [1024, 768], [1280, 600]]) {
+  for (const [width, height] of [[768, 1024], [900, 901], [800, 900], [900, 1280]]) {
     globalThis.innerWidth = width; globalThis.innerHeight = height; cleanup.tick();
     const layout = api.menuLayout(framedMenu);
     const viewHeight = 1000 * Math.tan(fov * Math.PI / 360) / tanBase;
     assert.ok(viewHeight + 1e-8 >= layout.height, `${width}x${height}: actual framing FOV fits the mobile height`);
     assert.ok(viewHeight * width / height + 1e-8 >= layout.width, `${width}x${height}: actual framing FOV fits the mobile width`);
-    assert.ok(layout.metrics.TEXT_MIN * height / viewHeight >= 12, 'Requested tablet/short-wide cases retain readable minimum text');
+    assert.ok(layout.metrics.TEXT_MIN * height / viewHeight >= 12, 'Portrait tablets retain readable minimum text');
+  }
+  for (const [width, height] of [[1067, 667], [1200, 1200], [1100, 720], [1280, 800]]) {
+    globalThis.innerWidth = height - 1; globalThis.innerHeight = height; cleanup.tick();
+    globalThis.innerWidth = width; cleanup.tick();
+    assert.equal(fov, 2 * Math.atan(tanBase * Math.max(1, 1.6 / (width / height))) * 180 / Math.PI, 'Leaving portrait restores desktop framing');
   }
   globalThis.innerWidth = 390; globalThis.innerHeight = 844; cleanup.tick();
   assert.equal(fov, 2 * Math.atan(tanBase * 0.648 / (390 / 844)) * 180 / Math.PI, 'Tall-phone framing is unchanged');

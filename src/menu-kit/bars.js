@@ -110,11 +110,11 @@ export function headerToast(kit, W, H, m) {
   };
 }
 
-export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
+export function header({ kit }, narrow, { account = {}, utilities = [], reserveEnd = 0 } = {}) {
   const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY, H = layout.headerH;
   const utilityStride = utilitySize(m) + m.TARGET_GAP;
   const utilityWidth = utilities.length ? utilities.length * utilityStride + INNER : 0;
-  const profileWidth = W - utilityWidth;
+  const profileWidth = W - utilityWidth - reserveEnd;
   const notice = headerToast(kit, W, H, m);
   const out = [part(kit, 'v2-header-bg', 800, y, W, H, notice.draw, null, { pitchDegrees: 45 }),
     part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, H, (g, width) => {
@@ -148,14 +148,15 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
 /** Existing native header slots, without the account plate or header background.
  * The host owns placement lifetime/reveal/removal, just as for header() parts.
  */
-export function headerUtilities({ kit }, utilities = []) {
-  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY;
+export function headerUtilities({ kit }, utilities = [], menuY) {
+  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = menuY ?? layout.headerY;
   const utilityStride = utilitySize(m) + m.TARGET_GAP, out = [];
   // Legacy rows stay live until explicit publication replaces our slot; never patch host rows.
   const liveUtilities = utilities.slice();
   liveUtilities.forEach((utility, i) => {
     const target = utilitySize(m), icon = barIcon(m);
-    const x = 800 + W / 2 - INNER - target / 2 - (utilities.length - 1 - i) * utilityStride;
+    const x = menuY == null ? 800 + W / 2 - INNER - target / 2 - (utilities.length - 1 - i) * utilityStride
+      : 800 + (i - (utilities.length - 1) / 2) * (W - 2 * INNER) / utilities.length;
     const item = part(kit, `v2-utility-${utility.id}`, x, y, target, target, (g, w, h, it) => {
       const utility = liveUtilities[i];
       if (utility.selected && !it.locked) {
@@ -166,7 +167,9 @@ export function headerUtilities({ kit }, utilities = []) {
       if (utility.icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text, icon);
       else glyph(g, utility.icon, w / 2, h / 2, icon / 2, palette.text);
     }, utility.onSelect ? (part, input) => liveUtilities[i].onSelect?.(part, input) : undefined,
-    { kind: 'plate', noMat: true, depth: 1.8, locked: Boolean(utility.locked), disabled: Boolean(utility.disabled) });
+    { kind: 'plate', noMat: true, depth: menuY == null ? 1.8 : 1.5,
+      ...(menuY == null ? {} : { panel: false, cropInShader: true, order: 202 }),
+      locked: Boolean(utility.locked), disabled: Boolean(utility.disabled) });
     out.push(item);
     // Read the live icon so persistent mode buttons retain their native VR copy.
     const tip = () => {
@@ -290,49 +293,87 @@ export function bottom(ctx, narrow, options = {}) {
   if (rows.length) unsubscribe = kit.onDispose(dispose);
   return Object.assign(footer, { closeMore, isMoreOpen, dispose, layout });
 }
-// Portrait Home keeps the header reachable while the body scrolls. The same
-// native popup as More owns input exclusion, lock routing and target cleanup.
+// Reveal a single sheet below the fixed account header. The page keeps its scroll and artwork.
 function phoneBars(ctx, account, utilities, navigation) {
   const { kit } = ctx, m = metricsFor(kit), layout = layoutFor(kit);
   const { headerY: y, headerH: H, centre: { w: W } } = layout;
-  const notice = headerToast(kit, W, H, m), live = utilities.map(u => ({ ...u }));
-  let popup, disposed = false;
-  const isMoreOpen = () => Boolean(popup?.isOpen());
-  const closeMore = () => popup?.close();
-  const background = part(kit, 'v2-header-bg', 800, y, W, H, g => {
-    if (!notice.draw(g)) text(g, 'AEROBEAT', INNER, H / 2 + m.H1 * .36, { role: 'title', size: m.H1, max: W - H - 2 * INNER });
-  });
+  const live = utilities.map(u => ({ ...u }));
+  const top = y + H / 2, row = m.TARGET_MIN, stride = row + m.TARGET_GAP;
+  // Seven links and one tools row fit even the shortest 1000-unit phone frame.
+  const divider = INNER + NAV_ITEMS.length * stride - m.TARGET_GAP + INNER;
+  const height = divider + INNER + row + INNER;
+  let icons, dim, disposed = false, open = false, progress = 0;
+  const isMoreOpen = () => open;
+  const headerParts = header(ctx, true, { account, reserveEnd: H + m.TARGET_GAP });
   const anchor = part(kit, 'v2-hamburger', 800 + W / 2 - H / 2, y, H, H, g => {
     g.strokeStyle = isMoreOpen() ? palette.highlight : palette.text;
     g.lineWidth = 6; g.lineCap = 'round'; g.beginPath();
-    for (const offset of [-15, 0, 15]) {
-      g.moveTo(H / 2 - 22, H / 2 + offset); g.lineTo(H / 2 + 22, H / 2 + offset);
+    for (const offset of open ? [-20, 20] : [-15, 0, 15]) {
+      g.moveTo(H / 2 - 22, H / 2 + offset); g.lineTo(H / 2 + 22, H / 2 + (open ? -offset : offset));
     }
     g.stroke();
   }, toggle, { kind: 'plate', noMat: true });
-  const bars = [background, anchor];
-  notice.bind([background, anchor]);
+  headerParts.push(anchor);
+  const bars = [...headerParts];
+  // Keep every overlay plate outside the retained page's panel draw group.
+  const sheet = { kind: 'plate', panel: false, noMat: true, cropInShader: true, depth: 1.5, order: 202 };
+  function mount() {
+    const below = 500 + layout.height / 2 - top - height;
+    dim = part(kit, 'v2-phone-dim', 800, top + height + below / 2, layout.width, below, (g, w, h) => {
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, w, h);
+    }, closeMore, { kind: 'plate', panel: false, noMat: true, depth: 1.55, order: 200 });
+    const panel = part(kit, 'v2-phone-menu', 800, top + height / 2, W, height, g => {
+      fillPanel(g, W, height);
+      g.fillStyle = palette.highlight;
+      g.fillRect(INNER, divider, W - 2 * INNER, strokeWidth(2, m));
+    }, undefined, { ...sheet, order: 201 });
+    const links = NAV_ITEMS.map(({ key, label, icon }, i) => part(kit, `v2-nav-${key}`, 800,
+      top + INNER + i * stride + row / 2, W - 2 * INNER, row, (g, w, h) => {
+        const selected = navigation.selected === key, ink = selected ? palette.highlightText : palette.text;
+        if (selected) rowBackground(g, w, h);
+        navIcon(g, icon, INNER + m.ICON / 2, h / 2, ink, m);
+        text(g, label, INNER * 2 + m.ICON, h / 2 + m.BODY * .32, { size: m.BODY, color: ink });
+      }, () => { closeMore(); navigation.onSelect?.(key); }, sheet));
+    icons = headerUtilities(ctx, live.map(u => ({ ...u, onSelect: u.onSelect && ((item, input) => {
+      closeMore(); u.onSelect?.(item, input);
+    }) })), top + divider + INNER + row / 2);
+    bars.push(dim, panel, ...links, ...icons);
+  }
+  function unmount() {
+    kit.menu.app.off('update', tick);
+    if (!icons) return;
+    icons = null;
+    for (const item of bars.splice(headerParts.length)) kit.remove(item);
+    kit.limitInputTo(null);
+  }
+  // One eased clip edge across all plates. No canvas repaint or layout during the tween.
+  function tick(dt) {
+    const step = kit.reducedMotion ? 1 : dt / .2;
+    progress = open ? Math.min(1, progress + step) : Math.max(0, progress - step);
+    if (!open && !progress) return unmount();
+    dim.fade = 1 - (1 - progress) ** 3;
+    const edge = top + height * dim.fade;
+    for (let i = headerParts.length + 1; i < bars.length; i++) {
+      const item = bars[i];
+      item.setCrop([-4, -4, item.w + 4, edge - item.y + item.h / 2], [0, 0, 0, 0]);
+    }
+    if (progress === 1 && open) {
+      kit.menu.app.off('update', tick);
+      kit.limitInputTo([anchor, ...bars.slice(headerParts.length)]);
+    }
+  }
   function toggle() {
     if (disposed) return;
-    if (isMoreOpen()) return closeMore();
-    const rows = [{ key: 'account', name: 'v2-top-bar', get label() { return account.label || 'Account'; } },
-      ...NAV_ITEMS.map(({ key, label }) => ({ key, label, name: `v2-nav-${key}` })),
-      ...live.map(u => ({ key: u.id, name: `v2-utility-${u.id}`, locked: u.locked, disabled: u.disabled,
-        get label() { return u.tip ?? ({ fullscreen: 'Fullscreen', headset: 'Enter VR', exitvr: 'Exit VR', volume: 'Volume' })[u.icon]; } }))];
-    popup = modalPopup(ctx, { name: 'v2-phone-menu', rows, columns: 2, w: W, y: layout.centre.y,
-      labelSize: m.BODY, selected: navigation.selected, keepTargets: [anchor.id],
-      onSelect(key, item, input) {
-        if (key === 'account') return account.onSelect?.(item, input);
-        const utility = live.find(u => u.id === key);
-        if (utility) return utility.onSelect?.(item, input);
-        navigation.onSelect?.(key);
-      },
-      onClose() { bars.splice(2); popup = null; if (!disposed) anchor.redraw(); },
-    });
-    // The host updates account and surroundings by native part name.
-    bars.push(...popup.parts); anchor.redraw();
+    open = !open;
+    if (!icons) kit.batch(mount);
+    anchor.redraw();
+    kit.limitInputTo([anchor]);
+    kit.menu.app.off('update', tick);
+    kit.menu.app.on('update', tick);
+    tick(0);
   }
-  const dispose = () => { disposed = true; closeMore(); unsubscribe(); };
+  function closeMore() { if (open) toggle(); }
+  const dispose = () => { disposed = true; open = false; unmount(); unsubscribe(); };
   const unsubscribe = kit.onDispose(dispose);
   return Object.assign(bars, { layout, closeMore, isMoreOpen, dispose, update(patch = {}) {
     if (Object.hasOwn(patch, 'selected')) { navigation.selected = patch.selected; closeMore(); }
@@ -340,12 +381,9 @@ function phoneBars(ctx, account, utilities, navigation) {
       const utility = live.find(u => u.id === change.id);
       if (!utility) continue;
       Object.assign(utility, change);
-      const item = bars.find(p => p.name === `v2-utility-${change.id}`);
-      if (!item) continue;
-      item.locked = Boolean(utility.locked);
-      if (Object.hasOwn(change, 'disabled')) disableTarget(kit.menu, item, Boolean(change.disabled));
-      item.redraw();
     }
+    headerParts.update(patch);
+    icons?.update({ utilities: (patch.utilities ?? []).map(({ onSelect, ...state }) => state) });
   } });
 }
 export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect, ...footerOptions } = {}) {

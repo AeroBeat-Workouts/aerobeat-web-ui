@@ -68,7 +68,7 @@ The focused producer check is `npm run check:brand:browser`. Build without launc
 
 ## Portrait phone Home
 
-On touch phones up to 600 CSS pixels wide in portrait, scroll down from the playlist and carousel to see My Goal and Community. On Search, scroll from the field and filters down to results. Home and Search share an upper-right menu for account, navigation and device controls. Tap it again to dismiss. The other layouts keep their existing bars.
+In portrait or a small window, scroll down from the playlist and carousel to see My Goal and Community. On Search, scroll from the field and filters down to results. Home and Search show your account in the header. Tap the upper-right menu to expand navigation links and device controls over the page. Tap × or the dimmed area to close without losing your place.
 
 ## Home progress
 
@@ -312,7 +312,7 @@ The flat canvas helper paints the canonical front-frame recipe; it does not simu
 
 ### Device profiles and shared layout
 
-The shared kit separates MOBILE, DESKTOP and VR. Coordinator434's December 8 amendment selects MOBILE in flat mode when aspect < 0.6 **or** fitting the DESKTOP frame would render its 18-design-pixel minimum text below 12 CSS pixels. Thus 768×1024, 900×900 and 1024×768 use MOBILE; 1280×800 uses DESKTOP. Automatic XR selection stays VR. Explicit profiles still override automatic selection. Import profile values instead of copying numbers into screens or lint:
+The shared kit separates MOBILE, DESKTOP and VR. In flat mode, taller-than-wide viewports always use MOBILE. Square and landscape viewports use DESKTOP when at least 1067 CSS pixels wide and 667 high. Smaller windows use MOBILE to keep desktop text from falling below 12 CSS pixels. Automatic XR selection stays VR. Explicit profiles still override automatic selection. Import profile values instead of copying numbers into screens or lint:
 
 ```js
 import { createKit, SIZE_PROFILES, STROKE_MIN, menuLayout } from '@aerobeat/web-ui/menu-kit';
