@@ -169,6 +169,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
         const signature = () => [JSON.stringify({ ...read(), artwork: undefined }), read().artwork];
         const it = kit.add({ kind: 'plate', noMat: true, panel, name: initialNode.key, x: initialNode.x,
           y: geo.top + initialNode.top + initialNode.h / 2, w: initialNode.w, h: initialNode.h, depth: 1.7,
+          paintOnShow: true, // movingPart below does the first paint.
           draw: (g, W, H) => {
             const node = read();
             if (node.fill) { rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill(); }
