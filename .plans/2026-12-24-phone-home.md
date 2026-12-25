@@ -2,7 +2,7 @@
 
 In progress · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Next: verify the published Home as Guest on Cookie slot 1, then send Moto instructions to bb75. Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
+Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Home passed installed Guest verification. Next: Search, then Preview as separate Latest Game steps. Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
 
 1. aerobeat-web-assembly-p1yzv: isolate current UI, coordinate pins and maintain the existing desktop and VR baseline.
 2. aerobeat-web-assembly-pxfit: compose Home from shared parts in one full-width phone scroll. p1yzv: give phones a logo and hamburger with both bars' actions. Leave other sizes, gameplay and XR unchanged.
@@ -16,6 +16,12 @@ Chip built assembly bf09d329 with UI 802b2454 before and df4facb0 after. Chromiu
 
 Moving scenery varied between captures. With native reduced motion, desktop and repeated headset left-eye captures matched all 1,600,000 pixels. The first headset candidate varied by one green level on two goal numeral edges. See phone-proof-driver/{retest,multi,runtime,still,variance,again}.log and results under the AeroBeat workspace. At 6:17 PM ET bb75 gave GO; sent 81cf the separate Latest-only step after gloves. Waiting on publication; do not treat local fixtures as installed proof.
 
-Publisher 81cf requested a new base. The current Home candidate is ae117c9b after 6ddo6 Search (cb68af8f), not df4facb0. On assembly 08ac1ec2, both widths again passed 9/9 and multi-playlist gestures passed 4/4. Desktop and the repeated headset frame matched exactly. The initial headset diff showed only active pointer rays. See stack.log and stack-repeat.log. Reviewer 6a95cfb1-088a-4c7c-910b-874f8ee1942e gave GO. The offline fixture proves Search navigation only, not results. At 6:26 PM ET bb75 approved and 81cf received the revised queue request. Wait for the installed build notice before running the Guest test on Cookie.
+Publisher 81cf requested a new base. The current Home candidate is ae117c9b after 6ddo6 Search (cb68af8f), not df4facb0. On assembly 08ac1ec2, both widths again passed 9/9 and multi-playlist gestures passed 4/4. Desktop and the repeated headset frame matched exactly. The initial headset diff showed only active pointer rays. See stack.log and stack-repeat.log. Reviewer 6a95cfb1-088a-4c7c-910b-874f8ee1942e gave GO. The offline fixture proves Search navigation only, not results. At 6:26 PM ET bb75 approved and 81cf received the revised queue request. The publisher combined the approved phone steps on Latest Game 9144c5b2 with UI ae117c9b. At 9:19 PM ET Cookie slot 1 passed the installed Guest test in 412×810 Chromium: Setup, workout, swipe to stats and community, menu dismiss/reopen and Search with live results. See phone-proof-driver/installed-9144c5b2. Moto steps sent. Closed p1yzv and pxfit; physical phone feedback remains welcome.
+
+## Next screens (bb75, 9:19 PM ET)
+
+- In progress: aerobeat-web-assembly-d2v83 Search. Reuse the Home header and hamburger, remove the phone footer and stack filters and results in a single scroll. Preserve the keyboard fixes, access to actions and result loading. Compare against UI ae117c9b on 9144c5b2. Tracker keys search-phone, search-flat, search-xr, search-latest.
+- Pending: aerobeat-web-assembly-be65s song detail/Preview. After Search ships, repeat with Preview's own panels and actions against that baseline. Tracker keys preview-phone, preview-flat, preview-xr, preview-latest.
+- For each screen, test real builds at Moto and 320 px, match desktop and headset pixels, obtain a fresh review and Coordinator GO, then queue a separate Latest step with 81cf. Verify installed Guest, document results, update README and push. No other channels.
 
 References: assembly verification standard (Nov 30), release process (Dec 1), UI approved-baseline. No new framework or feature flag.
