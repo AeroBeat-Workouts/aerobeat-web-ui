@@ -4,13 +4,14 @@ import { onboardingPanel, T, FONT, textFont, rr, glyph, palette, strokeWidth, di
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 export const MOUSE_WORKOUT_NOTICE = 'You can’t start a workout with a mouse. Everything else in AeroBeat is available.';
+export const TOUCH_WORKOUT_NOTICE = 'You can’t start a workout with touch. Everything else in AeroBeat is available.';
 
 /**
  * Hosts report which routes they can open, not whether permission was granted.
- * @param {{available:readonly string[],input?:string|null,handle?:string|null,lockedInput?:string|null,busy:boolean,arEnabled?:boolean}} state
+ * @param {{available:readonly string[],input?:string|null,handle?:string|null,lockedInput?:string|null,busy:boolean,arEnabled?:boolean,shown?:readonly string[],touch?:boolean}} state
  * @returns {import('./setup-contracts.js').SetupInputModel}
  */
-export function setupInputModel({ available, input, handle, lockedInput, busy, arEnabled }) {
+export function setupInputModel({ available, input, handle, lockedInput, busy, arEnabled, shown, touch }) {
   const name = handle?.split('#')[0];
   /** @param {'webcam'|'vr'|'mouse'} id @param {string} label */
   function choice(id, label) {
@@ -27,9 +28,12 @@ export function setupInputModel({ available, input, handle, lockedInput, busy, a
     choices.push({ ...ar, id: 'ar', selected: input === 'ar', disabled: ar.disabled || !arEnabled,
       detail: arEnabled ? ar.detail : 'Pro only' });
   }
-  choices.push(choice('mouse', 'Mouse'));
+  // Phones and tablets call the same menu-only choice Touch.
+  choices.push(touch ? { ...choice('mouse', 'Touch'), touch: true } : choice('mouse', 'Mouse'));
+  const offered = shown ? choices.filter(value => shown.includes(value.id)) : choices;
   return { view: 'input', title: name ? `Welcome Back, ${name}` : 'Welcome To AeroBeat',
-    subtitle: null, busy, disabled: false, account: null, choices };
+    subtitle: null, busy, disabled: false, account: null, choices: offered,
+    showAll: offered.length < choices.length ? { label: 'Show all options', available: true, disabled: false } : null };
 }
 
 const same = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
@@ -75,7 +79,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         detail.length ? detailY + (detail.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3 : 0);
       return { type: 'card', name, action, id: value.id, index, label, detail, detailY, labelSize,
         w, h: Math.max(m.TARGET_MIN, baseH, (copyEnd + 8) / .62),
-        icon: value.id === 'ar' ? 'show-surroundings' : value.kind === 'mouse' ? 'mouse' : value.kind === 'webcam' ? 'webcam' : 'headset' };
+        icon: value.id === 'ar' ? 'show-surroundings' : value.kind === 'mouse' ? (value.touch ? 'touch' : 'mouse') : value.kind === 'webcam' ? 'webcam' : 'headset' };
     }
     function button(name, action, value, w, baseH) {
       let size = m.BODY, icon = action === 'camera' && value.kind === 'allowCamera' ? 'webcam' : null;
@@ -95,11 +99,16 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     if (s.view === 'input') {
       const narrow = m.id === 'mobile', columns = narrow ? 1 : Math.max(2, s.choices.length);
       const w = (inner - (columns - 1) * gap) / columns;
+      const more = s.showAll ? button('setup-show-all', 'showAll', s.showAll, Math.min(420, inner), 75) : null;
+      // Keep the cards and Show all options on one page where they fit.
+      const rows = Math.ceil(s.choices.length / columns), bottom = c.h - 24 - (more ? more.h + gap : 0);
+      const fit = more ? (bottom - headerH - rows * gap) / rows : Infinity;
       const cards = s.choices.map((value, i) => card(`setup-${value.id}`, 'selectInput', value, w,
-        narrow ? 230 : s.account ? 300 : 360, i));
+        Math.min(fit, narrow ? 230 : s.account ? 300 : 360), i));
       // Phones start the options right below the title; the panel top moves with screen height.
       const baseTop = narrow ? 0 : (s.account ? 560 - top : c.h / 2 + 99) - Math.max(0, ...cards.map(n => n.h)) / 2;
-      let y = Math.max(headerH + gap, baseTop);
+      const rowH = Math.max(0, ...cards.map(n => n.h));
+      let y = Math.max(headerH + gap, more ? Math.min(baseTop, bottom - rowH) : baseTop);
       for (let i = 0; i < cards.length; i += columns) {
         const group = cards.slice(i, i + columns), h = Math.max(...group.map(n => n.h));
         group.forEach((n, j) => { n.h = h; n.x = c.x + (j - (group.length - 1) / 2) * (w + gap); n.y = y + h / 2; nodes.push(n); });
@@ -110,8 +119,12 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         n.x = c.x; n.y = Math.max(780 - top - n.h / 2, end + gap) + n.h / 2;
         nodes.push(n); end = n.y + n.h / 2;
       }
+      if (more) {
+        more.x = c.x; more.y = end + gap + more.h / 2;
+        nodes.push(more); end = more.y + more.h / 2;
+      }
     } else if (s.view === 'mouse') {
-      const lines = wrap(MOUSE_WORKOUT_NOTICE, inner - 48, m.BODY, 700);
+      const lines = wrap(s.touch ? TOUCH_WORKOUT_NOTICE : MOUSE_WORKOUT_NOTICE, inner - 48, m.BODY, 700);
       const h = lines.length * m.BODY * 1.3 + 48, y = Math.max(headerH + gap, (c.h - h) / 2);
       nodes.push({ type: 'notice', name: 'setup-mouse-notice', x: c.x, y: y + h / 2, w: inner, h, lines });
       end = y + h;
@@ -192,6 +205,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     function capability(n) {
       if (n.action === 'selectInput') return snapshot.view === 'input' ? snapshot.choices[n.index] : null;
       if (n.action === 'account') return snapshot.view === 'input' ? snapshot.account : null;
+      if (n.action === 'showAll') return snapshot.view === 'input' ? snapshot.showAll : null;
       if (n.action === 'camera') return snapshot.view === 'camera' ? snapshot.camera.action : null;
       return snapshot.view === 'vr' ? snapshot.entry : null;
     }
@@ -230,6 +244,13 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
           const cx = W / 2, cy = H * .38;
           rr(g, cx - 23, cy - 34, 46, 68, 23); g.strokeStyle = ink; g.lineWidth = strokeWidth(4, m); g.stroke();
           rr(g, cx - 3, cy - 21, 6, 17, 3); g.fillStyle = ink; g.fill();
+        } else if (n.icon === 'touch') {
+          // A fingertip with a tap ring.
+          const cx = W / 2, cy = H * .38;
+          g.strokeStyle = ink; g.lineWidth = strokeWidth(4, m); g.lineCap = 'round';
+          g.beginPath(); g.arc(cx, cy - 8, 26, Math.PI * .85, Math.PI * 2.15); g.stroke();
+          g.beginPath(); g.moveTo(cx - 11, cy + 36); g.lineTo(cx - 11, cy - 8);
+          g.arc(cx, cy - 8, 11, Math.PI, Math.PI * 2); g.lineTo(cx + 11, cy + 36); g.stroke();
         } else glyph(g, n.icon, W / 2, H * .38, 34, ink);
         lines(g, n.label, W / 2, H * .38 + 92, n.labelSize, 700, 'center', palette.text, n.labelSize * 1.25);
         lines(g, n.detail, W / 2, H * .38 + n.detailY, m.TEXT_MIN, 400, 'center', palette.mutedText);
