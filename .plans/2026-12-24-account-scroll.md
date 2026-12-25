@@ -2,7 +2,7 @@
 
 In progress. Derrick via bb75 Dec 24, 2:39 PM ET. aerobeat-web-ui-xud3, owner pico/session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. Branch fix/account-scroll-1916 from d1f8201. Publisher 81cf. No manual GitHub issue.
 
-Dec 25, 1:31 AM ET — Latest Game passed. Next: review signed Latest UI Demo fractional scroll requested from 81cf before closing #461. No account workflow or documentation change needed.
+Dec 25, 1:37 AM ET — Latest Game passed. Coordinator bb75 confirmed the signed Demo window waits for the UI Demo refresh after Christmas. Publisher 81cf will capture fractional rest and scroll outcome alongside #457 using the signed Demo preset. Review that evidence before closing #461. No account workflow or documentation change needed.
 
 Assembly e96b7586, UI baf5a816, bundle CnBBojVJ. Rebased fix d10e69d retains the performance and switch changes. Combined tree matched and the menu validator passed. Installed synthetic paid evidence: Pico `.review/account24/account-installed/account-scroll-{flat,xr}.json` and matching fractional-rest PNGs. No failures or page errors in 57 desktop and 47 emulated XR frames. Both show the partial profile above birthday and SMS with a faded lower row. Fresh reviewer 6961de26 checked six images and confirmed all 158 partial rows rejected hits and 67 settled whole action targets accepted hits. No action execution, real identity or physical headset claimed. The tracker’s Latest row covers Game; separate Demo verification remains open.
 
