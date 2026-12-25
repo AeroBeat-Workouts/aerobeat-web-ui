@@ -111,11 +111,11 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     return { art, beside, title, textX, metaTop, metadataLines, h };
   }
   const headerArt = record => record.largeArtwork?.() ?? record.artwork;
-  function header(kind, read, width) {
+  function header(kind, read, width, prefix = 'preview') {
     const isPlaylist = kind === 'playlist', layout = headerLayout(read(), width, isPlaylist);
     return { height: layout.h, make: (x, y, W, H) => {
       const top = y - H / 2, left = x - W / 2, tx = layout.textX;
-      const words = plate(`preview-${isPlaylist ? 'playlist' : 'song-editor'}-header`, x, y, W, H, g => {
+      const words = plate(`${prefix}-${isPlaylist ? 'playlist' : 'song-editor'}-header`, x, y, W, H, g => {
         const record = read(), live = headerLayout(record, W, isPlaylist);
         live.title.lines.forEach((line, i) => text(g, line, tx, live.title.size * (.95 + i * 1.3),
           { size: live.title.size, color: palette.text, max: live.beside }));
@@ -132,7 +132,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
           }
         }
       }, undefined, () => { const r = read(); return [r.name, r.title, r.creator, r.artist, r.length, r.unavailableReason, ...sourceValues(r.source)]; });
-      const cover = plate(isPlaylist ? 'preview-cover' : 'preview-song-cover', left + layout.art / 2, top + layout.art / 2,
+      const cover = plate(isPlaylist ? `${prefix}-cover` : `${prefix}-song-cover`, left + layout.art / 2, top + layout.art / 2,
         layout.art, layout.art, (g, W, H) => {
           const r = read(); coverRect(g, headerArt(r), 0, 0, W, H, 12, { top: isPlaylist ? 1 : 42, bottom: 1 });
           if (!isPlaylist) historyCircle(g, W, 0, r.playedBefore);
@@ -336,11 +336,18 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   function description(x, w, top, bottom) {
     frame('preview-description', x, w, top, bottom);
-    const copy = lines(overlayRecord()?.description, w - 48);
-    const specs = [{ height: Math.max(pitch, copy.length * pitch), make: (x, y, W, H) => [
-      plate('preview-description-copy-text', x, y, W, H, g => paintLines(g, lines(overlayRecord()?.description, W), 0, 0, W),
-        undefined, () => [overlayRecord()?.description]) ] }];
-    list('preview-description-copy', x, w, top + 24, specs, pitch, 'preview-description', { bottom: bottom - target - gap });
+    const font = m.phonePortrait ? BODY : size, lineH = font * 1.3;
+    const copy = wholeLines(overlayRecord()?.description, w - 48, font, 400);
+    const specs = [];
+    if (m.phonePortrait) {
+      const kind = ui.overlay.kind === 'song-description' ? 'song' : 'playlist';
+      specs.push(header(kind, overlayRecord, w - 48, 'preview-description'));
+    }
+    specs.push({ height: Math.max(1, copy.length) * lineH, make: (x, y, W, H) => [
+      plate('preview-description-copy-text', x, y, W, H, g => copy.forEach((line, i) =>
+        text(g, line, 0, font * .95 + i * lineH, { size: font, weight: 400, color: palette.text, max: W }))) ] });
+    list('preview-description-copy', x, w, top + 24, specs, lineH, 'preview-description',
+      { bottom: bottom - target - gap, peek: !!m.phonePortrait });
     overlayClose(x, w, bottom);
   }
   function report(x, w, top, bottom) {
@@ -366,5 +373,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     if (!snapshotSong) return [];
     return [compactHeaderFits(snapshotSong, innerWidth), headerLayout(snapshotSong, innerWidth, false).h, descriptionShape(snapshotSong, innerWidth), snapshotSong.audioPreview != null];
   }
-  return { playlist, editor, description, report, playlistShape, editorShape };
+  function descriptionShapeKey(record, width, isPlaylist) {
+    return m.phonePortrait && record ? [record.description, headerLayout(record, width, isPlaylist).h] : [record?.description];
+  }
+  return { playlist, editor, description, report, playlistShape, editorShape, descriptionShapeKey };
 }
