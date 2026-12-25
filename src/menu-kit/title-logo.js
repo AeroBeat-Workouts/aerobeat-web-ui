@@ -1,10 +1,10 @@
 // @ts-check
 // The pre-shell's 3D AeroBeat logo: two static opaque meshes (icon, wordmark) sharing one
-// material. No input target, no per-frame work, no textures.
+// material. No input target, no textures; per frame it only checks whether the menu has turned.
 import { PANEL_FRAME_OUTSET } from './metrics.js';
 import { CAP, WORD_WIDTH, PLATE, PULSE, WORD } from './title-logo-shapes.js';
 
-// Leans back only: any sideways turn makes the name slope against the panel's top edge.
+// Tips toward the viewer only: any sideways turn makes the name slope against the panel's top edge.
 const DEPTH = 30, GAP = 34, ICON = 128, TILT = 9, MARGIN = 14, MAX_LIFT = 40;
 // Colour slots, passed in uv.x: white, bright stroke, brand blue, side wall.
 const WHITE = 0, STROKE = 1, BLUE = 2, WALL = 3;
@@ -75,12 +75,13 @@ export function titleLogo(kit) {
     ctx.addRender(entity, ctx.mesh(data.positions, data.normals, data.uvs, data.indices), material, 0, kit.uiLayer);
     return entity;
   });
+  const turn = new pc.Quat();
   let placed = '', removed = false;
   function update() {
     if (removed) return;
     const to = logoPlacement(kit.layout), key = `${to.x}|${to.y}|${to.scale}`;
-    if (key === placed) return;
-    placed = key;
+    if (key === placed && turn.equals(ctx.cameraRotation)) return;
+    placed = key; turn.copy(ctx.cameraRotation);
     const depth = 1.8, px = ctx.pxAt(depth) * to.scale; // The panel's own depth, so both move together as the head moves.
     root.setPosition(ctx.worldAt(to.x, to.y, depth));
     root.setRotation(ctx.cameraRotation); root.rotateLocal(TILT, 0, 0);
@@ -88,12 +89,15 @@ export function titleLogo(kit) {
     icon.setLocalPosition(to.icon, 0, 0);
     word.setLocalPosition(to.word, -CAP / 2, 0);
   }
+  // The panel follows menu turns every frame (VR recentre, leaving VR); so must the logo.
+  const follow = () => { if (!turn.equals(ctx.cameraRotation)) update(); };
   function remove() {
     if (removed) return;
-    removed = true; off();
+    removed = true; off(); menu.app.off('update', follow);
     root.destroy(); material.destroy(); // Destroying the entities frees their meshes.
   }
   const off = kit.onDispose(remove);
+  menu.app.on('update', follow);
   update();
   return { update, remove };
 }
