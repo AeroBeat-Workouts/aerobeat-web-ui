@@ -49,7 +49,9 @@ function choiceGrid({ kit, menu = kit.menu }, model, title, getEntries, select) 
     const footerHeight = snapshot.message ? BODY * 2.5 + TARGET_GAP : 0;
     const bottom = centre.bottom - INNER - footerHeight, rowsN = Math.ceil(entries.length / cols);
     const room = bottom - top + TARGET_GAP, all = Math.floor(room / pitch) >= rowsN;
-    const visible = all ? rowsN : Math.max(1, Math.floor((room - pitch) / pitch));
+    // Fractional rows let a phone swipe through the full available height.
+    const phone = m.phonePortrait && title === 'Settings';
+    const visible = all ? rowsN : phone ? room / pitch : Math.max(1, Math.floor((room - pitch) / pitch));
     const limit = Math.max(0, rowsN - visible);
     offset = Math.max(0, Math.min(limit, offset));
     const viewport = [{ x: centre.x - inner / 2, y: top, w: inner, h: Math.max(0, visible * pitch - TARGET_GAP) }];
@@ -98,18 +100,20 @@ function choiceGrid({ kit, menu = kit.menu }, model, title, getEntries, select) 
         it.scrollViewports = viewport;
         rows.push({ it, row, x, place: movingPart(ctx, it, viewport, scrollParts) });
       });
-      const arrowsY = top + visible * pitch + TARGET_MIN / 2;
-      motion.arrows = [chevron(ctx, 'v2-settings-up', centre.x - 50, arrowsY, 'up', false, () => motion.move(-1)),
-        chevron(ctx, 'v2-settings-down', centre.x + 50, arrowsY, 'down', false, () => motion.move(1))];
-      motion.arrows.forEach(it => scrollParts.add(it));
-      const paint = motion.paint;
-      motion.paint = () => {
-        paint();
-        for (const arrow of motion.arrows) {
-          arrow.hidden = limit <= 0;
-          if (arrow.hidden) disableTarget(menu, arrow, true);
-        }
-      };
+      if (!phone) {
+        const arrowsY = top + visible * pitch + TARGET_MIN / 2;
+        motion.arrows = [chevron(ctx, 'v2-settings-up', centre.x - 50, arrowsY, 'up', false, () => motion.move(-1)),
+          chevron(ctx, 'v2-settings-down', centre.x + 50, arrowsY, 'down', false, () => motion.move(1))];
+        motion.arrows.forEach(it => scrollParts.add(it));
+        const paint = motion.paint;
+        motion.paint = () => {
+          paint();
+          for (const arrow of motion.arrows) {
+            arrow.hidden = limit <= 0;
+            if (arrow.hidden) disableTarget(menu, arrow, true);
+          }
+        };
+      }
       motion.paint();
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
       stopTick = attachScrollTicker(menu, motions, scrollParts);
