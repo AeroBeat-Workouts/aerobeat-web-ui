@@ -68,7 +68,7 @@ function drawScrollTile(g, W, H, state, metrics, turn) {
 
 // Search owns the surrounding panel and rebuilds the grid when result identities change.
 export function createSearchGrid({ kit, menu, x, width, top, bottom, records, onSelect,
-  owner, disabled, busy, hidden, canContinue, onContinue, initialRow = 0, onRowChange, arrowY, endTile = false, peek = 0 }) {
+  owner, disabled, busy, hidden, canContinue, onContinue, initialRow = 0, onRowChange, arrowY, endTile = false, page = null, peek = 0 }) {
   const read = records, hoverCards = new Set();
   const ctx = { kit, menu }, { TARGET_GAP: gap, TARGET_MIN: hit } = kit.metrics;
   const columns = Math.max(2, Math.min(4, Math.floor((width + gap) / (210 + gap))));
@@ -88,31 +88,44 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   const movers = new Set(), motions = new Set(), tiles = [];
   let removed = false, row = start;
   if (start !== initialRow) onRowChange?.(start);
-  const motion = scrollMotion(menu, start, limit, value => {
-    const next = Math.round(value);
-    if (!removed && next !== row) { row = next; onRowChange?.(next); }
-  }, (value, busy) => {
+  // Portrait Search scrolls the controls and grid together, in design pixels.
+  const rows = Math.ceil(slots / columns);
+  const gridHeight = rows ? rows * pitch - gap : page?.emptyHeight ?? 0;
+  // Expired regions can still clamp on cancellation after Search clears its sections.
+  const maxOffset = () => removed ? 0 : Math.max(0, page.prefix + gridHeight + page.footer - height);
+  const initial = page ? Math.min(maxOffset(), page.offset ?? (start ? page.prefix + start * pitch : 0)) : start;
+  const motion = scrollMotion(menu, initial, page ? maxOffset : limit, position => {
+    if (removed) return;
+    if (page && (count || position || page.offset != null)) page.offset = position;
+    const next = page ? Math.max(0, Math.floor((position - page.prefix) / pitch)) : Math.round(position);
+    if (next !== row) { row = next; onRowChange?.(next); }
+  }, (position, busy) => {
+    if (removed) return;
+    const value = page ? (position - page.prefix) / pitch : position;
+    if (page) page.place(position, busy, gridHeight);
     tiles.forEach(({ tile, place, cx, index }, i) => {
       place(cx, top + side / 2 + (index - value) * pitch, busy, hidden());
       if (disabled(read()[i])) disableTarget(menu, tile, true);
     });
     if (scroll) scroll.place(scroll.cx, top + side / 2 + (scroll.index - value) * pitch, busy, hidden() || !scroll.state);
-  }, motions, owner, { axis: 'y', viewports: () => busy() ? [] : [viewport], pixelsPerUnit: pitch, owner, depth: 1.7, snap: true });
+  }, motions, owner, { axis: 'y', viewports: () => page ? [page.viewport] : busy() ? [] : [viewport], pixelsPerUnit: page ? 1 : pitch, owner, depth: 1.7, snap: !page });
   const paint = motion.paint;
   motion.paint = mute => {
     // Motion syncs native hit targets using the current visibility on XR submit.
     for (const arrow of motion.arrows) arrow.hidden = hidden();
-    paint(mute || busy());
+    paint(mute || (!page && busy()));
     const down = motion.arrows[1];
     if (down && onContinue && !mute && !motion.busy && row >= reach() && canContinue()) {
       if (disableTarget(menu, down, false)) down.redraw();
     }
   };
 
-  for (let i = 0; i < count; i++) {
+  // Every tile starts unpainted: movingPart paints it when it is first in view, in reading order.
+  // Off-screen results cost no canvas or upload until the athlete scrolls to them.
+  kit.batch(() => { for (let i = 0; i < count; i++) {
     const index = Math.floor(i / columns), cx = x + (i % columns - (columns - 1) / 2) * pitch;
     const record = () => read()[i];
-    const tile = kit.add({ kind: 'plate', noMat: true, name: `search-result-${i}`, panel: owner,
+    const tile = kit.add({ kind: 'plate', noMat: true, name: `search-result-${i}`, panel: owner, paintOnShow: true, cropInShader: true,
       x: cx, y: top + side / 2 + (index - start) * pitch, w: side, h: side, depth: 1.7,
       draw: (g, W, H) => drawCover(g, W, H, record(), kit.metrics),
       onSelect(part, input) { if (!removed && !part.disabled && !disabled(record())) onSelect(record(), part, input); } });
@@ -135,19 +148,20 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       placeTile(x, y, moving, absent);
     }
     tiles.push({ tile, place, cx, index, last: painted(record()) });
-  }
+  } });
   // The end tile has no target: it is status, never a button.
   let scroll = null;
   if (slots > count) {
     const index = Math.floor(count / columns), cx = x + (count % columns - (columns - 1) / 2) * pitch;
-    const tile = kit.add({ kind: 'plate', noMat: true, name: 'search-scroll-tile', panel: owner,
+    const tile = kit.add({ kind: 'plate', noMat: true, name: 'search-scroll-tile', panel: owner, paintOnShow: true,
       x: cx, y: top + side / 2 + (index - start) * pitch, w: side, h: side, depth: 1.7,
       draw: (g, W, H) => drawScrollTile(g, W, H, scroll?.state ?? null, kit.metrics, scroll?.turn ?? 0) });
     tile.hidden = true;
     scroll = { tile, state: null, turn: 0, cx, index, place: movingPart(ctx, tile, viewport, movers) };
     tile.label = 'End of results';
   }
-  if (limit || onContinue) {
+  if (page) motion.reset(initial);
+  else if (limit || onContinue) {
     const dx = (hit + gap) / 2;
     motion.arrows = [homeV2Chevron(ctx, 'search-results-up', x - dx, arrowY, 'up', !start, () => motion.move(-1)),
       homeV2Chevron(ctx, 'search-results-down', x + dx, arrowY, 'down', start === limit, () => {
@@ -169,6 +183,12 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   menu.app.on('update', tick);
   return {
     limit: contentLimit,
+    nearEnd(extraRows = 0) {
+      return motion.value + height + extraRows * pitch >= page.prefix + Math.ceil(count / columns) * pitch - gap - .5;
+    },
+    showTop() { motion.reset(0); },
+    showResults() { motion.reset(page.prefix); },
+    reflow() { motion.reset(motion.value); },
     /** @param {'loading'|'end'|null} state */
     setEnd(state) {
       if (!scroll || removed || scroll.state === state) return;
@@ -180,7 +200,8 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       motion.paint();
       tiles.forEach((entry, i) => {
         const next = painted(read()[i]);
-        if (next.some((v, k) => v !== entry.last[k])) { entry.last = next; entry.tile.redraw(); }
+        // A hidden tile repaints when it next comes into view.
+        if (next.some((v, k) => v !== entry.last[k])) { entry.last = next; if (!entry.tile.hidden) entry.tile.redraw(); }
       });
     },
     remove() {

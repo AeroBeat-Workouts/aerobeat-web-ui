@@ -177,7 +177,7 @@ export { createFamilyScreen } from './family.js';
 /** @typedef {import('./setup-contracts.js').SetupCameraModel} SetupCameraModel */
 /** @typedef {import('./setup-contracts.js').SetupVrEntry} SetupVrEntry */
 /** @typedef {import('./setup-contracts.js').SetupVrModel} SetupVrModel */
-export { createSetupScreen, setupInputModel, MOUSE_WORKOUT_NOTICE } from './setup.js';
+export { createSetupScreen, setupInputModel, MOUSE_WORKOUT_NOTICE, TOUCH_WORKOUT_NOTICE } from './setup.js';
 /** @typedef {import('./music-rights-contracts.js').MusicRightsModel} MusicRightsModel */
 /** @typedef {import('./music-rights-contracts.js').MusicRightsActions} MusicRightsActions */
 export { createMusicRightsScreen } from './music-rights.js';

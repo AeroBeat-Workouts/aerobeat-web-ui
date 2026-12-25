@@ -37,7 +37,7 @@ export function createTextEntry(kit, menu) {
     let unwatch = null;
     const keyboardEvents = ['keydown', 'keyup', 'keypress'];
     let composition;
-    const queryEvents = { search: submit, change: submit, beforeinput: softEnter,
+    const queryEvents = { search: enter, change, beforeinput: softEnter,
       compositionstart: startComposition, compositionupdate: previewComposition, compositionend: change };
 
     function cleanup() {
@@ -79,24 +79,26 @@ export function createTextEntry(kit, menu) {
       if (input.value !== value) input.value = value;
       if (value !== current) set(value);
     }
-    function submit() {
+    // entered: the athlete pressed Enter or Search, rather than leaving the field.
+    function enter() { submit({ entered: true }); }
+    function submit({ entered = false } = {}) {
       if (ended) return;
       // A system keyboard can commit its final value without an intermediate input event.
       if (input) current = input.value.slice(0, maxLength);
       cleanup();
-      onSubmit?.(current);
+      onSubmit?.(current, { entered });
     }
     function softEnter(event) {
       if (event.isComposing || !['insertLineBreak', 'insertParagraph'].includes(event.inputType)) return;
       event.preventDefault();
-      submit();
+      enter();
     }
     function keyEvent(event) {
       event.stopPropagation();
       if (event.type !== 'keydown' || ended || event.isComposing) return;
       if (event.key === 'Enter') {
         event.preventDefault();
-        submit();
+        enter();
       } else if (event.key === 'Escape') {
         event.preventDefault();
         cleanup();
@@ -114,7 +116,7 @@ export function createTextEntry(kit, menu) {
             set(key === 'back' ? current.slice(0, -1) : current + key);
             if (input) input.value = current;
           },
-          onDone: submit, onHide: hide });
+          onDone: enter, onHide: hide });
       } catch (error) {
         cleanup();
         throw error;
@@ -145,7 +147,9 @@ export function createTextEntry(kit, menu) {
       }
       if (isEmail) input.inputMode = 'email';
       input.setAttribute('aria-label', label);
-      input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
+      // Chromium resets the caret to zero on each IME commit in a 1px-wide
+      // search input. Keep a real editing width even though the canvas paints it.
+      input.style.cssText = 'position:fixed;left:0;top:0;width:min(320px,100vw);height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
       input.addEventListener('input', change);
       input.addEventListener('blur', submit);
       for (const type of keyboardEvents) input.addEventListener(type, keyEvent);

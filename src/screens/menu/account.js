@@ -163,7 +163,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
         const start = pos(v);
         parts.forEach((it, i) => {
           const y = tops[i] - start;
-          places[i](centre.x, top + y + hs[i] / 2, busy, !busy && (y < -0.01 || y + hs[i] > h + 0.01));
+          places[i](centre.x, top + y + hs[i] / 2, busy);
         });
         applyGates();
       }, motions, panel, { axis: 'y', viewports: [viewport], stops: tops.slice(0, limit + 1), owner: panel, depth: parts[0]?.depth });

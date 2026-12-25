@@ -93,15 +93,30 @@ const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
       assert.ok(!send(canvas, 'click'), 'Small jitter preserves click');
       send(canvas, 'pointerdown'); send(canvas, 'pointermove', { clientX: 50 });
       assert.equal(f.motion.value, 3); send(win, 'pointerup'); assert.ok(send(canvas, 'click'), 'Drag eats click');
+      finish(f);
+      // One finger: under 10 px is a tap, more is a drag that cancels the tap; a second finger never drags.
+      const touch = { pointerType: 'touch', pointerId: 9, isPrimary: true }, rest = f.motion.value;
+      send(canvas, 'pointerdown', touch); send(canvas, 'pointermove', { ...touch, clientX: 91 }); send(win, 'pointerup', touch);
+      assert.equal(f.motion.value, rest); assert.ok(!send(canvas, 'click', touch), 'Finger jitter stays a tap');
+      send(canvas, 'pointerdown', touch); send(canvas, 'pointermove', { ...touch, clientX: 50 });
+      assert.equal(f.motion.value, rest + 1, 'One finger scrolls');
+      const second = { ...touch, pointerId: 10, isPrimary: false };
+      send(canvas, 'pointerdown', second); send(canvas, 'pointermove', { ...second, clientX: 0 }); assert.equal(f.motion.value, rest + 1);
+      send(win, 'pointerup', touch); assert.ok(send(canvas, 'click', touch), 'Finger drag cancels the tap');
+      finish(f);
+      const typing = f.motion.value; canvas.ownerDocument.activeElement = { matches: () => true };
+      send(canvas, 'pointerdown', touch); send(canvas, 'pointermove', { ...touch, clientX: 50 }); send(win, 'pointerup', touch);
+      assert.equal(f.motion.value, typing + 1, 'One finger scrolls while a field has focus');
+      canvas.ownerDocument.activeElement = null;
       off(); assert.ok(!send(canvas, 'wheel', { deltaY: 50 }));
     }
     // The SDK router consumes input at the innermost viewport even without travel.
     {
       const menu = {}, motions = new Set();
-      function nested(name, viewport, initial, limit) {
+      function nested(name, viewport, initial, limit, axis = 'y') {
         const owner = { alive: true, show: 1, want: 1, x: 0, y: 0, root: new GraphNode(name) };
         return scrollMotion(menu, initial, limit, () => {}, () => {}, motions, owner,
-          { axis: 'y', owner, viewports: [viewport], pixelsPerUnit: 100 });
+          { axis, owner, viewports: [viewport], pixelsPerUnit: 100 });
       }
       const outer = nested('outer', { x: 0, y: 0, w: 500, h: 400 }, 0, 10);
       const fitted = nested('fitted', { x: 130, y: 120, w: 80, h: 60 }, 0, 0);
@@ -131,8 +146,27 @@ const { Vec3, Mat4, Quat, GraphNode, BoundingBox } = native;
       assert.equal(inner.target, 1, 'Reverse wheel reaches the inner list after the fitted owner hides');
       assert.ok(send(canvas, 'wheel', { clientX: 10, clientY: 10, deltaY: 50 }));
       assert.equal(outer.target, 1, 'The same wheel moves the outer list outside both inner areas');
-      off();
       motions.clear(); assert.equal(getScrollRegions(menu).length, 0, 'Retired nested descriptors are removed');
+      const finger = { ...point, pointerType: 'touch', pointerId: 12, isPrimary: true };
+      function swipe(dx, dy) {
+        send(canvas, 'pointerdown', finger);
+        send(canvas, 'pointermove', { ...finger, clientX: point.clientX - dx, clientY: point.clientY - dy });
+        send(win, 'pointerup', finger);
+        return send(canvas, 'click', finger);
+      }
+      const page = nested('page', { x: 0, y: 0, w: 500, h: 400 }, 0, 10);
+      const strip = nested('carousel', { x: 100, y: 100, w: 200, h: 80 }, 0, 10, 'x');
+      assert.ok(!swipe(0, 6), 'A wobble still taps the card');
+      assert.ok(swipe(2, 10), 'A vertical drag on the strip cancels the tap');
+      assert.deepEqual([page.value, strip.value], [.2, 0], 'Vertical drag reaches the page');
+      assert.ok(swipe(25, 3));
+      assert.deepEqual([page.value, strip.value], [.2, .5], 'Horizontal drag stays on the strip');
+      page.owner.hidden = true;
+      assert.ok(swipe(0, 20)); assert.equal(strip.value, .5, 'No vertical fallback outside a page');
+      page.owner.hidden = false; strip.owner.hidden = true;
+      const list = nested('list', { x: 100, y: 100, w: 200, h: 80 }, 0, 10);
+      assert.ok(swipe(0, 25)); assert.deepEqual([page.value, list.value], [.2, .5], 'Same-axis nesting keeps the inner list');
+      off(); motions.clear();
     }
     {
       const f = fixture({ limit: 0 });

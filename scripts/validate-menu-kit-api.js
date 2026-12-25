@@ -270,7 +270,7 @@ assert.equal(api.clipped(canvas, 'abcdef', 40, 18), 'abc…');
   for (const role of Object.values(brand.BRAND_TYPOGRAPHY)) assert.ok(Object.isFrozen(role));
   assert.equal(api.textFont({ size: 38, role: 'title' }), '400 38px "AeroBeat Michroma"');
   assert.equal(api.textFont({ size: 38, role: 'mode' }), 'italic 600 38px "AeroBeat Exo 2"');
-  assert.equal(api.textFont({ size: 25, role: 'subtitle' }), '300 25px "AeroBeat Barlow"');
+  assert.equal(api.textFont({ size: 25, role: 'subtitle' }), `400 25px ${api.FONT}`);
   assert.throws(() => api.textFont({ size: 38, role: 'body' }), /Unknown brand/);
   api.T(canvas, 'FLOW', 0, 50, { role: 'mode' });
   assert.equal(canvas.font, api.textFont({ size: api.BODY, role: 'mode' }));
@@ -301,9 +301,9 @@ assert.equal(api.clipped(canvas, 'abcdef', 40, 18), 'abc…');
   assert.equal(first, concurrent);
   await first;
   assert.equal(brand.loadBrandFonts(doc), first);
-  assert.equal(loaded.length, 3); assert.equal(registered.size, 3);
+  assert.equal(loaded.length, 2); assert.equal(registered.size, 2);
   assert.deepEqual(loaded.map(face => [face.family, face.descriptors.style, face.descriptors.weight]), [
-    ['AeroBeat Michroma', 'normal', '400'], ['AeroBeat Exo 2', 'italic', '100 900'], ['AeroBeat Barlow', 'normal', '300']]);
+    ['AeroBeat Michroma', 'normal', '400'], ['AeroBeat Exo 2', 'italic', '100 900']]);
   assert.ok(loaded.every(face => face.source.startsWith('url("file:')));
   await assert.rejects(brand.loadBrandFonts({}), /Brand fonts require/);
   assert.equal(new URL(brand.BRAND_LOGO_URL).pathname.endsWith('/src/brand/01-wrist-trace.svg'), true);
@@ -381,11 +381,13 @@ try {
   }
   for (const [width, height, narrow] of [[390, 844, true], [560, 1000, true], [599, 1000, true],
     [600, 1000, true], [601, 1000, true], [768, 1024, true], [800, 900, true], [900, 900, true], [1024, 768, true],
-    [1049, 1000, true], [1050, 1000, true], [1066, 900, true], [1067, 900, false], [1280, 800, false], [1600, 900, false],
-    [1199, 2000, true], [1200, 2000, false], [1800, 600, true], [1800, 667, false]]) {
+    [844, 390, true], [568, 320, true], [899, 900, true], [901, 900, true], [1280, 800, false], [1600, 900, false],
+    [1066, 667, true], [1067, 667, false], [1067, 666, true], [1200, 1200, false], [1200, 1201, true],
+    [1199, 2000, true], [1200, 2000, true], [1800, 600, true], [1800, 667, false]]) {
     globalThis.innerWidth = width; globalThis.innerHeight = height;
     assert.equal(api.isNarrow(menu), narrow, `Composition for ${width}x${height}`);
     assert.equal(api.menuMetrics(menu).id, narrow ? 'mobile' : 'desktop');
+    assert.equal(Boolean(api.menuMetrics(menu).phonePortrait), narrow);
     assert.equal(api.menuMetrics(menu, 'mobile').id, 'mobile', 'Explicit phone profile still wins on tablets');
     if (width === 768 || width === 800) {
       assert.equal(api.menuLayout(menu).width, 648, 'Small rendered desktop type switches to the existing mobile frame');
@@ -401,7 +403,7 @@ try {
     const sharedBars = api.buildHomeV2Bars({ kit, menu });
     assert.equal(sharedBars.find(part => part.name === 'v2-nav-bg').w, narrow ? 600 : 760, 'Bars follow the shared breakpoint');
   }
-  for (const [width, height] of [[768, 1024], [900, 900], [1024, 768], [1280, 600]]) {
+  for (const [width, height] of [[768, 1024], [900, 901], [800, 900], [900, 1280]]) {
     globalThis.innerWidth = width; globalThis.innerHeight = height;
     const layout = api.menuLayout(menu), ready = api.readyPanel({ kit });
     assert.equal(layout.height, 1000, `${width}x${height}: mobile retains its minimum frame height`);
@@ -414,8 +416,8 @@ try {
     assert.ok(ready.continue.y + ready.continue.h / 2 <= layout.footerY + layout.footerH / 2);
     ready.burst.alive = false; // Do not start the delayed celebration after this fixture ends.
   }
-  globalThis.innerWidth = 1200; globalThis.innerHeight = 2000;
-  assert.equal(api.isNarrow(menu), false, 'Aspect breakpoint stays strict at0.6 when desktop minimum text remains legible');
+  globalThis.innerWidth = 1200; globalThis.innerHeight = 1200;
+  assert.equal(api.isNarrow(menu), false, 'Square viewports use desktop');
   assert.equal(api.menuLayout(menu, { viewport: { width: 768, height: 1024 } }).profile, 'mobile', 'Pure layout selects from its supplied viewport, not browser globals');
   assert.equal(api.menuLayout(menu, { profile: 'desktop', viewport: { width: 768, height: 1024 } }).profile, 'desktop', 'Explicit profiles still override automatic selection');
   assert.equal(api.menuLayout({ xr: { active: true } }, { viewport: { width: 768, height: 1024 } }).profile, 'vr', 'XR retains VR on small viewports');
@@ -632,13 +634,18 @@ try {
   const tanBase = Math.tan(110 * Math.PI / 360) * (390 / 844 / 1.6);
   cleanup.tick();
   assert.equal(fov, 2 * Math.atan(tanBase * 0.648 / (390 / 844)) * 180 / Math.PI);
-  for (const [width, height] of [[768, 1024], [900, 900], [1024, 768], [1280, 600]]) {
+  for (const [width, height] of [[768, 1024], [900, 901], [800, 900], [900, 1280]]) {
     globalThis.innerWidth = width; globalThis.innerHeight = height; cleanup.tick();
     const layout = api.menuLayout(framedMenu);
     const viewHeight = 1000 * Math.tan(fov * Math.PI / 360) / tanBase;
     assert.ok(viewHeight + 1e-8 >= layout.height, `${width}x${height}: actual framing FOV fits the mobile height`);
     assert.ok(viewHeight * width / height + 1e-8 >= layout.width, `${width}x${height}: actual framing FOV fits the mobile width`);
-    assert.ok(layout.metrics.TEXT_MIN * height / viewHeight >= 12, 'Requested tablet/short-wide cases retain readable minimum text');
+    assert.ok(layout.metrics.TEXT_MIN * height / viewHeight >= 12, 'Portrait tablets retain readable minimum text');
+  }
+  for (const [width, height] of [[1067, 667], [1200, 1200], [1100, 720], [1280, 800]]) {
+    globalThis.innerWidth = height - 1; globalThis.innerHeight = height; cleanup.tick();
+    globalThis.innerWidth = width; cleanup.tick();
+    assert.equal(fov, 2 * Math.atan(tanBase * Math.max(1, 1.6 / (width / height))) * 180 / Math.PI, 'Leaving portrait restores desktop framing');
   }
   globalThis.innerWidth = 390; globalThis.innerHeight = 844; cleanup.tick();
   assert.equal(fov, 2 * Math.atan(tanBase * 0.648 / (390 / 844)) * 180 / Math.PI, 'Tall-phone framing is unchanged');
@@ -652,6 +659,22 @@ try {
   globalThis.innerWidth = 1600; globalThis.innerHeight = 900; cleanup.tick();
   assert.equal(fov, 2 * Math.atan(tanBase) * 180 / Math.PI);
   const wideWrites = writes; cleanup.tick(); assert.equal(writes, wideWrites, 'Wide reset is once only');
+  // A phone keyboard resizes the page while its field has focus: keep the screen, then rebuild once after typing.
+  {
+    const savedDocument = globalThis.document, savedSet = globalThis.setTimeout, savedClear = globalThis.clearTimeout;
+    const timers = new Map(); let next = 0, focused = { matches: selector => selector.includes('input') };
+    const run = () => { const due = [...timers.values()]; timers.clear(); due.forEach(fn => fn()); };
+    try {
+      globalThis.setTimeout = fn => (timers.set(++next, fn), next); globalThis.clearTimeout = id => { timers.delete(id); };
+      globalThis.document = { get activeElement() { return focused; } };
+      const before = refreshes, resize = windowListeners.get('resize');
+      resize(); resize(); run(); assert.equal(refreshes, before, 'Typing keeps the screen');
+      focused = null; resize(); resize(); assert.equal(refreshes, before, 'The closing keyboard is still moving');
+      run(); assert.equal(refreshes, before + 1, 'One rebuild after typing'); assert.equal(timers.size, 0);
+      resize(); assert.equal(refreshes, before + 2, 'Ordinary resizes rebuild at once');
+    } finally { globalThis.setTimeout = savedSet; globalThis.clearTimeout = savedClear;
+      if (savedDocument === undefined) delete globalThis.document; else globalThis.document = savedDocument; }
+  }
   cleanup(); cleanup();
   assert.equal(appListeners.size, 0); assert.equal(windowListeners.size, 0);
   const deadMotion = { owner: { alive: false }, tick() { throw new Error('Dead owner ticked'); } };
@@ -1542,7 +1565,8 @@ try {
   assert.deepEqual(commits, []);
   ime.value = 'Vandalize';
   ime.dispatchEvent(new Event('change'));
-  assert.deepEqual(commits, ['Vandalize'], 'System keyboard change can be the only completion event');
+  assert.deepEqual(commits, [], 'A keyboard change alone is not an explicit search');
+  assert.equal(drafts.at(-1), 'Vandalize');
   ime.dispatchEvent(new Event('blur'));
   assert.deepEqual(commits, ['Vandalize'], 'Blur after change cannot submit twice');
   const xrCommits = [];
@@ -2706,6 +2730,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             } if (width === 1600) assert.ok(fittedMiddle, 'The1600 middle row/column exercises three-detail-row adjacent fit'); s.remove(); s.remove(); assert.equal(updates.size, before.size);
           } finally { scoped.dispose(); } assert.ok(menu.hands.targets.length === 1 && menu.hands.targets[0] === hostTarget); assert.equal(updates.size, 0);
         }
+        // Automatic portrait layout uses the phone stack, unlike the explicit mobile profile.
+        menu.xr.active = false; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
+        const phone = api.createKit(menu, pc);
+        try {
+          assert.ok(phone.metrics.phonePortrait);
+          const s = createHomeScreen({ kit: phone, menu }, { model: nine, actions: { openPlaylist() {} } });
+          s.reveal({ delay: 0 });
+          const hero = find(s, 'v2-hero'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
+          assert.equal(hero.readPlaylist().id, nine.today.id);
+          assert.deepEqual(tiles.map(p => p.readPlaylist().id), [nine.today.id, ...nine.rows.flatMap(row => row.cards.map(card => card.id))]);
+          assert.ok(!s.parts.some(p => /^v2-carousel-(prev|next)$/.test(p.name)), 'Phone roulette has no arrows');
+          assert.ok(tiles.every(p => Math.min(p.w, p.h) > 76.5), 'Phone covers grow beyond the old arrow layout');
+          const { centre, bottom, inset } = phone.layout;
+          const oldBand = Math.min(bottom - inset - centre.top, centre.w + 200);
+          assert.equal(hero.w, centre.w - 2 * api.INNER);
+          assert.equal(hero.h, oldBand - 2 * api.INNER - phone.metrics.TARGET_GAP - 76.5, 'Larger covers preserve phone hero height');
+          s.remove();
+        } finally { phone.dispose(); }
         // Automatic layout/profile replacement still uses one kit and keeps chrome.
         menu.xr.active = false; globalThis.innerWidth = 1600; globalThis.innerHeight = 1000;
         const auto = api.createKit(menu, pc);
@@ -3008,6 +3050,95 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       modifiers: [{ id: 'host-modifier', label: 'Host option', selected: false, locked: false, disabled: false }],
       settings: { difficulty: 'auto', charts: 'aerobeat', chartsLocked: true, beatsaverAvailable: true }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
       progress: { label: 'Host progress', detail: 'Unknown score' }, start: { label: 'Start', enabled: true, reason: null }, busy: false, message: null, initialPanel: 'workout' });
+    // Use automatic sizing: explicit mobile still exercises the tabbed layout below.
+    {
+      const width = globalThis.innerWidth, height = globalThis.innerHeight, xr = menu.xr.active;
+      const before = new Set(updates), savedPerformance = globalThis.performance;
+      let now = 1000; globalThis.performance = { now: () => now };
+      globalThis.innerWidth = 390; globalThis.innerHeight = 844; menu.xr.active = false;
+      const phone = api.createKit(menu, pc);
+      let screen;
+      try {
+        assert.ok(phone.metrics.phonePortrait);
+        const bars = api.buildHomeV2Bars({ kit: phone, menu }, { selected: 'library', phoneNavigation: true });
+        assert.ok(bars.some(p => p.name === 'v2-hamburger'), 'Preview opened from Library keeps phone navigation');
+        bars.dispose();
+        screen = createPreviewScreen({ kit: phone, menu }, { model: previewModel, actions: { selectMode() {} } });
+        screen.reveal({ delay: 0 });
+        const find = name => {
+          const p = screen.parts.find(part => part.name === name);
+          assert.ok(p, `Phone menu: ${name}`);
+          return p;
+        };
+        const settle = () => {
+          for (let frame = 0; frame < 80; frame++) {
+            now += 16;
+            for (const fn of updates) if (!before.has(fn)) fn(.016);
+          }
+        };
+        settle();
+        const frame = find('preview-playlist');
+        assert.equal(frame.w, phone.layout.centre.w);
+        const panels = ['preview-workout-cta', 'preview-workout', 'preview-results'].map(find);
+        for (const [i, panel] of panels.entries()) {
+          assert.equal(panel.w, frame.w - (i ? 0 : 48), `${panel.name} spans phone content`);
+          assert.equal(panel.x, frame.x);
+          if (i) assert.ok(panel.y - panel.h / 2 >= panels[i - 1].y + panels[i - 1].h / 2 - .001, `${panel.name} stacks below previous panel`);
+        }
+        const page = api.getScrollRegions(menu).find(r => r.axis === 'y' && screen.parts.includes(r.owner));
+        assert.ok(page, 'Phone Preview registers vertical scrolling');
+        const viewport = page.viewports[0], initialY = panels[0].y;
+        const pending = new Set(['preview-mode-flow', 'preview-results-global']);
+        for (let step = 0; step < 40; step++) {
+          for (const name of pending) {
+            const p = find(name);
+            if (p.target && !p.hidden && !p.disabled && !p.target.disabled && p.y - p.h / 2 >= viewport.y - .001 &&
+                p.y + p.h / 2 <= viewport.y + viewport.h + .001) pending.delete(name);
+          }
+          if (!pending.size && panels[0].y < initialY) break;
+          if (!page.scrollBy(viewport.h / 3)) break;
+          settle();
+        }
+        assert.ok(panels[0].y < initialY, 'Scrolling moves the Preview stack');
+        assert.equal(frame.y, viewport.y + viewport.h / 2, 'Phone page frame stays fixed');
+        assert.deepEqual([...pending], [], 'Settings and Scoreboard controls become fully reachable');
+        screen.remove();
+
+        const results = Array.from({ length: 40 }, (_, i) => ({ ...searchModel.results[0], id: `phone:${i}` }));
+        const choices = [];
+        screen = createSearchScreen({ kit: phone, menu }, { model: { ...searchModel, paging: null, results },
+          actions: { openResult() {}, requestQuery() {}, selectFilter(key, id) { choices.push([key, id]); } } });
+        screen.reveal({ delay: 0 }); settle();
+        const tap = name => {
+          const p = find(name);
+          assert.ok(!p.hidden && !p.target.disabled, `${name} is available`);
+          p.target.onSelect('touch'); settle();
+        };
+        const radios = () => screen.parts.filter(p => p.name.startsWith('search-radio-')).length;
+        assert.equal(radios(), 0);
+        tap('search-tab-genre'); assert.equal(radios(), 1);
+        tap('search-radio-0');
+        tap('search-tab-artist'); assert.equal(radios(), 1);
+        tap('search-radio-0');
+        tap('search-tab-artist'); assert.equal(radios(), 0);
+        assert.deepEqual(choices, [['genre', 'genre-all'], ['artist', 'artist-all']]);
+        const region = api.getScrollRegions(menu).find(r => r.axis === 'y' && screen.parts.includes(r.owner));
+        const back = find('search-back-top'), field = find('search-field'), startY = field.y;
+        assert.ok(region.scrollBy(region.viewports[0].h - 1)); settle();
+        assert.ok(back.hidden && back.target.disabled);
+        assert.ok(region.scrollBy(2)); settle();
+        const cover = find('search-result-0');
+        assert.ok(back.renders[0].instance.drawOrder > cover.renders[0].instance.drawOrder,
+          'Back to top paints above Search covers');
+        tap('search-back-top');
+        assert.equal(field.y, startY);
+        assert.ok(back.hidden && back.target.disabled);
+      } finally {
+        screen?.remove(); phone.dispose();
+        globalThis.performance = savedPerformance;
+        globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = xr;
+      }
+    }
     function checkDisc(screen, model, name) {
       const artwork = { width: 256, height: 256, coverTexture: {} };
       artwork.coverTexture.self = artwork.coverTexture;
@@ -3479,6 +3610,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       try {
         for (const [profile, width, height] of [['desktop', 1600, 1000], ['mobile', 768, 1024], ['mobile', 900, 900], ['mobile', 1024, 768], ['mobile', 390, 844], ['vr', 1280, 800]]) {
           globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = profile === 'vr';
+          // zyfct: a loaded device paints one part per update; every control must still be selectable after the first.
+          const slowKit = api.createKit(menu, pc, { profile });
+          try {
+            slowKit.paintBudget = { ms: 0, parts: 1, pixels: 1 };
+            const results = Array.from({ length: 24 }, (_, i) => ({ ...searchModel.results[0], id: `slow:${i}`, name: `Slow ${i}` }));
+            const slow = createSearchScreen({ kit: slowKit, menu }, { model: { ...searchModel, filters: { ...searchModel.filters, source: { options: ['all', 'aerobeat', 'beatsaver'].map(id => ({ id, label: id, selected: id === 'all' })) } }, paging: null, results, feed: { status: 'ready' } }, actions: { openResult() {}, requestQuery() {}, selectFilter() {} } });
+            for (const fn of updates) fn(.016);
+            const targets = slow.parts.filter(p => p.target && !p.hidden), controls = targets.filter(p => !p.readPlaylist);
+            assert.ok(controls.length && controls.some(p => p.name.startsWith(profile === 'mobile' ? 'search-tab-' : 'search-tab-source')), `${profile}: Search controls exist`);
+            for (const p of controls) assert.ok(p.tex && p.root.enabled && p.target.disabled === Boolean(p.disabled), `${profile}: ${p.name} is selectable after one update`);
+            assert.ok(targets.some(p => p.readPlaylist && !p.tex && p.target.disabled), `${profile}: content tiles still wait for the budget`);
+            // Switching filter tabs while tiles are queued takes effect and its radios are selectable next update.
+            if (profile !== 'mobile') {
+              const tab = slow.parts.find(p => p.name === 'search-tab-source'); tab.show = tab.want = 1; tab.target.onSelect('ray');
+              for (const fn of updates) fn(.016);
+              const radio = slow.parts.find(p => p.name === 'search-radio-1' && !p.removing);
+              assert.ok(radio?.tex && radio.root.enabled && !radio.target.disabled, `${profile}: Provider options are selectable after one update`);
+            }
+            slow.remove();
+          } finally { slowKit.dispose(); }
           const searchKit = api.createKit(menu, pc, { profile });
           try {
             const chrome = searchKit.add({ kind: 'plate', name: 'search-critic-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); api.hoverTip(searchKit, chrome, 'Host chrome'); const baseline = updates.size, before = new Set(updates), calls = []; let inputCleanups = 0;
@@ -3726,6 +3877,28 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(screen.parts.find(part => part.name === row.name), row);
         const before = calls.length; row.target.onSelect('ray'); assert.equal(calls.length, before, 'Disabled Account row does not invoke host');
         const back = screen.parts.find(part => part.name === 'back'); back.show = back.want = 1; back.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['back', back, 'ray']);
+        const panel = screen.parts.find(p => p.name === 'account-panel');
+        panel.show = panel.want = 1;
+        const region = api.getScrollRegions(menu).find(r => r.owner === panel);
+        const card = screen.parts.find(p => p.name === 'account-card');
+        const viewport = card.scrollViewports[0];
+        const drag = pixels => {
+          assert.ok(region.beginDrag(0));
+          assert.ok(region.dragBy(pixels, 100));
+          assert.ok(region.endDrag(200));
+          for (const p of screen.parts.filter(p => p.scrollViewports)) {
+            const top = p.y - p.h / 2, bottom = top + p.h;
+            const outside = bottom <= viewport.y || top >= viewport.y + viewport.h;
+            assert.equal(p.hidden, outside, `${profile}: ${p.name} culled only outside Account after release`);
+            if (top < viewport.y || bottom > viewport.y + viewport.h) assert.ok(!p.target || p.target.disabled);
+          }
+        };
+        drag(card.h / 2);
+        assert.ok(card.y - card.h / 2 < viewport.y && !card.hidden);
+        drag(10000);
+        assert.ok(card.hidden);
+        drag(-10000);
+        assert.ok(!card.hidden);
         screen.update({ ...accountModel, signedIn: false });
         assert.equal(screen.parts.find(part => part.name === 'account-panel').w, accountKit.layout.homeCentre.w, 'Guest matches Goal width');
         const signin = screen.parts.find(part => part.name === 'account-signin'); assert.ok(signin?.target); signin.show = signin.want = 1; signin.target.onSelect('ray'); assert.deepEqual(calls.at(-1), ['signin', signin, 'ray']);
@@ -5731,7 +5904,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const row = find('results-song-0');
                 for (const coverTexture of [{}, {}]) {
                   const cover = { width: 256, height: 256, coverTexture };
+                  const painted = uploads.length;
                   s.update({ ...finished, workout: { ...workout, songs: [{ ...song, cover }, workout.songs[1]] } });
+                  assert.equal(uploads.length, painted + 1, 'a late cover repaints only its own song row');
                   assert.equal(find('results-song-0'), row, 'late artwork does not replay the reveal');
                   assert.equal(row.plateMat.params.get('uCover'), coverTexture, 'redraw binds the current cover');
                 }
@@ -6096,7 +6271,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const disc = centered.shapes.find(shape => shape.op === 'fill' && shape.color === api.palette.panelFill && shape.path[0]?.kind === 'arc'); assert.ok(disc);
                 assert.deepEqual(disc.path[0].p, [ring.w / 2, ring.h / 2]); assert.ok(tx >= 0 && ty >= 0 && tx + glyphW <= ring.w && ty + glyphH <= ring.h && Math.hypot(glyphW / 2, glyphH / 2) < disc.path[0].r, 'Entire canonical glyph bounds fit within centered fill disc');
                 assert.equal(header.text[1].color, profile === 'vr' ? api.palette.text : api.palette.mutedText, 'F2 Calibration VR subtitle uses readable primary ink; non-VR muted ink unchanged');
-                if (profile === 'vr') { assert.ok([...header.text, ...painted(status).text].every(t => t.size >= m.TEXT_MIN), 'Actual VR center-panel header/subtext/status ink never falls below Quest profile TEXT_MIN'); assert.equal(header.text[1].font, '300 38px "AeroBeat Barlow"', 'VR calibration-header supplied subtitle now uses existing BODY38 for readability, not a global floor reduction'); }
+                if (profile === 'vr') { assert.ok([...header.text, ...painted(status).text].every(t => t.size >= m.TEXT_MIN), 'Actual VR center-panel header/subtext/status ink never falls below Quest profile TEXT_MIN'); assert.equal(header.text[1].font, `400 38px ${api.FONT}`, 'VR calibration-header supplied subtitle uses the menu font at existing BODY38 for readability, not a global floor reduction'); }
                 const captionTicks = updates.size, captionCalls = calls.length, captioned = api.calibrationPanel({ kit: scoped, state: { input: profile === 'vr' ? 'vr' : 'camera' } }, { name: 'calibration-legacy-caption-test', title: '', subtitle: '', caption: true });
                 try {
                   const legacy = painted(captioned.ring), [xs, ys, xx, yy] = legacy.artTransforms[0]; assert.equal(legacy.artTransforms.length, 1);
@@ -6124,9 +6299,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 // Root467-confirmed BOTH-HANDS host copy only, never a producer
                 // default or an inference about one-handed controller input.
                 const confirmedPrompt = { ...model, subtitle: 'Hold your controllers out to the sides in a T-pose. No buttons are required.' }; s.update(confirmedPrompt);
-                const confirmedInk = painted(find('calibration-header')).text.filter(t => t.font.startsWith('300 ')); assert.equal(confirmedInk.map(t => t.value).join('').replace(/\s+/g, ''), confirmedPrompt.subtitle.replace(/\s+/g, '')); assert.ok(confirmedInk.every(t => t.size === subtitleSize && t.size >= m.TEXT_MIN), 'Confirmed supplied pose/no-buttons instruction retains actual native role/floor'); walk(); identical({ ...confirmedPrompt }); assert.equal(calls.length, promptCount);
+                const confirmedInk = painted(find('calibration-header')).text.filter(t => t.font.startsWith('400 ')); assert.equal(confirmedInk.map(t => t.value).join('').replace(/\s+/g, ''), confirmedPrompt.subtitle.replace(/\s+/g, '')); assert.ok(confirmedInk.every(t => t.size === subtitleSize && t.size >= m.TEXT_MIN), 'Confirmed supplied pose/no-buttons instruction retains actual native role/floor'); walk(); identical({ ...confirmedPrompt }); assert.equal(calls.length, promptCount);
                 const fullPrompt = { ...model, subtitle: 'HOST supplied instruction ' + 'UNBROKEN-INSTRUCTION-TOKEN'.repeat(9) }; stage(fullPrompt);
-                const completePrompt = painted(find('calibration-header')).text.filter(t => t.font.startsWith('300 ')); assert.equal(completePrompt.map(t => t.value).join('').replace(/\s+/g, ''), fullPrompt.subtitle.replace(/\s+/g, '')); assert.ok(completePrompt.every(t => t.size >= m.TEXT_MIN), 'Actual supplied VR prompt retains existing TEXT_MIN floor');
+                const completePrompt = painted(find('calibration-header')).text.filter(t => t.font.startsWith('400 ')); assert.equal(completePrompt.map(t => t.value).join('').replace(/\s+/g, ''), fullPrompt.subtitle.replace(/\s+/g, '')); assert.ok(completePrompt.every(t => t.size >= m.TEXT_MIN), 'Actual supplied VR prompt retains existing TEXT_MIN floor');
                 walk(); identical({ ...fullPrompt }); assert.equal(calls.length, promptCount, 'Instruction publication/paging never creates input or calibration outcome'); assert.equal(animations.size, 0); assert.equal(find('tpose-ring').progress, model.progress); assert.notEqual(find('tpose-ring').done, true);
                 long = { ...model, title: 'HOSTTITLETOKEN'.repeat(24), subtitle: 'Supplied subtitle prose '.repeat(28), status: 'HOSTSTATUSTOKEN'.repeat(18) }; stage(long); assert.ok(painted(find('calibration-header')).text.filter(t => t.font.startsWith('700 ')).every(t => t.size === titleSize), 'F2 long Calibration heading wraps without shrinking'); walk(); const longNotice = { ...noticeModel, title: 'Supplied title '.repeat(20), subtitle: 'HOSTSUBTITLETOKEN'.repeat(24), notice: 'HOSTNOTICETOKEN'.repeat(32), noticeAction: { ...noticeModel.noticeAction, label: 'Supplied host action label '.repeat(3) } }; stage(longNotice); walk(); identical({ ...longNotice, noticeAction: { ...longNotice.noticeAction } }); stage(long);
                 replacements = [{ ...model, title: 'Replacement host heading '.repeat(20), locked: true }, { ...xrNotice, title: 'Replacement host heading '.repeat(20) }];
@@ -6320,8 +6495,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const titleSize = m.H1, subtitleSize = m.BODY, labelSize = m.H2;
                 const header = paint(find('setup-header')).text;
                 assert.ok(header.filter(t => t.font.startsWith('700 ')).every(t => t.size === titleSize), 'Setup H1 title across profiles');
-                assert.ok(header.filter(t => t.font.startsWith('300 ')).every(t => t.size === subtitleSize), 'Setup BODY subtitle across profiles');
-                assert.ok(header.filter(t => t.font.startsWith('300 ')).every(t => t.color === (profile === 'vr' ? api.palette.text : api.palette.mutedText)), 'F2 Setup VR subtitle uses readable primary ink; non-VR muted ink unchanged');
+                assert.ok(header.filter(t => t.font.startsWith('400 ')).every(t => t.size === subtitleSize), 'Setup BODY subtitle across profiles');
+                assert.ok(header.filter(t => t.font.startsWith('400 ')).every(t => t.color === (profile === 'vr' ? api.palette.text : api.palette.mutedText)), 'F2 Setup VR subtitle uses readable primary ink; non-VR muted ink unchanged');
                 assert.equal(header[0].y, 62 + (titleSize - m.H3) * .95, 'F2 header baseline keeps enlarged title ink inside native viewport');
                 copy(find('setup-header'), source.title + (source.subtitle ?? ''));
                 for (const [name, value] of source.view === 'input' ? source.choices.map(choice => [`setup-${choice.id}`, choice]) : source.view === 'vr' ? [['enter-vr', source.entry]] : []) {

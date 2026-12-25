@@ -226,7 +226,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     }
     const ctx = { kit, menu }, m = kit.metrics, L = kit.layout;
     const { TEXT_MIN, BODY, H2, TARGET_MIN, TARGET_GAP } = m;
-    const narrow = m.id === 'mobile', bottom = L.centre.bottom, rowH = Math.max(TARGET_MIN, TEXT_MIN * 2 + 28);
+    const phone = Boolean(m.phonePortrait), narrow = m.id === 'mobile';
+    const bottom = phone ? L.bottom - L.inset : L.centre.bottom, rowH = Math.max(TARGET_MIN, TEXT_MIN * 2 + 28);
     let top = L.centre.top, height = bottom - top;
     const slots = narrow ? [L.centre] : L.columns([420, 620, 420]);
     const workoutInner = (narrow ? slots[0].w : slots[1].w) - 48;
@@ -250,7 +251,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const select = onSelect && ((p, input) => {
         if (!scope.dead && !scope.hidden && !dead && !removed && p.alive && !p.removing && !p.hidden && !p.disabled) onSelect(p, input);
       });
-      return bind(part(kit, name, x, y, w, h, draw, select, { kind: 'plate', noMat: true, depth: 1.7 }), read, disabled, state);
+      return bind(part(kit, name, x, y, w, h, draw, select, { kind: 'plate', noMat: true, depth: 1.7, cropInShader: phone }), read, disabled, state);
     }
     function panel(name, x, w, title, detail = () => '', read = () => []) {
       return bind(part(kit, name, x, (top + bottom) / 2, w, height, (g, W) => {
@@ -383,24 +384,27 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       hoverTip(kit, it, () => `Use the theme for this playlist : ${view.theme.name}`);
       return [it];
     }
-    function results(x, w) {
+    function results(x, w, boardTop = top, boardBottom = bottom) {
+      const top = boardTop, bottom = boardBottom;
       const title = () => view.progress.boardTitle?.trim();
       const titled = Boolean(title()), cycle = titled && view.progress.boardCanCycle === true;
       const inner = w - 48, step = (inner + TARGET_GAP) / 3;
       const header = cycle ? Math.max(80, TARGET_MIN + TARGET_GAP + 8) : 80;
       const start = top + header, mid = cycle ? (header - TARGET_GAP + 8) / 2 : 40;
-      if (!titled) panel('preview-results', x, w, () => 'Scoreboard');
+      if (!titled && !phone) panel('preview-results', x, w, () => 'Scoreboard');
       else {
         const titleW = cycle ? w - 2 * (12 + TARGET_MIN + 8) : inner;
-        bind(part(kit, 'preview-results', x, (top + bottom) / 2, w, height, (g, W) => {
-          const { size, lines } = titleLayout(title(), titleW, m);
+        const drawTitle = (g, W) => {
+          const { size, lines } = titleLayout(title() || 'Scoreboard', titleW, m);
           const count = Math.min(lines.length, Math.max(1, Math.floor((header - 8) / (size * 1.3))));
           for (let i = 0; i < count; i++) {
             const line = i === count - 1 && lines.length > count ? lines.slice(i).join(' ') : lines[i];
             text(g, line, W / 2, mid + (i - (count - 1) / 2) * size * 1.3 + size * .36,
               { size, align: 'center', max: titleW });
           }
-        }), () => [title()]);
+        };
+        if (phone) plate('preview-results', x, top + header / 2, w, header, drawTitle, undefined, () => [title()]);
+        else bind(part(kit, 'preview-results', x, (top + bottom) / 2, w, height, drawTitle), () => [title()]);
         if (cycle) for (const [direction, delta] of [['left', -1], ['right', 1]]) {
           const disabled = () => view.busy || typeof actions.onBoardStep !== 'function';
           const arrow = homeV2Chevron(ctx, `preview-results-${direction}`, x + delta * (w / 2 - 12 - TARGET_MIN / 2),
@@ -747,7 +751,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const selected = snapshot.playlist.songs.find(s => s.id === ui.song), kind = ui.overlay?.kind ?? (selected ? 'song' : '');
       const subject = kind.startsWith('playlist-') ? snapshot.playlist : selected;
       return [kind, selected?.id, ...(kind === 'song' ? content.editorShape(selected, workoutInner) : []),
-        ...(kind.endsWith('-description') ? [subject?.description] : []),
+        ...(kind.endsWith('-description') ? content.descriptionShapeKey(subject, workoutInner, kind === 'playlist-description') : []),
         ...(kind.endsWith('-report') ? (subject?.reportOptions ?? []).flatMap(option => [option.id, option.label]) : [])];
     };
     let overlayShape = [];
@@ -772,8 +776,41 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       suspend(baseScope, narrow && !!candidate);
       refresh(outgoingBase);
     }
+    function phonePage() {
+      const { x, w, left } = L.centre;
+      const page = { x: left, y: top, w, h: height, reuseTexture: true };
+      const owner = part(kit, 'preview-playlist', x, top + height / 2, w, height);
+      let y = top + 24;
+      function rows(specs) {
+        for (const spec of specs) {
+          const h = spec.height ?? rowH;
+          (spec.make ?? spec)(x, y + h / 2, w - 48, h, page);
+          y += h + TARGET_GAP;
+        }
+      }
+      rows(content.playlist(x, w, top, bottom));
+      const heading = plate('preview-workout', x, y + 49, w, 98, (g, W) => {
+        text(g, 'Settings', 24, 48, { size: H2, max: W - 48 });
+        text(g, view.message ?? '', 24, 58 + TEXT_MIN, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 48 });
+      }, undefined, () => [view.message]);
+      y += 98;
+      rows([{ make: modes, height: modeGeometry.h }, setting('preview-difficulty', () => view.settings, actions.setChoice),
+        ...modifierRows(w, heading)]);
+      const end = y + 720;
+      results(x, w, y, end);
+      const entries = bindings.map(binding => {
+        const { it } = binding;
+        binding.moving = true;
+        it.scrollViewports = [page];
+        return { binding, x: it.x, y: it.y, move: movingPart(ctx, it, page, moving) };
+      });
+      scrollMotion(menu, ui.offsets.page ?? 0, Math.max(0, end - bottom), n => { ui.offsets.page = n; }, (offset, busy) => {
+        for (const entry of entries) entry.move(entry.x, entry.y - offset, busy || entry.binding.disabled());
+      }, motions, undefined, { axis: 'y', viewports: [page], pixelsPerUnit: 1, owner }).paint();
+    }
     function buildBase(scope) {
       inScope(scope, () => {
+        if (phone) return phonePage();
         const switcher = panelSwitcher(ctx, { id: 'preview', tabs: TABS, selected: ui.tab,
           onSelect: key => { if (!scope.dead) selectPresentation({ tab: key }); } });
         if (narrow) {
@@ -795,7 +832,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       if (!Object.hasOwn(patch, 'tab') && narrow && !ui.song && !ui.overlay && (saved.song || saved.overlay)) ui.tab = 'workout';
       let candidate = null;
       try {
-        if (ui.tab !== tab || (rebuildBase && (!narrow || ui.tab === 'playlist'))) { candidate = makeScope(); buildBase(candidate); if (revealed) kit.reveal(candidate.parts, revealOptions); }
+        if (ui.tab !== tab || (rebuildBase && (phone || !narrow || ui.tab === 'playlist'))) { candidate = makeScope(); buildBase(candidate); if (revealed) kit.reveal(candidate.parts, revealOptions); }
         const outgoingBase = candidate ? baseScope : null;
         if (!rebuildBase || !same(overlayShape, overlayStructure(view))) renderOverlay(outgoingBase);
         else refresh(outgoingBase);
@@ -834,7 +871,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     try {
       buildBase(baseScope);
       if (!narrow) buildLaterPanel(makeScope(), () => results(slots[0].x, slots[0].w));
-      buildLaterPanel(settingsScope, () => workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w));
+      if (!phone) buildLaterPanel(settingsScope, () => workout(narrow ? slots[0].x : slots[1].x, narrow ? slots[0].w : slots[1].w));
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) { owned.push(it); baseScope.parts.push(it); }
       renderOverlay();
       menu.app.on('update', tick);

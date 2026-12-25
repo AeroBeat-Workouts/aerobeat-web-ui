@@ -38,13 +38,13 @@ export function part(kit, name, x, y, w, h, draw, onSelect, extra = {}) {
   return kit.add({ kind: 'panel', name, x, y, w, h, depth: 1.8,
     draw: (g, W, H, it) => { if (!extra.noMat) fillPanel(g, W, H); draw?.(g, W, H, it); }, onSelect, ...extra });
 }
-export function button(kit, name, x, y, w, h, label, onSelect, selected = false, tab = false, { labelSize } = {}) {
+export function button(kit, name, x, y, w, h, label, onSelect, selected = false, tab = false, { labelSize, cropInShader = false } = {}) {
   const m = metricsFor(kit), size = labelSize ?? m.TEXT_MIN;
   return part(kit, name, x, y, Math.max(m.TARGET_MIN, w), Math.max(m.TARGET_MIN, h), (g, W, H) => {
     if (!tab) rowBackground(g, W, H);
     if (selected && !tab) { const line = strokeWidth(2, m); rr(g, line / 2, line / 2, W - line, H - line, 13); g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke(); }
     text(g, label, W / 2, H / 2 + size * .36, { size, align: 'center', color: selected ? palette.highlightText : palette.text, max: W - 18 });
-  }, onSelect, { kind: 'plate', noMat: true, depth: 1.8 });
+  }, onSelect, { kind: 'plate', noMat: true, depth: 1.8, cropInShader });
 }
 export function disableTarget(menu, it, disabled) {
   const changed = it.disabled !== disabled;
@@ -62,14 +62,16 @@ export function disableTarget(menu, it, disabled) {
 /** Caller-positioned directional control. Vertical list Up/Down controls belong
  * together as a centred pair beneath the list, never beside or above it.
  */
-export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect, { size = 18 } = {}) {
+export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect, { size = 18, filled = false } = {}) {
   const m = metricsFor(kit), targetSize = Math.max(m.TARGET_MIN, size * 2 + strokeWidth(2.5, m)), scale = size / 18;
   const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: targetSize, h: targetSize, depth: 1.8, disabled,
     draw: (g, W, H, item) => {
       const cx = W / 2, cy = H / 2;
       g.strokeStyle = item.disabled ? palette.disabled : palette.text; g.lineWidth = strokeWidth(2.5, m);
       g.lineCap = 'round'; g.lineJoin = 'round';
-      g.beginPath(); g.arc(cx, cy, size, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(cx, cy, size, 0, Math.PI * 2);
+      if (filled) { g.fillStyle = palette.rowFill; g.fill(); }
+      g.stroke();
       const angle = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 }[direction];
       g.save(); g.translate(cx, cy); g.rotate(angle);
       g.beginPath(); g.moveTo(-4 * scale, -7 * scale); g.lineTo(4 * scale, 0); g.lineTo(-4 * scale, 7 * scale); g.stroke(); g.restore();
@@ -110,11 +112,11 @@ export function headerToast(kit, W, H, m) {
   };
 }
 
-export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
+export function header({ kit }, narrow, { account = {}, utilities = [], reserveEnd = 0 } = {}) {
   const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY, H = layout.headerH;
   const utilityStride = utilitySize(m) + m.TARGET_GAP;
   const utilityWidth = utilities.length ? utilities.length * utilityStride + INNER : 0;
-  const profileWidth = W - utilityWidth;
+  const profileWidth = W - utilityWidth - reserveEnd;
   const notice = headerToast(kit, W, H, m);
   const out = [part(kit, 'v2-header-bg', 800, y, W, H, notice.draw, null, { pitchDegrees: 45 }),
     part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, H, (g, width) => {
@@ -148,14 +150,15 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
 /** Existing native header slots, without the account plate or header background.
  * The host owns placement lifetime/reveal/removal, just as for header() parts.
  */
-export function headerUtilities({ kit }, utilities = []) {
-  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY;
+export function headerUtilities({ kit }, utilities = [], menuY) {
+  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = menuY ?? layout.headerY;
   const utilityStride = utilitySize(m) + m.TARGET_GAP, out = [];
   // Legacy rows stay live until explicit publication replaces our slot; never patch host rows.
   const liveUtilities = utilities.slice();
   liveUtilities.forEach((utility, i) => {
     const target = utilitySize(m), icon = barIcon(m);
-    const x = 800 + W / 2 - INNER - target / 2 - (utilities.length - 1 - i) * utilityStride;
+    const x = menuY == null ? 800 + W / 2 - INNER - target / 2 - (utilities.length - 1 - i) * utilityStride
+      : 800 + (i - (utilities.length - 1) / 2) * (W - 2 * INNER) / utilities.length;
     const item = part(kit, `v2-utility-${utility.id}`, x, y, target, target, (g, w, h, it) => {
       const utility = liveUtilities[i];
       if (utility.selected && !it.locked) {
@@ -166,7 +169,9 @@ export function headerUtilities({ kit }, utilities = []) {
       if (utility.icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text, icon);
       else glyph(g, utility.icon, w / 2, h / 2, icon / 2, palette.text);
     }, utility.onSelect ? (part, input) => liveUtilities[i].onSelect?.(part, input) : undefined,
-    { kind: 'plate', noMat: true, depth: 1.8, locked: Boolean(utility.locked), disabled: Boolean(utility.disabled) });
+    { kind: 'plate', noMat: true, depth: menuY == null ? 1.8 : 1.5,
+      ...(menuY == null ? {} : { panel: false, cropInShader: true, order: 202 }),
+      locked: Boolean(utility.locked), disabled: Boolean(utility.disabled) });
     out.push(item);
     // Read the live icon so persistent mode buttons retain their native VR copy.
     const tip = () => {
@@ -290,9 +295,111 @@ export function bottom(ctx, narrow, options = {}) {
   if (rows.length) unsubscribe = kit.onDispose(dispose);
   return Object.assign(footer, { closeMore, isMoreOpen, dispose, layout });
 }
-export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect, ...footerOptions } = {}) {
+// Reveal a single sheet below the fixed account header. The page keeps its scroll and artwork.
+function phoneBars(ctx, account, utilities, navigation) {
+  const { kit } = ctx, m = metricsFor(kit), layout = layoutFor(kit);
+  const { headerY: y, headerH: H, centre: { w: W } } = layout;
+  const live = utilities.map(u => ({ ...u }));
+  const top = y + H / 2, row = m.TARGET_MIN, stride = row + m.TARGET_GAP;
+  // Seven links and one tools row fit even the shortest 1000-unit phone frame.
+  const divider = INNER + NAV_ITEMS.length * stride - m.TARGET_GAP + INNER;
+  const height = divider + INNER + row + INNER;
+  let icons, dim, disposed = false, open = false, progress = 0;
+  const isMoreOpen = () => open;
+  const headerParts = header(ctx, true, { account, reserveEnd: H + m.TARGET_GAP });
+  const anchor = part(kit, 'v2-hamburger', 800 + W / 2 - H / 2, y, H, H, g => {
+    g.strokeStyle = isMoreOpen() ? palette.highlight : palette.text;
+    g.lineWidth = 6; g.lineCap = 'round'; g.beginPath();
+    for (const offset of open ? [-20, 20] : [-15, 0, 15]) {
+      g.moveTo(H / 2 - 22, H / 2 + offset); g.lineTo(H / 2 + 22, H / 2 + (open ? -offset : offset));
+    }
+    g.stroke();
+  }, toggle, { kind: 'plate', noMat: true });
+  headerParts.push(anchor);
+  const bars = [...headerParts];
+  // Keep every overlay plate outside the retained page's panel draw group.
+  const sheet = { kind: 'plate', panel: false, noMat: true, cropInShader: true, depth: 1.5, order: 202 };
+  function mount() {
+    // The flat camera fits height on wider phones, exposing more than the design width.
+    const aspect = typeof innerWidth === 'number' ? innerWidth / innerHeight : layout.width / layout.height;
+    const width = Math.max(layout.width, layout.height * aspect);
+    // Keep the account and close button above one continuous face throughout the reveal.
+    headerParts[0].hidden = true;
+    for (const item of headerParts) item.order = 203;
+    const panel = part(kit, 'v2-phone-menu', 800, y + height / 2, W, H + height, g => {
+      fillPanel(g, W, H + height);
+      g.fillStyle = palette.highlight;
+      g.fillRect(INNER, H + divider, W - 2 * INNER, strokeWidth(2, m));
+    }, undefined, { ...sheet, order: 201 });
+    const links = NAV_ITEMS.map(({ key, label, icon }, i) => part(kit, `v2-nav-${key}`, 800,
+      top + INNER + i * stride + row / 2, W - 2 * INNER, row, (g, w, h) => {
+        const selected = navigation.selected === key, ink = selected ? palette.highlightText : palette.text;
+        if (selected) rowBackground(g, w, h);
+        navIcon(g, icon, INNER + m.ICON / 2, h / 2, ink, m);
+        text(g, label, INNER * 2 + m.ICON, h / 2 + m.BODY * .32, { size: m.BODY, color: ink });
+      }, () => { closeMore(); navigation.onSelect?.(key); }, sheet));
+    icons = headerUtilities(ctx, live.map(u => ({ ...u, onSelect: u.onSelect && ((item, input) => {
+      closeMore(); u.onSelect?.(item, input);
+    }) })), top + divider + INNER + row / 2);
+    // Hit testing takes the first matching target. Register the backdrop last but paint it first.
+    dim = part(kit, 'v2-phone-dim', 800, 500, width, layout.height, (g, w, h) => {
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, w, h);
+    }, closeMore, { kind: 'plate', panel: false, noMat: true, depth: 1.9, order: 200 });
+    bars.push(dim, panel, ...links, ...icons);
+  }
+  function unmount() {
+    kit.menu.app.off('update', tick);
+    if (!icons) return;
+    icons = null;
+    headerParts[0].hidden = false;
+    for (const item of headerParts) delete item.order;
+    for (const item of bars.splice(headerParts.length)) kit.remove(item);
+    kit.limitInputTo(null);
+  }
+  // One eased clip edge across all plates. No canvas repaint or layout during the tween.
+  function tick(dt) {
+    const step = kit.reducedMotion ? 1 : dt / .2;
+    progress = open ? Math.min(1, progress + step) : Math.max(0, progress - step);
+    if (!open && !progress) return unmount();
+    dim.fade = 1 - (1 - progress) ** 3;
+    const edge = top + height * dim.fade;
+    for (let i = headerParts.length + 1; i < bars.length; i++) {
+      const item = bars[i];
+      item.setCrop([-4, -4, item.w + 4, edge - item.y + item.h / 2], [0, 0, 0, 0]);
+    }
+    if (progress === 1 && open) {
+      kit.menu.app.off('update', tick);
+      kit.limitInputTo([anchor, ...bars.slice(headerParts.length)]);
+    }
+  }
+  function toggle() {
+    if (disposed) return;
+    open = !open;
+    if (!icons) kit.batch(mount);
+    anchor.redraw();
+    kit.limitInputTo([anchor]);
+    kit.menu.app.off('update', tick);
+    kit.menu.app.on('update', tick);
+    tick(0);
+  }
+  function closeMore() { if (open) toggle(); }
+  const dispose = () => { disposed = true; open = false; unmount(); unsubscribe(); };
+  const unsubscribe = kit.onDispose(dispose);
+  return Object.assign(bars, { layout, closeMore, isMoreOpen, dispose, update(patch = {}) {
+    if (Object.hasOwn(patch, 'selected')) { navigation.selected = patch.selected; closeMore(); }
+    for (const change of patch.utilities ?? []) {
+      const utility = live.find(u => u.id === change.id);
+      if (!utility) continue;
+      Object.assign(utility, change);
+    }
+    headerParts.update(patch);
+    icons?.update({ utilities: (patch.utilities ?? []).map(({ onSelect, ...state }) => state) });
+  } });
+}
+export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect, phoneNavigation = false, ...footerOptions } = {}) {
   const narrow = metricsFor(ctx.kit).id === 'mobile';
   const navigation = { ...footerOptions, items, selected, onSelect };
+  if (metricsFor(ctx.kit).phonePortrait && !items && (phoneNavigation || selected === 'home' || selected === 'search')) return phoneBars(ctx, account ?? {}, utilities, navigation);
   const top = header(ctx, narrow, { account, utilities }), footer = bottom(ctx, narrow, navigation);
   const bars = [...top, ...footer];
   return Object.assign(bars, { closeMore: footer.closeMore, isMoreOpen: footer.isMoreOpen, dispose: footer.dispose, layout: layoutFor(ctx.kit),
