@@ -399,7 +399,7 @@ function phoneBars(ctx, account, utilities, navigation) {
 export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect, phoneNavigation = false, ...footerOptions } = {}) {
   const narrow = metricsFor(ctx.kit).id === 'mobile';
   const navigation = { ...footerOptions, items, selected, onSelect };
-  if (metricsFor(ctx.kit).phonePortrait && !items && (phoneNavigation || selected === 'home' || selected === 'search' || selected === 'library')) return phoneBars(ctx, account ?? {}, utilities, navigation);
+  if (metricsFor(ctx.kit).phonePortrait && !items && (phoneNavigation || selected === 'home' || selected === 'search' || selected === 'library' || selected === 'settings')) return phoneBars(ctx, account ?? {}, utilities, navigation);
   const top = header(ctx, narrow, { account, utilities }), footer = bottom(ctx, narrow, navigation);
   const bars = [...top, ...footer];
   return Object.assign(bars, { closeMore: footer.closeMore, isMoreOpen: footer.isMoreOpen, dispose: footer.dispose, layout: layoutFor(ctx.kit),
