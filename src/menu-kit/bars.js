@@ -168,7 +168,7 @@ export function headerUtilities({ kit }, utilities = [], menuY) {
       else glyph(g, utility.icon, w / 2, h / 2, icon / 2, palette.text);
     }, utility.onSelect ? (part, input) => liveUtilities[i].onSelect?.(part, input) : undefined,
     { kind: 'plate', noMat: true, depth: menuY == null ? 1.8 : 1.5,
-      ...(menuY == null ? {} : { cropInShader: true, order: 202 }),
+      ...(menuY == null ? {} : { panel: false, cropInShader: true, order: 202 }),
       locked: Boolean(utility.locked), disabled: Boolean(utility.disabled) });
     out.push(item);
     // Read the live icon so persistent mode buttons retain their native VR copy.
@@ -315,12 +315,13 @@ function phoneBars(ctx, account, utilities, navigation) {
   }, toggle, { kind: 'plate', noMat: true });
   headerParts.push(anchor);
   const bars = [...headerParts];
-  const sheet = { kind: 'plate', noMat: true, cropInShader: true, depth: 1.5, order: 202 };
+  // Keep every overlay plate outside the retained page's panel draw group.
+  const sheet = { kind: 'plate', panel: false, noMat: true, cropInShader: true, depth: 1.5, order: 202 };
   function mount() {
     const below = 500 + layout.height / 2 - top - height;
     dim = part(kit, 'v2-phone-dim', 800, top + height + below / 2, layout.width, below, (g, w, h) => {
       g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, w, h);
-    }, closeMore, { kind: 'plate', noMat: true, depth: 1.55, order: 200 });
+    }, closeMore, { kind: 'plate', panel: false, noMat: true, depth: 1.55, order: 200 });
     const panel = part(kit, 'v2-phone-menu', 800, top + height / 2, W, height, g => {
       fillPanel(g, W, height);
       g.fillStyle = palette.highlight;
