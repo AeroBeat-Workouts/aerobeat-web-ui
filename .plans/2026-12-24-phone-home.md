@@ -2,6 +2,8 @@
 
 In progress · phone/home-dec24 · maximum rounds: Maximum safe integer
 
+Dec 25, 3:43 PM ET: 30vwo closed. Latest Game BmLe_eBu with UI 867a0d5 passed on guarded Chip as Guest. Under 5 min stayed selected after switching, folding and reopening. The complete arrow appeared over loaded Fall Out Boy artwork. Tapping returned to folded Search and hid the arrow (installed-BmLe_eBu-chip/guest.log 3,28–45; selected.png, reopened.png, scroll-2.png, top.png). Publisher 81cf notified. Next: on the xf1qm served handoff, run MORE=song and check that a long description scrolls to its end and closes for 9c27i.
+
 Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Home, Search, keyboard (6ddo6) and navigation and resize (hh7sf) passed installed Guest verification. Dec 25, 10:45 AM ET: Derrick verified mobile search and liked the larger arrowless Home roulette on his Moto. Closed 6ddo6 #2299. Home sections (ghtoh) and Preview (be65s) passed.
 
 Dec 25, 1:04 PM ET restart: bb75 approved all five changes. Publisher 81cf has the order 00slx → 9c27i → rtl2q → 30vwo → xf1qm. Exact gloves + menu build CS62bomG passed 29/29 at each width (join35.log 275,509). Song descriptions passed 11/11 each phone and 8/8 desktop; private notice precedence passed in model tests (song32.log 51–52,184–187,281,369; song33.log 186). Fresh reviewer 0d7e3fdb GO. README pushed 4c499c0. Badge polish deferred to 659m5.
