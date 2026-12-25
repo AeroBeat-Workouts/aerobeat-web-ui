@@ -2,6 +2,12 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
+## Current check — Dec 25, 5:10 PM ET
+
+Library reviewer `f6f156e0-997e-4393-b1dc-abbc8e9fc3df` inspected 20 local images. No actionable visual issue. Daily returns to the top; not every feed or landscape interaction was exercised. Repeat after Radio before GO.
+
+Batch 2 · `aerobeat-web-assembly-qa2xc` · `phone/qa2xc-settings`. Replace paging on phone Settings with continuous drag, show the same account menu as Home, and check each reachable detail screen. Preserve action gates and desktop/XR. Next test: open Settings, swipe to Theme, open a detail and navigate back. Child coder `2e307c34-1415-48a2-a1f0-b856363c0884` verified running for Settings regression assertions only. Parent owns product and build proof.
+
 ## Remaining phone screens — Dec 25, 4:28 PM ET
 
 Derrick via bb75: finish converting every remaining mobile page to the new style. Keep the existing phone layout rule. Owner: session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. No changes to desktop or XR.
