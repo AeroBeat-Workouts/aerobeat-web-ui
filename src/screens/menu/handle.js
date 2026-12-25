@@ -73,7 +73,7 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
       panel = onboardingPanel(kit, 'ob-panel', (g, W) => {
         const size = stacked ? m.BODY : m.TEXT_MIN;
         if (stacked) T(g, 'Pick a handle', W / 2, 66, { size: m.H1, align: 'center', color: palette.text, max: W - 48 });
-        const helper = stacked ? { size, weight: 700, color: palette.text } : { size, weight: 400, role: 'subtitle', color: palette.mutedText };
+        const helper = stacked ? { size, weight: 700, color: palette.text } : { size, weight: 400, color: palette.mutedText };
         if (snapshot.subtitle) wrapLines(g, snapshot.subtitle, W - 80, helper).slice(0, 2)
           .forEach((line, i) => T(g, line, stacked ? W / 2 : 40, stacked ? 80 + size + i * size * 1.2 : 100 + i * 32, { ...helper, align: stacked ? 'center' : 'left', max: W - 80 }));
       }, { title: stacked ? undefined : 'Pick a handle' });
