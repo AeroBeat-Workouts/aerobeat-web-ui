@@ -3683,7 +3683,53 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } finally { settingsKit.dispose(); }
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
-    console.log('Shared Settings ordered-actions/update/disabled/bottom-chevrons/staged-lifetime/no-Back checks passed (source-only).');
+    {
+      const { innerWidth, innerHeight } = globalThis, xr = menu.xr.active;
+      globalThis.innerWidth = 390; globalThis.innerHeight = 844; menu.xr.active = false;
+      const phone = api.createKit(menu, pc), calls = [];
+      try {
+        assert.ok(phone.metrics.phonePortrait);
+        const actions = Object.fromEntries(settingsIds.map(id => [id, (...args) => calls.push([id, ...args])]));
+        const screen = createSettingsScreen({ kit: phone, menu }, { model: settingsModel, actions });
+        screen.reveal({ delay: 0 });
+        for (const part of screen.parts) part.show = part.want = 1;
+        const rows = settingRows(screen), last = rows.at(-1);
+        assert.deepEqual(rows.map(p => p.settingId), settingsIds);
+        assert.ok(rows.every((p, i) => p.x === rows[0].x && (!i || p.y >= rows[i - 1].y + p.h)), 'Phone Settings uses one column');
+        assert.ok(!screen.parts.some(p => /^v2-settings-(up|down)$/.test(p.name)), 'Phone Settings has no paging arrows');
+        const page = api.getScrollRegions(menu).find(r => r.axis === 'y' && screen.parts.includes(r.owner));
+        assert.ok(page, 'Phone Settings registers vertical scrolling');
+        const viewport = page.viewports[0], start = rows[0].y;
+        assert.ok(last.target.disabled && last.y + last.h / 2 > viewport.y + viewport.h);
+        assert.ok(page.beginDrag(0) && page.dragBy(17, 16) && page.endDrag(120));
+        assert.ok(Math.abs(start - rows[0].y - 17) < .01, 'A slow drag retains pixel travel without snapping');
+        assert.ok(rows[0].target.disabled, 'Partially clipped first row is not selectable');
+        assert.ok(page.beginDrag(150) && page.dragBy(viewport.h * rows.length, 200) && page.endDrag(320));
+        assert.ok(last.y - last.h / 2 >= viewport.y && last.y + last.h / 2 <= viewport.y + viewport.h + .01);
+        assert.ok(!last.target.disabled, 'Theme is reachable at the end of the list');
+        last.target.onSelect('click');
+        screen.update({ ...settingsModel, disabled: true });
+        assert.ok(last.target.disabled); last.target.onSelect('click');
+        assert.deepEqual(calls, [['theme', last, 'click']], 'Only enabled Theme reaches the host');
+        screen.remove();
+
+        // Settings destinations are callback-gated; Options supplies per-entry locks.
+        const entry = { id: 'choice', label: 'Choice' };
+        const options = createOptionsScreen({ kit: phone, menu }, { model: { entries: [entry] }, actions: { selectOption: id => calls.push(id) } });
+        options.reveal({ delay: 0 });
+        const [choice] = settingRows(options);
+        choice.show = choice.want = 1;
+        options.update({ entries: [{ ...entry, locked: true }] });
+        assert.ok(choice.locked); choice.target.onSelect('click');
+        assert.equal(calls.length, 1, 'Locked option does not reach the host');
+        options.update({ entries: [entry] }); choice.target.onSelect('click');
+        assert.equal(calls.at(-1), entry.id);
+        options.remove();
+      } finally {
+        phone.dispose(); globalThis.innerWidth = innerWidth; globalThis.innerHeight = innerHeight; menu.xr.active = xr;
+      }
+    }
+    console.log('Shared Settings ordered-actions/update/disabled/bottom-chevrons/phone-drag/locked/staged-lifetime/no-Back checks passed (source-only).');
     const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { dayStreak: null, weekStreak: null, totalHours: null, weekMinutes: null, trendPoints: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const accountKit = api.createKit(menu, pc, { profile });
