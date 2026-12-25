@@ -2,7 +2,14 @@
 
 In progress · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Home, Search, keyboard (6ddo6) and navigation and resize (hh7sf) passed installed Guest verification. Physical Moto keyboard feedback remains open. Home sections (ghtoh) passed. Preview (be65s) passed from Home and Library. Next: confirm on the physical Moto that typing stays in order and waiting does not search (6ddo6). Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
+Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Home, Search, keyboard (6ddo6) and navigation and resize (hh7sf) passed installed Guest verification. Dec 25, 10:45 AM ET: Derrick verified mobile search and liked the larger arrowless Home roulette on his Moto. Closed 6ddo6 #2299. Home sections (ghtoh) and Preview (be65s) passed.
+
+Next: check the open menu on both phone sizes. Dec 25 phone follow-ups from Derrick via bb75, each delivered separately:
+2. 00slx: connect header and dropdown with square inner corners. Dim the entire viewport behind them with roughly 60% black.
+3. rtl2q: enlarge Read More text. Put the playlist or song cover beside its name and details above the description.
+4. 30vwo: start Search filters folded. Tapping opens only that group or closes it again. After a page of scrolling show a circular up chevron at bottom right to return to the top.
+
+Update README for changed controls. For each step check 412 and 320, rotation, desktop and IWER pixel parity, fresh review, bb75 GO and 81cf publication before installed Guest confirmation. Tracker keys join, more, fold with suffixes -phone, -flat, -xr, -latest. Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
 
 Dec 25, 8:18 AM ET: Installed Guest passed be65s on 4a167fea / bfb876ed, integration-Ln7x5gMh.js. From Home, opened a song, closed the editor and scrolled through Settings to the Global scoreboard. From Library → Daily, opened the first result and verified the menu highlighted Library and blocked background taps. See phone-proof-driver/installed-Ln7x5gMh-game/guest.log lines 3–17 and library-preview-menu.png (preview-latest). Closed be65s and returned slot 1. Removed disposable Chip builds and caches, keeping evidence. All automated checks passed across successive builds, not all on the final build.
 
