@@ -110,11 +110,11 @@ export function headerToast(kit, W, H, m) {
   };
 }
 
-export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
+export function header({ kit }, narrow, { account = {}, utilities = [], reserveEnd = 0 } = {}) {
   const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY, H = layout.headerH;
   const utilityStride = utilitySize(m) + m.TARGET_GAP;
   const utilityWidth = utilities.length ? utilities.length * utilityStride + INNER : 0;
-  const profileWidth = W - utilityWidth;
+  const profileWidth = W - utilityWidth - reserveEnd;
   const notice = headerToast(kit, W, H, m);
   const out = [part(kit, 'v2-header-bg', 800, y, W, H, notice.draw, null, { pitchDegrees: 45 }),
     part(kit, 'v2-top-bar', 800 - W / 2 + profileWidth / 2, y, profileWidth, H, (g, width) => {
@@ -148,14 +148,15 @@ export function header({ kit }, narrow, { account = {}, utilities = [] } = {}) {
 /** Existing native header slots, without the account plate or header background.
  * The host owns placement lifetime/reveal/removal, just as for header() parts.
  */
-export function headerUtilities({ kit }, utilities = []) {
-  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = layout.headerY;
+export function headerUtilities({ kit }, utilities = [], menuY) {
+  const m = metricsFor(kit), layout = layoutFor(kit), W = layout.homeCentre.w, y = menuY ?? layout.headerY;
   const utilityStride = utilitySize(m) + m.TARGET_GAP, out = [];
   // Legacy rows stay live until explicit publication replaces our slot; never patch host rows.
   const liveUtilities = utilities.slice();
   liveUtilities.forEach((utility, i) => {
     const target = utilitySize(m), icon = barIcon(m);
-    const x = 800 + W / 2 - INNER - target / 2 - (utilities.length - 1 - i) * utilityStride;
+    const x = menuY == null ? 800 + W / 2 - INNER - target / 2 - (utilities.length - 1 - i) * utilityStride
+      : 800 + (i - (utilities.length - 1) / 2) * (W - 2 * INNER) / utilities.length;
     const item = part(kit, `v2-utility-${utility.id}`, x, y, target, target, (g, w, h, it) => {
       const utility = liveUtilities[i];
       if (utility.selected && !it.locked) {
@@ -290,18 +291,14 @@ export function bottom(ctx, narrow, options = {}) {
   if (rows.length) unsubscribe = kit.onDispose(dispose);
   return Object.assign(footer, { closeMore, isMoreOpen, dispose, layout });
 }
-// Portrait Home keeps the header reachable while the body scrolls. The same
-// native popup as More owns input exclusion, lock routing and target cleanup.
+// Keep the account header in place while the menu replaces the scrolling body.
 function phoneBars(ctx, account, utilities, navigation) {
   const { kit } = ctx, m = metricsFor(kit), layout = layoutFor(kit);
-  const { headerY: y, headerH: H, centre: { w: W } } = layout;
-  const notice = headerToast(kit, W, H, m), live = utilities.map(u => ({ ...u }));
-  let popup, disposed = false;
-  const isMoreOpen = () => Boolean(popup?.isOpen());
-  const closeMore = () => popup?.close();
-  const background = part(kit, 'v2-header-bg', 800, y, W, H, g => {
-    if (!notice.draw(g)) text(g, 'AEROBEAT', INNER, H / 2 + m.H1 * .36, { role: 'title', size: m.H1, max: W - H - 2 * INNER });
-  });
+  const { headerY: y, headerH: H, centre: { w: W, top } } = layout;
+  const live = utilities.map(u => ({ ...u }));
+  let icons, disposed = false;
+  const isMoreOpen = () => Boolean(icons);
+  const headerParts = header(ctx, true, { account, reserveEnd: H + m.TARGET_GAP });
   const anchor = part(kit, 'v2-hamburger', 800 + W / 2 - H / 2, y, H, H, g => {
     g.strokeStyle = isMoreOpen() ? palette.highlight : palette.text;
     g.lineWidth = 6; g.lineCap = 'round'; g.beginPath();
@@ -310,27 +307,34 @@ function phoneBars(ctx, account, utilities, navigation) {
     }
     g.stroke();
   }, toggle, { kind: 'plate', noMat: true });
-  const bars = [background, anchor];
-  notice.bind([background, anchor]);
+  headerParts.push(anchor);
+  const bars = [...headerParts];
+  function closeMore() {
+    if (!icons) return;
+    icons = null;
+    for (const item of bars.splice(headerParts.length)) kit.remove(item);
+    kit.showOnly(null);
+    if (!disposed) anchor.redraw();
+  }
   function toggle() {
     if (disposed) return;
     if (isMoreOpen()) return closeMore();
-    const rows = [{ key: 'account', name: 'v2-top-bar', get label() { return account.label || 'Account'; } },
-      ...NAV_ITEMS.map(({ key, label }) => ({ key, label, name: `v2-nav-${key}` })),
-      ...live.map(u => ({ key: u.id, name: `v2-utility-${u.id}`, locked: u.locked, disabled: u.disabled,
-        get label() { return u.tip ?? ({ fullscreen: 'Fullscreen', headset: 'Enter VR', exitvr: 'Exit VR', volume: 'Volume' })[u.icon]; } }))];
-    popup = modalPopup(ctx, { name: 'v2-phone-menu', rows, columns: 2, w: W, y: layout.centre.y,
-      labelSize: m.BODY, selected: navigation.selected, keepTargets: [anchor.id],
-      onSelect(key, item, input) {
-        if (key === 'account') return account.onSelect?.(item, input);
-        const utility = live.find(u => u.id === key);
-        if (utility) return utility.onSelect?.(item, input);
-        navigation.onSelect?.(key);
-      },
-      onClose() { bars.splice(2); popup = null; if (!disposed) anchor.redraw(); },
+    const row = m.TARGET_MIN, gap = m.TARGET_GAP, stride = row + gap;
+    const start = INNER + row + 2 * INNER;
+    const height = start + NAV_ITEMS.length * stride - gap + INNER;
+    const panel = part(kit, 'v2-phone-menu', 800, top + height / 2, W, height, g => {
+      g.fillStyle = palette.highlight;
+      g.fillRect(INNER, start - INNER, W - 2 * INNER, strokeWidth(2, m));
     });
-    // The host updates account and surroundings by native part name.
-    bars.push(...popup.parts); anchor.redraw();
+    icons = headerUtilities(ctx, live.map(u => ({ ...u, onSelect: u.onSelect && ((item, input) => {
+      closeMore(); u.onSelect?.(item, input);
+    }) })), top + INNER + row / 2);
+    const links = NAV_ITEMS.map(({ key, label }, i) => button(kit, `v2-nav-${key}`, 800,
+      top + start + i * stride + row / 2, W - 2 * INNER, row, label,
+      () => { closeMore(); navigation.onSelect?.(key); }, navigation.selected === key, false, { labelSize: m.BODY }));
+    bars.push(panel, ...icons, ...links);
+    kit.showOnly(bars);
+    anchor.redraw();
   }
   const dispose = () => { disposed = true; closeMore(); unsubscribe(); };
   const unsubscribe = kit.onDispose(dispose);
@@ -340,12 +344,9 @@ function phoneBars(ctx, account, utilities, navigation) {
       const utility = live.find(u => u.id === change.id);
       if (!utility) continue;
       Object.assign(utility, change);
-      const item = bars.find(p => p.name === `v2-utility-${change.id}`);
-      if (!item) continue;
-      item.locked = Boolean(utility.locked);
-      if (Object.hasOwn(change, 'disabled')) disableTarget(kit.menu, item, Boolean(change.disabled));
-      item.redraw();
     }
+    headerParts.update(patch);
+    icons?.update({ utilities: (patch.utilities ?? []).map(({ onSelect, ...state }) => state) });
   } });
 }
 export function buildHomeV2Bars(ctx, { account, utilities = [], items, selected, onSelect, ...footerOptions } = {}) {

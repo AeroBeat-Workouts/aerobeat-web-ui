@@ -131,7 +131,7 @@ function registerRegion(menu, motion, motions, config) {
   const owner = config.owner ?? motion.owner;
   const expired = () => Boolean((motions && !motions.has(motion)) || owner?.alive === false);
   const eligible = () => !expired() && motion.limit() >= 0 && !(owner &&
-    (owner.disabled || owner.hidden || owner.removing || owner.want === 0 || owner.show < .99));
+    (owner.disabled || owner.hidden || owner.menuMasked || owner.removing || owner.want === 0 || owner.show < .99));
   motion.eligible = eligible;
   const active = () => {
     if (eligible()) return true;
@@ -259,7 +259,7 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
       else it.redraw();
     }
     lastCrop = it.hidden ? null : crop;
-    it.root.enabled = !it.hidden && !(it.queued && !it.tex) && it.show > 0.001;
+    it.root.enabled = !it.hidden && !it.menuMasked && !(it.queued && !it.tex) && it.show > 0.001;
     if (it.show >= 0.99) it.root.setPosition(it.base);
   };
 }
@@ -280,7 +280,7 @@ export function scrollMotion(menu, initial, limit, commit, apply, scrollMotions,
   const wraps = region?.wrap === true;
   const clamp = value => wraps ? value : Math.max(0, Math.min(m.limit(), value));
   const eligible = () => m.eligible ? m.eligible() : !(owner &&
-    (owner.alive === false || owner.disabled || owner.hidden || owner.removing || owner.want === 0));
+    (owner.alive === false || owner.disabled || owner.hidden || owner.menuMasked || owner.removing || owner.want === 0));
   const m = { owner, region: null, eligible: null, dragging: false, throwing: false,
     continuous: false, value: initial, target: initial, busy: false, arrows: [], start: 0, lastTick: 0, from: initial,
     limit: typeof limit === 'function' ? limit : () => limit,
