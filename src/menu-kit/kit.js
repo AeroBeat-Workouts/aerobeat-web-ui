@@ -939,13 +939,13 @@ void main() {
 
   // Only a change in rendered eligibility may release a native mute. A normal
   // visible frame must not overwrite an independent host mute.
-  let visibleParts = null;
+  let inputParts = null;
   function setRendered(it, visible) {
-    // Apply the phone menu mask to late arrivals too, without changing scroll crops.
-    it.menuMasked = visibleParts !== null && !visibleParts.has(it);
-    if (it.menuMasked || it.toastMuted || (it.queued && !it.tex)) visible = false;
-    // Scroll masks own `hidden` and can change it between reveal ticks.
+    if (it.toastMuted || (it.queued && !it.tex)) visible = false;
+    // Keep the page rendered under the menu. Mute picking and scroll on late arrivals too.
     it.root.enabled = visible && !it.hidden;
+    it.menuMasked = inputParts !== null && !inputParts.has(it);
+    if (it.menuMasked) visible = false;
     if (!it.target || Boolean(it.renderMuted) === !visible) return;
     it.renderMuted = !visible;
     it.syncTargetDisabled();
@@ -1061,8 +1061,8 @@ void main() {
 
   return {
     ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, items, textBounds,
-    showOnly(parts) {
-      visibleParts = parts ? new Set(parts) : null;
+    limitInputTo(parts) {
+      inputParts = parts ? new Set(parts) : null;
       for (const it of items) setRendered(it, it.show > 0.001 && !it.removing);
     },
     get profile() { return metrics().id; },

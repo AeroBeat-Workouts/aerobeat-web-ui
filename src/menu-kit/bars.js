@@ -167,7 +167,9 @@ export function headerUtilities({ kit }, utilities = [], menuY) {
       if (utility.icon === 'calibrate') calibrateIcon(g, w / 2, h / 2, palette.text, icon);
       else glyph(g, utility.icon, w / 2, h / 2, icon / 2, palette.text);
     }, utility.onSelect ? (part, input) => liveUtilities[i].onSelect?.(part, input) : undefined,
-    { kind: 'plate', noMat: true, depth: 1.8, locked: Boolean(utility.locked), disabled: Boolean(utility.disabled) });
+    { kind: 'plate', noMat: true, depth: menuY == null ? 1.8 : 1.5,
+      ...(menuY == null ? {} : { cropInShader: true, order: 202 }),
+      locked: Boolean(utility.locked), disabled: Boolean(utility.disabled) });
     out.push(item);
     // Read the live icon so persistent mode buttons retain their native VR copy.
     const tip = () => {
@@ -291,52 +293,86 @@ export function bottom(ctx, narrow, options = {}) {
   if (rows.length) unsubscribe = kit.onDispose(dispose);
   return Object.assign(footer, { closeMore, isMoreOpen, dispose, layout });
 }
-// Keep the account header in place while the menu replaces the scrolling body.
+// Reveal a single sheet below the fixed account header. The page keeps its scroll and artwork.
 function phoneBars(ctx, account, utilities, navigation) {
   const { kit } = ctx, m = metricsFor(kit), layout = layoutFor(kit);
-  const { headerY: y, headerH: H, centre: { w: W, top } } = layout;
+  const { headerY: y, headerH: H, centre: { w: W } } = layout;
   const live = utilities.map(u => ({ ...u }));
-  let icons, disposed = false;
-  const isMoreOpen = () => Boolean(icons);
+  const top = y + H / 2, row = m.TARGET_MIN, stride = row + m.TARGET_GAP;
+  // Seven links and one tools row fit even the shortest 1000-unit phone frame.
+  const divider = INNER + NAV_ITEMS.length * stride - m.TARGET_GAP + INNER;
+  const height = divider + INNER + row + INNER;
+  let icons, dim, disposed = false, open = false, progress = 0;
+  const isMoreOpen = () => open;
   const headerParts = header(ctx, true, { account, reserveEnd: H + m.TARGET_GAP });
   const anchor = part(kit, 'v2-hamburger', 800 + W / 2 - H / 2, y, H, H, g => {
     g.strokeStyle = isMoreOpen() ? palette.highlight : palette.text;
     g.lineWidth = 6; g.lineCap = 'round'; g.beginPath();
-    for (const offset of [-15, 0, 15]) {
-      g.moveTo(H / 2 - 22, H / 2 + offset); g.lineTo(H / 2 + 22, H / 2 + offset);
+    for (const offset of open ? [-20, 20] : [-15, 0, 15]) {
+      g.moveTo(H / 2 - 22, H / 2 + offset); g.lineTo(H / 2 + 22, H / 2 + (open ? -offset : offset));
     }
     g.stroke();
   }, toggle, { kind: 'plate', noMat: true });
   headerParts.push(anchor);
   const bars = [...headerParts];
-  function closeMore() {
+  const sheet = { kind: 'plate', noMat: true, cropInShader: true, depth: 1.5, order: 202 };
+  function mount() {
+    const below = 500 + layout.height / 2 - top - height;
+    dim = part(kit, 'v2-phone-dim', 800, top + height + below / 2, layout.width, below, (g, w, h) => {
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, w, h);
+    }, closeMore, { kind: 'plate', noMat: true, depth: 1.55, order: 200 });
+    const panel = part(kit, 'v2-phone-menu', 800, top + height / 2, W, height, g => {
+      fillPanel(g, W, height);
+      g.fillStyle = palette.highlight;
+      g.fillRect(INNER, divider, W - 2 * INNER, strokeWidth(2, m));
+    }, undefined, { ...sheet, order: 201 });
+    const links = NAV_ITEMS.map(({ key, label, icon }, i) => part(kit, `v2-nav-${key}`, 800,
+      top + INNER + i * stride + row / 2, W - 2 * INNER, row, (g, w, h) => {
+        const selected = navigation.selected === key, ink = selected ? palette.highlightText : palette.text;
+        if (selected) rowBackground(g, w, h);
+        navIcon(g, icon, INNER + m.ICON / 2, h / 2, ink, m);
+        text(g, label, INNER * 2 + m.ICON, h / 2 + m.BODY * .32, { size: m.BODY, color: ink });
+      }, () => { closeMore(); navigation.onSelect?.(key); }, sheet));
+    icons = headerUtilities(ctx, live.map(u => ({ ...u, onSelect: u.onSelect && ((item, input) => {
+      closeMore(); u.onSelect?.(item, input);
+    }) })), top + divider + INNER + row / 2);
+    bars.push(dim, panel, ...links, ...icons);
+  }
+  function unmount() {
+    kit.menu.app.off('update', tick);
     if (!icons) return;
     icons = null;
     for (const item of bars.splice(headerParts.length)) kit.remove(item);
-    kit.showOnly(null);
-    if (!disposed) anchor.redraw();
+    kit.limitInputTo(null);
+  }
+  // One eased clip edge across all plates. No canvas repaint or layout during the tween.
+  function tick(dt) {
+    const step = kit.reducedMotion ? 1 : dt / .2;
+    progress = open ? Math.min(1, progress + step) : Math.max(0, progress - step);
+    if (!open && !progress) return unmount();
+    dim.fade = 1 - (1 - progress) ** 3;
+    const edge = top + height * dim.fade;
+    for (let i = headerParts.length + 1; i < bars.length; i++) {
+      const item = bars[i];
+      item.setCrop([-4, -4, item.w + 4, edge - item.y + item.h / 2], [0, 0, 0, 0]);
+    }
+    if (progress === 1 && open) {
+      kit.menu.app.off('update', tick);
+      kit.limitInputTo([anchor, ...bars.slice(headerParts.length)]);
+    }
   }
   function toggle() {
     if (disposed) return;
-    if (isMoreOpen()) return closeMore();
-    const row = m.TARGET_MIN, gap = m.TARGET_GAP, stride = row + gap;
-    const start = INNER + row + 2 * INNER;
-    const height = start + NAV_ITEMS.length * stride - gap + INNER;
-    const panel = part(kit, 'v2-phone-menu', 800, top + height / 2, W, height, g => {
-      g.fillStyle = palette.highlight;
-      g.fillRect(INNER, start - INNER, W - 2 * INNER, strokeWidth(2, m));
-    });
-    icons = headerUtilities(ctx, live.map(u => ({ ...u, onSelect: u.onSelect && ((item, input) => {
-      closeMore(); u.onSelect?.(item, input);
-    }) })), top + INNER + row / 2);
-    const links = NAV_ITEMS.map(({ key, label }, i) => button(kit, `v2-nav-${key}`, 800,
-      top + start + i * stride + row / 2, W - 2 * INNER, row, label,
-      () => { closeMore(); navigation.onSelect?.(key); }, navigation.selected === key, false, { labelSize: m.BODY }));
-    bars.push(panel, ...icons, ...links);
-    kit.showOnly(bars);
+    open = !open;
+    if (!icons) kit.batch(mount);
     anchor.redraw();
+    kit.limitInputTo([anchor]);
+    kit.menu.app.off('update', tick);
+    kit.menu.app.on('update', tick);
+    tick(0);
   }
-  const dispose = () => { disposed = true; closeMore(); unsubscribe(); };
+  function closeMore() { if (open) toggle(); }
+  const dispose = () => { disposed = true; open = false; unmount(); unsubscribe(); };
   const unsubscribe = kit.onDispose(dispose);
   return Object.assign(bars, { layout, closeMore, isMoreOpen, dispose, update(patch = {}) {
     if (Object.hasOwn(patch, 'selected')) { navigation.selected = patch.selected; closeMore(); }

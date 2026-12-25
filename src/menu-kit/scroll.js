@@ -259,7 +259,7 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
       else it.redraw();
     }
     lastCrop = it.hidden ? null : crop;
-    it.root.enabled = !it.hidden && !it.menuMasked && !(it.queued && !it.tex) && it.show > 0.001;
+    it.root.enabled = !it.hidden && !(it.queued && !it.tex) && it.show > 0.001;
     if (it.show >= 0.99) it.root.setPosition(it.base);
   };
 }
