@@ -174,6 +174,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
     nearEnd(extraRows = 0) {
       return motion.value + height + extraRows * pitch >= page.prefix + Math.ceil(count / columns) * pitch - gap - .5;
     },
+    showTop() { motion.reset(0); },
     showResults() { motion.reset(page.prefix); },
     reflow() { motion.reset(motion.value); },
     /** @param {'loading'|'end'|null} state */

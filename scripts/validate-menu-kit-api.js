@@ -2876,7 +2876,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         screen.reveal({ delay: 0 });
         const find = name => {
           const p = screen.parts.find(part => part.name === name);
-          assert.ok(p, `Phone Preview: ${name}`);
+          assert.ok(p, `Phone menu: ${name}`);
           return p;
         };
         const settle = () => {
@@ -2911,6 +2911,34 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(panels[0].y < initialY, 'Scrolling moves the Preview stack');
         assert.equal(frame.y, viewport.y + viewport.h / 2, 'Phone page frame stays fixed');
         assert.deepEqual([...pending], [], 'Settings and Scoreboard controls become fully reachable');
+        screen.remove();
+
+        const results = Array.from({ length: 40 }, (_, i) => ({ ...searchModel.results[0], id: `phone:${i}` }));
+        const choices = [];
+        screen = createSearchScreen({ kit: phone, menu }, { model: { ...searchModel, paging: null, results },
+          actions: { openResult() {}, requestQuery() {}, selectFilter(key, id) { choices.push([key, id]); } } });
+        screen.reveal({ delay: 0 }); settle();
+        const tap = name => {
+          const p = find(name);
+          assert.ok(!p.hidden && !p.target.disabled, `${name} is available`);
+          p.target.onSelect('touch'); settle();
+        };
+        const radios = () => screen.parts.filter(p => p.name.startsWith('search-radio-')).length;
+        assert.equal(radios(), 0);
+        tap('search-tab-genre'); assert.equal(radios(), 1);
+        tap('search-radio-0');
+        tap('search-tab-artist'); assert.equal(radios(), 1);
+        tap('search-radio-0');
+        tap('search-tab-artist'); assert.equal(radios(), 0);
+        assert.deepEqual(choices, [['genre', 'genre-all'], ['artist', 'artist-all']]);
+        const region = api.getScrollRegions(menu).find(r => r.axis === 'y' && screen.parts.includes(r.owner));
+        const back = find('search-back-top'), field = find('search-field'), startY = field.y;
+        assert.ok(region.scrollBy(region.viewports[0].h - 1)); settle();
+        assert.ok(back.hidden && back.target.disabled);
+        assert.ok(region.scrollBy(2)); settle();
+        tap('search-back-top');
+        assert.equal(field.y, startY);
+        assert.ok(back.hidden && back.target.disabled);
       } finally {
         screen?.remove(); phone.dispose();
         globalThis.performance = savedPerformance;
