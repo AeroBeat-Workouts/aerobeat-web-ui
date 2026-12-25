@@ -1,6 +1,17 @@
 # Phone menus on Latest Game
 
-In progress · phone/home-dec24 · maximum rounds: Maximum safe integer
+Complete · phone/home-dec24 · maximum rounds: Maximum safe integer
+
+Dec 25, 4:07 PM ET: all assigned mobile changes verified on Latest Game and closed. On CxZuYIQv, 9c27i passed with the gesture inside the text: overflow 532.09 → 0, final line visible, fixed Close restored the editor (installed-CxZuYIQv-body/guest.log 47–63, description-end.png, closed.png). The earlier failure was the test starting on Close, not a product defect. No additional product edits. The tracker records 36 local and 11 installed passes across successive builds, not a single full retest. Follow-up 659m5 is cosmetic: a tile badge may meet the button rim at some scroll positions. The arrow remains usable; safe to defer.
+
+Dec 25, 4:05 PM ET: xf1qm closed. Installed CxZuYIQv Guest (acad82cc + 867a0d5) showed Last Christmas mapper notes distinct from Christmas Morning, with cover, Wham!, 4:25, AeroBeat and Close returning to the editor (installed-CxZuYIQv-chip/guest.log 3–22, preview, description and closed PNGs). Text fit with 487.78 units spare.
+
+- Problem: 9c27i must swipe long copy to the end. Guest → Christmas Morning → Underneath the Tree → Read More at 412×636 failed `assert(end<=.01)` (guest.cjs:61).
+- Observed symptom: overflow 532.09 → 532.09 after ten attempts, still at top (installed-CxZuYIQv-long/guest.log 60–64, description-end.png).
+- Likely root cause: guest.cjs swipe starts at CSS y=600, inside fixed Close (DPR2 y=1116–1212), outside scrollable copy ending near CSS y=490. Repetition starts outside each time. Short text could not expose this.
+- Alternatives: modal lock regression or stale geometry. Local copy gestures worked; unchanged screenshot makes stale geometry less likely.
+- Verification test and corrective action: keep same song, viewport and pin, change only driver swipe to start inside text y=430 and finish at 180. Inspect end and Close. No product edit unless this also fails.
+- Remaining uncertainty: whether an in-body gesture reaches the final line on installed Guest.
 
 Dec 25, 3:43 PM ET: 30vwo closed. Latest Game BmLe_eBu with UI 867a0d5 passed on guarded Chip as Guest. Under 5 min stayed selected after switching, folding and reopening. The complete arrow appeared over loaded Fall Out Boy artwork. Tapping returned to folded Search and hid the arrow (installed-BmLe_eBu-chip/guest.log 3,28–45; selected.png, reopened.png, scroll-2.png, top.png). Publisher 81cf notified. Next: on the xf1qm served handoff, run MORE=song and check that a long description scrolls to its end and closes for 9c27i.
 
