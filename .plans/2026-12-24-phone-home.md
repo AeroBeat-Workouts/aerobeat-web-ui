@@ -4,7 +4,7 @@ In progress · phone/home-dec24 · maximum rounds: Maximum safe integer
 
 Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Home, Search, keyboard (6ddo6) and navigation and resize (hh7sf) passed installed Guest verification. Dec 25, 10:45 AM ET: Derrick verified mobile search and liked the larger arrowless Home roulette on his Moto. Closed 6ddo6 #2299. Home sections (ghtoh) and Preview (be65s) passed.
 
-Next: check the open menu on both phone sizes. Dec 25 phone follow-ups from Derrick via bb75, each delivered separately:
+Restart checkpoint 10:52 AM ET: 81cf reports publication pause and installed Assembly 0ed26e5899702b71769b9d436029fca6979ca6f1 / UI bfb876ed426f9f70a60172b1e91529e1bea02b46 (DPop3MnU). Isolated phone-00slx aa0f8eb and phone-rtl2q ee32abc pushed, source only. Collect phone-30vwo worker. bb75 confirmed Chip claim 8e0d86b1 under previous limits. Next: use phone-proof-driver/chip.sh with setup-suite.sh to rebuild the installed baseline and check the open menu on both phone sizes. Dec 25 phone follow-ups from Derrick via bb75, each delivered separately:
 2. 00slx: connect header and dropdown with square inner corners. Dim the entire viewport behind them with roughly 60% black.
 3. rtl2q: enlarge Read More text. Put the playlist or song cover beside its name and details above the description.
 4. 30vwo: start Search filters folded. Tapping opens only that group or closes it again. After a page of scrolling show a circular up chevron at bottom right to return to the top.
