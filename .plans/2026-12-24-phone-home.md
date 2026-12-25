@@ -2,7 +2,7 @@
 
 In progress · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Home and Search passed installed Guest verification. Next: Search keyboard (6ddo6), revised Moto navigation and resize (hh7sf), then Preview as separate Latest Game steps. Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
+Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Home, Search and keyboard (6ddo6) passed installed Guest verification. Next: verify the queued navigation and resize (hh7sf) on Latest after publisher 81cf hands off. Then ship Home sections (ghtoh) and Preview (be65s) separately. Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
 
 1. aerobeat-web-assembly-p1yzv: isolate current UI, coordinate pins and maintain the existing desktop and VR baseline.
 2. aerobeat-web-assembly-pxfit: compose Home from shared parts in one full-width phone scroll. p1yzv: give phones a logo and hamburger with both bars' actions. Leave other sizes, gameplay and XR unchanged.
@@ -69,3 +69,7 @@ hh7sf debugging record. Problem: on 9add65a tap the Home hamburger at 412×810 o
 ### 12:55 AM ET — sheet touch proof
 
 Changing panel ownership alone restored all links and tools on d10b7d3. Chip e8438c77 + d10b7d3 passed 29/29 at both widths (layer.log), including short landscape, correct paint order, dim dismissal, masked page, same scrolled result object and position, and tap into Preview. Independent QA 86ad517e-7f1f-4e8d-8f2a-87e95ff8f4ec verified running, then GO after inspecting seven captures and the diff. No clipping at 320. Short landscape fits every row without menu scrolling, but the column is small. Reuse of utility styling is optional, not required. Parent verified 24/24 Search tests, 12/12 desktop-UA resize cases and desktop pixel identity. IWER initial frame differed at the last result and flag only (32,823 pixels); check settled frame. At 2× pixel density software rendering stalls even idle (105–109 ms tasks), with one 249 ms first-open task. Settled IWER at 10.5 seconds matched exactly (settle.log). Reducing pixel density to 1× still stalled. On Chip, cost.log shows 2.9/1.8 ms open clicks, 0.5/0.4 ms close clicks, engine update up to 3.6 ms and render call up to 7.1 ms. The second open still had a 418 ms frame gap without any browser long task. Requested GPU-backed check from bb75; smoothness not yet verified. Continue from d10b7d3, not the earlier candidates.
+
+### 1:05 AM ET — hh7sf queued
+
+Chip cpu.log recorded two open/close cycles. Maximum callback 6.886 ms, animation frame 6.907 ms, event dispatch 3.060 ms. Long timers used at most 7.620 ms of thread CPU despite 115 ms elapsed; idle also stalled. The sheet changes one shared clip height and dim opacity without rebuilding the page. This meets bb75’s conditional GO. Sent d10b7d3 to 81cf for a separate Latest step. Await the installed script and Cookie slot 1 before running guest.cjs. Derrick’s Moto is the smoothness check; no GPU browser available.
