@@ -1,6 +1,6 @@
 // @ts-check
 // Search owns presentation. Hosts own queries, provider paging and Preview routes.
-import { rr, glyph, palette, hoverTip, panelSwitcher, NARROW, text, part, homeV2Chevron,
+import { rr, glyph, palette, hoverTip, panelSwitcher, NARROW, text, T, part, homeV2Chevron,
   disableTarget, movingPart, scrollMotion, attachScrollTicker, strokeWidth, clipped } from '../../menu-kit/index.js';
 import { createSearchGrid } from './search-grid.js';
 import { paintSearchFailed } from '../../menu-kit/search-failed-art.js';
@@ -169,6 +169,9 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           w: Math.min(width, 660), h: 2 * hit, depth: 1.7, locked: true,
           label: 'Daily For You with Pro', onSelect() {} });
         if (!phone) return;
+        // movingPart wraps custom paint, bypassing the kit's default pill label.
+        notice.draw = (g, W, H, item) => T(g, item.label, W / 2, H / 2 + BODY * .36,
+          { size: BODY, align: 'center', max: W - 112 });
         notice.scrollViewports = [window]; notice.scrollList = area;
       }
       // The VR keyboard floats below the panels, so results stay visible while typing.
