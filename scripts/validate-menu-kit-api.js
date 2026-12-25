@@ -1557,7 +1557,8 @@ try {
   assert.deepEqual(commits, []);
   ime.value = 'Vandalize';
   ime.dispatchEvent(new Event('change'));
-  assert.deepEqual(commits, ['Vandalize'], 'System keyboard change can be the only completion event');
+  assert.deepEqual(commits, [], 'A keyboard change alone is not an explicit search');
+  assert.equal(drafts.at(-1), 'Vandalize');
   ime.dispatchEvent(new Event('blur'));
   assert.deepEqual(commits, ['Vandalize'], 'Blur after change cannot submit twice');
   const xrCommits = [];

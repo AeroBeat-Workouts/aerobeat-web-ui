@@ -37,7 +37,7 @@ export function createTextEntry(kit, menu) {
     let unwatch = null;
     const keyboardEvents = ['keydown', 'keyup', 'keypress'];
     let composition;
-    const queryEvents = { search: enter, change: committed, beforeinput: softEnter,
+    const queryEvents = { search: enter, change, beforeinput: softEnter,
       compositionstart: startComposition, compositionupdate: previewComposition, compositionend: change };
 
     function cleanup() {
@@ -81,8 +81,6 @@ export function createTextEntry(kit, menu) {
     }
     // entered: the athlete pressed Enter or Search, rather than leaving the field.
     function enter() { submit({ entered: true }); }
-    // Some phone keyboards commit with only a change event; it still has focus then, unlike on blur.
-    function committed() { submit({ entered: document.activeElement === input }); }
     function submit({ entered = false } = {}) {
       if (ended) return;
       // A system keyboard can commit its final value without an intermediate input event.
@@ -149,7 +147,9 @@ export function createTextEntry(kit, menu) {
       }
       if (isEmail) input.inputMode = 'email';
       input.setAttribute('aria-label', label);
-      input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
+      // Chromium resets the caret to zero on each IME commit in a 1px-wide
+      // search input. Keep a real editing width even though the canvas paints it.
+      input.style.cssText = 'position:fixed;left:0;top:0;width:min(320px,100vw);height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
       input.addEventListener('input', change);
       input.addEventListener('blur', submit);
       for (const type of keyboardEvents) input.addEventListener(type, keyEvent);

@@ -17,13 +17,14 @@
  * initialPanel?:SearchPanel,initialFilter?:SearchFilterKey
  * }>} SearchModel
  *
- * Flat typing keeps results live. XR typing keeps results unchanged until Enter;
+ * Typing edits a draft. Enter or the magnifier submits it;
  * the keyboard floats in world space below the head.
  * requestQuery returns silent idempotent cleanup, retained across results changes.
  * openResult resolves the clicked ID directly, without an intermediate selection.
  * To restore Search, remember the filter and row alongside the host's existing query.
  * @typedef {Readonly<{
  * requestQuery?:(value:string,part:object,input:unknown)=>(()=>void)|void,
+ * submitQuery?:()=>void,
  * selectFilter?:(filter:SearchFilterKey,optionId:string,part:object,input:unknown)=>void,
  * rememberPosition?:(filter:SearchFilterKey,row:number)=>void,
  * openResult?:(id:string,part:object,input:unknown)=>void,

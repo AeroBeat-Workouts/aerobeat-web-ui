@@ -49,10 +49,9 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     let dead = false, paint, dispose;
     const collect = () => [...kit.items].filter(it => !before.has(it) && !it.keep);
     function plate(name, cx, y, W, draw, select, disabled, values, extra = {}) {
-      if (!select) return part(kit, name, cx, y, W, hit, draw, undefined, { kind: 'plate', noMat: true, depth: 1.69, ...extra });
-      const it = part(kit, name, cx, y, W, hit, draw, (p, input) => {
+      const it = part(kit, name, cx, y, W, hit, draw, select && ((p, input) => {
         if (!dead && !removed && !p.disabled && !snapshot.disabled && !disabled()) select(p, input);
-      }, { kind: 'plate', noMat: true, depth: 1.69, ...extra });
+      }), { kind: 'plate', noMat: true, depth: 1.69, ...extra });
       if (phone) {
         it.scrollViewports = [window]; it.scrollList = area;
       }
@@ -83,7 +82,10 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           text(g, 'Create', 0, H / 2 + H3 * .35, { size: H3, weight: 700, max: W });
         }, undefined, { kind: 'plate', noMat: true, depth: 1.69 });
       } else {
-      const field = plate('search-field', x, first, width, (g, W, H) => {
+      const disabled = () => snapshot.queryDisabled || !actions.requestQuery;
+      // Paint once across both adjacent targets, preserving the existing field.
+      const submit = actions.submitQuery;
+      const face = plate(submit ? 'search-face' : 'search-field', x, first, width, (g, W, H) => {
         const focused = snapshot.typing, q = snapshot.query, size = Math.max(32, TEXT_MIN);
         rr(g, 1, 1, W - 2, H - 2, 18); g.fillStyle = palette.rowFill; g.fill();
         g.strokeStyle = focused ? palette.highlight : palette.mutedText; g.lineWidth = stroke(2); g.stroke();
@@ -91,7 +93,11 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         const shown = q ? clipped(g, q, W - 84, size) : 'Playlists or songs';
         const tw = text(g, shown, 60, H / 2 + size * .36, { size, weight: q ? 700 : 400, color: q ? palette.text : palette.mutedText, max: W - 80 });
         if (focused) { g.fillStyle = palette.highlight; g.fillRect(62 + (q ? tw : 0), H / 2 - 16, 2, 32); }
-      }, startInput, () => snapshot.queryDisabled || !actions.requestQuery, () => [snapshot.query, snapshot.typing]);
+      }, submit ? undefined : startInput, disabled, () => [snapshot.query, snapshot.typing]);
+      const field = submit ? plate('search-field', x + 32, first, width - 64, () => {}, startInput, disabled, () => []) : face;
+      if (submit) plate('search-submit', x - width / 2 + 32, first, 64, () => {}, () => {
+        stopInput(); submit();
+      }, disabled, () => []);
       hoverTip(kit, field, 'Search playlists and songs', { width: 360, height: hit });
       const step = (width - hit) / (FILTERS.length - 1);
       if (!library) FILTERS.forEach(([key, label, icon], i) => {
