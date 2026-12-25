@@ -68,7 +68,7 @@ The focused producer check is `npm run check:brand:browser`. Build without launc
 
 ## Portrait phone Home
 
-On touch phones up to 600 CSS pixels wide in portrait, scroll down from the playlist and carousel to see My Goal and Community. The upper-right menu combines account, navigation and device controls. Tap it again to dismiss. The other layouts keep their existing bars.
+On touch phones up to 600 CSS pixels wide in portrait, scroll down from the playlist and carousel to see My Goal and Community. On Search, scroll from the field and filters down to results. Home and Search share an upper-right menu for account, navigation and device controls. Tap it again to dismiss. The other layouts keep their existing bars.
 
 ## Home progress
 
