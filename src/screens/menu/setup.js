@@ -63,7 +63,11 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.homeCentre;
     const top = c.y - c.h / 2, inner = c.w - 48, gap = m.TARGET_GAP;
-    const titleSize = m.H1, subtitleSize = m.BODY, labelSize = m.H2;
+    const subtitleSize = m.BODY, labelSize = m.H2;
+    // Keep the title on one line where a smaller heading size (down to H2) allows it.
+    let titleSize = m.H1;
+    while (titleSize > m.H2 && wrap(s.title, c.w - 80, titleSize, 700).length > 1) titleSize--;
+    if (wrap(s.title, c.w - 80, titleSize, 700).length > 1) titleSize = m.H1;
     const titleY = 62 + (titleSize - m.H3) * .95;
     const title = wrap(s.title, c.w - 80, titleSize, 700), subtitle = wrap(s.subtitle, c.w - 80, subtitleSize, 400, 'subtitle');
     const titleExtra = Math.max(0, title.length - 1) * titleSize * 1.25;
