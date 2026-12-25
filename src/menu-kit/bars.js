@@ -321,9 +321,6 @@ function phoneBars(ctx, account, utilities, navigation) {
     // The flat camera fits height on wider phones, exposing more than the design width.
     const aspect = typeof innerWidth === 'number' ? innerWidth / innerHeight : layout.width / layout.height;
     const width = Math.max(layout.width, layout.height * aspect);
-    dim = part(kit, 'v2-phone-dim', 800, 500, width, layout.height, (g, w, h) => {
-      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, w, h);
-    }, closeMore, { kind: 'plate', panel: false, noMat: true, depth: 1.9, order: 200 });
     // Keep the account and close button above one continuous face throughout the reveal.
     headerParts[0].hidden = true;
     for (const item of headerParts) item.order = 203;
@@ -342,6 +339,10 @@ function phoneBars(ctx, account, utilities, navigation) {
     icons = headerUtilities(ctx, live.map(u => ({ ...u, onSelect: u.onSelect && ((item, input) => {
       closeMore(); u.onSelect?.(item, input);
     }) })), top + divider + INNER + row / 2);
+    // Hit testing takes the first matching target. Register the backdrop last but paint it first.
+    dim = part(kit, 'v2-phone-dim', 800, 500, width, layout.height, (g, w, h) => {
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, w, h);
+    }, closeMore, { kind: 'plate', panel: false, noMat: true, depth: 1.9, order: 200 });
     bars.push(dim, panel, ...links, ...icons);
   }
   function unmount() {
