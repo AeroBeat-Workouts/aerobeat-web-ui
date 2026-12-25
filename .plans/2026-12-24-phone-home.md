@@ -6,12 +6,14 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
 Derrick via bb75: finish converting every remaining mobile page to the new style. Keep the existing phone layout rule. Owner: session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. No changes to desktop or XR.
 
-1. In progress — aerobeat-web-assembly-cc2kj. Map routes and identify old layouts. Next check: send bb75 a real before screenshot per screen before any product edits. Separate Guest and local build evidence; report inaccessible states explicitly. Use Chip under the shared browser lock only.
-2. Pending — create a Bead and isolated branch per conversion batch. Reuse phone navigation, readable touch controls and scrolling so information remains available. Record batch acceptance keys in the owning session tracker. The 47 earlier checks are historical, not proof of this scope.
+1. In progress — aerobeat-web-assembly-cc2kj #2349. Sent 33 Guest images. Continue gated captures in parallel per bb75 at 4:46 PM ET. Separate Guest and local build evidence; report inaccessible states explicitly. Use Chip under the shared browser lock only.
+2. In progress — aerobeat-web-assembly-7vab9 Library first, then Settings, Create, Welcome/Account/Themes, webcam, Lobby/Recordings UI only, Pause/Between/Results, signed flows. Next check: empty Recent, selection of Daily, locked For You, Preview return and scrolling. Create a Bead and isolated branch per conversion batch. Reuse phone navigation, readable touch controls and scrolling so information remains available. Record batch acceptance keys in the owning session tracker. The 47 earlier checks are historical, not proof of this scope.
 3. Pending per batch — test at 412×810 and 320×568 DPR2, compare matched desktop and emulated Quest captures with zero changed pixels, obtain fresh artifact review and bb75 GO.
 4. Pending per batch — 81cf alone publishes Latest Game. Verify the served flow, update README and Beads, push records and report. No separate Derrick screenshot approval required.
 
-Read-only inventory workers verified running: 5a742bb8-9380-4f6d-ab81-e27f4f405758 maps menu routes, overlays and access; 7dab436e-74b9-4439-9517-78a7252dd49e traces startup, play and results. Lead owns captures and reconciliation.
+Dec 25, 4:46 PM ET: sent bb75 33 before images in `phone-proof-driver/cc2kj-before` from guarded Chip Android Guest 412×810 DPR2. CxZuYIQv covers Welcome, Touch, Library empty and filters, footer More, Lobby, Recordings, all six Create tasks and draft tabs, Settings and seven subpages, More, Privacy Policy and Info. dpJMsr1u covers Themes, Account, webcam startup, ready and calibration. Source maps and image checks confirm legacy footer, split tabs and dim instructions. Verify distant Lobby and Recordings framing again. Use actual `v2-settings-*` tap keys; theme takes two down taps. The project swing recording reached camera ready but not Home in 120 seconds. Next: check calibration and local signed journeys. Asked bb75 about sequencing Library while gated captures continue. No product edits.
+
+Read-only inventory workers verified at launch: 5a742bb8-9380-4f6d-ab81-e27f4f405758 maps menu routes, overlays and access; 7dab436e-74b9-4439-9517-78a7252dd49e traces startup, play and results. Lead owns captures and reconciliation.
 
 ## Earlier delivery
 
