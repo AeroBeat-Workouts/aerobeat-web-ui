@@ -2869,6 +2869,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       let screen;
       try {
         assert.ok(phone.metrics.phonePortrait);
+        const bars = api.buildHomeV2Bars({ kit: phone, menu }, { selected: 'library', phoneNavigation: true });
+        assert.ok(bars.some(p => p.name === 'v2-hamburger'), 'Preview opened from Library keeps phone navigation');
+        bars.dispose();
         screen = createPreviewScreen({ kit: phone, menu }, { model: previewModel, actions: { selectMode() {} } });
         screen.reveal({ delay: 0 });
         const find = name => {
