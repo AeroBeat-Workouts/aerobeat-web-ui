@@ -379,9 +379,10 @@ try {
     assert.equal(api.panelSwitcher({ kit, menu }, { id, tabs: tabs.slice(0, 1), selected: keys[0] }).length, 0);
   }
   for (const [width, height, narrow] of [[390, 844, true], [560, 1000, true], [599, 1000, true],
-    [600, 1000, true], [601, 1000, true], [768, 1024, true], [800, 900, true], [900, 900, false], [1024, 768, false],
-    [844, 390, false], [568, 320, false], [899, 900, true], [901, 900, false], [1280, 800, false], [1600, 900, false],
-    [1199, 2000, true], [1200, 2000, true], [1800, 600, false], [1800, 667, false]]) {
+    [600, 1000, true], [601, 1000, true], [768, 1024, true], [800, 900, true], [900, 900, true], [1024, 768, true],
+    [844, 390, true], [568, 320, true], [899, 900, true], [901, 900, true], [1280, 800, false], [1600, 900, false],
+    [1066, 667, true], [1067, 667, false], [1067, 666, true], [1200, 1200, false], [1200, 1201, true],
+    [1199, 2000, true], [1200, 2000, true], [1800, 600, true], [1800, 667, false]]) {
     globalThis.innerWidth = width; globalThis.innerHeight = height;
     assert.equal(api.isNarrow(menu), narrow, `Composition for ${width}x${height}`);
     assert.equal(api.menuMetrics(menu).id, narrow ? 'mobile' : 'desktop');
@@ -640,7 +641,7 @@ try {
     assert.ok(viewHeight * width / height + 1e-8 >= layout.width, `${width}x${height}: actual framing FOV fits the mobile width`);
     assert.ok(layout.metrics.TEXT_MIN * height / viewHeight >= 12, 'Portrait tablets retain readable minimum text');
   }
-  for (const [width, height] of [[844, 390], [900, 900], [1024, 768], [1280, 600]]) {
+  for (const [width, height] of [[1067, 667], [1200, 1200], [1100, 720], [1280, 800]]) {
     globalThis.innerWidth = height - 1; globalThis.innerHeight = height; cleanup.tick();
     globalThis.innerWidth = width; cleanup.tick();
     assert.equal(fov, 2 * Math.atan(tanBase * Math.max(1, 1.6 / (width / height))) * 180 / Math.PI, 'Leaving portrait restores desktop framing');

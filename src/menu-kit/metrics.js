@@ -19,7 +19,7 @@ export function sizeProfile(profile = 'desktop') {
   if (!result) throw new RangeError(`Unknown menu size profile: ${profile}`);
   return result;
 }
-/** Explicit profile wins. Otherwise XR is VR; only tall flat viewports use mobile.
+/** Explicit profile wins. Otherwise XR is VR; tall or cramped flat viewports use mobile.
  * @param {{xr?: {active?: boolean}}} [menu]
  * @param {string} [requested]
  * @param {{width: number, height: number}} [viewport]
@@ -29,7 +29,10 @@ export function menuMetrics(menu = {}, requested, viewport) {
   if (menu.xr?.active) return SIZE_PROFILES.VR;
   const width = viewport?.width ?? (typeof innerWidth === 'number' ? innerWidth : 1600);
   const height = viewport?.height ?? (typeof innerHeight === 'number' ? innerHeight : 1000);
-  return height > width ? PHONE_PORTRAIT : SIZE_PROFILES.DESKTOP;
+  // The desktop camera fits 1600×1000. Keep its smallest type at least 12 CSS px.
+  const desktopScale = Math.min(width / 1600, height / 1000);
+  return height > width || desktopScale * SIZE_PROFILES.DESKTOP.TEXT_MIN < 12
+    ? PHONE_PORTRAIT : SIZE_PROFILES.DESKTOP;
 }
 /** Common layout in the existing centred 1600x1000 design coordinate space.
  * Both bars use the same edge inset. Only the centre gains VR area; bar heights

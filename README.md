@@ -312,7 +312,7 @@ The flat canvas helper paints the canonical front-frame recipe; it does not simu
 
 ### Device profiles and shared layout
 
-The shared kit separates MOBILE, DESKTOP and VR. In flat mode, taller-than-wide viewports use MOBILE. Square and landscape viewports use DESKTOP, including phones turned sideways. Automatic XR selection stays VR. Explicit profiles still override automatic selection. Import profile values instead of copying numbers into screens or lint:
+The shared kit separates MOBILE, DESKTOP and VR. In flat mode, taller-than-wide viewports always use MOBILE. Square and landscape viewports use DESKTOP when at least 1067 CSS pixels wide and 667 high. Smaller windows use MOBILE to keep desktop text from falling below 12 CSS pixels. Automatic XR selection stays VR. Explicit profiles still override automatic selection. Import profile values instead of copying numbers into screens or lint:
 
 ```js
 import { createKit, SIZE_PROFILES, STROKE_MIN, menuLayout } from '@aerobeat/web-ui/menu-kit';
