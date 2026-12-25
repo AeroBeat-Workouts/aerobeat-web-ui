@@ -318,14 +318,19 @@ function phoneBars(ctx, account, utilities, navigation) {
   // Keep every overlay plate outside the retained page's panel draw group.
   const sheet = { kind: 'plate', panel: false, noMat: true, cropInShader: true, depth: 1.5, order: 202 };
   function mount() {
-    const below = 500 + layout.height / 2 - top - height;
-    dim = part(kit, 'v2-phone-dim', 800, top + height + below / 2, layout.width, below, (g, w, h) => {
-      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, w, h);
-    }, closeMore, { kind: 'plate', panel: false, noMat: true, depth: 1.55, order: 200 });
-    const panel = part(kit, 'v2-phone-menu', 800, top + height / 2, W, height, g => {
-      fillPanel(g, W, height);
+    // The flat camera fits height on wider phones, exposing more than the design width.
+    const aspect = typeof innerWidth === 'number' ? innerWidth / innerHeight : layout.width / layout.height;
+    const width = Math.max(layout.width, layout.height * aspect);
+    dim = part(kit, 'v2-phone-dim', 800, 500, width, layout.height, (g, w, h) => {
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, w, h);
+    }, closeMore, { kind: 'plate', panel: false, noMat: true, depth: 1.9, order: 200 });
+    // Keep the account and close button above one continuous face throughout the reveal.
+    headerParts[0].hidden = true;
+    for (const item of headerParts) item.order = 203;
+    const panel = part(kit, 'v2-phone-menu', 800, y + height / 2, W, H + height, g => {
+      fillPanel(g, W, H + height);
       g.fillStyle = palette.highlight;
-      g.fillRect(INNER, divider, W - 2 * INNER, strokeWidth(2, m));
+      g.fillRect(INNER, H + divider, W - 2 * INNER, strokeWidth(2, m));
     }, undefined, { ...sheet, order: 201 });
     const links = NAV_ITEMS.map(({ key, label, icon }, i) => part(kit, `v2-nav-${key}`, 800,
       top + INNER + i * stride + row / 2, W - 2 * INNER, row, (g, w, h) => {
@@ -343,6 +348,8 @@ function phoneBars(ctx, account, utilities, navigation) {
     kit.menu.app.off('update', tick);
     if (!icons) return;
     icons = null;
+    headerParts[0].hidden = false;
+    for (const item of headerParts) delete item.order;
     for (const item of bars.splice(headerParts.length)) kit.remove(item);
     kit.limitInputTo(null);
   }
