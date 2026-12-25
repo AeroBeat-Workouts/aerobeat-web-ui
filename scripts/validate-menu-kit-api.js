@@ -2729,6 +2729,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             } if (width === 1600) assert.ok(fittedMiddle, 'The1600 middle row/column exercises three-detail-row adjacent fit'); s.remove(); s.remove(); assert.equal(updates.size, before.size);
           } finally { scoped.dispose(); } assert.ok(menu.hands.targets.length === 1 && menu.hands.targets[0] === hostTarget); assert.equal(updates.size, 0);
         }
+        // Automatic portrait layout uses the phone stack, unlike the explicit mobile profile.
+        menu.xr.active = false; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
+        const phone = api.createKit(menu, pc);
+        try {
+          assert.ok(phone.metrics.phonePortrait);
+          const s = createHomeScreen({ kit: phone, menu }, { model: nine, actions: { openPlaylist() {} } });
+          s.reveal({ delay: 0 });
+          const hero = find(s, 'v2-hero'), tiles = s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name));
+          assert.equal(hero.readPlaylist().id, nine.today.id);
+          assert.deepEqual(tiles.map(p => p.readPlaylist().id), [nine.today.id, ...nine.rows.flatMap(row => row.cards.map(card => card.id))]);
+          assert.ok(!s.parts.some(p => /^v2-carousel-(prev|next)$/.test(p.name)), 'Phone roulette has no arrows');
+          assert.ok(tiles.every(p => Math.min(p.w, p.h) > 76.5), 'Phone covers grow beyond the old arrow layout');
+          const { centre, bottom, inset } = phone.layout;
+          const oldBand = Math.min(bottom - inset - centre.top, centre.w + 200);
+          assert.equal(hero.w, centre.w - 2 * api.INNER);
+          assert.equal(hero.h, oldBand - 2 * api.INNER - phone.metrics.TARGET_GAP - 76.5, 'Larger covers preserve phone hero height');
+          s.remove();
+        } finally { phone.dispose(); }
         // Automatic layout/profile replacement still uses one kit and keeps chrome.
         menu.xr.active = false; globalThis.innerWidth = 1600; globalThis.innerHeight = 1000;
         const auto = api.createKit(menu, pc);

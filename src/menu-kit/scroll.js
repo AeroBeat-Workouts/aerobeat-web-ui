@@ -258,7 +258,8 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
       if (lastCrop === null && shader && it.budgeted && it.tex) it.queued = true;
       else it.redraw();
     }
-    lastCrop = it.hidden ? null : crop;
+    // A shader-clipped page can retain the full texture across viewport exits.
+    lastCrop = it.hidden && !(shader && viewports[0].reuseTexture) ? null : crop;
     it.root.enabled = !it.hidden && !(it.queued && !it.tex) && it.show > 0.001;
     if (it.show >= 0.99) it.root.setPosition(it.base);
   };
