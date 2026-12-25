@@ -4,7 +4,8 @@
 import { PANEL_FRAME_OUTSET } from './metrics.js';
 import { CAP, WORD_WIDTH, PLATE, PULSE, WORD } from './title-logo-shapes.js';
 
-const DEPTH = 30, GAP = 34, STACK_GAP = 12, ICON = 128, TILT = 9, TURN = -5;
+// Leans back only: any sideways turn makes the name slope against the panel's top edge.
+const DEPTH = 30, GAP = 34, ICON = 128, TILT = 9, MARGIN = 14, MAX_LIFT = 40;
 // Colour slots, passed in uv.x: white, bright stroke, brand blue, side wall.
 const WHITE = 0, STROKE = 1, BLUE = 2, WALL = 3;
 const VS = `attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUv0;
@@ -54,19 +55,12 @@ export const logoIcon = () => extrude([
 ]);
 export const logoWord = () => extrude([{ solids: WORD, face: WHITE, stroke: STROKE, back: -DEPTH, front: 0, low: 0, high: CAP }]);
 
-/** Icon and name for a box: one row, or icon over name when that is clearly bigger. */
-export function logoArrangement(w, h) {
-  const rowW = ICON + GAP + WORD_WIDTH, row = Math.min(w / rowW, h / ICON);
-  const stackH = ICON + STACK_GAP + CAP, stack = Math.min(w / WORD_WIDTH, h / stackH);
-  return row * 1.15 >= stack
-    ? { scale: row, icon: [-rowW / 2 + ICON / 2, 0], word: [rowW / 2 - WORD_WIDTH / 2, -CAP / 2] }
-    : { scale: stack, icon: [0, stackH / 2 - ICON / 2], word: [0, -stackH / 2] };
-}
-
-/** The free band above the centre panel, in design px. A headset has no screen edge, so VR may rise higher. */
-export function logoBox(layout) {
-  const vr = layout.profile === 'vr', top = vr ? layout.top - 90 : layout.top + 34, bottom = layout.homeCentre.y - layout.homeCentre.h / 2 - PANEL_FRAME_OUTSET - 14;
-  return { y: (top + bottom) / 2, w: Math.min(vr ? 1600 : 1180, layout.width - 76), h: bottom - top };
+/** Icon and name in one row as wide as the panel's face, sitting just above it. Design px; `y` is the row's centre. */
+export function logoPlacement(layout) {
+  const { x, y, w, h } = layout.homeCentre, rowW = ICON + GAP + WORD_WIDTH;
+  const bottom = y - h / 2 - PANEL_FRAME_OUTSET, band = bottom - layout.top;
+  const scale = Math.min(w / rowW, (band - 2 * MARGIN) / ICON), size = ICON * scale;
+  return { x, y: bottom - Math.min((band - size) / 2, MAX_LIFT) - size / 2, scale, icon: ICON / 2 - rowW / 2, word: rowW / 2 - WORD_WIDTH / 2 };
 }
 
 /** Add the logo above the centre panel. Call update() after a layout change. */
@@ -84,15 +78,15 @@ export function titleLogo(kit) {
   let placed = '', removed = false;
   function update() {
     if (removed) return;
-    const box = logoBox(kit.layout), key = `${box.y}|${box.w}|${box.h}`;
+    const to = logoPlacement(kit.layout), key = `${to.x}|${to.y}|${to.scale}`;
     if (key === placed) return;
     placed = key;
-    const depth = 1.75, to = logoArrangement(box.w, box.h), px = ctx.pxAt(depth) * to.scale;
-    root.setPosition(ctx.worldAt(800, box.y, depth));
-    root.setRotation(ctx.cameraRotation); root.rotateLocal(TILT, TURN, 0);
+    const depth = 1.8, px = ctx.pxAt(depth) * to.scale; // The panel's own depth, so both move together as the head moves.
+    root.setPosition(ctx.worldAt(to.x, to.y, depth));
+    root.setRotation(ctx.cameraRotation); root.rotateLocal(TILT, 0, 0);
     root.setLocalScale(px, px, px);
-    icon.setLocalPosition(to.icon[0], to.icon[1], 0);
-    word.setLocalPosition(to.word[0], to.word[1], 0);
+    icon.setLocalPosition(to.icon, 0, 0);
+    word.setLocalPosition(to.word, -CAP / 2, 0);
   }
   function remove() {
     if (removed) return;

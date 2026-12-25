@@ -31,7 +31,7 @@ export function setupInputModel({ available, input, handle, lockedInput, busy, a
   // Phones and tablets call the same menu-only choice Touch.
   choices.push(touch ? { ...choice('mouse', 'Touch'), touch: true } : choice('mouse', 'Mouse'));
   const offered = shown ? choices.filter(value => shown.includes(value.id)) : choices;
-  return { view: 'input', title: name ? `Welcome Back, ${name}` : 'Welcome To AeroBeat',
+  return { view: 'input', title: name ? `Welcome Back, ${name}` : 'Choose How To Work Out',
     subtitle: null, busy, disabled: false, account: null, choices: offered,
     showAll: offered.length < choices.length ? { label: 'Show all options', available: true, disabled: false } : null };
 }
