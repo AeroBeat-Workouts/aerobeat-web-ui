@@ -38,13 +38,13 @@ export function part(kit, name, x, y, w, h, draw, onSelect, extra = {}) {
   return kit.add({ kind: 'panel', name, x, y, w, h, depth: 1.8,
     draw: (g, W, H, it) => { if (!extra.noMat) fillPanel(g, W, H); draw?.(g, W, H, it); }, onSelect, ...extra });
 }
-export function button(kit, name, x, y, w, h, label, onSelect, selected = false, tab = false, { labelSize } = {}) {
+export function button(kit, name, x, y, w, h, label, onSelect, selected = false, tab = false, { labelSize, cropInShader = false } = {}) {
   const m = metricsFor(kit), size = labelSize ?? m.TEXT_MIN;
   return part(kit, name, x, y, Math.max(m.TARGET_MIN, w), Math.max(m.TARGET_MIN, h), (g, W, H) => {
     if (!tab) rowBackground(g, W, H);
     if (selected && !tab) { const line = strokeWidth(2, m); rr(g, line / 2, line / 2, W - line, H - line, 13); g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke(); }
     text(g, label, W / 2, H / 2 + size * .36, { size, align: 'center', color: selected ? palette.highlightText : palette.text, max: W - 18 });
-  }, onSelect, { kind: 'plate', noMat: true, depth: 1.8 });
+  }, onSelect, { kind: 'plate', noMat: true, depth: 1.8, cropInShader });
 }
 export function disableTarget(menu, it, disabled) {
   const changed = it.disabled !== disabled;

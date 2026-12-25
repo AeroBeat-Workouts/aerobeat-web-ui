@@ -76,6 +76,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const pageBottom = phone ? L.bottom - L.inset : L.centre.bottom;
     const page = { x: L.centre.left, y: L.centre.top, w: L.centre.w, h: pageBottom - L.centre.top };
     const pageGuards = new Map();
+    // Phone Home scrolls as one viewport. Keep each plate's texture and move the clip.
+    const plate = { kind: 'plate', noMat: true, cropInShader: phone };
     let pagePanel, pageBusy = false, pageOffset = 0, repaintStrip;
     const { TEXT_MIN, BODY, H2, H3, TARGET_MIN, TARGET_GAP } = m;
     const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2), CARD_GAP = TARGET_GAP;
@@ -214,7 +216,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     const cardValues = (p, hero = false) => [p.id, p.name, p.minutes, hero ? p.heroArtwork ?? p.artwork : p.artwork, p.completed, p.disabled];
     function tile(name, x, y, w, h, read, panel, options = {}) {
-      const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7,
+      const it = kit.add({ ...plate, name, x, y, w, h, depth: 1.7,
         // Keep clipped cards above Workouts, even when their centres fall on a side panel.
         panel: options.thumbnail ? panel : undefined,
         // Paint the complete tile; the mover clips/fades overlays with the artwork.
@@ -255,7 +257,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
 
       function stat(label, field, column, row, format = n => statNumber.format(n).toLowerCase()) {
         const read = () => snapshot.progress[field];
-        bind(kit.add({ name: `v2-${label.toLowerCase()}`, kind: 'plate', noMat: true, depth: 1.7,
+        bind(kit.add({ name: `v2-${label.toLowerCase()}`, ...plate, depth: 1.7,
           x: x + (column - .5) * (tileW + gap), y: BAND_TOP + gridTop + tileH / 2 + row * (tileH + gap),
           w: tileW, h: tileH,
           draw(g, w, h) {
@@ -269,7 +271,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       stat('POINTS', 'points', 1, 0);
       stat('TIME', 'lifetimeWorkoutMinutes', 0, 1, workoutTime);
       stat('CALORIES', 'lifetimeEstimatedCalories', 1, 1, n => Math.round(n).toLocaleString('en-US'));
-      statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress, undefined, phone ? { kind: 'plate', noMat: true, depth: 1.75 } : {}),
+      statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress, undefined, phone ? { ...plate, depth: 1.75 } : {}),
         () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }
     function feedState(name, x, width, read, retry = false) {
@@ -279,7 +281,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const sub = f.detail || (f.status === 'empty' ? 'Explore Search or build your Library.' : f.status === 'loading' ? 'This will only take a moment.' : 'Please try again.');
         wrapped(g, title, W / 2, 110, W - 80, H2);
         wrapped(g, sub, W / 2, 110 + H2 * 1.25 * Math.min(2, wrapLines(g, title, W - 80, { size: H2, weight: 700 }).length) + BODY * 0.6, W - 80, BODY, { color: palette.text, weight: 400 });
-      }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().title, read().detail]);
+      }, undefined, { ...plate, depth: 1.75 }), () => [read().title, read().detail]);
       if (retry) {
         const it = button(kit, 'v2-retry', x, bandMid() + 90 + TARGET_MIN / 2, 320, TARGET_MIN, 'Try again',
           (part, input) => invoke(actions.retry, part, input), false, false, { labelSize: fitSize('Try again', 272, BODY) });
@@ -302,7 +304,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const baselineSide = Math.max(TARGET_MIN, (baselineLength - 8 * CARD_GAP) / 9);
       const stripW = portrait ? Math.max(baselineSide, 2 * TARGET_MIN + TARGET_GAP) : innerW;
       const stripX = portrait ? left + innerW - stripW / 2 : 800;
-      const endSpace = TARGET_MIN + TARGET_GAP;
+      const endSpace = phone ? 0 : TARGET_MIN + TARGET_GAP;
       const available = (portrait ? innerH : innerW) - 2 * endSpace;
       // Three whole targets plus two decorative half covers and four gaps.
       const baselineTop = bottom - TARGET_MIN - TARGET_GAP - baselineSide;
@@ -376,18 +378,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         moving.push({ it, place });
       });
       const arrowsY = stripTop + side / 2;
-      motion.arrows = [chevron('v2-carousel-prev', portrait ? stripX : left + TARGET_MIN / 2,
+      if (phone) repaintStrip = motion.paint;
+      else motion.arrows = [chevron('v2-carousel-prev', portrait ? stripX : left + TARGET_MIN / 2,
         portrait ? top + TARGET_MIN / 2 : arrowsY, portrait ? 'up' : 'left', false, () => motion.move(-1)),
       chevron('v2-carousel-next', portrait ? stripX : left + innerW - TARGET_MIN / 2,
         portrait ? bottom - TARGET_MIN / 2 : arrowsY, portrait ? 'down' : 'right', false, () => motion.move(1))];
-      if (phone) {
-        const paint = motion.paint;
-        const arrows = motion.arrows.map(it => ({ it, place: kitMovingPart(ctx, it, page, scrollParts) }));
-        repaintStrip = motion.paint = () => {
-          paint();
-          for (const { it, place } of arrows) place(it.x, arrowsY - pageOffset, pageBusy || it.disabled, !motion.limit());
-        };
-      }
       motion.paint();
     }
     function activityEntry(room) {
@@ -422,12 +417,12 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
           if (dead || removed || ui.community === tab) return;
           ui.community = tab; invoke(actions.selectCommunity, tab, part, input);
           if (!dead && !removed) install(current.model, true);
-        }, ui.community === tab, true, { labelSize: fitSize('Activity', tabW - 18, H3) });
+        }, ui.community === tab, true, { labelSize: fitSize('Activity', tabW - 18, H3), cropInShader: phone });
       part(kit, 'v2-community-divider', x, 262 + dy, TARGET_GAP, H3, (g, W, H) => {
         const width = stroke(2);
         g.fillStyle = palette.mutedText;
         g.fillRect((W - width) / 2, 0, width, H);
-      }, undefined, { kind: 'plate', noMat: true, depth: 1.75 });
+      }, undefined, { ...plate, depth: 1.75 });
       const source = () => ui.community === 'friends' ? snapshot.friends : snapshot.activity;
       if (source().status !== 'ready' || !source().items.length) {
         // The host supplies honest guest/privacy/offline/empty/unavailable copy.
@@ -440,7 +435,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             wrapped(g, read().title, PW / 2, 80, PW - 20, wide ? 34 : H3);
             wrapped(g, read().detail, PW / 2, wide ? 180 : 150, PW - 20, 30);
           }, actions.openFriends ? (part, input) => invoke(actions.openFriends, part, input) : undefined,
-          { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().title, read().detail]);
+          { ...plate, depth: 1.75 }), () => [read().title, read().detail]);
         } else feedState(ui.community === 'friends' ? 'v2-friends-empty' : 'v2-activity-empty', x, rowW, read);
         return;
       }
@@ -461,7 +456,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             text(g, clipped(g, p.name, max, 30), 76, 50, { size: 30 });
             text(g, clipped(g, p.status, max, TEXT_MIN), 76, 83, { size: TEXT_MIN, color: palette.mutedText });
             g.beginPath(); g.arc(58, RH / 2 + 15, 6, 0, Math.PI * 2); g.fillStyle = p.online ? palette.highlight : palette.disabled; g.fill();
-          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().profileIconId, read().status, read().online]);
+          }, undefined, { ...plate, depth: 1.75 }), () => [read().name, read().profileIconId, read().status, read().online]);
           const feed = () => ({ axis: 'y', offset: motion.value * pitch, contentSize: friends.length * pitch - (pitch - rowH) });
           // The row is informational by default. The independent Join keeps its native target.
           moving.push({ place: peekMover(friend, viewport, peek, feed), i });
@@ -471,7 +466,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
               g.strokeStyle = palette.highlight; g.lineWidth = stroke(3); g.stroke();
               text(g, read().joinLabel, JW / 2, JH / 2 + 9, { size: TEXT_MIN, align: 'center', color: palette.highlight, max: JW - 14 });
             }, (part, input) => { if (read().joinEnabled) invoke(actions.joinFriend, read().id, part, input); },
-            { kind: 'plate', noMat: true, depth: 1.69 }), () => [read().joinLabel, read().joinEnabled]);
+            { ...plate, depth: 1.69 }), () => [read().joinLabel, read().joinEnabled]);
             moving.push({ place: peekMover(join, viewport, peek, feed, () => !actions.joinFriend || !read().joinEnabled), i, dx: joinDX });
           }
         });
@@ -503,7 +498,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             if (E.nameRow) { communityAvatar(g, a, 42, 48, Math.max(18, TEXT_MIN)); text(g, clipped(g, a.name, EW - INNER - 70, 30), 70, 58, { size: 30 }); }
             const lh = Math.round(size * 1.25);
             lines.forEach((l, n) => text(g, l, textCx, E.textY + size * 0.36 + (n - (lines.length - 1) / 2) * lh, { size, align: 'center', max: room }));
-          }, undefined, { kind: 'plate', noMat: true, depth: 1.75 }), () => [read().name, read().profileIconId, read().event]);
+          }, undefined, { ...plate, depth: 1.75 }), () => [read().name, read().profileIconId, read().event]);
           moving.push({ place: peekMover(entry, viewport, peek, feed), i });
           if (a.playlist) {
             const it = tile(`v2-activity-cover-${i}`, x, y + tileDY, tileSide, tileSide, () => read().playlist, panel); it.activityTile = true;
@@ -513,7 +508,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             const starDX = -layoutText().group / 2 + TARGET_MIN / 2, starDY = E.textY - entryH / 2;
             const star = part(kit, `v2-activity-achievement-${i}`, x + starDX, y + starDY, TARGET_MIN, TARGET_MIN, (g, W, H) => {
               rr(g, 0, 0, W, H, 14); g.fillStyle = palette.avatarFill; g.fill(); reactionIcon(g, '★', W / 2, H / 2, palette.highlight);
-            }, (part, input) => invoke(actions.openAchievement, read().achievementId, part, input), { kind: 'plate', noMat: true, depth: 1.7 });
+            }, (part, input) => invoke(actions.openAchievement, read().achievementId, part, input), { ...plate, depth: 1.7 });
             moving.push({ place: peekMover(star, viewport, peek, feed, () => !actions.openAchievement), i, dx: starDX, dy: starDY });
           }
           ['heart', 'applause', 'fire'].forEach((type, k) => {
@@ -523,7 +518,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
               reactionIcon(g, glyph, W / 2 - 16, H / 2, type === 'heart' ? palette.heart : ink);
               text(g, unknown(r.count), W / 2 + 2, H / 2 + 9, { size: TEXT_MIN, color: ink });
             }, (part, input) => { if (read().reactions[type].enabled) invoke(actions.react, read().id, type, part, input); },
-            { kind: 'plate', noMat: true, depth: 1.69 }), () => { const r = read().reactions[type]; return [r.count, r.selected, r.enabled]; });
+            { ...plate, depth: 1.69 }), () => { const r = read().reactions[type]; return [r.count, r.selected, r.enabled]; });
             hoverTip(kit, reaction, tip);
             moving.push({ place: peekMover(reaction, viewport, peek, feed, () => !actions.react || !read().reactions[type].enabled), i, dx: reactX(k), dy: reactY });
           });
@@ -539,7 +534,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       // Author each shared section in document coordinates. Only the outer
       // viewport scrolls vertically, including every row of the selected feed.
       BAND_H = snapshot.feed.status === 'ready' && snapshot.rows.some(r => r.cards.length)
-        ? Math.min(page.h, w + 200) : 440;
+        ? Math.min(page.h, w + 200) + (TARGET_MIN + TARGET_GAP) / 2 : 440;
       workouts(w);
       BAND_TOP += BAND_H + TARGET_GAP;
       BAND_H = 660;
