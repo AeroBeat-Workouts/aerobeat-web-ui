@@ -85,12 +85,14 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   // Portrait Search scrolls the controls and grid together, in design pixels.
   const rows = Math.ceil(slots / columns);
   const gridHeight = rows ? rows * pitch - gap : page?.emptyHeight ?? 0;
-  const maxOffset = () => Math.max(0, page.prefix + gridHeight + page.footer - height);
+  // Expired regions can still clamp on cancellation after Search clears its sections.
+  const maxOffset = () => removed ? 0 : Math.max(0, page.prefix + gridHeight + page.footer - height);
   const initial = page ? Math.min(maxOffset(), page.offset ?? (start ? page.prefix + start * pitch : 0)) : start;
   const motion = scrollMotion(menu, initial, page ? maxOffset : limit, position => {
-    if (page && !removed && (count || position || page.offset != null)) page.offset = position;
+    if (removed) return;
+    if (page && (count || position || page.offset != null)) page.offset = position;
     const next = page ? Math.max(0, Math.floor((position - page.prefix) / pitch)) : Math.round(position);
-    if (!removed && next !== row) { row = next; onRowChange?.(next); }
+    if (next !== row) { row = next; onRowChange?.(next); }
   }, (position, busy) => {
     if (removed) return;
     const value = page ? (position - page.prefix) / pitch : position;
