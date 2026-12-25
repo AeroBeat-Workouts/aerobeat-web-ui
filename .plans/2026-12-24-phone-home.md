@@ -2,7 +2,13 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 6:26 PM ET
+## Current check — Dec 25, 6:30 PM ET
+
+Settings `0a52de3` uses the former footer space. All nine Guest choices fit at 320×568. Local `integration-DhTCsxFG` passed the source suite and both phone journeys (5/5 each, `set03.log`), including opening Theme. This proves reachability, not overflow scrolling. Check detail navigation, rotation and unchanged desktop and emulated Quest pixels against `cb955ed` before review.
+
+Acceptance tracker `pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814` preserves the 47 earlier checks. Add `library-{phone,flat,xr,latest}` and `settings-{phone,details,flat,xr,latest}` under #2349. Use pre-batch comparisons for each candidate. Installed checks remain separate.
+
+## Recovery — Dec 25, 6:26 PM ET
 
 The context-size interruption cleared after compaction. The same goal is active. Lead 35d5 continues `cc2kj` #2349 gated inventory while `7vab9` #2350 awaits the Integration Lead’s post-Radio parents for repeat proof and review. No publication requested.
 
