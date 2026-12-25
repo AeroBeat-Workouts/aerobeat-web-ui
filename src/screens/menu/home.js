@@ -74,7 +74,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const phone = Boolean(m.phonePortrait), portrait = !phone && !narrow && isPortrait();
     // Only Home gives the footer space back to the page on portrait phones.
     const pageBottom = phone ? L.bottom - L.inset : L.centre.bottom;
-    const page = { x: L.centre.left, y: L.centre.top, w: L.centre.w, h: pageBottom - L.centre.top };
+    const page = { x: L.centre.left, y: L.centre.top, w: L.centre.w, h: pageBottom - L.centre.top, reuseTexture: phone };
     const pageGuards = new Map();
     // Phone Home scrolls as one viewport. Keep each plate's texture and move the clip.
     const plate = { kind: 'plate', noMat: true, cropInShader: phone };

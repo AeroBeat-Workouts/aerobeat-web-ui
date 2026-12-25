@@ -83,3 +83,9 @@ Root cause of repeated work: phoneHome moves each part and calls repaintStrip �
 ### 1:39 AM ET — local Home work approved
 
 81cf received separate hh7sf pin 7e0b7438 on baf5a816, identical phone patch and Account #461 preserved. bb75 approved local ghtoh work on d10b7d3 now. Restack on what 81cf actually installs before publishing. Keep installed checks sequential. Coder 1f391fb5-2dbf-4ee8-bdf1-8acb589e70b6 verified running: add phone carousel assertions to validate-menu-kit-api.js. Parent owns Home, clip reuse and Chip tests.
+
+### 1:47 AM ET — ghtoh re-entry diagnosis
+
+Problem: reuse existing textures. Observed symptom: 1af8dc3 on Chip passed carousel 5/5 and menu validation. The same three drags produced 8/0/2 uploads in sections.log. The first eight are distinct newly visible parts. The last two are the already painted hero and cover. Expected zero on return.
+
+Root cause: movingPart resets lastCrop when hidden, then queues a paint even with a texture when visible again. Failed approach: shader clipping alone fixed repeated edge changes but not this reset. Selection changes are less likely: this is vertical movement only. Layout cannot explain the two matching redraw calls. Verification test: repeat up/up/down, expect only first exposures to upload and horizontal selection still to repaint. Corrective action: retain crop state for shader-clipped phone Home parts across hiding. Other screens keep their existing queue policy. Remaining uncertainty: device frame times and unrelated timer activity.
