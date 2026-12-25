@@ -2,6 +2,18 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
+## Current decision — Dec 25, 6:26 PM ET
+
+The context-size interruption cleared after compaction. The same goal is active. Lead 35d5 continues `cc2kj` #2349 gated inventory while `7vab9` #2350 awaits the Integration Lead’s post-Radio parents for repeat proof and review. No publication requested.
+
+`qa2xc` #2351: the unchanged Settings list on `fe7dc2c` passed the source suite and 5/5 local small-phone checks (`set02.log`) with the swipe starting inside the list at 72%. No input change needed. Separately extend Settings into the unused footer, then rebuild and test both phones, details, rotation and desktop/IWER parity. Repeat fresh review before bb75 GO and 81cf Latest Game verification for each batch.
+
+## Settings drag diagnosis — Dec 25, 5:14 PM ET
+
+Problem: `set01.log:169` reports `FAIL last choice reachable`, then a 60-second Theme tap timeout. Expected: swipe the choices to Theme. Reproduction: open Settings, close its menu, start the swipe at 83% height on 320×568. The same motion reached Theme on 412×810.
+
+Likely cause: the test starts outside the list. `set01320-phone/scrolled.png` shows the panel ending at pixel 950 and its inner viewport around 926, above the start at 943. The Settings region handles drags only within that viewport. A stuck menu or broken scroll remains possible but less likely given the large phone pass. No previous corrective attempt. Verify by starting at 72% on the unchanged Settings list before changing input behavior. Check whether the empty former footer can instead be used for choices. Test coder finished; changes pushed with camera scrolling at `fe7dc2c`.
+
 ## Current check — Dec 25, 5:10 PM ET
 
 Library reviewer `f6f156e0-997e-4393-b1dc-abbc8e9fc3df` inspected 20 local images. No actionable visual issue. Daily returns to the top; not every feed or landscape interaction was exercised. Repeat after Radio before GO.
