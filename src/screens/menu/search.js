@@ -191,6 +191,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         bottom - pad - hit / 2, 'up', true, () => {
           if (!dead && !removed && !back.disabled && !snapshot.disabled) grid.showTop();
         }, { size: hit * .45, filled: true });
+      // Register before the tiles for touch priority, but paint above their covers.
+      if (back) back.order = 170;
       const scrollPage = phone ? {
         get prefix() { return sections.get('filters').prefix; },
         get offset() { return pageOffset; },

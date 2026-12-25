@@ -2936,6 +2936,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(region.scrollBy(region.viewports[0].h - 1)); settle();
         assert.ok(back.hidden && back.target.disabled);
         assert.ok(region.scrollBy(2)); settle();
+        const cover = find('search-result-0');
+        assert.ok(back.renders[0].instance.drawOrder > cover.renders[0].instance.drawOrder,
+          'Back to top paints above Search covers');
         tap('search-back-top');
         assert.equal(field.y, startY);
         assert.ok(back.hidden && back.target.disabled);
