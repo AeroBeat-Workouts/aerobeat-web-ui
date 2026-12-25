@@ -68,7 +68,7 @@ The focused producer check is `npm run check:brand:browser`. Build without launc
 
 ## Portrait phone Home
 
-In portrait or a small window, swipe sideways on the album covers to change the featured playlist. Larger covers take the place of the arrow buttons. Scroll down to see My Goal and Community. On Search, scroll from the field and filters down to results. On Preview, scroll from the playlist or song details to Settings and the scoreboard. Tap a song to adjust it, then Close to return to the list. Home, Search and Preview show your account in the header. Tap the upper-right menu to expand navigation links and device controls over the page. Tap × or the dimmed area to close without losing your place.
+In portrait or a small window, swipe sideways on the album covers to change the featured playlist. Larger covers take the place of the arrow buttons. Scroll down to see My Goal and Community. On Search, scroll from the field and filters down to results. On Preview, scroll from the playlist or song details to Settings and the scoreboard. Tap a song to adjust it, then Close to return to the list. On Library, choose a feed and scroll down to its workouts. Home, Search, Library and Preview show your account in the header. Tap the upper-right menu to expand navigation links and device controls over the page. Tap × or the dimmed area to close without losing your place.
 
 ## Home progress
 

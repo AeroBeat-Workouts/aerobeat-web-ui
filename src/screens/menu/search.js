@@ -18,14 +18,15 @@ export function createSearchScreen(context, options) {
   return createDualPanelScreen(context, options);
 }
 
-// Library and Create use the same native filter list, panels and phone switcher.
+// Library shares Search's phone page. Create still uses the panel switcher.
 export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions }, workspace = null) {
   let snapshot = model, panel = model.initialPanel ?? 'results', filter = model.initialFilter ?? 'genre';
   let row = model.initialRow ?? 0, offset = 0, cleanup, epoch = 0, removed = false, revealed = false, revealOptions;
   const sections = new Map(), ctx = { kit, menu, ctx: menu.context };
   const parts = () => [...sections.values()].flatMap(section => section.parts);
-  const isPhone = () => Boolean(kit.metrics.phonePortrait && !workspace && model.initialFilter !== 'library');
-  let phone, folded = true, pageOffset, requestedRow = -1;
+  const isPhone = () => Boolean(kit.metrics.phonePortrait && !workspace);
+  // Library has no facet tabs: its feed choices stay visible above the grid.
+  let phone, folded = filter !== 'library', pageOffset, requestedRow = -1;
   function stopInput() { epoch++; const end = cleanup; cleanup = null; end?.(); }
   function startInput(p, input) {
     if (snapshot.queryDisabled || (menu.xr.active && snapshot.typing)) return;
@@ -161,18 +162,20 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     function results() {
       const owner = phone ? page() : part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top, undefined, undefined, { frontFacing: m.id === 'vr' });
       if (workspace) return workspace.render({ kit, x, width, first, pitch, hit, gap, bottom: bottom - pad, plate, snapshot });
+      let notice;
       if (snapshot.proRequired) {
-        // The kit handles the crown and explicit Premium notice instead of selection.
-        kit.add({ kind: 'pill', name: 'library-for-you-pro', panel: owner, x, y: (top + bottom) / 2,
+        // On phones the locked notice scrolls below the feed choices like an empty result.
+        notice = kit.add({ kind: 'pill', name: 'library-for-you-pro', panel: owner, x, y: (top + bottom) / 2,
           w: Math.min(width, 660), h: 2 * hit, depth: 1.7, locked: true,
           label: 'Daily For You with Pro', onSelect() {} });
-        return;
+        if (!phone) return;
+        notice.scrollViewports = [window]; notice.scrollList = area;
       }
       // The VR keyboard floats below the panels, so results stay visible while typing.
       const hidden = () => false;
       const busy = () => Boolean(snapshot.disabled || hidden() || snapshot.feed.status === 'loading');
       const heading = H3 + 8, detail = Math.max(BODY, TEXT_MIN + 4), art = 2 * hit;
-      const empty = part(kit, 'search-results-empty', x, (top + arrowY) / 2, width, art + heading + detail + 64, (g, W) => {
+      const empty = notice ?? part(kit, 'search-results-empty', x, (top + arrowY) / 2, width, art + heading + detail + 64, (g, W) => {
         const f = snapshot.feed, noMatches = f.status === 'ready' || f.status === 'empty';
         const title = noMatches ? 'No workouts found' : f.title ?? (f.status === 'loading' ? 'Searching…' : 'Search unavailable');
         if (noMatches) paintSearchFailed(g, W / 2, art / 2, art, palette.text, palette.highlight);
@@ -298,7 +301,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         else sections.get('filters').refresh();
       }
       if (sections.has('results')) {
-        if (workspace || (!phone && reset) || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) replace('results');
+        if (workspace || (reset && (!phone || filter === 'library')) || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) replace('results');
         else sections.get('results').refresh();
         if (phone && submitted) sections.get('results').grid.showResults();
         else if (phone && resized) sections.get('results').grid.reflow();

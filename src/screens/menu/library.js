@@ -4,14 +4,15 @@ import { createSearchScreen } from './search.js';
 const feeds = [['recent', 'Recent'], ['bookmarks', 'Bookmarks'], ['daily', 'Daily'],
   ['popular', 'Popular'], ['for-you', 'For You'], ['your-workouts', 'Your Workouts']];
 
-/** Library uses Search's field, single-choice list, grid, motion and phone tabs. */
+/** Library uses Search's field, single-choice list, grid and scrolling phone page. */
 export function createLibraryScreen(context, { model, actions }) {
   // draft is the field text; a hidden VR keyboard keeps it (like Search) until the host query changes.
   let current = model, draft = null, typing = false, removed = false;
+  const locked = () => current.filter === 'for-you' && current.proRequired === true;
   const snapshot = () => ({
     query: draft ?? current.query, typing, initialFilter: 'library', initialRow: current.row,
-    libraryFilter: current.filter, results: current.results,
-    proRequired: current.filter === 'for-you' && current.proRequired === true,
+    libraryFilter: current.filter, results: locked() ? [] : current.results,
+    proRequired: locked(),
     feed: current.loading ? { status: 'loading' } : current.error ? { status: 'error', detail: current.error } : { status: 'ready' },
     filters: { library: { options: feeds.map(([id, label]) => ({ id, label, selected: id === current.filter })) } },
   });
