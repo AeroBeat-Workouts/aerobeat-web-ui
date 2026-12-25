@@ -73,7 +73,7 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
     }
     const end = Math.max(start, ...body.map(n => n.top + n.h));
     const scroll = end > c.h - PAD + .01;
-    const viewH = Math.max(targetH, c.h - PAD - start - (scroll ? targetH + gap : 0));
+    const viewH = Math.max(targetH, c.h - PAD - start - (scroll && !m.phonePortrait ? targetH + gap : 0));
     const limit = Math.max(0, end - start - viewH), stops = [0];
     const step = Math.max(targetH, viewH - Math.max(gap, m.H2 * 1.32, m.BODY * 1.32, m.TEXT_MIN * 1.32));
     for (const n of body) for (let at = Math.max(0, n.top - start); at < n.top + n.h - start; at += step) {
@@ -152,7 +152,7 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
           p.it.fade = p.it.disabled ? 1 / .45 : 1;
         }
       }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: places[0]?.it.depth });
-      if (geo.scroll) {
+      if (geo.scroll && !m.phonePortrait) {
         const pitch = geo.targetH + m.TARGET_GAP, y = viewport.y + viewport.h + m.TARGET_GAP + geo.targetH / 2;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `camera-menu-controls-${direction}`, geo.c.x + (i ? 1 : -1) * pitch / 2, y, direction, false,
           () => { if (!dead && !removed && current?.parts.includes(panel)) motion.move(i ? 1 : -1); }));
