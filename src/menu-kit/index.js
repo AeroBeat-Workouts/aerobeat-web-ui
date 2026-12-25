@@ -17,6 +17,7 @@ export { athleteCard } from './athlete-card.js';
 export * from './scroll.js';
 export * from './framing.js';
 export * from './onboarding-shell.js';
+export { titleLogo } from './title-logo.js';
 export * from './controls.js';
 export { CALIBRATION_SVG, CALIBRATION_PATHS, drawCalibrationArt, CALIBRATION_ICON_SVG, CALIBRATION_ICON_PATHS, drawCalibrationIcon } from './calibration-art.js';
 export { FULLSCREEN_ICON_SVG, FULLSCREEN_ICON_PATHS, drawFullscreenIcon } from './fullscreen-art.js';
