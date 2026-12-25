@@ -65,7 +65,7 @@ export function logoArrangement(w, h) {
 
 /** The free band above the centre panel, in design px. A headset has no screen edge, so VR may rise higher. */
 export function logoBox(layout) {
-  const vr = layout.profile === 'vr', top = vr ? layout.top - 90 : layout.top + 24, bottom = layout.homeCentre.y - layout.homeCentre.h / 2 - PANEL_FRAME_OUTSET - 14;
+  const vr = layout.profile === 'vr', top = vr ? layout.top - 90 : layout.top + 34, bottom = layout.homeCentre.y - layout.homeCentre.h / 2 - PANEL_FRAME_OUTSET - 14;
   return { y: (top + bottom) / 2, w: Math.min(vr ? 1600 : 1180, layout.width - 76), h: bottom - top };
 }
 
