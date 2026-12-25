@@ -40,7 +40,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     const columns = L.columns([500, 1020]);
     const { x, w } = narrow ? { x: 800, w: L.centre.w } : columns[area === 'filters' ? 0 : 1];
     const width = w - 2 * pad, stroke = n => strokeWidth(n, m);
-    let dead = false, paint, dispose;
+    let dead = false, paint, dispose, grow, late = [];
     const collect = () => [...kit.items].filter(it => !before.has(it) && !it.keep);
     function plate(name, cx, y, W, draw, select, disabled, values, extra = {}) {
       if (!select) return part(kit, name, cx, y, W, hit, draw, undefined, { kind: 'plate', noMat: true, depth: 1.69, ...extra });
@@ -165,7 +165,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         onRowChange: n => { row = n; },
         disabled: item => busy() || item.disabled || !actions.openResult,
         onSelect(item, p, input) { if (dead || removed) return; actions.rememberPosition?.(filter, row); actions.openResult?.(item.id, p, input); } });
-      dispose = grid.remove;
+      dispose = grid.remove; late = grid.late; grow = () => grid.grow();
       paint = () => { empty.hidden = snapshot.results.length > 0 || hidden(); if (!empty.hidden) empty.redraw(); grid.refresh(); };
       if (!snapshot.paging || actions.loadMore) {
         const checkEnd = () => {
@@ -196,22 +196,29 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       refresh();
     } catch (error) { dispose?.(); for (const it of collect()) kit.remove(it); throw error; }
     const owned = collect();
-    return { parts: owned, refresh, remove() {
+    return { get parts() { return late.length ? [...owned, ...late] : owned; }, refresh, grow: () => Boolean(grow?.()), remove() {
       dead = true; dispose?.();
       for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
     } };
   }
-  function replace(area) {
+  function replace(area, options = revealOptions) {
     const next = kit.batch(() => build(area)), old = sections.get(area);
     sections.set(area, next); old?.remove();
-    if (revealed) kit.reveal(next.parts, revealOptions);
+    if (revealed) kit.reveal(next.parts, options);
   }
   let layout, profile;
   function install() {
     layout = kit.layout; profile = kit.metrics.id;
     const areas = profile === 'mobile' ? ['tabs', panel] : ['filters', 'results'];
     for (const [key, section] of sections) if (!areas.includes(key)) { section.remove(); sections.delete(key); }
-    for (const area of areas) replace(area);
+    replace(areas[0]);
+    const rest = areas[1], start = layout;
+    // zyfct: opening builds the second panel on the next update, still unrevealed.
+    if (!sections.has(rest) && kit.later && kit.paintBudget) kit.later(() => {
+      // Keep the panel's place in the reveal stagger.
+      if (!removed && layout === start && !sections.has(rest)) replace(rest, { ...revealOptions, delay: (revealOptions?.delay ?? .12) + .04 });
+    });
+    else replace(rest);
   }
   function remove() {
     if (removed) return; removed = true;
@@ -235,8 +242,11 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         else sections.get('filters').refresh();
       }
       if (sections.has('results')) {
-        if (workspace || reset || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) replace('results');
-        else sections.get('results').refresh();
+        const section = sections.get('results');
+        if (workspace || reset || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length < prior.results.length || prior.results.some((item, i) => item.id !== next.results[i].id)) replace('results');
+        // zyfct: an appended page keeps the grid on screen instead of rebuilding it.
+        else if (next.results.length === prior.results.length || section.grow()) section.refresh();
+        else replace('results');
       }
     }, remove };
 }

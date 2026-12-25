@@ -27,12 +27,12 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const approach = (cur, to, dt, rate = 10) => cur + (to - cur) * Math.min(1, dt * rate);
 const easeOutBack = (x) => { x = clamp01(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
-export function makeCanvas(w, h, draw, S = 2, previous = null) {
-  const c = previous ?? document.createElement('canvas');
+export function makeCanvas(w, h, draw, S = 2, previous = null, pool = null) {
+  const c = previous ?? pool?.take(Math.max(2, Math.ceil(w * S)), Math.max(2, Math.ceil(h * S))) ?? document.createElement('canvas');
   const width = Math.max(2, Math.ceil(w * S)), height = Math.max(2, Math.ceil(h * S));
   const g = c.getContext('2d');
   if (!g) throw new Error('Menu kit requires a Canvas 2D context');
-  if (previous && c.width === width && c.height === height && g.reset) g.reset();
+  if (c.width === width && c.height === height && g.reset) g.reset();
   else { c.width = width; c.height = height; }
   g.scale(S, S); draw(g, w, h);
   return c;
@@ -388,6 +388,24 @@ void main() {
     ? material('ring-sweep', sweepFS, { params: { uTex: null, uSink: 1, uSweep: 0, uRing: sweep } })
     : material(sparkle ? 'icon-glint' : 'tex', sparkle ? sparkleFS : FS_TEX, { params: { uTex: null, uSink: 1 } });
   const items = new Set();
+  // zyfct: a fresh canvas per paint is garbage the headset has to collect mid-menu.
+  // A canvas returns here only once its texture is destroyed; 8 Mpx is about 32 MB.
+  const spare = new Map();
+  let sparePixels = 0;
+  const pool = {
+    take(width, height) {
+      const c = spare.get(width + 'x' + height)?.pop();
+      if (c) sparePixels -= width * height;
+      return c ?? null;
+    },
+    give(c) {
+      if (!c?.getContext || sparePixels + c.width * c.height > 8e6) return;
+      const key = c.width + 'x' + c.height;
+      let list = spare.get(key);
+      if (!list) spare.set(key, list = []);
+      if (!list.includes(c)) { list.push(c); sparePixels += c.width * c.height; }
+    },
+  };
   const disposeCallbacks = new Set();
   let disposed = false;
   let nextId = 0;
@@ -418,11 +436,11 @@ void main() {
   // Rendering ownership uses authored coordinates in flat AND XR. Projection/hits
   // still use panelFor below. Nested panels on the same plane belong to their
   // background; a nearer modal panel remains a separate, higher-priority group.
-  function renderParent(it) {
+  function renderParent(it, panels) {
     if (it.panel === false) return null;
     const explicit = it.panel ?? (it.removing ? it.renderParent : null);
     if (explicit !== it && explicit?.kind === 'panel' && items.has(explicit)) return explicit;
-    const containing = [...items].filter(panel => panel !== it && panel.kind === 'panel'
+    const containing = panels.filter(panel => panel !== it
       && panel.renderSequence < it.renderSequence && panel.removing === it.removing
       && authoredOrder(panel) <= authoredOrder(it)
       && (it.kind !== 'panel' || (authoredOrder(panel) === authoredOrder(it)
@@ -434,9 +452,11 @@ void main() {
       && authoredOrder(revealed) <= authoredOrder(it) ? revealed : null;
   }
   function sortParts() {
-    const children = new Map(), roots = [];
+    const children = new Map(), roots = [], panels = [];
+    // Only panels can contain: scanning every item for every item cost ms per sort.
+    for (const it of items) if (it.kind === 'panel') panels.push(it);
     for (const it of items) {
-      const owner = renderParent(it);
+      const owner = renderParent(it, panels);
       it.renderParent = owner;
       if (!owner) roots.push(it);
       else { if (!children.has(owner)) children.set(owner, []); children.get(owner).push(it); }
@@ -555,21 +575,25 @@ void main() {
   // With a paint budget, new parts paint a few per update: controls, then panels,
   // then content tiles, each in reading order. Until painted a part is not rendered
   // or selectable.
-  // WHY: controls are exempt from the budget. They are small, and a slow device
-  // painting one part per update left tabs unselectable behind every tile above
-  // them. Painting them on the next update is preferred to a live target with no
-  // art, which could be selected unseen. Content tiles (readPlaylist) stay budgeted.
+  // WHY: on a visible screen controls are exempt from the budget. They are small, and
+  // a slow device painting one part per update left tabs unselectable behind every
+  // tile above them. Painting them on the next update is preferred to a live target
+  // with no art, which could be selected unseen. A screen that is not revealed yet
+  // has no live targets, so there everything is budgeted (zyfct). Content tiles
+  // (readPlaylist) are always budgeted.
   let paintBudget = null;
   const isControl = it => Boolean(it.onSelect) && !it.readPlaylist;
   const paintRank = it => isControl(it) ? 0 : it.kind === 'panel' ? 1 : 2;
   const readingOrder = (a, b) => paintRank(a) - paintRank(b)
     || (a.y - (a.h ?? a.w) / 2) - (b.y - (b.h ?? b.w) / 2) || (a.x - a.w / 2) - (b.x - b.w / 2);
+  const unpainted = it => it.queued && !it.tex && !it.removing && !it.hidden;
+  const waiting = it => it.revealPanel?.show === 0;
   function paintQueued() {
     const queue = [...items].filter(it => it.queued && !it.removing && !it.hidden).sort(readingOrder);
     const start = performance.now();
     let pixels = 0;
     for (let n = 0; n < queue.length; n++) {
-      const it = queue[n], [w, h] = it.plateSize, budgeted = n > 0 && !isControl(it);
+      const it = queue[n], [w, h] = it.plateSize, budgeted = n > 0 && (!isControl(it) || waiting(it));
       // Always at least one, so the queue drains on any device.
       if (budgeted && (n >= (paintBudget?.parts ?? Infinity) || performance.now() - start >= (paintBudget?.ms ?? Infinity))) break;
       // Uploads land after this loop, so the time budget cannot see them: cap backing pixels too.
@@ -578,6 +602,47 @@ void main() {
       it.queued = false; it.redraw();
     }
   }
+
+  // zyfct: a program's first use links it, which blocks a headset for ~20 ms on the
+  // first screen that needs it. Draw each kit material once while the menu loads, on a
+  // quad too small to cover a pixel.
+  let endPrewarm = null;
+  function prewarm() {
+    if (disposed || endPrewarm) return;
+    const mats = [glass(0.05), texMat(false), texMat(true), texMat(false, [0.4, 0.1]),
+      material('tex-crop', cropFS, { params: { uTex: null, uSink: 1, uSize: [1, 1] } }),
+      material('cover', COVER_FACE, { params: { uSink: 1 } })];
+    if (theme.active && theme.border) mats.push(material('theme-frame', FRAME, { params: { uSink: 1 } }),
+      material('theme-face', FACE, { params: { uSink: 1 } }));
+    const blank = ctx.texture(makeCanvas(2, 2, () => {}, 1), { mips: false });
+    const root = new pc.Entity('ml-prewarm');
+    menu.app.root.addChild(root);
+    root.setPosition(ctx.worldAt(800, 500, 1.75)); root.setRotation(ctx.cameraRotation);
+    root.setLocalScale(1e-6, 1e-6, 1e-6);
+    for (const m of mats) {
+      for (const [name, value] of Object.entries({ uAlpha: 0, uTex: blank, uCover: blank, uFace: blank, uEnv: environmentTexture() })) {
+        if (value !== undefined) m.setParameter(name, value);
+      }
+      const entity = new pc.Entity('ml-prewarm-face'); root.addChild(entity);
+      // Glass draws on solid meshes, whose vertex layout is part of its program.
+      ctx.addRender(entity, m === mats[0] ? SPHERE : ctx.quad, m, 0, uiLayer);
+    }
+    let frames = 0;
+    // A parallel link skips the draw until it is ready: keep drawing until then.
+    const tick = () => { if (++frames > 240 || frames > 2 && mats.every(linked)) endPrewarm(); };
+    const linked = m => [...m.variants?.values() ?? []].every(shader => shader.ready || shader.failed);
+    endPrewarm = () => {
+      menu.app.off('update', tick); disposeCallbacks.delete(endPrewarm);
+      root.destroy(); for (const m of mats) m.destroy(); blank.destroy();
+    };
+    disposeCallbacks.add(endPrewarm);
+    menu.app.on('update', tick);
+  }
+
+  // zyfct: a budgeted screen may build later sections on following updates, one per
+  // update. Nothing still hidden reveals until they are all built and painted.
+  const pending = [];
+  function later(build) { if (paintBudget) pending.push(build); else build(); }
 
   // Bulk builders sort once, after the last add.
   let batching = false;
@@ -726,16 +791,19 @@ void main() {
               g.stroke(); g.restore();
             }
           } finally { if (cropped) g.restore(); }
-        }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3), o.live ? it.canvas : null);
+        }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3), o.live ? it.canvas : null, o.live ? null : pool);
       } finally {
         it.toggleSlots.length = drawBox.toggleIndex;
         TEXT_BOX.current = previousBox;
       }
       if (drawBox.inkBands && !it.framed && !it.locked && !(it.holdProgress > 0)) {
-        c = packCoverInk(c, drawBox.cover, drawBox.inkBands);
+        const full = c;
+        c = packCoverInk(full, drawBox.cover, drawBox.inkBands);
+        if (c !== full) pool.give(full);
       }
-      const old = it.tex;
+      const old = it.tex, oldCanvas = it.canvas;
       it.canvas = c;
+      it.paintSerial = (it.paintSerial ?? 0) + 1;
       // Live art (e.g. the avatar preview) re-uploads into the same texture; no mip rebuild per frame.
       if (o.live && old?.setSource && old.width === c.width && old.height === c.height) old.setSource(c);
       else it.tex = ctx.texture(c, { mips: !o.live });
@@ -761,7 +829,7 @@ void main() {
       it.nativePlateMat.setParameter('uTex', it.tex);
       it.framedPlateMat?.setParameter('uTex', it.tex);
       it.frameMat?.setParameter('uFace', it.tex);
-      if (old && old !== it.tex) old.destroy();
+      if (old && old !== it.tex) { old.destroy(); if (oldCanvas !== c) pool.give(oldCanvas); }
       if (frames.size) dropFrames();
     };
     // Logical eligibility and temporary modal ownership share this native handle.
@@ -929,7 +997,7 @@ void main() {
     if (!it.alive) return;
     it.alive = false; items.delete(it);
     it.toggleSlots.length = 0;
-    it.root.destroy(); it.dropFrames(); it.tex?.destroy();
+    it.root.destroy(); it.dropFrames(); it.tex?.destroy(); pool.give(it.canvas); it.canvas = null;
     for (const m of it.mats) m.destroy();
     if (it.target) {
       if (menu.removeTarget) menu.removeTarget(it.id);
@@ -958,8 +1026,15 @@ void main() {
     }
     if (frameMode(theme.border) > 0 && !isMotionPaused() && !(isReducedMotion?.() ?? motionQuery?.matches ?? false)) frameTime += dt;
     const env = theme.border ? environmentTexture() : null;
+    if (pending.length) batch(pending.shift());
+    paintQueued();
+    // zyfct: while any part has no art yet, nothing still hidden starts to appear and the
+    // replaced screen stays as it is. So a screen is never seen half built (its bars and
+    // body are separate reveal groups), and the transition itself is unchanged, only later.
+    const holding = pending.length > 0 || [...items].some(it => it.show === 0 && unpainted(it));
     for (const it of items) if (it.revealPanel === it) {
       let step = dt;
+      if (holding && (it.removing || it.show === 0 && it.want > 0)) continue;
       if (it.want > it.show && it.revealDelay > 0) {
         it.revealDelay -= dt;
         if (it.revealDelay > 0) continue;
@@ -967,13 +1042,13 @@ void main() {
       }
       it.show = it.want > it.show ? Math.min(it.want, it.show + step / 0.375) : Math.max(it.want, it.show - dt / 0.32);
     }
-    paintQueued();
     let painting;
     for (const it of [...items]) {
       const owner = it.revealPanel;
       if (owner && it !== owner) it.show = it.removing && !owner.removing ? 0 : owner.show;
       else if (!owner) it.show = it.want;
       if (it.removing && it.show <= 0) { destroy(it); continue; }
+      if (holding && it.removing) continue;
       // Paint one hidden group per update, but never delay a visible part.
       if (it.pendingPaint && !it.removing) {
         painting ??= it.pendingPaint;
@@ -1058,7 +1133,7 @@ void main() {
   globalThis.__mlTextBounds = textBounds;
 
   return {
-    ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, items, textBounds,
+    ctx, pc, menu, uiLayer, add, batch, later, prewarm, deferInitialPaint, remove, items, textBounds,
     get profile() { return metrics().id; },
     /** `{ ms, parts, pixels }` caps first paints of non-controls per update for parts added afterwards; null paints on add. */
     set paintBudget(value) { paintBudget = value; },
@@ -1086,7 +1161,7 @@ void main() {
       for (const mesh of new Set([SPHERE, ...boxCache.values(), ...torusCache.values()])) {
         mesh.decRefCount(); if (mesh.refCount < 1) mesh.destroy();
       }
-      boxCache.clear(); torusCache.clear();
+      boxCache.clear(); torusCache.clear(); spare.clear(); sparePixels = 0; pending.length = 0;
       if (globalThis.__mlTextBounds === textBounds) delete globalThis.__mlTextBounds;
     },
     /** Remove every item except those flagged keep. */
@@ -1109,6 +1184,7 @@ void main() {
       }
       owners.forEach((owner, i) => { owner.revealDelay = delay + i * stagger; });
       for (const it of parts) it.want = 1;
+      return owners.length;
     },
   };
 }

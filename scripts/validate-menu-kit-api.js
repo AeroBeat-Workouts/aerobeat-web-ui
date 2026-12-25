@@ -3324,6 +3324,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
             slow.remove();
           } finally { slowKit.dispose(); }
+          const gateKit = api.createKit(menu, pc, { profile });
+          try {
+            gateKit.paintBudget = { ms: 0, parts: 1, pixels: 1 };
+            const gated = createSearchScreen({ kit: gateKit, menu }, { model: { ...searchModel, paging: null, feed: { status: 'ready' } }, actions: { openResult() {}, requestQuery() {}, selectFilter() {} } });
+            // zyfct: while any part of a budgeted screen has no art, none of it may show.
+            gated.reveal();
+            for (let n = 0; n < 4; n++) { for (const fn of updates) fn(.1); const live = [...gateKit.items].filter(p => !p.hidden);
+              if (live.some(p => !p.tex)) assert.ok(live.every(p => !p.root.enabled), `${profile}: a half-painted screen stays hidden`); }
+            for (let n = 0; n < 120; n++) for (const fn of updates) fn(.1);
+            assert.ok(gated.parts.filter(p => !p.hidden).every(p => p.tex && p.root.enabled), `${profile}: the whole screen shows once painted`);
+            for (const p of gated.parts) p.show = p.want = 1;
+            gated.remove();
+          } finally { gateKit.dispose(); }
           const searchKit = api.createKit(menu, pc, { profile });
           try {
             const chrome = searchKit.add({ kind: 'plate', name: 'search-critic-host-chrome', x: 800, y: 40, w: 75, h: 75, noMat: true, keep: true }); api.hoverTip(searchKit, chrome, 'Host chrome'); const baseline = updates.size, before = new Set(updates), calls = []; let inputCleanups = 0;

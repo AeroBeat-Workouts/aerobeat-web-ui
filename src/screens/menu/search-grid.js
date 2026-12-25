@@ -73,19 +73,20 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   const height = bottom - top;
   const side = Math.floor(Math.min(height, (width + gap) / columns - gap));
   const pitch = side + gap, visible = Math.max(1, Math.floor((height + gap) / pitch));
-  const count = read().length, slots = count + (endTile && count ? 1 : 0), limit = Math.max(0, Math.ceil(slots / columns) - visible);
+  let count = read().length, slots = count + (endTile && count ? 1 : 0), limit = Math.max(0, Math.ceil(slots / columns) - visible);
   // Results alone end here; the end tile's own row is only reached once it shows.
-  const contentLimit = Math.max(0, Math.ceil(count / columns) - visible);
+  let contentLimit = Math.max(0, Math.ceil(count / columns) - visible);
   const reach = () => scroll?.state ? limit : contentLimit;
   const start = Math.min(limit, Math.max(0, Math.round(initialRow)));
   const viewport = { x: x - width / 2, y: top, w: width, h: height };
   const movers = new Set(), motions = new Set(), tiles = [];
   let removed = false, row = start;
   if (start !== initialRow) onRowChange?.(start);
-  const motion = scrollMotion(menu, start, limit, value => {
+  const motion = scrollMotion(menu, start, () => limit, value => {
     const next = Math.round(value);
     if (!removed && next !== row) { row = next; onRowChange?.(next); }
   }, (value, busy) => {
+    if (!building) around(value);
     tiles.forEach(({ tile, place, cx, index }, i) => {
       place(cx, top + side / 2 + (index - value) * pitch, busy, hidden());
       if (disabled(read()[i])) disableTarget(menu, tile, true);
@@ -105,7 +106,12 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
 
   // Every tile starts unpainted: movingPart paints it when it is first in view, in reading order.
   // Off-screen results cost no canvas or upload until the athlete scrolls to them.
-  kit.batch(() => { for (let i = 0; i < count; i++) {
+  // zyfct: only the rows in view (and one beyond) exist on the first frame. The rest are
+  // built a few per update, or at once if scrolling reaches them first: they are off
+  // screen either way, and a long result list no longer stalls a frame.
+  const late = [], made = new Set();
+  let building = true;
+  function makeTile(i) {
     const index = Math.floor(i / columns), cx = x + (i % columns - (columns - 1) / 2) * pitch;
     const record = () => read()[i];
     const tile = kit.add({ kind: 'plate', noMat: true, name: `search-result-${i}`, panel: owner, paintOnShow: true, cropInShader: true,
@@ -124,8 +130,23 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       return playlist;
     };
     tile.hoverPanel = owner; hoverCards.add(tile);
-    tiles.push({ tile, place: movingPart(ctx, tile, viewport, movers), cx, index, last: painted(record()) });
-  } });
+    const entry = { tile, place: movingPart(ctx, tile, viewport, movers), cx, index, last: painted(record()) };
+    tiles[i] = entry;
+    if (building) return;
+    late.push(tile);
+    // Join the screen's reveal, so a tile built early never shows before the panel.
+    const group = owner?.revealPanel;
+    if (group) { tile.revealPanel = group; tile.show = group.show; tile.want = group.want; }
+  }
+  function ensure(from, to) {
+    const missing = [];
+    for (let i = Math.max(0, from); i < Math.min(count, to); i++) if (!made.has(i)) missing.push(i);
+    if (missing.length) kit.batch(() => { for (const i of missing) { made.add(i); makeTile(i); } });
+  }
+  // One row either side of the view.
+  const around = value => ensure((Math.floor(value) - 1) * columns, (Math.ceil(value) + visible + 1) * columns);
+  // Only on screens that paint within a budget; everything else builds whole.
+  if (kit.paintBudget) around(start); else ensure(0, count);
   // The end tile has no target: it is status, never a button.
   let scroll = null;
   if (slots > count) {
@@ -146,9 +167,16 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       })];
   }
   motion.paint();
+  building = false;
   const stop = attachScrollTicker(menu, motions, movers);
   const hover = createPlaylistHover({ kit, menu, hoverCards, inlineMinutes: true });
   const tick = (dt = 0) => {
+    if (made.size < count && !removed) {
+      // The rest, a row per update, nearest the view first.
+      let next = 0, best = Infinity;
+      for (let i = 0; i < count; i++) if (!made.has(i) && Math.abs(Math.floor(i / columns) - row) < best) { best = Math.abs(Math.floor(i / columns) - row); next = i - i % columns; }
+      ensure(next, next + columns); motion.paint();
+    }
     hover.tick(dt);
     // About ten redraws a second while loading; none otherwise.
     if (scroll?.state === 'loading' && !scroll.tile.hidden) {
@@ -158,7 +186,20 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   };
   menu.app.on('update', tick);
   return {
-    limit: contentLimit,
+    /** Tiles built after construction; the section does not collect those itself. */
+    late,
+    get limit() { return contentLimit; },
+    /** More results after the same ones: keep every tile and add the rest.
+     * False when the grid has to be rebuilt instead. */
+    grow() {
+      const next = read().length, total = next + (endTile ? 1 : 0), bound = Math.max(0, Math.ceil(total / columns) - visible);
+      if (removed || !count || next < count || (bound && !motion.arrows.length)) return false;
+      count = next; slots = total; limit = bound; contentLimit = Math.max(0, Math.ceil(count / columns) - visible);
+      if (scroll) { scroll.index = Math.floor(count / columns); scroll.cx = x + (count % columns - (columns - 1) / 2) * pitch; }
+      if (kit.paintBudget) around(row); else ensure(0, count);
+      motion.paint();
+      return true;
+    },
     /** @param {'loading'|'end'|null} state */
     setEnd(state) {
       if (!scroll || removed || scroll.state === state) return;
@@ -178,6 +219,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       if (removed) return;
       removed = true; stop(); motion.cancelDrag(true); motions.clear();
       menu.app.off('update', tick); hoverCards.clear(); movers.clear();
+      for (const it of late) { disableTarget(menu, it, true); kit.remove(it); }
     },
   };
 }

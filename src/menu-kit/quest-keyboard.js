@@ -112,7 +112,7 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
         draw(g) {
           for (const key of members) {
             g.drawImage(key.canvas, key.x - left - key.w / 2, 0, key.w, k);
-            key.paintedCanvas = key.canvas;
+            key.paintedSerial = key.paintSerial;
           }
         } });
       rows.push({ row, members });
@@ -171,7 +171,7 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
       if (hot !== Boolean(key.hot)) key.set({ hot });
     }
     for (const { row, members } of rows) {
-      if (row.alive && members.some(key => key.paintedCanvas !== key.canvas)) row.redraw();
+      if (row.alive && members.some(key => key.paintedSerial !== key.paintSerial)) row.redraw();
     }
   };
   if (attached) app.on('update', onUpdate);

@@ -47,13 +47,21 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   }
   // Give Community its own parts, scroll motions and bindings. A tab change
   // must not replay the reveal animation or replace the carousel's targets.
-  let social;
+  let social, staggered = 0;
   function install(next, communityOnly = false) {
     const previousUI = { ...ui };
     let body, panel;
     try {
       if (!communityOnly || kit.metrics.phonePortrait) body = buildBody(next, false);
-      if (!kit.metrics.phonePortrait && (kit.metrics.id !== 'mobile' || ui.panel === 'community')) panel = buildBody(next, true);
+      const community = !kit.metrics.phonePortrait && (kit.metrics.id !== 'mobile' || ui.panel === 'community');
+      // zyfct: opening builds the community panel on the next update, still unrevealed.
+      if (community && !current && !communityOnly && body && kit.later && kit.paintBudget) kit.later(() => {
+        if (removed || social || current !== body) return;
+        social = buildBody(current.model, true);
+        // Keep the panel's place in the reveal stagger.
+        if (revealed) kit.reveal(social.parts, { ...revealOptions, delay: (revealOptions?.delay ?? .12) + staggered * (revealOptions?.stagger ?? .04) });
+      });
+      else if (community) panel = buildBody(next, true);
       if (revealed) kit.reveal([...(body?.parts ?? []), ...(panel?.parts ?? [])], revealOptions);
     } catch (error) {
       body?.remove(); panel?.remove(); Object.assign(ui, previousUI); throw error;
@@ -644,7 +652,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   install(withToday(model));
   return {
     get parts() { return social ? current.parts.concat(social.parts) : current.parts; },
-    reveal(options) { if (!removed) { kit.reveal(this.parts, options); revealed = true; revealOptions = options; } },
+    reveal(options) { if (!removed) { staggered = kit.reveal(this.parts, options) ?? 0; revealed = true; revealOptions = options; } },
     update(input) {
       if (removed) return;
       const next = withToday(input);
