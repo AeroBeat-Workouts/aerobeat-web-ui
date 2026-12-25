@@ -2859,6 +2859,61 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       modifiers: [{ id: 'host-modifier', label: 'Host option', selected: false, locked: false, disabled: false }],
       settings: { difficulty: 'auto', charts: 'aerobeat', chartsLocked: true, beatsaverAvailable: true }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
       progress: { label: 'Host progress', detail: 'Unknown score' }, start: { label: 'Start', enabled: true, reason: null }, busy: false, message: null, initialPanel: 'workout' });
+    // Use automatic sizing: explicit mobile still exercises the tabbed layout below.
+    {
+      const width = globalThis.innerWidth, height = globalThis.innerHeight, xr = menu.xr.active;
+      const before = new Set(updates), savedPerformance = globalThis.performance;
+      let now = 1000; globalThis.performance = { now: () => now };
+      globalThis.innerWidth = 390; globalThis.innerHeight = 844; menu.xr.active = false;
+      const phone = api.createKit(menu, pc);
+      let screen;
+      try {
+        assert.ok(phone.metrics.phonePortrait);
+        screen = createPreviewScreen({ kit: phone, menu }, { model: previewModel, actions: { selectMode() {} } });
+        screen.reveal({ delay: 0 });
+        const find = name => {
+          const p = screen.parts.find(part => part.name === name);
+          assert.ok(p, `Phone Preview: ${name}`);
+          return p;
+        };
+        const settle = () => {
+          for (let frame = 0; frame < 80; frame++) {
+            now += 16;
+            for (const fn of updates) if (!before.has(fn)) fn();
+          }
+        };
+        settle();
+        const frame = find('preview-playlist');
+        assert.equal(frame.w, phone.layout.centre.w);
+        const panels = ['preview-workout-cta', 'preview-workout', 'preview-results'].map(find);
+        for (const [i, panel] of panels.entries()) {
+          assert.equal(panel.w, frame.w - (i ? 0 : 48), `${panel.name} spans phone content`);
+          assert.equal(panel.x, frame.x);
+          if (i) assert.ok(panel.y - panel.h / 2 >= panels[i - 1].y + panels[i - 1].h / 2 - .001, `${panel.name} stacks below previous panel`);
+        }
+        const page = api.getScrollRegions(menu).find(r => r.axis === 'y' && screen.parts.includes(r.owner));
+        assert.ok(page, 'Phone Preview registers vertical scrolling');
+        const viewport = page.viewports[0], initialY = panels[0].y;
+        const pending = new Set(['preview-mode-flow', 'preview-results-global']);
+        for (let step = 0; step < 40; step++) {
+          for (const name of pending) {
+            const p = find(name);
+            if (p.target && !p.hidden && !p.disabled && !p.target.disabled && p.y - p.h / 2 >= viewport.y - .001 &&
+                p.y + p.h / 2 <= viewport.y + viewport.h + .001) pending.delete(name);
+          }
+          if (!pending.size && panels[0].y < initialY) break;
+          if (!page.scrollBy(viewport.h / 3)) break;
+          settle();
+        }
+        assert.ok(panels[0].y < initialY, 'Scrolling moves the Preview stack');
+        assert.equal(frame.y, viewport.y + viewport.h / 2, 'Phone page frame stays fixed');
+        assert.deepEqual([...pending], [], 'Settings and Scoreboard controls become fully reachable');
+      } finally {
+        screen?.remove(); phone.dispose();
+        globalThis.performance = savedPerformance;
+        globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = xr;
+      }
+    }
     function checkDisc(screen, model, name) {
       const artwork = { width: 256, height: 256, coverTexture: {} };
       artwork.coverTexture.self = artwork.coverTexture;

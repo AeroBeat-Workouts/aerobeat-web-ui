@@ -206,7 +206,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   const startHeld = () => !view().start.enabled && typeof view().start.reason === 'string' && view().start.reason.trim() !== '';
   function playlist(x, w, top, bottom) {
-    frame('preview-playlist', x, w, top, bottom);
+    if (!kit.metrics.phonePortrait) frame('preview-playlist', x, w, top, bottom);
     const width = w - 48, specs = [header('playlist', playlistRecord, width)];
     const description = descriptionSpec('playlist', playlistRecord, width); if (description) specs.push(description);
     specs.push({ height: rowH, make: (x, y, W, H) => {
@@ -228,6 +228,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       return parts;
     } });
     const rows = playlistRecord().songs.map((_, i) => songRow(i, width));
+    if (kit.metrics.phonePortrait) return [...specs, ...rows];
     const fixedHeight = specs.reduce((height, spec) => height + spec.height, 0) + Math.max(0, specs.length - 1) * gap;
     const start = top + 24 + fixedHeight + gap;
     if (start + (rows[0]?.height ?? rowH) <= bottom - 24 - target - gap) {

@@ -4,6 +4,8 @@ In progress · phone/home-dec24 · maximum rounds: Maximum safe integer
 
 Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Home, Search and keyboard (6ddo6) passed installed Guest verification. Next: verify the queued navigation and resize (hh7sf) on Latest after publisher 81cf hands off. Then ship Home sections (ghtoh) and Preview (be65s) separately. Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
 
+Dec 25, 2:04 AM ET: bb75 approved a base-only restack of ghtoh after hh7sf passes installed Guest, and local Preview work now. For aerobeat-web-assembly-be65s #2308, stack song and playlist Preview panels under the shared phone header in one scroll. Check both widths, desktop and IWER parity, fresh review and separate installed Guest. Coder 0708b767-2aab-4bd8-8544-32b64d0a02bf verified running on the menu validation regression. Parent owns presenter and Chip tests.
+
 1. aerobeat-web-assembly-p1yzv: isolate current UI, coordinate pins and maintain the existing desktop and VR baseline.
 2. aerobeat-web-assembly-pxfit: compose Home from shared parts in one full-width phone scroll. p1yzv: give phones a logo and hamburger with both bars' actions. Leave other sizes, gameplay and XR unchanged.
 3. p1yzv: test the real game, compare matched flat desktop and emulated headset before/after pixels, obtain fresh reviewer GO and Coordinator GO. Tracker keys home, menu, desktop, iwer, latest. Phone images are candidates, not approved mockups.
