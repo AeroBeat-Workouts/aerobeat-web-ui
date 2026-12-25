@@ -2,7 +2,7 @@
 
 In progress · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Home and Search passed installed Guest verification. Next: Moto navigation and rotation, then Preview as separate Latest Game steps. Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
+Derrick authorized direct phone testing on Latest Game at 5:29 PM ET, replacing the mockup step. Home and Search passed installed Guest verification. Next: Search keyboard (6ddo6), revised Moto navigation and resize (hh7sf), then Preview as separate Latest Game steps. Owner and acceptance tracker: pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814. Dependencies: UI Lead's touch scroll and current publisher pins. Never publish Demo, RC or Live.
 
 1. aerobeat-web-assembly-p1yzv: isolate current UI, coordinate pins and maintain the existing desktop and VR baseline.
 2. aerobeat-web-assembly-pxfit: compose Home from shared parts in one full-width phone scroll. p1yzv: give phones a logo and hamburger with both bars' actions. Leave other sizes, gameplay and XR unchanged.
@@ -33,3 +33,23 @@ Orientation coder 29d1f5e0-ed37-46a9-a60c-6922f2be7afd finished f18afe5. Lead in
 - For each screen, test real builds at Moto and 320 px, match desktop and headset pixels, obtain a fresh review and Coordinator GO, then queue a separate Latest step with 81cf. Verify installed Guest, document results, update README and push. No other channels.
 
 References: assembly verification standard (Nov 30), release process (Dec 1), UI approved-baseline. No new framework or feature flag.
+
+## Dec 24, 11:14 PM ET — supersedes earlier Moto candidate
+
+Derrick requested explicit Search only and normal typing. Start from da9d9ad6 and UI 8f4e54ba. Tracker: keys-phone, keys-flat, keys-xr, keys-latest. Keep aerobeat-web-assembly-6ddo6 open for physical feedback. After that, hh7sf must choose phone for all flat portrait windows and narrow landscape by measured desktop fit, never XR. Expand the account header down over the unchanged page for about 200 ms. Put icon and label links before tools, mark current, dim below, close with X, outside tap or navigation. Only overflow in the menu scrolls. Do not publish 834d84ea. At 11:28 PM ET Derrick waived advance screenshot sign-off. Keep local proof, fresh review and bb75 GO for each Latest step. After hh7sf, before Preview, aerobeat-web-assembly-ghtoh keeps the hero, removes phone roulette chevrons and shows two or three larger covers plus a peek. Stack remaining sections for thumb use without dropping data. Profile redraws, uploads and layout while scrolling at Moto size under 4–6× Chromium CPU throttling on Chip; address measured waste. Tracker: sections-phone, sections-scroll, sections-flat, sections-xr, sections-latest.
+
+### 6ddo6 debugging report
+
+- Exact Observed Failure: Derrick reports newer letters appearing before older ones on his phone. Pausing starts a search.
+- Expected Behavior: boxing reads boxing; only an explicit action submits.
+- Execution Path: Search field → createTextEntry native input → renderSearchV2 draft → search action. The menu paints a separate caret at the end.
+- Most Likely Root Cause: confirmed 1500 ms timer and changed-blur submission. Reversal hypothesis: native selection differs from the painted caret on focus or composition. No per-key assignment on ordinary input in the adapter.
+- Alternative Hypotheses: stale composition prefix, replaced input on resize, or platform keyboard positioning within the 1 px input.
+- Why Previous Fixes Failed: preserving focus and ignoring unchanged blur addressed other symptoms. Quick typing did not test IME selection or idle behavior.
+- Unknowns: actual handset selection and events. Emulation cannot prove Gboard behavior.
+- Minimal Reproduction: Guest → Search → tap field → type boxing one letter at a time, wait two seconds, reopen and append. Repeat using composition.
+- Proposed Verification: trace selection, input identity, rendered text and requests. Exercise edits, composition, blur, explicit submission, swipe, desktop and IWER parity, then installed Guest.
+- Recommended Fix: remove the timer and implicit dispatch; reconcile native selection with displayed editing behavior without rewriting composed text.
+- Debugging Record: Problem: Search editing. Observed symptom: reversal and unsolicited results. Root cause: idle timer confirmed, selection pending trace. Evidence: search-v2.js requestQuery and menu-kit/text-entry.js. Failed approaches: fast typing and resize alone. Corrective action: explicit submit and native caret correction. Verification test: boxing with idle and IME. Related files/components: Search adapter, screen, native text entry. Remaining uncertainty: handset-specific composition.
+
+Chip trace on da9d9ad6 with explicit 8f4e54ba override (the source pin alone is ae117c9b): six native insertText commits yielded gnixob with selection 0. Changing width alone from 1 to 320 px gave boxing with selection 6. Changing only height or appearance did not. Composition also ended at 0 before and 6 after. Hardware keys alone always passed. See keystyles.log. The first candidate passed idle and changed blur but reopening after simulated keyboard resize lost the draft: framing.js calls nav.refresh after editing ends, and Search rebuilt from the last submitted query. Preserve only the current route's draft through that rebuild and repeat. The XR paint test must inspect search-face now that the two independent hit targets no longer paint.
