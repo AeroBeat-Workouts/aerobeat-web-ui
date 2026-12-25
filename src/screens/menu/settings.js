@@ -47,10 +47,11 @@ function choiceGrid({ kit, menu = kit.menu }, model, title, getEntries, select) 
     const cell = (inner - TARGET_GAP * (cols - 1)) / cols, pitch = TARGET_MIN + TARGET_GAP;
     const headY = centre.top + INNER + TARGET_MIN / 2, top = headY + TARGET_MIN / 2 + TARGET_GAP;
     const footerHeight = snapshot.message ? BODY * 2.5 + TARGET_GAP : 0;
-    const bottom = centre.bottom - INNER - footerHeight, rowsN = Math.ceil(entries.length / cols);
+    const phone = m.phonePortrait && title === 'Settings';
+    const pageBottom = phone ? L.bottom - L.inset : centre.bottom;
+    const bottom = pageBottom - INNER - footerHeight, rowsN = Math.ceil(entries.length / cols);
     const room = bottom - top + TARGET_GAP, all = Math.floor(room / pitch) >= rowsN;
     // Fractional rows let a phone swipe through the full available height.
-    const phone = m.phonePortrait && title === 'Settings';
     const visible = all ? rowsN : phone ? room / pitch : Math.max(1, Math.floor((room - pitch) / pitch));
     const limit = Math.max(0, rowsN - visible);
     offset = Math.max(0, Math.min(limit, offset));
@@ -77,7 +78,7 @@ function choiceGrid({ kit, menu = kit.menu }, model, title, getEntries, select) 
     }
     try {
       labelSize = Math.min(BODY, ...entries.map(({ label }) => fitSize(label)));
-      panel = part(kit, 'v2-settings', centre.x, centre.y, width, centre.h, (g, W) => {
+      panel = part(kit, 'v2-settings', centre.x, (centre.top + pageBottom) / 2, width, pageBottom - centre.top, (g, W) => {
         text(g, title, INNER, headY - centre.top + 16, { size: H2, max: W - INNER * 2 });
         const y = bottom - centre.top + TARGET_GAP;
         if (snapshot.message) {
