@@ -698,7 +698,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const selected = snapshot.playlist.songs.find(s => s.id === ui.song), kind = ui.overlay?.kind ?? (selected ? 'song' : '');
       const subject = kind.startsWith('playlist-') ? snapshot.playlist : selected;
       return [kind, selected?.id, ...(kind === 'song' ? content.editorShape(selected, workoutInner) : []),
-        ...(kind.endsWith('-description') ? [subject?.description] : []),
+        ...(kind.endsWith('-description') ? content.descriptionShapeKey(subject, workoutInner, kind === 'playlist-description') : []),
         ...(kind.endsWith('-report') ? (subject?.reportOptions ?? []).flatMap(option => [option.id, option.label]) : [])];
     };
     let overlayShape = [];
