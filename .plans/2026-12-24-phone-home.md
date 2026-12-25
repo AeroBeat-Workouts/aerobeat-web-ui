@@ -73,3 +73,9 @@ Changing panel ownership alone restored all links and tools on d10b7d3. Chip e84
 ### 1:05 AM ET — hh7sf queued
 
 Chip cpu.log recorded two open/close cycles. Maximum callback 6.886 ms, animation frame 6.907 ms, event dispatch 3.060 ms. Long timers used at most 7.620 ms of thread CPU despite 115 ms elapsed; idle also stalled. The sheet changes one shared clip height and dim opacity without rebuilding the page. This meets bb75’s conditional GO. Sent d10b7d3 to 81cf for a separate Latest step. Await the installed script and Cookie slot 1 before running guest.cjs. Derrick’s Moto is the smoothness check; no GPU browser available.
+
+### 1:12 AM ET — ghtoh pre-change diagnosis
+
+Problem: lag on Home thumb scroll. Expected: unchanged artwork should move and clip without repeated paints. Reproduction: Guest Home on e8438c77 + d10b7d3, 412×810 DPR2, 4× CPU slowdown. Drag 380 CSS pixels up twice and down once. Observed symptom: homebase.log and homepaint.log both show 36/8/25 texture uploads versus zero idle. The first swipe repaints the hero ten times, stats seven times and each metric four times.
+
+Root cause of repeated work: phoneHome moves each part and calls repaintStrip → placeHero. Home does not request cropInShader. kit.js therefore omits setCrop, so scroll.js movingPart redraws each visible plate whenever the cut changes. No layout events appeared. Software rendering also stalls while idle; unrelated timers and device GPU cost remain possible causes of frame gaps. Failed approaches: none yet. Verification test: repeat identical gestures and compare redraws, uploads, clipping and tap eligibility. Corrective action to try after hh7sf: use existing shader cropping for phone Home plates. Check the horizontal strip, wide desktop and IWER for regressions. Remaining uncertainty: actual Moto performance and multiple daily covers (local Guest showed one).
