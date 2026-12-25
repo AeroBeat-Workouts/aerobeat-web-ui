@@ -4,9 +4,10 @@
  * All copy and capabilities are supplied. Null copy remains absent; unknown
  * facts do not imply selected input, permission, saved calibration or success.
  * @typedef {Readonly<{title:string|null,subtitle:string|null,busy:boolean|null,disabled:boolean|null}>} SetupBase
- * @typedef {Readonly<{id:string,kind:'webcam'|'vr'|'mouse',label:string|null,detail:string|null,selected:boolean|null,available:boolean|null,disabled:boolean|null}>} SetupInputChoice
+ * @typedef {Readonly<{id:string,kind:'webcam'|'vr'|'mouse',label:string|null,detail:string|null,selected:boolean|null,available:boolean|null,disabled:boolean|null,touch?:boolean}>} SetupInputChoice
  * @typedef {Readonly<{kind:'signIn'|'switchAccount',label:string|null,available:boolean|null,disabled:boolean|null}>} SetupAccountAction
- * @typedef {SetupBase & Readonly<{view:'input',choices:ReadonlyArray<SetupInputChoice>,account:SetupAccountAction|null}>} SetupInputModel
+ * @typedef {Readonly<{label:string|null,available:boolean|null,disabled:boolean|null}>} SetupShowAll
+ * @typedef {SetupBase & Readonly<{view:'input',choices:ReadonlyArray<SetupInputChoice>,account:SetupAccountAction|null,showAll?:SetupShowAll|null}>} SetupInputModel
  *
  * Host-borrowed, decoded, already-mirrored display-ready canvas/bitmap/image.
  * Never supply a stream, Video/service object, or a source needing a frame pump.
@@ -27,7 +28,7 @@
  * @typedef {SetupBase & Readonly<{view:'camera',camera:SetupCamera}>} SetupCameraModel
  * @typedef {Readonly<{label:string|null,detail:string|null,available:boolean|null,disabled:boolean|null}>} SetupVrEntry
  * @typedef {SetupBase & Readonly<{view:'vr',entry:SetupVrEntry|null}>} SetupVrModel
- * @typedef {SetupBase & Readonly<{view:'mouse'}>} SetupMouseModel
+ * @typedef {SetupBase & Readonly<{view:'mouse',touch?:boolean}>} SetupMouseModel
  * @typedef {SetupInputModel|SetupCameraModel|SetupVrModel|SetupMouseModel} SetupModel
  *
  * Input choices are the current Webcam/VR/Mouse records with unique actual stable IDs,
@@ -58,6 +59,7 @@
  * input ID and actual current native part/input are forwarded without deferral.
  * @typedef {Readonly<{
  * selectInput?:(id:string,part:object,input:unknown)=>void,
+ * showAll?:(part:object,input:unknown)=>void,
  * allowCamera?:(part:object,input:unknown)=>void,
  * retryCamera?:(part:object,input:unknown)=>void,
  * enterVr?:(part:object,input:unknown)=>void,
