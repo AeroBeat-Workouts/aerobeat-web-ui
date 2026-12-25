@@ -17,7 +17,7 @@ import { BRAND_TYPOGRAPHY } from '../brand/index.js';
 export function textFont({ size, weight = 700, font = FONT, role } = {}) {
   const brand = role ? BRAND_TYPOGRAPHY[role] : null;
   if (role && !brand) throw new RangeError(`Unknown brand text role: ${role}`);
-  return `${brand?.style === 'italic' ? 'italic ' : ''}${brand?.weight ?? weight} ${size}px ${brand ? `"${brand.family}"` : font}`;
+  return `${brand?.style === 'italic' ? 'italic ' : ''}${brand?.weight ?? weight} ${size}px ${brand?.family ? `"${brand.family}"` : font}`;
 }
 
 export { C, FONT, SOFT };

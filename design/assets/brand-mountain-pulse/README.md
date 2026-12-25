@@ -1,5 +1,7 @@
 # Mountain × Pulse — logo candidates
 
+**Update, December 25, 2026: Derrick replaced Barlow Light with the normal menu font for subtitles.** The rest of this page is unchanged history.
+
 **Historical choice board. Derrick selected01 wrist trace, Michroma Regular with labelled -12° simulated slant, Exo 2 SemiBold Italic and Barlow Light on December10 at08:25 ET.** Shared production assets and role API now live in `src/brand/`; adoption/build results are recorded in `.plans/2026-12-09-mountain-pulse-logo.md`. The other candidates remain design options, not alternate product branding.
 
 Open `board.html` in a browser. It shows each of six standalone SVGs at144px,32px and16px, on light, dark and Aero-glass, plus a wordmark lockup. Use100% zoom for the small samples. The logo cards use neutral system-sans context; the typography section below compares actual open-license fonts against the lightsaber reference for AEROBEAT, FLOW and LIGHTSABER / TURNAROUND. This comparison remains the historical board; the current selection is stated above.
