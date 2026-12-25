@@ -2879,7 +2879,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const settle = () => {
           for (let frame = 0; frame < 80; frame++) {
             now += 16;
-            for (const fn of updates) if (!before.has(fn)) fn();
+            for (const fn of updates) if (!before.has(fn)) fn(.016);
           }
         };
         settle();
