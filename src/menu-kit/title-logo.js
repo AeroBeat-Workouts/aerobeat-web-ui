@@ -4,7 +4,7 @@
 import { PANEL_FRAME_OUTSET } from './metrics.js';
 import { CAP, WORD_WIDTH, PLATE, PULSE, WORD } from './title-logo-shapes.js';
 
-const DEPTH = 30, GAP = 34, STACK_GAP = 12, ICON = 128, TILT = 10, TURN = -7;
+const DEPTH = 30, GAP = 34, STACK_GAP = 12, ICON = 128, TILT = 9, TURN = -5;
 // Colour slots, passed in uv.x: white, bright stroke, brand blue, side wall.
 const WHITE = 0, STROKE = 1, BLUE = 2, WALL = 3;
 const VS = `attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUv0;
@@ -65,8 +65,8 @@ export function logoArrangement(w, h) {
 
 /** The free band above the centre panel, in design px. A headset has no screen edge, so VR may rise higher. */
 export function logoBox(layout) {
-  const top = layout.profile === 'vr' ? layout.top - 90 : layout.top + 16, bottom = layout.homeCentre.y - layout.homeCentre.h / 2 - PANEL_FRAME_OUTSET - 14;
-  return { y: (top + bottom) / 2, w: Math.min(1180, layout.width - 40), h: bottom - top };
+  const vr = layout.profile === 'vr', top = vr ? layout.top - 90 : layout.top + 24, bottom = layout.homeCentre.y - layout.homeCentre.h / 2 - PANEL_FRAME_OUTSET - 14;
+  return { y: (top + bottom) / 2, w: Math.min(vr ? 1600 : 1180, layout.width - 76), h: bottom - top };
 }
 
 /** Add the logo above the centre panel. Call update() after a layout change. */
