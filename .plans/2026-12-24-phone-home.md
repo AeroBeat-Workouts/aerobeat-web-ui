@@ -10,6 +10,13 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Signed screens — Dec 26, 8:17 AM ET
+
+- All three UI batches have been pushed, and their source checks pass. Friends `ac3751d`, account safety `7b956a5`, signup `d85acf3`. Combined in that order as `aerobeat-web-ui` `phone/signed-stack` `6c3869c971e0b279cd2bd410355720488dbdfcb0` (tree `99b506d2`) on `b2e744c`. Full menu-kit validator and whitespace check green.
+- Host check against current `420fc6e12`: account, SMS and data views already get phone navigation and forward Download. Privacy routes through `settings`, which already gets phone bars. No host change needed for those.
+- Host change needed for signup: onboarding footer buttons stay 200 wide on phones and do not reflow on rotation or keyboard (`onboarding-v2.js:86`). Host coder `a4eb7733-e10e-4ae0-bb9b-baa264a680e7` (verified running) on `aerobeat-web-assembly` `phone/jyk26-host` from `420fc6e12`. This is a new host branch, not an Assembly rebase.
+- Fixture worker `e39f8df5` will run `signed01` on the combined candidate after the `signed00` before-images: both phones, rotation, swipe to last row, desktop comparison.
+
 ## Signed screens — Dec 26, 8:08 AM ET
 
 Inventory `phone-proof-driver/signed-inventory.md` (source review of UI `b2e744c`, host `420fc6e12`). Premium mostly unlocks already-converted shared screens. Not active destinations: family, subscription management, recording playback. Three conversion batches started in parallel, each on its own worktree off `b2e744c`, with coders verified running:
