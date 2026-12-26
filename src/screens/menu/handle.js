@@ -14,19 +14,24 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
     const m = kit.metrics, c = kit.layout.centre, inner = c.w - 48, half = (inner - m.TARGET_GAP) / 2;
     const vr = Boolean(menu.xr?.active || s.demoVR);
     const phoneEntry = m.phonePortrait && s.capabilities?.textEntry && !s.capabilities.speech && s.suggestions.length <= 3;
-    const rowH = phoneEntry ? Math.min(120, Math.floor((c.h - 216 - 3 * m.TARGET_GAP) / 4)) : m.TARGET_MIN;
+    // The step tracker already names Handle. Drop the repeated heading and helper
+    // when the keyboard leaves too little space for four full rows.
+    const compact = phoneEntry && c.h < 216 + 4 * m.TARGET_MIN + 3 * m.TARGET_GAP;
+    const pad = compact ? Math.min(16, Math.floor(c.h / 24)) : 24;
+    const fieldTop = compact ? pad : m.phonePortrait ? 192 : 180;
+    const rowH = phoneEntry ? Math.min(120, Math.floor((c.h - fieldTop - pad - 3 * m.TARGET_GAP) / 4)) : m.TARGET_MIN;
     const FH = phoneEntry ? rowH : m.TARGET_MIN + 5, pitch = rowH + m.TARGET_GAP;
     const bottomY = c.bottom - 24 - m.TARGET_MIN / 2;
     const roomy = c.top + 547 <= bottomY && c.top + 347 + pitch + m.TARGET_MIN / 2 + m.TARGET_GAP <= c.top + 547 - m.TARGET_MIN / 2;
     // Signup pairs three full-width suggestions with one editable field, not dictation.
     const signup = Boolean(s.capabilities?.textEntry && !s.capabilities.speech && s.suggestions.length <= 3);
-    const fieldY = signup ? c.top + (m.phonePortrait ? 192 : 180) + FH / 2 : roomy ? c.top + 205 : c.top + 130 + FH / 2;
+    const fieldY = signup ? c.top + fieldTop + FH / 2 : roomy ? c.top + 205 : c.top + 130 + FH / 2;
     const statusY = roomy ? c.top + 272 : fieldY + FH / 2 + 24;
     const sugY = signup ? fieldY + FH / 2 + m.TARGET_GAP + rowH / 2
       : roomy ? c.top + 347 : statusY + 20 + m.TARGET_GAP + m.TARGET_MIN / 2;
     const actionsY = roomy ? c.top + 547 : Math.min(bottomY, sugY + pitch + m.TARGET_MIN + m.TARGET_GAP);
     const choicesOnly = !s.capabilities?.textEntry && !s.capabilities?.keyboard && !s.capabilities?.speech && !s.name && !s.placeholder;
-    return { m, c, inner, half, vr, FH, pitch, fieldY, statusY, sugY, actionsY, choicesOnly, signup,
+    return { m, c, compact, inner, half, vr, FH, pitch, fieldY, statusY, sugY, actionsY, choicesOnly, signup,
       shape: [m.id, ...Object.values(m), c.x, c.y, c.w, c.h, c.top, c.bottom, vr, choicesOnly, signup] };
   }
   function install(next) {
@@ -74,6 +79,7 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
     let panel, field, status;
     try {
       panel = onboardingPanel(kit, 'ob-panel', (g, W) => {
+        if (geo.compact) return;
         const size = stacked ? m.BODY : m.TEXT_MIN;
         if (stacked) T(g, 'Pick a handle', W / 2, 66, { size: m.H1, align: 'center', color: palette.text, max: W - 48 });
         const helper = stacked ? { size, weight: 700, color: palette.text } : { size, weight: 400, role: 'subtitle', color: palette.mutedText };
