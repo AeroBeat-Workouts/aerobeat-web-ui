@@ -2,7 +2,13 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 8:53 PM ET
+## Current decision — Dec 25, 9:05 PM ET
+
+`qa2xc` #2351: bb75 GO after station. Sent 81cf the UI e356c75 handoff. Build D4Xnn6Cy passed 8/8 on each phone including the corrected Themes and Multiplayer age checks, 19/19 detail checks, and zero changed Settings pixels on desktop and emulated Quest. Fresh reviewer `1716db70-b7af-4058-870b-0154db3d7340` verified running then GO. Filed `lm8tg` for short landscape Camera text and an indication of options below the fold. Installed checks await pins.
+
+`8a2qr` #2364: coder c9503447 pushed a6e7730. The real route uses authoring.js and the shared dual panel in search.js. New scroll regression failed before and passed after the change. Chip build 36B7AhxJ passed 12/12 each phone for tasks, empty draft, Details, rotation and return (`create01`). Rotation returns to task selection. Check desktop and IWER parity (`create02`) and nonempty draft actions (`create03`) next.
+
+## Earlier decision — Dec 25, 8:53 PM ET
 
 Derrick approved the playlist/song description via bb75 at 8:51 PM ET. Library, duration, description and station Preview have separate GO handoffs to 81cf. Await final parents and installed Guest checks. Station reviewer e2c5aa4d confirmed the desktop difference was live track metadata only. No authorized signed browser is available for installed Radio; leave this gap open.
 
