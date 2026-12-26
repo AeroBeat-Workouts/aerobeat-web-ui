@@ -7472,6 +7472,10 @@ console.log('Show Surroundings dotted headset SVG/ink/fit/profile-floor/state re
     const layout = api.menuLayout({}, { profile }), at = logoPlacement(layout), panel = titledKit({ layout }).layout.homeCentre;
     const above = at.y + panel.y - layout.homeCentre.y - 64 * at.scale - layout.top, below = layout.bottom - panel.y - panel.h / 2 - api.PANEL_FRAME_OUTSET;
     assert.ok(Math.abs(above - below) < .001 && above > 0, `${profile}: start-screen logo and panel are centred as one group`);
+    const kit = titledKit({ layout }); kit.fitPanel(300);
+    const short = kit.layout.homeCentre, logo = logoPlacement(kit.titleLayout), moved = short.top - kit.titleLayout.homeCentre.top;
+    assert.equal(short.h, 300); assert.equal(logo.scale, at.scale, 'A shorter panel keeps the logo its size');
+    assert.ok(Math.abs(logo.y + moved - 64 * logo.scale - layout.top - (layout.bottom - short.bottom - api.PANEL_FRAME_OUTSET)) < .001, `${profile}: still centred with a shorter panel`);
   }
   for (let t = 0; t < 6; t += .01) assert.ok(logoMotion(t, steadyBeat(100)(t)).grow <= 1.05 + 1e-9, 'The logo never grows past a phone screen');
   assert.equal(logoMotion(9, 8).grow, 1.05, 'The logo is largest on the beat'); assert.ok(logoMotion(9, 8.99).grow < 1.0001, 'and back before the next');

@@ -82,10 +82,18 @@ const groupShift = (layout) => {
   return (layout.top + layout.bottom - (at.y - ICON * at.scale / 2) - (y + h / 2 + PANEL_FRAME_OUTSET)) / 2;
 };
 
-/** The kit for a panel that carries the logo: the same kit, with its centre panel moved to its place in the group. */
+/** The kit for a panel that carries the logo: the same kit, with its centre panel moved to its place in the group.
+ * fitPanel(h) makes that panel only as tall as its content, or full height with null; titleLayout is the layout before the move. */
 export function titledKit(kit) {
-  return Object.create(kit, { layout: { get() {
-    const layout = kit.layout, by = groupShift(layout);
+  let height = null;
+  const fitted = () => {
+    const layout = kit.layout;
+    if (height === null) return layout;
+    const fit = (c) => ({ ...c, y: c.top + height / 2, h: height, bottom: c.top + height });
+    return { ...layout, centre: fit(layout.centre), homeCentre: fit(layout.homeCentre) };
+  };
+  return Object.create(kit, { fitPanel: { value: (h) => { height = h; } }, titleLayout: { get: fitted }, layout: { get() {
+    const layout = fitted(), by = groupShift(layout);
     const move = (c) => ({ ...c, y: c.y + by, top: c.top + by, bottom: c.bottom + by });
     return { ...layout, centre: move(layout.centre), homeCentre: move(layout.homeCentre) };
   } } });
@@ -106,7 +114,7 @@ export function logoMotion(seconds, beats) {
 let elapsed = 0; // A rebuilt start screen carries on, so the entrance plays once per visit.
 
 /** Add the logo above the centre panel. Call update() after a layout change.
- * @param {object} kit @param {{beat?: (seconds: number) => number}} [options]
+ * @param {object} kit the titledKit() of its panel @param {{beat?: (seconds: number) => number}} [options]
  * It stays hidden until play(). `beat` turns seconds since the start into beats. With reduced motion the logo is still. */
 export function titleLogo(kit, { beat = steadyBeat(100) } = {}) {
   const { pc, menu, ctx } = kit;
@@ -125,7 +133,7 @@ export function titleLogo(kit, { beat = steadyBeat(100) } = {}) {
   let placed = '', removed = false, size = 1, grow = moving ? 0 : 1, seconds = -1;
   function update() {
     if (removed) return;
-    const to = logoPlacement(kit.layout), y = to.y + groupShift(kit.layout), key = `${to.x}|${y}|${to.scale}`;
+    const layout = kit.titleLayout, to = logoPlacement(layout), y = to.y + groupShift(layout), key = `${to.x}|${y}|${to.scale}`;
     if (key === placed && turn.equals(ctx.cameraRotation)) return;
     placed = key; turn.copy(ctx.cameraRotation);
     const depth = 1.8, px = ctx.pxAt(depth) * to.scale; // The panel's own depth, so both move together as the head moves.
