@@ -19,6 +19,11 @@ Candidate: UI `phone/signed-stack` `8cd5a079` (tree `714bcb46`) + host `phone/si
 - 11:25 AM ET: bb75 GO for both branches pinned together; split Upload footer accepted as is. Handed to 81cf as one batch after Results `o6sjr` (msg `91b2e296`). 81cf has it queued. Cookie's USB drives are down, so browser checks wait for them.
 - Texture errors on the first Multiplayer try match closed `l0ort`; filed recurrence `yh7xd` and sent the disposition to 81cf and bb75. Follow-ups: `yh7xd`, `wh2sy`, `86feq`, `si0tr`.
 - Tracker rows added for eubcd/imfk2/jyk26/ron54 (phone, flat, xr, latest). imfk2-xr and jyk26-xr are pending; worker `1079df28-56b9-4b43-99e9-549318edaddf` (verified running) is capturing panel parity in `signed04-xr.md`.
+- 11:37 AM ET: 81cf restacked the batch for Latest as `review/0ruxr-signed26`: host `9fca972c` on Recordings `758c83c79`, UI `b303742f`.
+  - bb75 approved the one conflict fix, in `onboarding-v2.js`. It keeps Latest's logo play and our resize-listener cleanup. The other four host commits are identical, and UI `b303742f` is identical to `8cd5a079` commit for commit.
+  - My tests on that pair: onboarding 36/36, upload 5/5, round5 116 pass / 45 fail with the same names as before.
+  - Future signed-host fixes go on the signed26 branch; `phone/signed-host` `31be1b9d` stays as the evidence pin.
+  - `yh7xd` now lists all five texture errors. The supplier predates the `l0ort` fix `4422eeb3`, so close it if Latest Multiplayer is clean.
 - Next: Guest checks per ticket when 81cf publishes Latest.
 
 ## Signed screens — Dec 26, 10:04 AM ET
