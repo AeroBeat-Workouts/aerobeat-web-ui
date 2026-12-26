@@ -6243,6 +6243,38 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       try {
         for (const [profile, width, height] of [['desktop', 1600, 1000], ['mobile', 390, 844], ['vr', 1280, 800]]) {
           globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = profile === 'vr';
+          if (profile === 'mobile') {
+            for (const [w, h] of [[320, 568], [412, 810], [568, 320], [810, 412]]) {
+              globalThis.innerWidth = w; globalThis.innerHeight = h;
+              const phone = api.createKit(menu, pc), L = phone.layout, m = phone.metrics;
+              try {
+                const actions = Object.fromEntries(betweenKeys.map(([key]) => [key, () => {}]));
+                const view = createBetweenScreen({ kit: phone, menu }, { model: betweenModel, actions });
+                const get = name => view.parts.find(p => p.name === name);
+                for (const [phase, count] of [['loading', 1], ['ready', 1], ['queued', 2], ['error', 3]]) {
+                  view.update({ ...betweenModel, phase });
+                  const panel = get('between-panel'), progress = get('between-progress');
+                  assert.equal(panel.h, L.height - 2 * L.inset);
+                  assert.equal(panel.y - panel.h / 2, L.top + L.inset);
+                  assert.equal(panel.w, L.centre.w);
+                  assert.ok(!get('between-body-up') && !get('between-body-down'));
+                  assert.ok(painted(progress).text.some(t => t.value === '73%'));
+                  const targets = view.parts.filter(p => p.target);
+                  assert.equal(targets.length, count);
+                  const v = progress.scrollViewports[0];
+                  let bottom = v.y + v.h;
+                  for (const p of targets) {
+                    assert.ok(!p.disabled && !p.hidden && p.h >= m.TARGET_MIN && p.w === v.w);
+                    assert.ok(p.y - p.h / 2 >= bottom + m.TARGET_GAP - .01);
+                    bottom = p.y + p.h / 2;
+                  }
+                  assert.ok(bottom <= L.bottom - L.inset);
+                }
+                view.remove();
+              } finally { phone.dispose(); }
+            }
+            globalThis.innerWidth = width; globalThis.innerHeight = height;
+          }
           for (const kind of ['playing', 'between']) {
             const scoped = api.createKit(menu, pc, { profile }), m = scoped.metrics, L = scoped.layout, model = kind === 'playing' ? playingModel : betweenModel, create = kind === 'playing' ? createPlayingScreen : createBetweenScreen;
             try {

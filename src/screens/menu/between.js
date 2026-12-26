@@ -96,7 +96,8 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     const widthFor = key => Math.max(m.TARGET_MIN, Math.ceil(widthOf(s.controls[key]?.label, size)) + 100);
     if (error) while (size > m.TEXT_MIN && keys.reduce((sum, key) => sum + widthFor(key), 0) + (keys.length - 1) * m.TARGET_GAP > inner) size--;
     const measured = keys.map(widthFor), measuredTotal = measured.reduce((a, b) => a + b, 0) + (keys.length - 1) * m.TARGET_GAP;
-    const vertical = error && measuredTotal > inner;
+    const phone = m.phonePortrait;
+    const vertical = phone || (error && measuredTotal > inner);
     const widths = vertical ? keys.map(() => inner) : error ? measured : keys.map(() => (inner - PAD) / 2);
     if (vertical) size = m.BODY;
     const controls = keys.map((key, i) => {
@@ -106,9 +107,9 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     const footerH = vertical ? controls.reduce((sum, control) => sum + control.h, 0) + (keys.length - 1) * m.TARGET_GAP : Math.max(...controls.map(control => control.h));
     // VR body roles can exceed the authored flat budget without being oversized
     // for the actual centre. Reserve the measured footer before deciding to page.
-    const h = Math.min(c.h, m.id === 'vr' ? Math.max(650, contentEnd + m.TARGET_GAP + footerH + PAD) : 650);
-    const y = Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2));
-    const footerTop = m.id === 'vr' ? h - PAD - footerH : Math.min(550, h - PAD - footerH);
+    const h = phone ? L.height - 2 * L.inset : Math.min(c.h, m.id === 'vr' ? Math.max(650, contentEnd + m.TARGET_GAP + footerH + PAD) : 650);
+    const y = phone ? L.top + L.height / 2 : Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2));
+    const footerTop = phone || m.id === 'vr' ? h - PAD - footerH : Math.min(550, h - PAD - footerH);
     // A lone loading/ready Exit stays centred under the body.
     const rowW = error ? measuredTotal : widths.reduce((a, b) => a + b, 0) + (keys.length - 1) * PAD;
     let left = c.x - (vertical ? inner : rowW) / 2, controlY = footerTop;
@@ -116,7 +117,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
       footer.push({ ...control, x: vertical ? c.x : left + control.w / 2, top: vertical ? controlY : footerTop, h: vertical ? control.h : footerH });
       if (vertical) controlY += control.h + m.TARGET_GAP; else left += control.w + (error ? m.TARGET_GAP : PAD);
     });
-    const start = 25, room = footerTop - m.TARGET_GAP - start, scroll = contentEnd - start > room;
+    const start = 25, room = footerTop - m.TARGET_GAP - start, scroll = !phone && contentEnd - start > room;
     const viewH = Math.max(m.TARGET_MIN, Math.min(contentEnd - start, room - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0)));
     const limit = Math.max(0, contentEnd - start - viewH), stops = [0];
     for (const node of nodes) for (let at = node.top - start; at < node.top + node.h - start; at += Math.max(m.TARGET_MIN, viewH - m.TARGET_GAP)) {

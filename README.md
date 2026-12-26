@@ -8,6 +8,10 @@ This repository owns product presenters built from named `aero-*` Web Components
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
 
+## Between songs on phones
+
+Loading, rest and retry use the full workout area without menu bars. Swipe through long song details or stats. Exit and any available Retry and Skip actions stay fixed below the content.
+
 ## Pause on phones
 
 Pause uses the full workout area without menu bars. Song details, four workout actions, both volume controls and Exit fit together without paging.
