@@ -16,7 +16,10 @@ Candidate: UI `phone/signed-stack` `8cd5a079` (tree `714bcb46`) + host `phone/si
 - `signed03` (worker `e39f8df5-ba4d-4ce2-9f6e-dc705cf541e0`, `phone-proof-driver/signed03.md`): 412×810 24/24 (Multiplayer clean on retry after `l0ort` texture errors), 320×568 24/24. All eight rotate/restore journeys keep state. Desktop 1600×1000 11/11 pixel-identical.
 - XR: callback navigation 2/2 on each build, so the signed02 timeout came from the emulated controller press, not the screens. Parity worker `c1e6b4e4-7640-45b2-b497-ce88354cb05f` (`signed03-xrparity.md`): menu panels 0% different; the 26–32% full-frame change is the animated background, since same-build repeats differ 27–34%.
 - Reviews: eubcd `6c6dae36` GO WITH FOLLOW-UPS (`review-eubcd.md`, follow-up `wh2sy`). jyk26 `111e8330` GO WITH FOLLOW-UPS (`review-jyk26.md`; Handle keyboard fix confirmed; follow-up `86feq`). ron54 `8b13a20c` HOLD (`review-ron54.md`) only because Upload Close/Add are an evenly split pair (`upload-v2.js:67,125-126`). Lead accepts: the pair spans the row, the same split as the approved signup footers (268+16+268), and the reviewer said this is not a blocker under that reading. Follow-up `si0tr` (Retry activation assertion). imfk2 GO from `dcf68865` stands.
-- Next: bb75 GO for the signed handoff; the host branch is new work, not an Assembly rebase.
+- 11:25 AM ET: bb75 GO for both branches pinned together; split Upload footer accepted as is. Handed to 81cf as one batch after Results `o6sjr` (msg `91b2e296`). 81cf has it queued. Cookie's USB drives are down, so browser checks wait for them.
+- Texture errors on the first Multiplayer try match closed `l0ort`; filed recurrence `yh7xd` and sent the disposition to 81cf and bb75. Follow-ups: `yh7xd`, `wh2sy`, `86feq`, `si0tr`.
+- Tracker rows added for eubcd/imfk2/jyk26/ron54 (phone, flat, xr, latest). imfk2-xr and jyk26-xr are pending; worker `1079df28-56b9-4b43-99e9-549318edaddf` (verified running) is capturing panel parity in `signed04-xr.md`.
+- Next: Guest checks per ticket when 81cf publishes Latest.
 
 ## Signed screens — Dec 26, 10:04 AM ET
 
