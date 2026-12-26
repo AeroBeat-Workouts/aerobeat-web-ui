@@ -2,7 +2,13 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 11:02 PM ET
+## Current decision — Dec 25, 11:14 PM ET
+
+Library `7vab9` restacked alone at publisher request: 2135851 on e7e68fc, tree 63e441615484f66f308ad2ecae7ca4cfa4a17556. Validator and diff checks passed. Fresh reviewer `9bfe5107-5fdf-4bc3-863f-87a5c65e1884` verified running then GO: identical range-diff, separate logo checks retained. Sent pin to 81cf. Hold Assembly restacks pending sky decision.
+
+Pause coder pushed c3920ad. Source checks passed. Built CPjD00tL with 420fc6e12. Mouse cannot start a workout. In webcam mode hand dwell opened Difficulty on the fixture. Suppressing the fixture between Home and Workout reached play calibration but no HUD within 60 seconds. `pause04` checks session state and camera readiness with four cores. Keep the gameplay camera independent of menu framing.
+
+## Previous decision — Dec 25, 11:02 PM ET
 
 Pause `amcc4` is active. UI coder `1a0a4e4b-6c41-4ae2-92f3-04185e2a0494` verified running on phone/amcc4-pause from fee1ebe. Replace the short paged phone panel while preserving countdown and workout actions. Lead checks host camera ownership and local workout entry, then validates `pause-{phone,flat,xr,latest}`. Between and Results follow separately. Recordings rebuild `rec02` confirmed both exact commits and the same 7hNVW5SB output without the warning. bb75 approved Lobby and Recordings and handed both to 81cf after Webcam. File the empty-stack XR symptom if it recurs.
 
