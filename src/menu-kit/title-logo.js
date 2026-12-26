@@ -1,6 +1,7 @@
 // @ts-check
 // The pre-shell's 3D AeroBeat logo: two static opaque meshes (icon, wordmark) sharing one
-// material. No input target, no textures; per frame it only checks whether the menu has turned.
+// material. No input target, no textures; per frame it only checks whether the menu has turned
+// and, when an animation is chosen, sets a scale and one small uniform per mesh.
 import { PANEL_FRAME_OUTSET } from './metrics.js';
 import { CAP, WORD_WIDTH, PLATE, PULSE, WORD } from './title-logo-shapes.js';
 
@@ -10,14 +11,27 @@ const DEPTH = 30, GAP = 34, ICON = 128, TILT = 9, MARGIN = 14, MAX_LIFT = 40;
 const WHITE = 0, STROKE = 1, BLUE = 2, WALL = 3;
 const VS = `attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUv0;
 uniform mat4 matrix_model; uniform mat4 matrix_viewProjection;
-varying vec3 vNormal; varying vec2 vData;
-void main(){ vNormal=aNormal; vData=aUv0; gl_Position=matrix_viewProjection*matrix_model*vec4(aPosition,1.0); }`;
-const FS = `varying vec3 vNormal; varying vec2 vData;
+varying vec3 vNormal; varying vec2 vData; varying vec3 vPos;
+void main(){ vNormal=aNormal; vData=aUv0; vPos=aPosition; gl_Position=matrix_viewProjection*matrix_model*vec4(aPosition,1.0); }`;
+// uAnim: glow, dim, sweep position in the mesh's own x, sweep kind (0 off, 1 icon: pulse line only, 2 name).
+const FS = `varying vec3 vNormal; varying vec2 vData; varying vec3 vPos; uniform vec4 uAnim;
 void main(){
   vec3 c = vData.x < 0.5 ? mix(vec3(0.80,0.93,1.0), vec3(1.0), vData.y)
     : vData.x < 1.5 ? vec3(0.16,0.90,1.0)
     : vData.x < 2.5 ? mix(vec3(0.031,0.21,0.33), vec3(0.07,0.38,0.55), vData.y)
     : mix(vec3(0.015,0.10,0.20), vec3(0.05,0.37,0.58), vData.y) * (0.75 + 0.45*max(0.0, dot(vNormal, vec3(-0.45,0.85,0.28))));
+  c = c * (1.0 - uAnim.y) + uAnim.x * (vData.x < 0.5 ? vec3(0.0) : vData.x < 1.5 ? vec3(0.45,0.10,0.0)
+    : vData.x < 2.5 ? vec3(0.06,0.42,0.50) : vec3(0.03,0.28,0.34));
+  if (uAnim.w > 0.5) {
+    float ahead = vPos.x - uAnim.z, reach = uAnim.w > 1.5 ? 150.0 : 60.0;
+    float line = uAnim.w > 1.5 ? 1.0 : step(0.5, vPos.z);
+    // Like a heart monitor: a bright head, and the line behind it fading back in.
+    float trail = ahead < 0.0 ? max(0.0, 1.0 + ahead / reach) : 0.0;
+    float head = max(0.0, 1.0 - abs(ahead) / (reach * 0.2));
+    if (vData.x < 0.5) c = mix(c, vec3(0.05,0.62,0.85), line * trail * (1.0 - head));
+    else if (vData.x < 1.5) c = mix(c, vec3(1.0), trail);
+    else if (line < 0.5) c += head * vec3(0.05,0.40,0.48);
+  }
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -78,12 +92,34 @@ export function titledKit(kit) {
   } } });
 }
 
-/** Add the logo above the centre panel. Call update() after a layout change. */
-export function titleLogo(kit) {
+const ENTRANCE = .6, clamp = (v) => Math.min(1, Math.max(0, v));
+const bump = (t, at, length) => t > at && t < at + length ? Math.sin(Math.PI * (t - at) / length) ** 2 : 0;
+
+/** The three animations on trial, by seconds since the logo appeared. `sweep` is the light's place along the row (0 left, 1 right), or null.
+ * a: heartbeat. b: a pulse of light along the pulse line and on through the name. c: slow breathing glow. */
+export function logoMotion(kind, seconds) {
+  const e = clamp(seconds / ENTRANCE) - 1, t = Math.max(0, seconds - ENTRANCE);
+  const at = { grow: 1 + 2.7 * e ** 3 + 1.7 * e ** 2, icon: 1, iconGlow: 0, wordGlow: 0, dim: 0, sweep: null };
+  if (kind === 'a') {
+    const beat = t % 2.4, lub = bump(beat, 0, .3) + .65 * bump(beat, .32, .34);
+    at.icon = 1 + .08 * lub; at.iconGlow = lub;
+  } else if (kind === 'b') {
+    const run = t % 3.8, edge = ICON / (ICON + GAP + WORD_WIDTH); // Slow along the icon's pulse line, then through the name.
+    if (t > 0 && run < 2) at.sweep = run < .9 ? edge * run / .9 : edge + (run - .9) / 1.1 * (1.2 - edge);
+  } else if (kind === 'c') {
+    const breath = (1 - Math.cos(Math.PI * 2 * t / 4)) / 2;
+    at.iconGlow = at.wordGlow = breath; at.dim = .22 * (1 - breath) * clamp(t);
+  }
+  return at;
+}
+
+/** Add the logo above the centre panel. Call update() after a layout change.
+ * @param {object} kit @param {{animation?: 'a'|'b'|'c'|null}} [options] An animated logo stays hidden until play(). */
+export function titleLogo(kit, { animation = null } = {}) {
   const { pc, menu, ctx } = kit;
   const material = new pc.ShaderMaterial({ uniqueName: 'ml-title-logo', vertexGLSL: VS, fragmentGLSL: FS,
     attributes: { aPosition: pc.SEMANTIC_POSITION, aNormal: pc.SEMANTIC_NORMAL, aUv0: pc.SEMANTIC_TEXCOORD0 } });
-  material.cull = pc.CULLFACE_NONE; material.update();
+  material.cull = pc.CULLFACE_NONE; material.setParameter('uAnim', [0, 0, 0, 0]); material.update();
   const root = new pc.Entity('title-logo'); menu.app.root.addChild(root);
   const [icon, word] = [logoIcon(), logoWord()].map((data, i) => {
     const entity = new pc.Entity(i ? 'title-logo-name' : 'title-logo-icon'); root.addChild(entity);
@@ -91,7 +127,9 @@ export function titleLogo(kit) {
     return entity;
   });
   const turn = new pc.Quat();
-  let placed = '', removed = false;
+  const moving = ['a', 'b', 'c'].includes(animation) && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const uniforms = [new Float32Array(4), new Float32Array(4)];
+  let placed = '', removed = false, size = 1, grow = moving ? 0 : 1, seconds = -1;
   function update() {
     if (removed) return;
     const to = logoPlacement(kit.layout), y = to.y + groupShift(kit.layout), key = `${to.x}|${y}|${to.scale}`;
@@ -100,12 +138,23 @@ export function titleLogo(kit) {
     const depth = 1.8, px = ctx.pxAt(depth) * to.scale; // The panel's own depth, so both move together as the head moves.
     root.setPosition(ctx.worldAt(to.x, y, depth));
     root.setRotation(ctx.cameraRotation); root.rotateLocal(TILT, 0, 0);
-    root.setLocalScale(px, px, px);
+    size = px; root.setLocalScale(px * grow, px * grow, px * grow);
     icon.setLocalPosition(to.icon, 0, 0);
     word.setLocalPosition(to.word, -CAP / 2, 0);
   }
   // The panel follows menu turns every frame (VR recentre, leaving VR); so must the logo.
-  const follow = () => { if (!turn.equals(ctx.cameraRotation)) update(); };
+  const follow = (dt) => { if (!turn.equals(ctx.cameraRotation)) update(); if (seconds >= 0) animate(dt); };
+  function animate(dt) {
+    seconds += Math.min(dt, .05); // A slow frame while loading must not skip the entrance.
+    const at = logoMotion(animation, seconds), rowW = ICON + GAP + WORD_WIDTH, head = at.sweep === null ? 0 : (at.sweep - .5) * rowW;
+    if (at.grow !== grow) { grow = at.grow; root.setLocalScale(size * grow, size * grow, size * grow); }
+    icon.setLocalScale(at.icon, at.icon, at.icon);
+    [icon, word].forEach((entity, i) => {
+      const u = uniforms[i], centre = i ? rowW / 2 - WORD_WIDTH / 2 : ICON / 2 - rowW / 2;
+      u[0] = i ? at.wordGlow : at.iconGlow; u[1] = at.dim; u[2] = head - centre; u[3] = at.sweep === null ? 0 : i + 1;
+      for (const mesh of entity.render.meshInstances) mesh.setParameter('uAnim', u);
+    });
+  }
   function remove() {
     if (removed) return;
     removed = true; off(); menu.app.off('update', follow);
@@ -113,6 +162,9 @@ export function titleLogo(kit) {
   }
   const off = kit.onDispose(remove);
   menu.app.on('update', follow);
+  root.enabled = !moving;
   update();
-  return { update, remove };
+  return { update, remove,
+    /** Start the entrance and idle animation, once. */
+    play() { if (moving && seconds < 0) { seconds = 0; root.enabled = true; } } };
 }

@@ -7351,4 +7351,14 @@ console.log('Show Surroundings dotted headset SVG/ink/fit/profile-floor/state re
   assert.throws(() => api.questKeyboard(qkit, { bounds: { x: 800, y: 500, w: 600, h: 400 }, onKey() {} }), /Keyboard bounds insufficient/);
   console.log('Quest keyboard layout/!123/shift/caps/backspace/Enter/hover checks passed (source-only).');
 }
+{
+  const { logoMotion, logoPlacement, titledKit } = await import('../src/menu-kit/title-logo.js');
+  for (const profile of ['desktop', 'mobile', 'vr']) {
+    const layout = api.menuLayout({}, { profile }), at = logoPlacement(layout), panel = titledKit({ layout }).layout.homeCentre;
+    const above = at.y + panel.y - layout.homeCentre.y - 64 * at.scale - layout.top, below = layout.bottom - panel.y - panel.h / 2 - api.PANEL_FRAME_OUTSET;
+    assert.ok(Math.abs(above - below) < .001 && above > 0, `${profile}: start-screen logo and panel are centred as one group`);
+  }
+  for (const kind of ['a', 'b', 'c']) for (const t of [.6, 60.6]) assert.equal(logoMotion(kind, t).grow, 1, 'The logo settles at its real size');
+  console.log('Start-screen logo group centring and animation checks passed (source-only).');
+}
 if (originalPath2D === undefined) delete globalThis.Path2D; else globalThis.Path2D = originalPath2D;
