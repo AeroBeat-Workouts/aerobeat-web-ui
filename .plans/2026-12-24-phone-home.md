@@ -10,6 +10,12 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Signed screens — Dec 26, 9:21 AM ET
+
+- Handle keyboard fix: the host shrinks the body by the keyboard inset, and Handle drops its redundant heading to fit all four rows. UI `36f02d8`, host `bf23e689`. Tests red→green; onboarding 36/36.
+- Final candidate pair: UI `phone/signed-stack` `8cd5a079b0c8938af86e73f5b36673796cf66508` (tree `714bcb46`). Host `aerobeat-web-assembly` `phone/signed-host` `4efa5721bc4bf2bcc9c59db7e5d962246656bc83` (tree `78b84e21`), stacking signup footers, Handle reflow, upload form and the Friends reframe fix on `420fc6e12`. Combined host tests: onboarding 36/36 and upload 5/5. round5 host has 45 failures, the same names as base `420fc6e12` with the same borrowed dependencies, so none are new. `signed02` re-pinned to this pair, adding the Handle keyboard check and the under-13 notice.
+- Earlier single-batch host branches (`phone/jyk26-host`, `phone/ron54-host`, `phone/eubcd-host`) remain for history; hand off `phone/signed-host`.
+
 ## Signed screens — Dec 26, 8:46 AM ET
 
 - Requests rotation defect: the cause is in the host. `app.js:574` re-runs `showRound5` on every framing change, and for `settings-friends` (`:2784`) that creates a new controller, which defaults to My friends (`settings-friends-v2.js:8`). The UI keeps its state when the same screen instance is resized (validator `005e563`). Host coder `b85f6f1f-b1fe-493f-93e2-9a6d0e0dcccc` (verified running) on `phone/eubcd-host` from `c6e65b65`.
