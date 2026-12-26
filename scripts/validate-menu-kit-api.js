@@ -3928,7 +3928,22 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const notice = setupPart('mouse-notice'), heading = setupPart('header');
         const gap = notice.y - notice.h / 2 - (heading.y + heading.h / 2);
         assert.ok(Math.abs(gap - phone.metrics.TARGET_GAP) < .01, 'Touch notice follows the heading');
+        const webcam = { view: 'camera', title: 'Webcam setup', busy: false, disabled: false };
+        welcome.update({ ...webcam, camera: { state: 'permission', label: 'Camera access', guidance: 'Allow camera access.',
+          action: { kind: 'allowCamera', label: 'Allow camera', available: true, disabled: false } } });
+        const width = phone.layout.homeCentre.w - 48;
+        assert.equal(setupPart('camera-action').w, width);
+        welcome.update({ ...webcam, camera: { state: 'framing', guidance: 'Step back', status: 'Ready', framing: { inFrame: true } } });
+        assert.equal(welcome.parts.find(p => p.name === 'camera-preview').w, width);
+        assert.equal(setupPart('camera-status').h, Math.round(phone.metrics.BODY * 1.8));
         welcome.remove();
+        const tracking = createCalibrationScreen({ kit: phone, menu }, { model: { ...webcam, view: 'tracking',
+          tracking: { state: 'ready', guidance: 'Step back', framing: { label: 'In frame', inFrame: true } } }, actions: {} });
+        const ring = tracking.parts.find(p => p.name === 'calibration-tracking-ring');
+        const tip = tracking.parts.find(p => p.name === 'calibration-tracking-framing');
+        assert.ok(ring.w > 340 && ring.w <= width && ring.h === ring.w);
+        assert.ok(tip.h >= phone.metrics.BODY && tip.y + tip.h / 2 <= tip.scrollViewports[0].y + tip.scrollViewports[0].h + .01);
+        tracking.remove();
         const actions = Object.fromEntries(settingsIds.map(id => [id, (...args) => calls.push([id, ...args])]));
         const screen = createSettingsScreen({ kit: phone, menu }, { model: settingsModel, actions });
         screen.reveal({ delay: 0 });
