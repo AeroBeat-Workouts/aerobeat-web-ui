@@ -2747,6 +2747,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.equal(hero.w, centre.w - 2 * api.INNER);
           assert.equal(hero.h, oldBand - 2 * api.INNER - phone.metrics.TARGET_GAP - 76.5, 'Larger covers preserve phone hero height');
           s.remove();
+          const bars = api.buildHomeV2Bars({ kit: phone, menu }, { selected: 'lobby' });
+          assert.ok(bars.some(p => p.name === 'v2-hamburger'), 'Lobby uses phone navigation');
+          const lobby = createComingSoonScreen({ kit: phone, menu }, { model: { name: 'v2-lobby' } });
+          const [panel] = lobby.parts;
+          assert.equal(panel.w, centre.w);
+          assert.equal(panel.y - panel.h / 2, centre.top);
+          assert.equal(panel.y + panel.h / 2, bottom - inset);
+          lobby.remove();
+          const other = createComingSoonScreen({ kit: phone, menu });
+          assert.equal(other.parts[0].h, centre.h, 'Other placeholders keep their original height');
+          other.remove();
         } finally { phone.dispose(); }
         // Automatic layout/profile replacement still uses one kit and keeps chrome.
         menu.xr.active = false; globalThis.innerWidth = 1600; globalThis.innerHeight = 1000;
