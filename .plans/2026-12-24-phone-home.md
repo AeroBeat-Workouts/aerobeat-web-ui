@@ -17,7 +17,8 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - UI stack `phone/signed-stack` now `c74c8ae5ef5cfb257d094e142f78c621faa0b3c9` (tree `353c60a7`): Friends, account safety, signup, Friends test, batch 4. Validator green. Host stack: `420fc6e12` → `37853ecc` (signup footers) → `c6e65b65` (upload) → eubcd fix pending. Browser rerun on the complete pair follows the host fix.
 - `signed01` (UI `6c3869c` vs `b2e744c`, `phone-proof-driver/signed01.md`): phones 18/20, with the only failures the Requests reset on both sizes. All end targets reached. Desktop 10/10 within 5% (nine exact; Handle 0.48% in the suggestion text).
 - Friends host fix `7f5829883d2b00fd8a74c1726744f995f016ead1` (tree `cf4ec44a`) on `phone/eubcd-host`: same-athlete flat Friends screens update in place on reframe; account changes and XR still remount. Round5 host test red→green, six focused tests pass, broader suite has the same 46 failures before and after.
-- `signed02` started 8:52 AM ET on GAME `7f582988` + UI `c74c8ae`: all four batches, both phones with rotation, desktop against base, IWER spot checks.
+- `signed01` update: signup on GAME `37853ecc` passed both sizes. Birthday interior 552 wide, Handle and Rights 268+16+268. Simulated keyboard leaves the buttons above it (`signed01{,small}-phone/handle-keyboard.png`). Desktop Handle now 0.32%. Images copied to `phone-proof-driver/`. Fresh reviewer `dcf68865-eb7e-41f7-9fe3-df3474db9411` (verified running) reviews account safety and signup from these (`review-signed01.md`); Friends and batch 4 wait for `signed02`.
+- `signed02` requested 8:52 AM ET and re-sent 9:08 AM ET on GAME `7f582988` + UI `c74c8ae`: all four batches, both phones with rotation, desktop against base, IWER spot checks.
 
 ## Signed screens — Dec 26, 8:17 AM ET
 
