@@ -10,6 +10,12 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Signed screens — Dec 26, 8:46 AM ET
+
+- Requests rotation defect: the cause is in the host. `app.js:574` re-runs `showRound5` on every framing change, and for `settings-friends` (`:2784`) that creates a new controller, which defaults to My friends (`settings-friends-v2.js:8`). The UI keeps its state when the same screen instance is resized (validator `005e563`). Host coder `b85f6f1f-b1fe-493f-93e2-9a6d0e0dcccc` (verified running) on `phone/eubcd-host` from `c6e65b65`.
+- Batch 4 `ron54`: UI `37d545b` (achievements, icon selector, multiplayer, authoring upload retries); host `c6e65b65fcc634eae497730298b58cfdfc639080` (upload form fills the phone body, fields stacked, keyboard-safe actions, state kept on resize; 3 tests red→green).
+- UI stack `phone/signed-stack` now `c74c8ae5ef5cfb257d094e142f78c621faa0b3c9` (tree `353c60a7`): Friends, account safety, signup, Friends test, batch 4. Validator green. Host stack: `420fc6e12` → `37853ecc` (signup footers) → `c6e65b65` (upload) → eubcd fix pending. Browser rerun on the complete pair follows the host fix.
+
 ## Signed screens — Dec 26, 8:17 AM ET
 
 - All three UI batches have been pushed, and their source checks pass. Friends `ac3751d`, account safety `7b956a5`, signup `d85acf3`. Combined in that order as `aerobeat-web-ui` `phone/signed-stack` `6c3869c971e0b279cd2bd410355720488dbdfcb0` (tree `99b506d2`) on `b2e744c`. Full menu-kit validator and whitespace check green.
