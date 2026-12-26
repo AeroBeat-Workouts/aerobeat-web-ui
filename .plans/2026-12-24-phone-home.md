@@ -10,6 +10,15 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Signed screens — Dec 26, 10:04 AM ET
+
+`signed02` early results at 412×810. Friends Requests, the moderation pop-up and Home last-row position now survive rotation. The same host remount on rotation (`app.js:574`) still resets:
+- the Create upload form and its typed link (Create returns to filters);
+- the Achievements Categories and Earned selections;
+- the Icon picker List and Profile views (back to Grid, both tiers).
+
+Evidence `phone-proof-driver/signed02-phone/`. Host coder `08515d34-faa9-485d-91f2-f0a6f1e5cf63` (verified running) is generalizing the in-place reframe on `phone/signed-host`, with regressions and a comparison against the 45 baseline failure names. The worker is finishing the small phone, keyboard and desktop runs.
+
 ## Signed screens — Dec 26, 9:21 AM ET
 
 - Handle keyboard fix: the host shrinks the body by the keyboard inset, and Handle drops its redundant heading to fit all four rows. UI `36f02d8`, host `bf23e689`. Tests red→green; onboarding 36/36.
