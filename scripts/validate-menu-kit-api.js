@@ -4001,6 +4001,32 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       }
     }
     const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { dayStreak: null, weekStreak: null, totalHours: null, weekMinutes: null, trendPoints: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
+    {
+      const { innerWidth, innerHeight } = globalThis, xr = menu.xr.active;
+      globalThis.innerWidth = 320; globalThis.innerHeight = 568; menu.xr.active = false;
+      const phone = api.createKit(menu, pc);
+      try {
+        const model = { ...accountModel, showBack: false };
+        const screen = createAccountScreen({ kit: phone, menu }, { model: { ...model, signedIn: false },
+          actions: { signIn() {}, selectAccountItem() {}, openProgress() {} } });
+        const find = name => screen.parts.find(p => p.name === `account-${name}`);
+        const width = phone.layout.homeCentre.w - 48;
+        assert.equal(find('signin').w, width);
+        screen.update(model); screen.reveal({ delay: 0 });
+        for (const p of screen.parts) p.show = p.want = 1;
+        assert.equal(find('host-item-0').w, width);
+        assert.ok(!find('list-up') && !find('list-down'));
+        const region = api.getScrollRegions(menu).find(r => r.owner === find('panel'));
+        const progress = find('progress'), viewport = progress.scrollViewports[0];
+        assert.equal(viewport.y + viewport.h, phone.layout.bottom - phone.layout.inset - 24);
+        assert.ok(region.beginDrag(0) && region.dragBy(10000, 100) && region.endDrag(200));
+        assert.equal(progress.y + progress.h / 2, viewport.y + viewport.h);
+        assert.ok(!progress.target.disabled && find('host-item-0').target.disabled);
+        screen.remove();
+      } finally {
+        phone.dispose(); globalThis.innerWidth = innerWidth; globalThis.innerHeight = innerHeight; menu.xr.active = xr;
+      }
+    }
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const accountKit = api.createKit(menu, pc, { profile });
       try {
