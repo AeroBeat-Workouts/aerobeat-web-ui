@@ -7,11 +7,11 @@ Epic Bead: `aerobeat-web-ui-bfbg`. Every item Bead (bfbg.1–21) is open and lab
 
 ## Decision needed now
 
-Derrick picks which items to design first. The recommendation is the six **Launch** items, starting with Subscribe and Manage subscription, because Latest already shows Premium locks whose Upgrade button does nothing.
+Derrick picks which items to design first. The recommendation is the six **Launch** items. After the server merge (decision 9), start with Subscribe and Manage subscription, because Latest (the review build at aerobeat-workouts.com/review/latest-game) already shows Premium locks whose Upgrade button does nothing.
 
 Also urgent: approve merging the live delete/export server code to `main` (see the finding below and decision 9).
 
-Launch-blocking answers are collected in "Decisions for Derrick" at the end. Smaller per-item asks are in the tables.
+Answers needed to build the Launch items, plus a few later ones, are in "Decisions for Derrick" at the end. Smaller per-item asks are in the tables.
 
 ## How this was checked
 
@@ -85,7 +85,7 @@ Item 3 is under Should-have.
 | 10 | Blocked users list | List blocked athletes by name with Unblock. Extends gc1s.11 (Friends). | Partly; the list returns IDs without names | S–M | None |
 | 11 | Change email | Change the address with re-verification, and update the athlete record. | No | L | Whether to allow it at all |
 | 12 | Sign out everywhere | Sign out every browser and headset. | No; headset tokens cannot be revoked today | M–L | None |
-| 13 | Sign-in methods and account linking | Show linked methods, and stop Google and email sign-ins with the same address becoming two accounts. Possibly add Apple. | No | L | Add Apple or Meta sign-in? (Apple is required for a future iOS app) |
+| 13 | Sign-in methods and account linking | Show linked methods, and stop Google and email sign-ins with the same address becoming two accounts. Possibly add Apple. | No | L | Add Apple or Meta sign-in? (Apple, or an equivalent private login, is usually required for a future iOS app) |
 | 14 | Units and body stats | Metric or imperial, and optional weight for better calorie estimates. | No (stored body metrics are calibration geometry only) | M | Collect weight at all (health data, teens, Washington health-data law) |
 
 Items 3 and 8–10 come first (P2); items 11–14 come later (P3).
@@ -101,12 +101,15 @@ Items 3 and 8–10 come first (P2); items 11–14 come later (P3).
 | 19 | Terms acceptance record | Store which Terms and Privacy version each athlete accepted. | No | M | None |
 | 20 | Language | Choose the app language. | No | L | Which languages |
 | 21 | Store purchase path | Meta, Apple or Google billing if AeroBeat ships a store app. | No | L | Whether and when to ship store apps; pricing parity |
+| 23 | Redeem a code | A "Redeem code" entry for promo or gift codes. Checkout already accepts promo codes; gift codes do not exist. | Promo yes; gifts no | S–M | Sell gift codes? |
+
+Left out on purpose: pausing a subscription (Peloton offers it; Stripe's portal does not without custom work). Invoices and card changes are covered by the Stripe portal in item 2.
 
 ## Overlap with other work
 
-- **h5phi Account phone restyle (#2371)** restyles the same Account card and row list (`app.js` Account rows near line 3796). Items 1, 2, 4, 5, 6 and 7 add rows there, so build them after h5phi lands or coordinate with its owner.
-- **gc1s Settings recovery** already covers Achievements, Goal, Icon, Avatar, Family, Multiplayer, Friends (report and block) and More (Account data). Item 10 extends gc1s.11. Nothing in gc1s covers the Launch items.
-- **dys** (Pro-locked utility states) owns the lock visuals. Item 1 only connects the Upgrade button.
+- **h5phi Account phone restyle (GitHub #2371, queued separately by bb75)** restyles the same Account card and row list (`app.js` Account rows near line 3796). Items 1, 2, 4, 5, 6 and 7 add rows there, so build them after h5phi lands or coordinate with its owner.
+- **Settings recovery (`aerobeat-web-ui-gc1s` and children)** already covers Achievements, Goal, Icon, Avatar, Family, Multiplayer, Friends (report and block) and More (Account data). Item 10 extends gc1s.11. Nothing in gc1s covers the Launch items.
+- **`aerobeat-web-ui-dys`** (Pro-locked utility states) owns the lock visuals. Item 1 only connects the Upgrade button.
 
 ## Decisions for Derrick
 
@@ -115,7 +118,7 @@ Items 3 and 8–10 come first (P2); items 11–14 come later (P3).
 3. **Live billing:** is Stripe in live mode and approved to charge real athletes once item 1 ships? Wiring the button is itself a paid, public step.
 4. **Selling on Quest:** keep selling only on the web through Stripe for now? A future Meta Store app would need Meta billing and matching prices.
 5. **Password:** use Cognito's hosted reset page (fast) or build an in-app form?
-6. **Change email and Apple sign-in:** worth doing before launch, or later?
+6. **Change email and Apple or Meta sign-in:** worth doing before launch, or later?
 7. **Weight and body stats:** collect them (better calories, more privacy work), or skip?
 8. **Support:** which contact email and help page?
 9. **Server branch fix:** OK to merge the live delete/export server code to `main` (the finding above)?
@@ -134,6 +137,6 @@ Items 3 and 8–10 come first (P2); items 11–14 come later (P3).
 Filed in `aerobeat-web-ui`, all open and labeled `profile-gaps`. Item Beads also carry `needs-design`:
 
 - Epic: `aerobeat-web-ui-bfbg`
-- Item N in the tables is Bead `aerobeat-web-ui-bfbg.N` (1–21). Priority: P1 for the Launch items (1, 2, 4–7), P2 for 3 and 8–10, P3 for 11–14, P4 for 15–21.
+- Item N in the tables is Bead `aerobeat-web-ui-bfbg.N` (1–21 and 23). Priority: P1 for the Launch items (1, 2, 4–7), P2 for 3 and 8–10, P3 for 11–14, P4 for 15–21 and 23.
 - `aerobeat-web-ui-bfbg.22`: the server-branch finding (fix now; needs a backend owner from the Coordinator). It is a merge, not a design item, so it is labeled `fix-now` instead.
 - Dependency: item 16 (devices list) depends on item 12 (sign out everywhere).
