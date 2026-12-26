@@ -10,6 +10,10 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Freeze — Dec 26, 3:30 PM ET
+
+bb75: `aerobeat-web-ui` main is frozen until 81cf's install queue clears. Nothing goes to main, not even plans or docs. Branches only; this plan lives on `phone/home-dec24`.
+
 ## Signed screens ready for GO — Dec 26, 11:17 AM ET
 
 Candidate: UI `phone/signed-stack` `8cd5a079` (tree `714bcb46`) + host `phone/signed-host` `31be1b9d` (tree `aa48486f`), against base `420fc6e12` + `b2e744c`. Local built synthetic fixture only; signed installed checks are unavailable.
