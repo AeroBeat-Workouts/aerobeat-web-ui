@@ -2755,6 +2755,18 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.equal(panel.y - panel.h / 2, centre.top);
           assert.equal(panel.y + panel.h / 2, bottom - inset);
           lobby.remove();
+          bars.forEach(p => phone.remove(p));
+          const recBars = api.buildHomeV2Bars({ kit: phone, menu }, { selected: 'recordings' });
+          assert.ok(recBars.some(p => p.name === 'v2-hamburger'));
+          const rec = createRecordingsScreen({ kit: phone, menu }, {
+            model: { capability: 'unavailable', status: 'ready', tab: 'library', slots: [], emptyTitle: 'Unavailable' },
+            actions: { changeTab: () => assert.fail('Unavailable recording action') }
+          });
+          const summary = rec.parts.find(p => p.name === 'rec-summary');
+          assert.equal(summary.w, centre.w);
+          assert.equal(summary.y + summary.h / 2, bottom - inset);
+          assert.ok(rec.parts.find(p => p.name === 'rec-tab-playback').target.disabled);
+          rec.remove();
           const other = createComingSoonScreen({ kit: phone, menu });
           assert.equal(other.parts[0].h, centre.h, 'Other placeholders keep their original height');
           other.remove();
