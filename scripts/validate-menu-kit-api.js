@@ -6149,6 +6149,38 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const workout = { complete: true, name: 'Host set', seconds: 300, score: 2000, accuracy: 90, grade: 'A', maxCombo: 42,
                   songs: [song, { ...song, title: 'Second', feverShare: .25 }] };
                 const finished = { ...model, workout, home: { available: true } };
+                if (profile === 'mobile') {
+                  for (const [w, h] of [[320, 568], [412, 810], [568, 320], [810, 412]]) {
+                    globalThis.innerWidth = w; globalThis.innerHeight = h;
+                    const phone = api.createKit(menu, pc), layout = phone.layout;
+                    try {
+                      const view = createResultsScreen({ kit: phone, menu }, { model: long, actions });
+                      const get = name => view.parts.find(p => p.name === name);
+                      for (const playlist of [false, true]) {
+                        if (playlist) view.update({ ...finished, workout: { ...workout, calories: 50,
+                          modifiers: [{ name: 'Test', note: 'Host note', multiplier: 1.2 }] } });
+                        const panel = get(playlist ? 'results-grade-panel' : 'results-panel');
+                        const last = playlist ? get('results-list-panel') : panel;
+                        assert.equal(panel.y - panel.h / 2, layout.top + layout.inset);
+                        assert.ok(Math.abs(last.y + last.h / 2 - layout.bottom + layout.inset) < .01);
+                        assert.ok(!get('results-up') && !get('results-down') && !get('results-rail'));
+                        const v = get(playlist ? 'results-song-0' : 'results-title').scrollViewports[0];
+                        assert.ok(v.h > m.TARGET_MIN);
+                        let bottom = v.y + v.h;
+                        for (const p of view.parts.filter(p => p.target)) {
+                          assert.ok(!p.disabled && !p.hidden && p.h >= m.TARGET_MIN && p.w === v.w);
+                          assert.ok(p.y - p.h / 2 >= bottom + m.TARGET_GAP - .01);
+                          bottom = p.y + p.h / 2;
+                        }
+                        assert.ok(bottom <= layout.bottom - layout.inset);
+                        assert.ok(get('results-home').target);
+                        assert.equal(Boolean(get('play-again')), !playlist);
+                        if (playlist) assert.ok(painted(get('results-song-0')).text.some(t => t.value === 'Best combo'));
+                      }
+                      view.remove();
+                    } finally { phone.dispose(); globalThis.innerWidth = width; globalThis.innerHeight = height; }
+                  }
+                }
                 s.update(finished);
                 for (const [i, share] of ['67%', '25%'].entries()) {
                   const text = painted(find(`results-song-${i}`)).text.map(t => t.value);
