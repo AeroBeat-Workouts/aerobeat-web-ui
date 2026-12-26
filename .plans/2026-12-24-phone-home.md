@@ -46,6 +46,7 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
   - Desktop is within 0.05%, the XR panel 0%.
   - Guest flows and VR hiding until Show all both pass.
 - Fresh reviewer `765ba440-1197-42be-8d51-d418448d3292` is running. 81cf has the driver instructions so it can repeat the run on Latest `393ef9607` + `02c38c5`.
+- 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 
 ## Freeze — Dec 26, 3:30 PM ET
 
