@@ -7151,6 +7151,79 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         sms.remove();
       } finally { kit.dispose(); }
     }
+    // Signed phone subviews: exercise actual viewport selection, not a forced mobile profile.
+    {
+      const saved = { innerWidth, innerHeight, window: globalThis.window }, xr = menu.xr.active;
+      globalThis.window = new EventTarget(); menu.xr.active = false;
+      try {
+        for (const [w, h] of [[412, 810], [320, 568], [810, 412], [568, 320]]) {
+          globalThis.innerWidth = w; globalThis.innerHeight = h;
+          const kit = api.createKit(menu, pc), calls = [];
+          const actions = Object.fromEntries(['cancel', 'key', 'toggle', 'terms', 'privacy', 'submit', 'change', 'stop', 'selectPreference', 'back', 'openDownload', 'reviewDeletion', 'confirmDeletion', 'done'].map(id => [id, () => calls.push(id)]));
+          function check(create, states, panelName) {
+            const screen = create({ kit, menu }, { model: states[0], actions });
+            screen.reveal({ delay: 0 });
+            try {
+              for (const state of states) {
+                screen.update(state);
+                for (const [width, height] of [[w, h], [h, w], [w, h]]) {
+                  globalThis.innerWidth = width; globalThis.innerHeight = height;
+                  window.dispatchEvent(new Event('resize'));
+                  const L = kit.layout, parts = screen.parts, panel = parts.find(p => p.name === panelName);
+                  assert.ok(panel && !panel.hidden && Math.abs(panel.y - panel.h / 2 - L.homeCentre.top) < .01, `${panelName} header ${width}x${height}`);
+                  assert.equal(panel.y + panel.h / 2, L.bottom - L.inset);
+                  assert.ok(!parts.some(p => /-(up|down)$/.test(p.name)));
+                  for (const p of parts) p.show = p.want;
+                  const region = api.getScrollRegions(menu).find(r => parts.includes(r.owner) && r.axis === 'y');
+                  const targets = parts.filter(p => p.target), reached = new Set();
+                  const fixed = targets.filter(p => !p.scrollViewports);
+                  for (const p of fixed) {
+                    if (region) assert.ok(p.y - p.h / 2 >= region.viewports[0].y + region.viewports[0].h - .01, p.name);
+                    for (const q of fixed) if (q !== p) assert.ok(Math.abs(p.x - q.x) >= (p.w + q.w) / 2 || Math.abs(p.y - q.y) >= (p.h + q.h) / 2, `${p.name} overlaps ${q.name}`);
+                  }
+                  const drag = (dy, t) => region?.beginDrag(t) && region.dragBy(dy, t + 20) && region.endDrag(t + 160);
+                  drag(-10000, 0);
+                  for (let i = 1; i <= 60; i++) {
+                    for (const p of targets) {
+                      assert.ok(p.x - p.w / 2 >= panel.x - panel.w / 2 - .01 && p.x + p.w / 2 <= panel.x + panel.w / 2 + .01 && p.h >= kit.metrics.TARGET_MIN, p.name);
+                      const v = p.scrollViewports?.[0], top = v?.y ?? L.homeCentre.top, end = v ? v.y + v.h : L.bottom - L.inset;
+                      if (!p.hidden && p.y - p.h / 2 >= top - .01 && p.y + p.h / 2 <= end + .01) reached.add(p);
+                      else assert.ok(p.target.disabled && v, `${p.name} clipped`);
+                      if (p.target.disabled) { const n = calls.length; p.target.onSelect('pointer'); assert.equal(calls.length, n); }
+                    }
+                    if (reached.size === targets.length || !drag(50, i * 200)) break;
+                  }
+                  assert.deepEqual(targets.filter(p => !reached.has(p)).map(p => p.name), []);
+                  if (state.view) {
+                    assert.equal(targets.some(p => p.name === 'delete-now'), state.view === 'delete-confirm');
+                    for (const p of targets) assert.ok(!p.scrollViewports && p.w === panel.w - 48);
+                    if (state.disabled) assert.ok(targets.every(p => p.target.disabled));
+                    assert.ok(drag(10000, 15000));
+                    const status = parts.find(p => p.name === 'data-status'), v = status.scrollViewports[0];
+                    assert.ok(!status.hidden && status.y + status.h / 2 <= v.y + v.h + .01);
+                  }
+                  if (state.step === 'code' || state.step === 'consent' && state.available) {
+                    assert.equal(targets.filter(p => p.name.startsWith('sms-key-')).length, 12);
+                    if (!state.canSubmit) assert.ok(targets.find(p => p.name === 'sms-send').target.disabled);
+                  }
+                }
+              }
+            } finally { screen.remove(); }
+          }
+          try {
+            const control = (id, label) => ({ id, label, available: true });
+            const rights = { view: 'download', title: 'Account data', explanation: [{ id: 'details', text: 'Your account and workout history. '.repeat(40) }], status: { id: 'data-status', text: 'Try again', tone: 'error' }, done: control('data-done', 'Done') };
+            const confirm = { ...rights, view: 'delete-confirm', confirm: control('delete-now', 'Delete account'), done: control('keep', 'Keep account') };
+            check(createDataScreen, [rights, { ...rights, downloadAgain: control('again', 'Download again') }, { ...rights, view: 'delete-review', review: control('review', 'Review deletion') }, confirm, { ...confirm, disabled: true }, rights], 'multiplayer-panel');
+            const prefs = { title: 'Privacy', message: 'Device preferences. '.repeat(40), showBack: false, preferences: ['capture', 'region', 'leaderboard'].map(id => ({ ...control(id, id), on: true, sub: 'Device setting' })) };
+            check(createDevicePrivacyScreen, [prefs, { ...prefs, busy: true }, ...[null, false].map(on => ({ ...prefs, preferences: prefs.preferences.map(p => ({ ...p, on, restricted: on === false, available: false })) }))], 'device-privacy-panel');
+            const consent = { step: 'consent', available: true, saving: false, consentText: 'Consent to text alerts. '.repeat(8), tz: 'America/New_York', phone: '5550100', canSubmit: false };
+            const code = { ...consent, step: 'code', sent: true, code: '123456', canSubmit: true };
+            check(createSmsScreen, [{ ...consent, saving: true, available: false, consentText: '' }, { ...consent, available: false }, consent, { ...consent, checked: true, canSubmit: true }, code, { ...code, sent: false, error: 'Try again' }, { ...code, step: 'enabled', maskedPhone: '***0100' }], 'sms-panel');
+          } finally { kit.dispose(); }
+        }
+      } finally { Object.assign(globalThis, saved); menu.xr.active = xr; }
+    }
     // on5/lij use the existing real kit/canvas fixture; host services remain synthetic.
     {
       const previousPerformance = globalThis.performance; let now = 1000; globalThis.performance = { now: () => now };
