@@ -354,13 +354,10 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   function description(x, w, top, bottom) {
     frame('preview-description', x, w, top, bottom);
-    const font = m.phonePortrait ? BODY : size, lineH = font * 1.3;
+    const font = m.id === 'vr' ? m.H2 : BODY, lineH = font * 1.3;
     const copy = wholeLines(overlayRecord()?.description, w - 48, font, 400);
-    const specs = [];
-    if (m.phonePortrait) {
-      const kind = ui.overlay.kind === 'song-description' ? 'song' : 'playlist';
-      specs.push(header(kind, overlayRecord, w - 48, 'preview-description'));
-    }
+    const kind = ui.overlay.kind === 'song-description' ? 'song' : 'playlist';
+    const specs = [header(kind, overlayRecord, w - 48, 'preview-description')];
     specs.push({ height: Math.max(1, copy.length) * lineH, make: (x, y, W, H) => [
       plate('preview-description-copy-text', x, y, W, H, g => copy.forEach((line, i) =>
         text(g, line, 0, font * .95 + i * lineH, { size: font, weight: 400, color: palette.text, max: W }))) ] });
@@ -393,7 +390,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     return [compactHeaderFits(snapshotSong, innerWidth), headerLayout(snapshotSong, innerWidth, false).h, descriptionShape(snapshotSong, innerWidth), snapshotSong.audioPreview != null];
   }
   function descriptionShapeKey(record, width, isPlaylist) {
-    return m.phonePortrait && record ? [record.description, headerLayout(record, width, isPlaylist).h] : [record?.description];
+    return record ? [record.description, headerLayout(record, width, isPlaylist).h] : [undefined];
   }
   return { playlist, editor, description, report, playlistShape, editorShape, descriptionShapeKey };
 }
