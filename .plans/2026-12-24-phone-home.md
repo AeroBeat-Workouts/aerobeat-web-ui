@@ -2,7 +2,13 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 8:22 PM ET
+## Current decision — Dec 25, 8:30 PM ET
+
+bb75 approved Library `7vab9` then Time `jm4r9` separately. 81cf owns publication; check Recent station on 05d52a86 with UI a23ffc5, then verify final parents and served builds. Description still waits on Derrick. Radio owner confirmed no phone work underway. Separate `6zlu0` under `cc2kj`: use the shared phone Preview for stations, preserving Tune in, Pro, Now/Next, stats and tile behavior. Check both Recent and Radio entry, rotation and unchanged desktop/IWER. Update relevant docs. Session 35d5 owns tracker keys `station-{phone,flat,xr,latest}`, `description-{phone,flat,xr,latest}` and `duration-{phone,flat,xr,latest}`.
+
+Station coder `45abef06-f234-42f4-a336-338e3a5e5593` verified running: enable station phone framing in isolated Assembly `phone/6zlu0-station`, with focused tests. Parent owns product checks. Started `recent09` on Chip against the current Assembly with local synthetic device history, not installed history.
+
+## Earlier decision — Dec 25, 8:22 PM ET
 
 `hjn6z` #2358: 2e55c18 + c05eebf (`BiBWkwm1`) passed 23 Preview tests and 48/48 built checks. Reviewer `4f0e7df7-46a6-401a-96d2-36cd2fb1d4e0` found no actionable issue. Phones rotate between the two routes; wide checks cover the direct transition. Sent all six before/after pairs to bb75 (`phone-proof-driver/hjn6z-review`). Hold for Derrick's visual OK via bb75, not a release authorization.
 
