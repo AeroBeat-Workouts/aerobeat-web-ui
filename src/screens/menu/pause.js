@@ -20,21 +20,24 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre;
     if (s.resumeCountdown) return { shape: ['resume', L.width, L.height], x: L.width / 2, y: L.height / 2 };
-    // The authored 900x650 panel is independent of Settings/generic page widths.
-    // Retain x800/y523 when they fit; never cross the host's live safe band.
-    const w = Math.min(900, m.id === 'mobile' ? c.w : L.width - 2 * L.inset), h = Math.min(650, c.h);
-    const y = Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2)), top = y - h / 2;
+    // Workout phones have neither navigation bar. Keep only the outer frame inset.
+    const phone = m.phonePortrait, w = Math.min(900, m.id === 'mobile' ? c.w : L.width - 2 * L.inset);
+    const h = phone ? L.height - 2 * L.inset : Math.min(650, c.h);
+    const y = phone ? L.top + L.height / 2 : Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2)), top = y - h / 2;
     const cellW = (w - INNER * 3) / 2, secondary = Math.round((m.BODY + m.TEXT_MIN) / 2);
     const stackedSong = w < 760, songH = stackedSong ? Math.max(130, 126 + secondary * 2.6) : 130;
     const firstRow = Math.max(250, 95 + songH + m.TARGET_GAP);
-    const rowPitch = Math.max(100, m.TARGET_MIN + m.TARGET_GAP);
-    const audioTop = firstRow + rowPitch * 2, labelRoom = cellW - 2 * m.TARGET_MIN - 63;
+    const labelRoom = cellW - 2 * m.TARGET_MIN - 63;
     const stackedAudio = s.channels.some(channel => widthOf(channel.label, m.TEXT_MIN) > labelRoom);
     const audioLabelRoom = stackedAudio ? cellW - 40 : labelRoom;
     const small = Math.max(30, m.TEXT_MIN);
     const audioSize = s.channels.every(channel => widthOf(channel.label, small) <= audioLabelRoom) ? small : m.TEXT_MIN;
     const audioH = stackedAudio ? 32 + audioSize * 1.3 + m.TARGET_MIN : m.TARGET_MIN;
-    const exitTop = Math.min(550, h - INNER - m.TARGET_MIN), divider = exitTop - m.TARGET_GAP;
+    // Share the remaining height across four full-width actions and Exit.
+    const controlH = phone ? Math.floor((h - firstRow - audioH - INNER - 6 * m.TARGET_GAP) / 5) : m.TARGET_MIN;
+    const rowPitch = phone ? controlH + m.TARGET_GAP : Math.max(100, m.TARGET_MIN + m.TARGET_GAP);
+    const audioTop = firstRow + rowPitch * (phone ? 4 : 2);
+    const exitTop = phone ? h - INNER - controlH : Math.min(550, h - INNER - m.TARGET_MIN), divider = exitTop - m.TARGET_GAP;
     const start = 25, contentEnd = audioTop + audioH;
     const scroll = contentEnd > divider, viewportH = Math.max(m.TARGET_MIN, divider - start - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0));
     const limit = Math.max(0, contentEnd - start - viewportH), stops = [0];
@@ -47,7 +50,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
     if (limit > stops[stops.length - 1]) stops.push(limit);
     const shape = [s.playlist.id, s.song.id, ...s.channels.map(channel => channel.id), ...Object.values(m),
       L.width, L.height, c.x, c.y, c.w, c.h, c.top, c.bottom, w, h, y, songH, firstRow, rowPitch, audioH, stackedAudio, scroll, viewportH, exitTop];
-    return { m, x: c.x, y, top, w, h, cellW, secondary, stackedSong, songH, firstRow, rowPitch,
+    return { m, controlH, x: c.x, y, top, w, h, cellW, secondary, stackedSong, songH, firstRow, rowPitch,
       audioTop, audioH, audioSize, audioLabelRoom, stackedAudio, exitTop, divider, start, viewportH, scroll, stops, shape };
   }
   function install(next, geo = geometry(next)) {
@@ -104,7 +107,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
     }
     function control(action, name, icon, x, localTop, w, fixed = false) {
       const read = () => { const c = snapshot.controls[action]; return [c.label, c.enabled, c.disabled]; };
-      const it = kit.add({ kind: 'plate', noMat: true, name, label: snapshot.controls[action].label, x, y: geo.top + localTop + target / 2, w, h: target, depth: 1.69,
+      const it = kit.add({ kind: 'plate', noMat: true, name, label: snapshot.controls[action].label, x, y: geo.top + localTop + geo.controlH / 2, w, h: geo.controlH, depth: 1.69,
         disabled: blocked(action), onSelect: select(action), draw: (g, W, H, item) => {
           const primary = action === 'resume', ink = item.disabled ? palette.disabled : primary ? palette.ctaText : palette.text;
           if (primary) item.fade = item.disabled ? 1 / .45 : 1;
@@ -172,8 +175,11 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
           rr(g, 20, trackY, trackW * s.progress, 8, 4); g.fillStyle = palette.highlight; g.fill(); g.restore();
         }
       }, () => { const s = snapshot.song; return [s.title, s.artist, s.artwork, s.time, s.position, s.progress]; });
-      BUTTONS.forEach(([action, name, icon], i) => control(action, name, icon,
-        geo.x + (i % 2 ? 1 : -1) * (geo.cellW + INNER) / 2, geo.firstRow + Math.floor(i / 2) * geo.rowPitch, geo.cellW));
+      const actionW = m.phonePortrait ? viewport.w : geo.cellW;
+      BUTTONS.forEach(([action, name, icon], i) => {
+        const x = m.phonePortrait ? geo.x : geo.x + (i % 2 ? 1 : -1) * (geo.cellW + INNER) / 2;
+        control(action, name, icon, x, geo.firstRow + (m.phonePortrait ? i : Math.floor(i / 2)) * geo.rowPitch, actionW);
+      });
       snapshot.channels.forEach((_, i) => {
         const x = geo.x + (i ? 1 : -1) * (geo.cellW + INNER) / 2;
         const left = x - geo.cellW / 2, arrowY = geo.top + geo.audioTop + (geo.stackedAudio ? geo.audioH - 12 - target / 2 : target / 2);
@@ -193,7 +199,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
           bind(it, () => [blocked(action, i)], { action, channel: i });
         }
       });
-      control('exitWorkout', 'pause-exit', 'quit', geo.x, geo.exitTop, geo.cellW, true);
+      control('exitWorkout', 'pause-exit', 'quit', geo.x, geo.exitTop, actionW, true);
       const apply = (value, busy) => {
         const at = Math.floor(value), last = geo.stops.length - 1;
         const position = at >= last ? geo.stops[last] : geo.stops[at] + (geo.stops[at + 1] - geo.stops[at]) * (value - at);
