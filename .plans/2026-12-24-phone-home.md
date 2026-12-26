@@ -2,7 +2,29 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 10:19 PM ET
+## Current decision — Dec 25, 10:31 PM ET
+
+Webcam `webcam04` XR entry 2/2 and zero changed pixels against Themes. Requested bb75 GO. Readiness copy filed as a4zaa (frequent but does not block Next; fix later across inputs). Lobby resize failed `station !== lobby` then passed 3/3 with Assembly 9ef31e91e on combined station + Account base 853811331. `lobby02` running on Chip; fresh review required before handoff.
+
+Recordings tmb8q UI coder `2f926ce9-1eba-41bf-8004-6d97d637b469` verified running: match Lobby, preserve unavailable state. Lead owns host framing and `recordings-{phone,flat,xr,latest}`.
+
+## Previous decision — Dec 25, 10:29 PM ET
+
+Themes received bb75 GO and is with 81cf. Webcam `webcam03` passed 3/3 per phone when the feed stopped after arrival. Reviewer `7e2298fc-a2ba-4911-9102-6cfc185fd20c` verified running then GO with follow-ups. Compare XR entry only (`webcam04`), not camera tracking in VR.
+
+### Lobby diagnosis — pc1du
+
+Problem: Rotate Home → Lobby from portrait to landscape. Expect the header and body to fit and navigation to remain usable.
+Observed symptom: `lobby01` 11PSQ1Gu cropped the header and bottom at 568×320 and lost the whole header at 810×412. Reviewer `9b789bac-5025-4108-bbf0-3b2672cbcfe1` verified running then NO-GO.
+Root cause: `renderDestinationV2` selects lobby but `attachSharedMenuFraming` omits lobby. `framing.js` resets the camera at line 34 and skips the resize refresh at line 58.
+Evidence: Small portrait and cropped landscape in the same journey match both branches. A panel-only sizing error would not also crop the independent header. A transient animation is unlikely after 3.3 seconds on both sizes.
+Failed approaches: UI-only conversion passed 4/4 because it only exercised navigation after restoring portrait.
+Verification test: Add Lobby to the resize regression before changing host code. Then test a real landscape menu tap on each size and inspect settled captures, desktop and IWER.
+Corrective action: Register Lobby in the same camera list as Library. No new screen geometry.
+Related files/components: Assembly home-kit.js and integration-home-v2 / round5-host tests; UI 50471aa stays fixed.
+Remaining uncertainty: Actual tap reachability and visual fit need a rebuilt pair and fresh review.
+
+## Previous checkpoint — Dec 25, 10:19 PM ET
 
 Themes 84f7f15 reviewer `4d65edcd-22c9-47f1-b780-8eb36b72e941` verified running then GO. `themes02` 7/7 each, landscape drag revealed the last card. Desktop identical and IWER 191/1.6M changed pixels on the controller ray. Crown visible; no switch action tested. Sent to bb75 for GO.
 
