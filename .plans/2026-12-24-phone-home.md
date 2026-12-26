@@ -2,7 +2,15 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 10:31 PM ET
+## Current decision — Dec 25, 11:00 PM ET
+
+Webcam #2375 received bb75 GO and went to 81cf. Lobby #2374 now fits both orientations. Requested separate GO. Recordings #2376 is next. Lead checks the build warning, then starts the workout journey under cc2kj. No new installed claims.
+
+- Lobby: `lobby02` CqtnTlE7 passed 6/6 per phone including real landscape menu taps. Desktop identical. First XR reported three empty stacks, cause unknown. Instrumented repeat `lobby03` passed 2/2 on both versions with identical Lobby pixels. Fresh reviewer `221dfd04-a448-4232-9dee-9696b1f9e6e4` verified running then GO. The returned capture is restored portrait Lobby; the Home return is a route assertion.
+- Recordings: coder pushed fee1ebe. Host resize reproduced `lobby !== recordings`, passed 3/3 after 420fc6e12. `rec01` 7hNVW5SB passed 10/10 per phone including pane changes and landscape menu taps. Desktop and emulated XR passed 3/3 each and matched CqtnTlE7 exactly. Reviewer `6f095e55-93cf-4b62-97e9-59c0b12fa3b5` verified running then GO. Filed mcb9c for faint or missing unavailable copy and disabled tab contrast. `rec02` repeats the build after an inflate warning before build completion.
+- Lead tracker now includes `themes-{phone,preview,flat,xr,latest}`, `webcam-{phone,tracking,flat,xr,latest}`, `lobby-{phone,flat,xr,latest}` and `recordings-{phone,flat,xr,latest}`. The publisher supplies separate Latest pins for Guest checks.
+
+## Previous decision — Dec 25, 10:31 PM ET
 
 Webcam `webcam04` XR entry 2/2 and zero changed pixels against Themes. Requested bb75 GO. Readiness copy filed as a4zaa (frequent but does not block Next; fix later across inputs). Lobby resize failed `station !== lobby` then passed 3/3 with Assembly 9ef31e91e on combined station + Account base 853811331. `lobby02` running on Chip; fresh review required before handoff.
 
