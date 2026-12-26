@@ -3,7 +3,7 @@
 Status: **Proposal — awaiting Derrick's review.** Nothing here is approved for implementation, and no visible UI may be added without Derrick's OK.
 Owner: Task Lead `pico/session-a1c97aca-5cce-42c1-8dc0-ce3a2c467bdb` for Coordinator `pico/session-bb753827-0df8-4e8c-ab91-f9a08e21b1d1` (bb75).
 Requested by Derrick at 10:08 AM ET on Dec 26: "missing a few options.. Edit Username, Change Password, Subscribe To Pro, etc."
-Epic Bead: `aerobeat-web-ui-bfbg`. Every item Bead (bfbg.1–21) is open and labeled `needs-design`.
+Epic Bead: `aerobeat-web-ui-bfbg`. Every item Bead (bfbg.1–21 and bfbg.23) is open and labeled `needs-design`. bfbg.22 is the server-branch fix, labeled `fix-now`.
 
 ## Decision needed now
 
@@ -102,6 +102,8 @@ Items 3 and 8–10 come first (P2); items 11–14 come later (P3).
 | 20 | Language | Choose the app language. | No | L | Which languages |
 | 21 | Store purchase path | Meta, Apple or Google billing if AeroBeat ships a store app. | No | L | Whether and when to ship store apps; pricing parity |
 | 23 | Redeem a code | A "Redeem code" entry for promo or gift codes. Checkout already accepts promo codes; gift codes do not exist. | Promo yes; gifts no | S–M | Sell gift codes? |
+
+Item 22 is the server-branch fix (see the finding above and Beads).
 
 Left out on purpose: pausing a subscription (Peloton offers it; Stripe's portal does not without custom work). Invoices and card changes are covered by the Stripe portal in item 2.
 
