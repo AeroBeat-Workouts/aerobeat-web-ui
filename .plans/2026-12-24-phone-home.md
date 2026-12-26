@@ -10,6 +10,16 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Signed screens — Dec 26, 8:08 AM ET
+
+Inventory `phone-proof-driver/signed-inventory.md` (source review of UI `b2e744c`, host `420fc6e12`). Premium mostly unlocks already-converted shared screens. Not active destinations: family, subscription management, recording playback. Three conversion batches started in parallel, each on its own worktree off `b2e744c`, with coders verified running:
+
+1. `eubcd` Friends list and Social settings (`friends.js`, `settings-social.js`): `phone/eubcd-friends`, coder `2c3a24e6-9b5a-438c-8d68-14bddd79df7b`.
+2. `imfk2` SMS, account data, device privacy (`sms.js`, `data.js`, `device-privacy.js`): `phone/imfk2-account-safety`, coder `b1b402a5-38c7-4b8d-ad96-371c2b9ab8f6`.
+3. `jyk26` Birthday, handle, music rights onboarding: `phone/jyk26-signup`, coder `119b3dc6-d71e-4b43-897d-58ff0f328bc3`.
+
+Batch 4 (upload form, achievements, icon, multiplayer shared layouts) waits for these. Fixture: offline interception from `search.cjs` plus synthetic `/v1/me` and `/v1/friends/me` with an adult or teen `ageBand` and Friends enabled, and `/v1/music` with rights accepted. Mocked writes only. Next per batch: Chip local build on both phones with rotation, desktop and IWER parity, fresh review, bb75 GO.
+
 ## Update — Dec 26, 8:01 AM ET
 
 - Results: fresh reviewer `cfadb716` GO (`phone-proof-driver/review-results04.md`). bb75 GO at 8:00 AM ET: 81cf takes `phone/results-stack` `b2e744c` as its own batch right after Between. Follow-ups `hdygl` (multi-song and modifier Results) and `4lna9` (physical phone check of the workout screens).
