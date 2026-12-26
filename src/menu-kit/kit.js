@@ -25,6 +25,9 @@ export { C, FONT, SOFT };
 export const TEXT_BOX = DRAW_CONTEXT;
 // Part IDs name the input targets, so they stay unique across kits (a host may hold two).
 let nextId = 0;
+// Rounded boxes and tori are shared between a device's kits: a page on its own kit
+// must not make the next page tessellate the same shapes again.
+const deviceShapes = new WeakMap();
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const approach = (cur, to, dt, rate = 10) => cur + (to - cur) * Math.min(1, dt * rate);
 const easeOutBack = (x) => { x = clamp01(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
@@ -323,14 +326,19 @@ export function createKit(menu, pc, { profile, vrScale, isMotionPaused = () => f
   const keep = (m) => { m.incRefCount(); return m; };
   keep(ctx.quad);
   const SPHERE = keep(sphereMesh(ctx.mesh));
-  const boxCache = new Map();
-  const box = (hx, hy, hz, r, panel) => {
-    const k = [hx, hy, hz, r].map(Math.round).concat(Number(panel)).join();
-    if (!boxCache.has(k)) boxCache.set(k, keep(roundedBox(ctx.mesh, hx, hy, hz, r, 5, panel).mesh));
-    return boxCache.get(k);
+  const device = menu.app.graphicsDevice;
+  if (!deviceShapes.has(device)) deviceShapes.set(device, new Map());
+  const shapes = deviceShapes.get(device), used = new Map();
+  const shape = (k, make) => {
+    if (!used.has(k)) {
+      if (!shapes.has(k)) shapes.set(k, make());
+      used.set(k, keep(shapes.get(k)));
+    }
+    return used.get(k);
   };
-  const torusCache = new Map();
-  const torus = (R, r) => { const k = R + ',' + r; if (!torusCache.has(k)) torusCache.set(k, keep(torusMesh(ctx.mesh, R, r, 96, 22))); return torusCache.get(k); };
+  const box = (hx, hy, hz, r, panel) => shape('box,' + [hx, hy, hz, r].map(Math.round).concat(Number(panel)).join(),
+    () => roundedBox(ctx.mesh, hx, hy, hz, r, 5, panel).mesh);
+  const torus = (R, r) => shape('torus,' + R + ',' + r, () => torusMesh(ctx.mesh, R, r, 96, 22));
 
   function material(name, fs, { cull = pc.CULLFACE_NONE, params = {} } = {}) {
     const m = new pc.ShaderMaterial({ uniqueName: 'ml-' + name, vertexGLSL: VS, fragmentGLSL: fs,
@@ -1115,10 +1123,11 @@ void main() {
       camera.layers = camera.layers.filter(id => id !== uiLayer.id);
       layers.remove(uiLayer);
       ctx.quad.decRefCount(); // Borrowed runtime geometry is not ours to destroy.
-      for (const mesh of new Set([SPHERE, ...boxCache.values(), ...torusCache.values()])) {
-        mesh.decRefCount(); if (mesh.refCount < 1) mesh.destroy();
+      SPHERE.decRefCount(); if (SPHERE.refCount < 1) SPHERE.destroy();
+      for (const [k, mesh] of used) {
+        mesh.decRefCount(); if (mesh.refCount < 1) { shapes.delete(k); mesh.destroy(); }
       }
-      boxCache.clear(); torusCache.clear();
+      used.clear();
       if (globalThis.__mlTextBounds === textBounds) delete globalThis.__mlTextBounds;
     },
     /** Remove every item except those flagged keep. */
