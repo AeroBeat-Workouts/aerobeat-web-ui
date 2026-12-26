@@ -284,7 +284,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     reveal(options) { if (!removed) { revealed = true; revealOptions = options; kit.reveal(parts(), options); } },
     update(next) {
       if (removed) return;
-      const holding = Boolean(!workspace && !next.libraryFilter && next.feed.status === 'loading' && !next.results.length && snapshot.results.length);
+      const holding = Boolean(!phone && !workspace && !next.libraryFilter && next.feed.status === 'loading' && !next.results.length && snapshot.results.length);
       if (holding) {
         const keep = Object.entries(snapshot.filters).map(([key, facet]) => [key, { ...facet, options: facet.options.map(option => ({ ...option,
           selected: next.filters[key].options.some(o => o.id === option.id && o.selected) })) }]);
