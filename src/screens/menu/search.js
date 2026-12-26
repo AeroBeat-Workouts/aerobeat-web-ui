@@ -38,7 +38,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     const before = new Set(kit.items), bindings = [], m = kit.metrics, L = kit.layout, narrow = m.id === 'mobile';
     const { TEXT_MIN, BODY, H3, TARGET_MIN: hit, TARGET_GAP: gap, ICON } = m;
     const pad = 24, top = L.centre.top + (narrow && !phone ? NARROW.sectionH + pad : 0);
-    const bottom = phone ? L.bottom - L.inset : L.centre.bottom;
+    const phoneWorkspace = workspace && m.phonePortrait;
+    const bottom = phone || phoneWorkspace ? L.bottom - L.inset : L.centre.bottom;
     const window = { x: L.centre.left, y: top + pad, w: L.centre.w, h: bottom - top - 2 * pad };
     const moving = new Set();
     let ownerPanel, grid, prefix;
@@ -53,10 +54,11 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       const it = part(kit, name, cx, y, W, hit, draw, select && ((p, input) => {
         if (!dead && !removed && !p.disabled && !snapshot.disabled && !disabled()) select(p, input);
       }), { kind: 'plate', noMat: true, depth: 1.69, ...extra });
-      if (phone) {
+      const scrollable = phone || (phoneWorkspace && area === 'results');
+      if (scrollable) {
         it.scrollViewports = [window]; it.scrollList = area;
       }
-      bindings.push({ it, values, disabled, last: values(), y, place: phone && movingPart(ctx, it, window, moving) }); return it;
+      bindings.push({ it, values, disabled, last: values(), y, place: scrollable && movingPart(ctx, it, window, moving) }); return it;
     }
     function placeBindings(dy, busy) {
       for (const b of bindings) {
@@ -163,7 +165,20 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     }
     function results() {
       const owner = phone ? page() : part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top, undefined, undefined, { frontFacing: m.id === 'vr' });
-      if (workspace) return workspace.render({ kit, x, width, first, pitch, hit, gap, bottom: bottom - pad, plate, snapshot });
+      if (workspace) {
+        workspace.render({ kit, x, width, first, pitch, hit, gap, bottom: bottom - pad, plate, snapshot });
+        if (!phoneWorkspace) return;
+        const motions = new Set();
+        const end = bindings.at(-1).y + hit / 2;
+        const limit = Math.max(0, (end - window.y - window.h) / pitch);
+        const motion = scrollMotion(menu, Math.min(pageOffset ?? 0, limit), limit, n => { pageOffset = n; },
+          (value, busy) => placeBindings(-value * pitch, busy), motions, owner,
+          { axis: 'y', viewports: [window], pixelsPerUnit: pitch, owner, depth: 1.69 });
+        paint = () => motion.paint();
+        const stop = attachScrollTicker(menu, motions, moving);
+        dispose = () => { stop(); motion.cancelDrag(true); };
+        return;
+      }
       let notice;
       if (snapshot.proRequired) {
         const label = snapshot.libraryFilter === 'radio-stations' ? 'Radio Stations with Pro' : 'Daily For You with Pro';
@@ -291,6 +306,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     update(next) {
       if (removed) return;
       const prior = snapshot, reset = next.libraryFilter !== prior.libraryFilter || next.proRequired !== prior.proRequired || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
+      if (workspace && ['task', 'page', 'query', 'provider'].some(key => next.draft[key] !== prior.draft[key])) pageOffset = 0;
       snapshot = next; if (reset) { row = 0; requestedRow = -1; }
       const live = kit.layout;
       // Phones show one panel at a time: a submitted search opens its results.

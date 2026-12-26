@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen, STATION_IDS, stationResults, stationPreviewModel } from '@aerobeat/web-ui/screens';
+import { createAuthoringScreen, createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen, STATION_IDS, stationResults, stationPreviewModel } from '@aerobeat/web-ui/screens';
 import { radioStations } from '../fixtures/radio-stations.js';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
@@ -3945,6 +3945,36 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       }
     }
     console.log('Shared Settings ordered-actions/update/disabled/bottom-chevrons/phone-drag/locked/staged-lifetime/no-Back checks passed (source-only).');
+    {
+      const { innerWidth, innerHeight } = globalThis, xr = menu.xr.active;
+      globalThis.innerWidth = 320; globalThis.innerHeight = 568; menu.xr.active = false;
+      const phone = api.createKit(menu, pc), calls = [];
+      try {
+        const bars = api.buildHomeV2Bars({ kit: phone, menu }, { selected: 'create' });
+        assert.ok(bars.some(p => p.name === 'v2-hamburger'));
+        const model = { task: 0, page: 'songs', provider: 'all', songs: [],
+          results: Array.from({ length: 12 }, (_, id) => ({ id, title: 'Song', artist: 'Artist', sourceLabel: 'AeroBeat' })) };
+        const screen = createAuthoringScreen({ kit: phone, menu }, { model, actions: { task: id => calls.push(id), add: id => calls.push(id) } });
+        screen.reveal({ delay: 0 });
+        const find = name => screen.parts.find(p => p.name === name);
+        for (const p of screen.parts) p.show = p.want = 1;
+        assert.equal(find('search-radio-5').w, phone.layout.centre.w - 48);
+        find('search-radio-0').target.onSelect('click');
+        for (const p of screen.parts) p.show = p.want = 1;
+        const page = api.getScrollRegions(menu).find(r => screen.parts.includes(r.owner));
+        assert.ok(page && !find('create-next'));
+        assert.ok(page.viewports[0].y + page.viewports[0].h > phone.layout.centre.bottom);
+        const last = find('create-add-11');
+        assert.ok(last.target.disabled);
+        assert.ok(page.beginDrag(0) && page.dragBy(5000, 16) && page.endDrag(120));
+        assert.ok(!last.target.disabled);
+        last.target.onSelect('click');
+        assert.deepEqual(calls, [0, 11]);
+        screen.remove(); bars.dispose();
+      } finally {
+        phone.dispose(); globalThis.innerWidth = innerWidth; globalThis.innerHeight = innerHeight; menu.xr.active = xr;
+      }
+    }
     const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { dayStreak: null, weekStreak: null, totalHours: null, weekMinutes: null, trendPoints: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const accountKit = api.createKit(menu, pc, { profile });

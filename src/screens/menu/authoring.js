@@ -13,7 +13,7 @@ export function createAuthoringScreen(context, { model, actions }) {
     filters: { library: { options: tasks.map((_, id) => ({ label: taskLabel(draft, id), id, selected: draft.task === id })) } } });
   function render({ kit, x, width, first, pitch, hit, gap, bottom, plate, snapshot }) {
     const s = snapshot.draft, m = kit.metrics, size = Math.max(m.TEXT_MIN, 30);
-    const count = Math.floor((bottom - first + hit / 2 + gap) / pitch);
+    const count = m.phonePortrait ? Infinity : Math.floor((bottom - first + hit / 2 + gap) / pitch);
     let row = 0;
     function cell(key, label, fn, { on = false, left = 0, span = width, image, align = 'center', heading = false } = {}) {
       const y = first + row * pitch;
@@ -30,7 +30,8 @@ export function createAuthoringScreen(context, { model, actions }) {
         lines.forEach((value, i) => text(g, clipped(g, value, room, font), align === 'center' ? W / 2 : inset,
           H * (i + .5) / lines.length + font * .35,
           { size: font, weight: heading || on ? 700 : 400, align, max: room, color: on ? palette.highlight : palette.text }));
-      }, fn, () => !fn, () => []);
+      }, fn, () => !fn && (!m.phonePortrait || key === 'save' || /^(up|down)-/.test(key)), () => [],
+        m.phonePortrait ? { paintOnShow: true } : {});
     }
     function choices(items, selected, select) {
       const compactAll = kit.profile === 'mobile' && items[0][0] === 'all';
@@ -111,8 +112,10 @@ export function createAuthoringScreen(context, { model, actions }) {
     paged(items, list, catalog ? 1 : 2, (item, n) => {
       const span = Math.max(150, hit);
       const label = `${item.title} · ${item.artist}${kit.profile === 'mobile' ? '\n' : ' · '}${item.sourceLabel}`;
-      cell(`track-${n}`, label, null, { align: 'left', span: catalog ? width - span - gap : width });
-      if (catalog) line(`add-${n}`, item.added ? 'Remove' : 'Add', () => actions.add(item.id), { left: width - span, span, on: item.added });
+      cell(`track-${n}`, label, null, { align: 'left', span: catalog && !m.phonePortrait ? width - span - gap : width });
+      if (catalog && m.phonePortrait) row++;
+      if (catalog) line(`add-${n}`, item.added ? 'Remove' : 'Add', () => actions.add(item.id),
+        { ...(m.phonePortrait ? {} : { left: width - span, span }), on: item.added });
       else {
         row++;
         const step = (width + gap) / (s.live ? 3 : 5);
