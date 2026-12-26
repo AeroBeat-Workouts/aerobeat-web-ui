@@ -2,7 +2,15 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 10:11 PM ET
+## Current decision — Dec 25, 10:19 PM ET
+
+Themes 84f7f15 reviewer `4d65edcd-22c9-47f1-b780-8eb36b72e941` verified running then GO. `themes02` 7/7 each, landscape drag revealed the last card. Desktop identical and IWER 191/1.6M changed pixels on the controller ray. Crown visible; no switch action tested. Sent to bb75 for GO.
+
+Webcam 939a6c8 (`nBm5uwR9`) passed desktop 3/3. Both phones enabled Next and reached Home, but three seconds later Preview was open. The unchanged parent (`webcam02base`) also did this at 320. The stationary camera fixture may dwell over Home’s hero. `webcam03` blanks the synthetic feed only after reaching Home to distinguish continued hand input from a route bug. The host’s existing ready label still says “Getting body tracking ready…” even with Next active (`app.js:1150`).
+
+Lobby `pc1du` coder `680834f5-0a99-4c25-b39d-e6eeb2f9d546` verified running then pushed 50471aa with source checks passing. `lobby01` checks `lobby-{phone,flat,xr}` against 939a6c8. Lead also owns `lobby-latest` after GO.
+
+## Earlier decision — Dec 25, 10:11 PM ET
 
 Account #2371 has bb75 GO and was sent to 81cf after Welcome. Jqj-UY37 passed Guest 4/4 and synthetic Premium 5/5 at both widths. Desktop and IWER matched RWb-SOIR exactly. Reviewer `2751039a-3044-4a2c-94c0-e2f8556834e0` verified running then GO after all 14 phone captures. Before/end images establish full progress visibility; the scratch presence assertion alone does not. Landscape is small. Installed Guest pending; no signed installed test.
 
