@@ -40,7 +40,7 @@ export function createRecordingsScreen({ kit, menu = kit.menu }, { model, action
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre, narrow = m.id === 'mobile', gap = m.TARGET_GAP, hit = Math.max(m.TARGET_MIN, m.TARGET_HAND);
     const frameGap = gap + 2 * PANEL_FRAME_OUTSET;
-    const stripY = c.top + (narrow ? 104 + frameGap : 0), top = stripY + hit + PAD + frameGap, height = c.bottom - top;
+    const stripY = c.top + (narrow ? 104 + frameGap : 0), top = stripY + hit + PAD + frameGap, height = (m.phonePortrait ? L.bottom - L.inset : c.bottom) - top;
     const columns = (narrow ? [c] : L.columns([360, 760, 360])).map((col, i) => ({ x: col.x, w: col.w, key: narrow ? panes[s.tab] : groups[s.tab][i][0] }));
     const read = (key, args, label, off = false, primary = false) => ({ key, args, label, off, primary });
     const selected = s.selected, id = selected?.id;

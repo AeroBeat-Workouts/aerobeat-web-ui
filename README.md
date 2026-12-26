@@ -8,7 +8,9 @@ This repository owns product presenters built from named `aero-*` Web Components
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
 
-## Lobby on portrait phones
+## Lobby and Recordings on portrait phones
+
+Recordings uses the same hamburger header. Its active pane spans the full content width and extends to the bottom margin. Unavailable recording actions remain disabled.
 
 Lobby keeps the hamburger menu at the top. The existing Coming Soon panel fills the space below it down to the bottom margin.
 
