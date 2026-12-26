@@ -826,6 +826,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     function present(patch, rebuildBase = false) {
       const saved = { tab: ui.tab, song: ui.song, overlay: ui.overlay, offsets: { ...ui.offsets } };
       Object.assign(ui, patch);
+      if (patch.overlay?.kind.endsWith('-description')) delete ui.offsets['preview-description-copy'];
       if (Object.hasOwn(patch, 'tab')) { ui.song = null; ui.overlay = null; }
       else if (Object.hasOwn(patch, 'song') && !Object.hasOwn(patch, 'overlay')) ui.overlay = null;
       if (ui.song && !song()) ui.song = null;
