@@ -2,7 +2,20 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current check — Dec 25, 6:30 PM ET
+## Current decision — Dec 25, 7:26 PM ET
+
+35d5 resumed the same goal after compaction cleared the context limit. Radio shipped as BMOXox38. Use Assembly c05eebf and UI 0918c46 from 81cf. No dependency remains on Radio delivery.
+
+1. `cc2kj` #2349 in progress: 33 before images sent; continue gated inventory.
+2. `7vab9` #2350 in progress: replay Library on Radio. Verify station rows, Preview, Recent exclusion and phone locks on both widths, then compare unchanged desktop and emulated Quest.
+3. `hjn6z` in parallel: Derrick via bb75 at 6:48 PM ET wants every old description panel replaced with rtl2q/xf1qm Read More. Trace all routes and capture phone, desktop and IWER before/after. Only this change permits desktop and VR differences. Check larger text, top-left cover, song/playlist details, scrolling and return. Tracker keys `description-{phone,flat,xr,latest}` under the same owner below.
+4. `qa2xc` #2351: local Settings details passed 19/19 (`set04.log`); Settings desktop and IWER zero changed pixels (`set03parity.log`). Fresh QA `9510bede-2903-4516-bdf6-47ab21ad99f2` verified running then finished reviewing portrait, rotation, details and parity. Check narrow Camera text and scroll reset against parent, Multiplayer outcome and overflow coverage before restacking. No installed claim.
+5. Pending: Create, Welcome/Account/Themes, webcam, Lobby/Recordings UI only, Pause/Between/Results and signed flows.
+6. Each batch needs current proof, fresh review, bb75 GO, 81cf publication and installed Guest check. Update README, plan and tickets; push and close verified work only.
+
+Library coder `fec4299c-457b-43e8-aa43-3efce1b6c4e3` verified running: replay 863f2c02 and cb955ed8 in phone/7vab9-radio, preserve station behavior, adapt checks and docs, push isolated branch. Lead owns built proof.
+
+## Earlier check — Dec 25, 6:30 PM ET
 
 Settings `0a52de3` uses the former footer space. All nine Guest choices fit at 320×568. Local `integration-DhTCsxFG` passed the source suite and both phone journeys (5/5 each, `set03.log`), including opening Theme. This proves reachability, not overflow scrolling. Check detail navigation, rotation and unchanged desktop and emulated Quest pixels against `cb955ed` before review.
 
