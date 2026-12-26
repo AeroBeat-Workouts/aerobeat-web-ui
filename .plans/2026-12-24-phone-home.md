@@ -16,6 +16,8 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
 Both Chip browser slots are taken (4a82 Expert and 81cf), so per bb75 I asked 81cf for a slot. When one frees, I'll run my Guest check, `SERVED_PIN=DuY9Xsfq` with `MORE=playlist` and then `MORE=song`, `chip-guest.sh` under a 3G cap and the browser lock. Then the `description-latest` row passes and hjn6z can close.
 
+4:08 PM ET: bb75 approved Chip slot 2. Playlist description PASS on `DuY9Xsfq` (build 315b1cf); evidence in `phone-proof-driver/installed-DuY9Xsfq-hjn6z-playlist/`. The song pass never started: the load guard stopped it at 4.57, because 4a82's run was also on Chip. Slot released to 81cf. 81cf's installed synthetic run passed 11/11 on each phone. bb75 (4:09 PM ET): rerun only the song pass when 81cf has a low-load slot, then close hjn6z; until then the row reads playlist pass, song pending, and hjn6z stays open.
+
 ## Freeze — Dec 26, 3:30 PM ET
 
 bb75: `aerobeat-web-ui` main is frozen until 81cf's install queue clears. Nothing goes to main, not even plans or docs. Branches only; this plan lives on `phone/home-dec24`.
