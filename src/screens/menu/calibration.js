@@ -30,7 +30,9 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
   }
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.homeCentre;
-    const top = c.y - c.h / 2, inner = c.w - 80, gap = Math.max(25, m.TARGET_GAP);
+    const phone = m.phonePortrait && (s.view === 'tracking' || s.view === 'calibration');
+    const inset = phone ? 24 : 40, detail = phone ? m.BODY : m.TEXT_MIN;
+    const top = c.y - c.h / 2, inner = c.w - 2 * inset, gap = Math.max(25, m.TARGET_GAP);
     const titleSize = m.H1, subtitleSize = m.BODY;
     const titleY = 62 + (titleSize - m.H3) * .95;
     const title = wrap(s.title, inner, titleSize, 700), subtitle = wrap(s.subtitle, inner, subtitleSize, 400, 'subtitle');
@@ -43,7 +45,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const status = wrap(isCalibration ? s.status : null, inner, m.H1, 700), statusH = Math.max(m.H1 * 1.5, status.length * m.H1 * 1.25 + m.H1 * .25);
     const statusTop = ringY + 170 + 12;
     const action = tracking ? (s.tracking?.state === 'error' ? s.tracking.retry : null) : !isCalibration ? s.noticeAction : null;
-    const actionW = Math.min(inner, 420), actionLines = wrap(action?.label, actionW - 48, m.BODY, 700);
+    const actionW = phone ? inner : Math.min(inner, 420), actionLines = wrap(action?.label, actionW - 48, m.BODY, 700);
     const actionH = Math.max(m.TARGET_MIN, actionLines.length * m.BODY * 1.25 + 24);
     const inlineAction = tracking && action && actionH > c.h - 48 - m.TARGET_MIN * 2 - m.TARGET_GAP * 2;
     const actionY = action ? Math.min(560 - top, c.h - 24 - actionH / 2) : c.h;
@@ -56,20 +58,20 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     if (tracking) {
       guidance = wrap(s.tracking?.guidance, inner, m.BODY);
       label = wrap(s.tracking?.label, inner, m.BODY, 700);
-      error = wrap(s.tracking?.state === 'error' ? s.tracking.error : null, inner, m.TEXT_MIN);
-      framing = wrap(s.tracking?.state === 'ready' ? s.tracking.framing?.label : null, inner, m.TEXT_MIN);
+      error = wrap(s.tracking?.state === 'error' ? s.tracking.error : null, inner, detail);
+      framing = wrap(s.tracking?.state === 'ready' ? s.tracking.framing?.label : null, inner, detail);
       guidanceTop = headerBottom + m.TARGET_GAP;
       const mediaTop = guidanceTop + guidance.length * m.BODY * 1.3 + m.TARGET_GAP;
       // Reserve one absent informational line too: loading -> ready, unknown ->
       // known and short framing updates retain the native feed/ring/parts.
-      const copyH = label.length * m.BODY * 1.3 + (error.length + Math.max(1, framing.length)) * m.TEXT_MIN * 1.3 + 3 * m.TARGET_GAP;
+      const copyH = label.length * m.BODY * 1.3 + (error.length + Math.max(1, framing.length)) * detail * 1.3 + 3 * m.TARGET_GAP;
       const bottom = action && !inlineAction ? c.h - 24 - actionH - gap : c.h - 24;
-      ringSize = Math.max(160, Math.min(340, inner, bottom - mediaTop - copyH));
+      ringSize = Math.max(160, Math.min(phone ? inner : 340, inner, bottom - mediaTop - copyH));
       ringY = mediaTop + ringSize / 2;
       labelTop = mediaTop + ringSize + m.TARGET_GAP;
       errorTop = labelTop + label.length * m.BODY * 1.3 + (error.length ? m.TARGET_GAP : 0);
-      framingTop = errorTop + error.length * m.TEXT_MIN * 1.3 + m.TARGET_GAP;
-      contentEnd = framingTop + Math.max(1, framing.length) * m.TEXT_MIN * 1.3;
+      framingTop = errorTop + error.length * detail * 1.3 + m.TARGET_GAP;
+      contentEnd = framingTop + Math.max(1, framing.length) * detail * 1.3;
     }
     const footerY = inlineAction ? contentEnd + m.TARGET_GAP + actionH / 2
       : tracking && action ? c.h - 24 - actionH / 2 : actionY;
@@ -82,7 +84,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const shape = [s.view, tracking ? Boolean(action) : action?.kind, ...Object.values(m), c.x, c.y, c.w, c.h, c.top, c.bottom,
       headerBottom, ringY, statusTop, statusH, noticeTop, noticeH, footerY, actionH, viewH, contentEnd,
       ringSize, guidance.length, label.length, error.length, Math.max(1, framing.length)];
-    return { m, c, top, inner, gap, title, titleSize, titleY, subtitle, subtitleSize, subFirst, headerBottom, ringY, status, statusTop, statusH,
+    return { m, c, top, inner, gap, inset, detail, phone, title, titleSize, titleY, subtitle, subtitleSize, subFirst, headerBottom, ringY, status, statusTop, statusH,
       notice, noticeTop, noticeH, action, actionW, actionLines, actionY: footerY, actionH, scroll, viewH, stops, shape,
       tracking, guidance, guidanceTop, ringSize, label, labelTop, error, errorTop, framing, framingTop, inlineAction };
   }
@@ -97,7 +99,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     let snapshot = initial, geo = initialGeo, dead = false, calibration, panel, noticeAction, actionCopy, stopTick, body, trackingRing;
     let ringAngle = 0, previousProgress;
     const owned = [], before = new Set(kit.items), bindings = [], movers = new Set(), motions = new Set(), moves = [];
-    const m = geo.m, ctx = { kit, menu };
+    const { m, detail, inset, phone } = geo, ctx = { kit, menu };
     const capability = () => geo.tracking ? snapshot.tracking?.retry : snapshot.noticeAction;
     const actionKind = () => geo.tracking ? 'retry' : snapshot.noticeAction?.kind;
     const blocked = () => snapshot.busy !== false || snapshot.disabled !== false || capability()?.available !== true
@@ -143,8 +145,8 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       } else panel = onboardingPanel(kit, 'calibration-panel', null, { title: '', subtitle: '' });
       const header = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-header', x: geo.c.x, y: geo.top + geo.headerBottom / 2,
         w: geo.c.w, h: geo.headerBottom, depth: 1.7, draw: g => {
-          textLines(g, geo.title, 40, geo.titleY, geo.titleSize, 700);
-          textLines(g, geo.subtitle, 40, geo.subFirst, geo.subtitleSize, 400, 'left', m.id !== 'vr', geo.subtitleSize * 1.28, 'subtitle');
+          textLines(g, geo.title, inset, geo.titleY, geo.titleSize, 700);
+          textLines(g, geo.subtitle, inset, geo.subFirst, geo.subtitleSize, 400, 'left', !phone && m.id !== 'vr', geo.subtitleSize * 1.28, 'subtitle');
         } }), () => [snapshot.title, snapshot.subtitle]);
       const viewport = { x: geo.c.x - geo.c.w / 2 + 24, y: geo.top + 24, w: geo.c.w - 48, h: geo.viewH };
       function moving(it, y, burst = false, action = false) {
@@ -167,7 +169,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
             draw: (g, W) => {
               if (name !== 'framing') textLines(g, geo[name], W / 2, size, size, weight, 'center', muted, size * 1.3);
               else geo.framing.forEach((line, i) => T(g, line, W / 2, size + i * size * 1.3,
-                { size, weight, align: 'center', color: snapshot.tracking?.framing?.inFrame === true ? palette.text : palette.mutedText }));
+                { size, weight, align: 'center', color: phone || snapshot.tracking?.framing?.inFrame === true ? palette.text : palette.mutedText }));
             } }), read);
           moving(it, y + h / 2);
         }
@@ -201,11 +203,11 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
           snapshot.tracking?.feed?.width, snapshot.tracking?.feed?.height]);
         moving(feed, geo.ringY);
         trackingCopy('label', geo.label, geo.labelTop, m.BODY, 700, () => [snapshot.tracking?.label]);
-        trackingCopy('error', geo.error, geo.errorTop, m.TEXT_MIN, 400,
+        trackingCopy('error', geo.error, geo.errorTop, detail, 400,
           () => [snapshot.tracking?.state === 'error' ? snapshot.tracking.error : undefined]);
         // Supplied soft information ONLY. No overlay, readiness inference,
         // new target/Continue, or coupling to any capability/navigation guard.
-        trackingCopy('framing', geo.framing, geo.framingTop, m.TEXT_MIN, 400,
+        trackingCopy('framing', geo.framing, geo.framingTop, detail, 400,
           () => snapshot.tracking?.state === 'ready' ? [snapshot.tracking.framing?.label, snapshot.tracking.framing?.inFrame] : [undefined, undefined]);
         trackingProgress();
         menu.app.on('update', animateTracking);
