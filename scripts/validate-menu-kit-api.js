@@ -4267,6 +4267,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   for (const p of view.parts) p.show = p.want = 1;
                   assert.ok(!view.parts.some(p => /-(up|down)$|friends-sec-/.test(p.name)));
                   const page = api.getScrollRegions(menu).find(r => view.parts.includes(r.owner));
+                  if (model === list && width === h) assert.ok(get('friend-f0').hidden, 'Home Friends retains scroll on rotation');
                   const last = get(prefix + 'f31');
                   assert.ok(page && last.w >= kit.layout.centre.w - 64);
                   assert.ok(page.beginDrag(0)); page.dragBy(-5000, 16); assert.ok(page.endDrag(120));
@@ -4284,6 +4285,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     assert.ok(get('social-close') && get('social-flag-f31').w === last.w);
                     view.update(social);
                   }
+                }
+              }
+              if (w !== 1600 && model === social) {
+                for (const p of view.parts) p.show = p.want = 1;
+                get('social-requests').target.onSelect('click');
+                assert.equal(calls.at(-1), 'requests');
+                view.update({ ...social, selected: calls.at(-1), heading: 'Requests', rows: rows.map((row, i) => ({ ...row, id: `r${i}` })) });
+                for (const [width, height] of [[w,h], [h,w], [w,h]]) {
+                  globalThis.innerWidth = width; globalThis.innerHeight = height; window.dispatchEvent(new Event('resize'));
+                  assert.ok(get('social-card-r0') && !get('social-card-r0').hidden && !get('social-card-f0') && !get('social-notice'), `Requests at ${width}x${height}`);
                 }
               }
               view.remove(); bars.dispose();
