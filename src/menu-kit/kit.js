@@ -23,6 +23,8 @@ export function textFont({ size, weight = 700, font = FONT, role } = {}) {
 export { C, FONT, SOFT };
 /** The part whose canvas is being drawn (for the text-overflow check). */
 export const TEXT_BOX = DRAW_CONTEXT;
+// Part IDs name the input targets, so they stay unique across kits (a host may hold two).
+let nextId = 0;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const approach = (cur, to, dt, rate = 10) => cur + (to - cur) * Math.min(1, dt * rate);
 const easeOutBack = (x) => { x = clamp01(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
@@ -390,7 +392,6 @@ void main() {
   const items = new Set();
   const disposeCallbacks = new Set();
   let disposed = false;
-  let nextId = 0;
   let onPremiumNotice;
   let frameTime = 0;
   let drawnProfile = metrics().id;
