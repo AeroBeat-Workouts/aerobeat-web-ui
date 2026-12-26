@@ -1,4 +1,4 @@
-import { athleteCard, part, text, rr, palette, panelSwitcher, NARROW, INNER, homeV2Chevron, disableTarget } from '../../menu-kit/index.js';
+import { movingPart, scrollMotion, attachScrollTicker, profileIcon, athleteCard, part, text, rr, palette, panelSwitcher, NARROW, INNER, homeV2Chevron, disableTarget } from '../../menu-kit/index.js';
 
 // Lists and actions are supplied by the host. Selection never writes to a service here.
 export function createSocialSettingsScreen({ kit, menu = kit.menu }, { model, actions }) {
@@ -10,7 +10,9 @@ export function createSocialSettingsScreen({ kit, menu = kit.menu }, { model, ac
   const top = mobile ? c.top + NARROW.sectionH + c.top - L.headerY - L.headerH / 2 : c.top;
   const start = top + INNER + hit + gap, bottom = c.bottom - INNER;
   let tab = 'list', offset = 0, parts = [], shown = false, removed = false, revealOptions;
+  let stopTick;
   function clear() {
+    stopTick?.(); stopTick = undefined;
     for (const it of parts) { disableTarget(menu, it, true); kit.remove(it); }
     parts = [];
   }
@@ -29,13 +31,59 @@ export function createSocialSettingsScreen({ kit, menu = kit.menu }, { model, ac
       text(g, label, center ? W / 2 : inset, H / 2 + size * .36, { size, align: center ? 'center' : 'left', max: W - 2 * inset, color: pending ? palette.mutedText : selected ? palette.highlight : palette.text });
     }, onSelect, { kind: 'plate', noMat: true, depth: 1.72 });
     row.panel = parent;
+    return row;
+  }
+  function renderPhone() {
+    const frame = kit.layout, { x, w, top } = frame.centre, bottom = frame.bottom - frame.inset;
+    const popup = model.popup, inner = w - 2 * INNER, pitch = hit + gap;
+    const title = popup ? (model.removing ? `Remove ${popup.label}?` : popup.label) : model.title;
+    const p = part(kit, popup ? 'social-popup' : 'social-list', x, (top + bottom) / 2, w, bottom - top, g => {
+      text(g, title, INNER, INNER + hit / 2 + m.H2 * .36, { size: m.H2, color: palette.text, max: inner });
+    }, undefined, { v2Centre: true });
+    let y = top + INNER + pitch, end = bottom - INNER;
+    if (!popup) {
+      const width = (inner - gap) / 2;
+      model.options.forEach(({ id, label }, i) => tile(p, `social-${id}`, x + (i - .5) * (width + gap), y + hit / 2, width, hit, label, () => actions.choose(id), id === model.selected));
+      y += pitch;
+    } else if (!model.removing) {
+      tile(p, 'social-close', x, end - hit / 2, inner, hit, 'Close', () => actions.act('close'));
+      end -= pitch;
+    }
+    const rows = [];
+    const add = (key, label, action, active) => rows.push(tile(p, key, x, y + rows.length * pitch + hit / 2, inner, hit, label, action, active));
+    if (popup) {
+      for (const b of popup.buttons) add(`social-${b.id}-${popup.id}`, b.label, () => actions.act(b.id, popup.id), b.active);
+    } else {
+      if (!model.rows.length) add('social-empty', model.empty);
+      else if (model.heading !== model.options.find(o => o.id === model.selected)?.label) add('social-notice', model.heading);
+      for (const athlete of model.rows) {
+        const card = part(kit, `social-card-${athlete.id}`, x, y + rows.length * pitch + hit / 2, inner, hit, (g, W, H) => {
+          rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
+          profileIcon(athlete.profileIconId, true).draw(g, H / 2, H / 2, H * .34);
+          text(g, athlete.label, H, H / 2 + m.BODY * .36, { size: m.BODY, color: palette.text, max: W - H - INNER });
+        }, () => actions.act('open', athlete.id), { kind: 'plate', noMat: true, depth: 1.72 });
+        card.panel = p; rows.push(card);
+      }
+    }
+    const viewport = { x: x - inner / 2, y, w: inner, h: end - y };
+    const max = rows.length * pitch - gap - viewport.h;
+    if (max <= 0) return;
+    const moving = new Set(), motions = new Set(), stops = [0];
+    while (stops.at(-1) < max) stops.push(Math.min(max, stops.at(-1) + pitch));
+    const places = rows.map(it => { it.scrollViewports = [viewport]; return movingPart(ctx, it, viewport, moving); });
+    const motion = scrollMotion(menu, popup ? 0 : Math.min(offset, stops.length - 1), stops.length - 1, v => { if (!popup) offset = v; }, (v, busy) => {
+      const i = Math.floor(v), pos = stops[i] + (v - i) * ((stops[i + 1] ?? max) - stops[i]);
+      places.forEach((place, j) => place(x, y + j * pitch + hit / 2 - pos, busy));
+    }, motions, p, { axis: 'y', viewports: [viewport], stops, owner: p, depth: rows[0].depth });
+    motion.paint(); stopTick = attachScrollTicker(menu, motions, moving);
   }
   function render(next = model) {
     if (removed) return;
     if (next.selected !== model.selected) offset = 0;
     model = next; clear();
     const before = new Set(kit.items);
-    if (model.popup) {
+    if (m.phonePortrait && ['friends', 'requests'].includes(model.selected)) renderPhone();
+    else if (model.popup) {
       const row = model.popup, pitch = hit + gap, x = c.x, w = Math.min(c.w, m.id === 'vr' ? 760 : 570);
       const h = 2 * INNER + (row.buttons.length + (model.removing ? 1 : 2)) * pitch - gap, y = (c.top + c.bottom - h) / 2;
       const p = part(kit, 'social-popup', x, y + h / 2, w, h, g => {
@@ -115,7 +163,10 @@ export function createSocialSettingsScreen({ kit, menu = kit.menu }, { model, ac
     }
   }
   render();
+  const phoneWindow = m.phonePortrait ? globalThis.window : null;
+  const resize = () => render();
+  phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return parts; }, update: render,
     reveal(opts) { shown = true; revealOptions = opts; kit.reveal(parts, opts); },
-    remove() { removed = true; clear(); } };
+    remove() { removed = true; phoneWindow?.removeEventListener('resize', resize); clear(); } };
 }

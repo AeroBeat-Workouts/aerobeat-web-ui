@@ -8,6 +8,10 @@ This repository owns product presenters built from named `aero-*` Web Components
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
 
+## Friends on phones
+
+Home shows a read-only Friends list. In Settings → Friends, switch between My friends and Requests and tap an athlete for actions. Swipe vertically through long lists.
+
 ## Results on phones
 
 Results uses the full workout area. Swipe through long summaries or playlist songs and score modifiers. Home and Play again stay fixed when offered.
