@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createAuthoringScreen, createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen, STATION_IDS, stationResults, stationPreviewModel } from '@aerobeat/web-ui/screens';
+import { createAuthoringScreen, createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createSocialSettingsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen, STATION_IDS, stationResults, stationPreviewModel } from '@aerobeat/web-ui/screens';
 import { radioStations } from '../fixtures/radio-stations.js';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
@@ -4287,6 +4287,58 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Friends seven-section/native-ID/restriction/keypad/authoritative-state/staged-lifetime checks passed (source-only).');
+    {
+      const { innerWidth, innerHeight, window: savedWindow } = globalThis, xr = menu.xr.active;
+      globalThis.window = new EventTarget(); menu.xr.active = false;
+      const rows = Array.from({ length: 32 }, (_, i) => ({ id: `f${i}`, label: `Friend ${i}`, handle: `Friend ${i}`, disabled: true, art: 'Pip', tier: '—', level: '—' }));
+      const social = { title: 'Friends', selected: 'friends', heading: 'My friends', options: [{ id: 'friends', label: 'My friends' }, { id: 'requests', label: 'Requests' }], rows };
+      const list = { signedIn: true, section: 'list', sections: [{ id: 'list', label: 'Friends' }], showBack: false, friends: rows };
+      try {
+        for (const [w, h] of [[320, 568], [412, 810], [1600, 1000]]) {
+          globalThis.innerWidth = w; globalThis.innerHeight = h;
+          const kit = api.createKit(menu, pc), calls = [], actions = { act: (...args) => calls.push(args), choose: id => calls.push(id) };
+          try {
+            for (const [factory, model, prefix] of [[createSocialSettingsScreen, social, 'social-card-'], [createFriendsScreen, list, 'friend-']]) {
+              const bars = api.buildHomeV2Bars({ kit, menu }, { selected: model === list ? 'friends' : 'settings' });
+              const view = factory({ kit, menu }, { model, actions }), get = key => view.parts.find(p => p.name === key);
+              view.reveal({ delay: 0 });
+              if (w === 1600) {
+                assert.ok(model === list ? get('friends-panel').w === 1300 && get('list-list-down') : get('social-down') && get('social-card-f0').x !== get('social-card-f1').x);
+              } else {
+                assert.ok(bars.some(p => p.name === 'v2-hamburger') && bars.some(p => p.name === 'v2-top-bar'));
+                for (const [width, height] of [[w,h], [h,w], [w,h]]) {
+                  globalThis.innerWidth = width; globalThis.innerHeight = height; window.dispatchEvent(new Event('resize'));
+                  for (const p of view.parts) p.show = p.want = 1;
+                  assert.ok(!view.parts.some(p => /-(up|down)$|friends-sec-/.test(p.name)));
+                  const page = api.getScrollRegions(menu).find(r => view.parts.includes(r.owner));
+                  const last = get(prefix + 'f31');
+                  assert.ok(page && last.w >= kit.layout.centre.w - 64);
+                  assert.ok(page.beginDrag(0)); page.dragBy(-5000, 16); assert.ok(page.endDrag(120));
+                  assert.ok(last.hidden || last.target?.disabled);
+                  assert.ok(page.beginDrag(0) && page.dragBy(5000, 16));
+                  if (model === social) assert.ok(last.target.disabled);
+                  assert.ok(page.endDrag(120)); assert.ok(!last.hidden);
+                  if (model === social) {
+                    last.target.onSelect('click'); assert.deepEqual(calls.at(-1), ['open', 'f31']);
+                    const popup = { ...rows[31], buttons: ['accept', 'decline', 'block', 'flag'].map(id => ({ id, label: id })) };
+                    view.update({ ...social, popup });
+                    assert.ok(!get('social-card-f31') && last.target.disabled);
+                    const panel = get('social-popup');
+                    assert.ok(panel.y + panel.h / 2 <= kit.layout.bottom - kit.layout.inset + .01);
+                    assert.ok(get('social-close') && get('social-flag-f31').w === last.w);
+                    view.update(social);
+                  }
+                }
+              }
+              view.remove(); bars.dispose();
+            }
+          } finally { kit.dispose(); }
+        }
+      } finally {
+        globalThis.innerWidth = innerWidth; globalThis.innerHeight = innerHeight; menu.xr.active = xr;
+        if (savedWindow === undefined) delete globalThis.window; else globalThis.window = savedWindow;
+      }
+    }
     const audioModel = freezeHome({ music: { value: 6, ready: true, previousDisabled: false, nextDisabled: false }, sfx: { value: null, ready: false, previousDisabled: true, nextDisabled: true }, disabled: false, showBack: true });
     const achievementsModel = freezeHome({ achievements: [{ id: 'host-milestone', title: 'Host milestone', detail: 'Host supplied detail', selected: true, animate: true }], showBack: true });
     for (const profile of ['desktop', 'mobile', 'vr']) {
