@@ -6192,6 +6192,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     assert.equal(panel.y - panel.h / 2, layout.top + layout.inset);
                     assert.equal(panel.w, layout.centre.w);
                     assert.ok(!get('pause-body-up') && !get('pause-body-down'));
+                    if (w === 412 && h === 810) {
+                      // Ocean crossed the 1.8-deep backing 666px below center on a 1620px capture.
+                      assert.ok(view.parts.every(p => p.depth > 0 && p.depth * 810 < 1.8 * 666));
+                      assert.ok(get('pause-exit').depth < panel.depth);
+                    }
                     assert.ok(view.parts.every(whole));
                     const targets = view.parts.filter(p => p.target);
                     assert.equal(targets.length, 9);
