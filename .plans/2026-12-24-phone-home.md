@@ -37,6 +37,16 @@ Work:
 
 ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 
+6:40 PM ET update:
+- The code is UI `e2dd9c1` (tree `e9b0ccc3`) on Latest's UI `83ff09d`; no host change. Coder `dd611b86`: validator passes with 30 viewport cases, unit tests 7/7.
+- Worker `d2592376` ran the built checks in Chip slot 2, released 6:37:59 PM ET (`g3w1d01.md`): host `569ca519` + `e2dd9c1` vs `569ca519` + `83ff09d`, 7/7, zero page errors.
+  - 568×320, 850×390 and 810×412 show the desktop layout.
+  - Portrait is within 0.75%.
+  - Rotation switches the layout and back.
+  - Desktop is within 0.05%, the XR panel 0%.
+  - Guest flows and VR hiding until Show all both pass.
+- Fresh reviewer `765ba440-1197-42be-8d51-d418448d3292` is running. 81cf has the driver instructions so it can repeat the run on Latest `393ef9607` + `02c38c5`.
+
 ## Freeze — Dec 26, 3:30 PM ET
 
 bb75: `aerobeat-web-ui` main is frozen until 81cf's install queue clears. Nothing goes to main, not even plans or docs. Branches only; this plan lives on `phone/home-dec24`.
