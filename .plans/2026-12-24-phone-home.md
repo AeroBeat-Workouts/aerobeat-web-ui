@@ -27,7 +27,7 @@ Inventory `phone-proof-driver/signed-inventory.md` (source review of UI `b2e744c
 
 Fixture worker `e39f8df5-ba4d-4ce2-9f6e-dc705cf541e0` (verified running) builds the reusable `phone-proof-driver/signed-fixture.cjs` and captures old-style screenshots on `b2e744c` (`signed00.md`) to compare the conversions against.
 
-Batch 4 (upload form, achievements, icon, multiplayer shared layouts) waits for these. Fixture: offline interception from `search.cjs` plus synthetic `/v1/me` and `/v1/friends/me` with an adult or teen `ageBand` and Friends enabled, and `/v1/music` with rights accepted. Mocked writes only. Next per batch: Chip local build on both phones with rotation, desktop and IWER parity, fresh review, bb75 GO.
+Batch 4 `ron54` (upload panel, achievements, icon, multiplayer; check avatar and weekly goal) started 8:33 AM ET on `phone/ron54-shared` from `6c3869c`, coder `46c2d35b-118f-45c8-85e8-cf380e8d79b6` (verified running). The host upload form needs are reported separately. Fixture: offline interception from `search.cjs` plus synthetic `/v1/me` and `/v1/friends/me` with an adult or teen `ageBand` and Friends enabled, and `/v1/music` with rights accepted. Mocked writes only. Next per batch: Chip local build on both phones with rotation, desktop and IWER parity, fresh review, bb75 GO.
 
 ## Update — Dec 26, 8:01 AM ET
 
