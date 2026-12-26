@@ -6,20 +6,18 @@ import { paintProfileCard } from './profile-card.js';
 // Host supplies a stable catalogue (up to six icons per tier), entitlement and profile.
 // Browsing never changes the current icon. Host publishes the accepted selection.
 export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, actions }) {
-  const m = kit.metrics, L = kit.layout, c = L.centre;
+  const m = kit.metrics, phone = m.phonePortrait;
   // Keep previous selections paintable without offering those collections for browsing.
   const categories = model.categories.filter(({ label }) => !['Classics', 'Nature', 'Achievements'].includes(label));
   const mobile = m.id === 'mobile', pad = 24, gap = m.TARGET_GAP, min = m.TARGET_MIN;
-  const barGap = c.top - (L.headerY + L.headerH / 2);
-  const top = mobile ? c.top + NARROW.sectionH + barGap : c.top, height = c.bottom - top;
-  const [list, grid, profile] = mobile ? [c, c, c] : L.columns(m.id === 'vr' ? [428, 614, 428] : [408, 614, 448]);
+  let list, grid, profile, top, height;
   const icons = category => [...category.free, ...category.premium];
   const catalog = model.categories.flatMap(icons);
   let category = categories.find(entry => icons(entry).some(icon => icon.id === model.selected)) ?? categories[0];
-  const header = pad + m.H2 + 12;
-  const count = Math.min(6, categories.length, Math.max(1, Math.floor((height - header - pad - min) / (min + gap))));
-  const limit = categories.length - count;
-  let offset = Math.max(0, categories.indexOf(category) - count + 1), tab = 'grid';
+  const tabs = [{ key: 'list', label: 'Categories' }, { key: 'grid', label: 'Icons' }, { key: 'profile', label: 'Profile' }];
+  const headingTop = pad + (phone ? min + gap : 0);
+  const header = headingTop + m.H2 + 12;
+  let offset, tab = 'grid';
   let dead = false, shown = false, revealOptions, owned = [], preview, gridPanel;
   const rows = [], tiles = [], arrows = [];
   const plate = { kind: 'plate', noMat: true, depth: 1.7 };
@@ -27,10 +25,22 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
     T(g, value, x, y + size * 0.36, { size, max, align, color });
   }
   function panel(name, slot, title, draw) {
-    return part(kit, `icon-${name}`, slot.x, top + height / 2, slot.w, height, (g, W, H) => {
-      label(g, title(), pad, pad + m.H2 / 2, m.H2, W - 2 * pad);
+    const owner = part(kit, `icon-${name}`, slot.x, top + height / 2, slot.w, height, (g, W, H) => {
+      label(g, title(), pad, headingTop + m.H2 / 2, m.H2, W - 2 * pad);
       draw?.(g, W, H);
     }, undefined, { v2Centre: true });
+    if (phone) {
+      const step = (slot.w - 2 * pad + gap) / tabs.length;
+      tabs.forEach(({ key, label: caption }, i) => {
+        const button = part(kit, `icon-tab-${key}`, slot.x + (i - 1) * step, top + pad + min / 2,
+          step - gap, min, (g, W, H) => {
+            background(g, W, H, tab === key);
+            label(g, caption, W / 2, H / 2, m.TEXT_MIN, W - 20, 'center', tab === key ? palette.highlight : palette.text);
+          }, () => changeTab(key), { ...plate, switcherTab: key });
+        button.panel = owner;
+      });
+    }
+    return owner;
   }
   function background(g, W, H, selected) {
     rowBackground(g, W, H);
@@ -42,7 +52,13 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
   let stopList;
   function buildList() {
     const owner = panel('categories', list, () => 'Categories');
-    const pitch = (height - header - pad - min) / count, h = pitch - gap;
+    // Phone uses the arrow strip for rows, with no trailing gap after the last row.
+    const space = height - header - pad + (phone ? gap : -min);
+    const capacity = Math.max(1, Math.floor(space / (min + gap)));
+    const count = Math.min(categories.length, phone ? capacity : Math.min(6, capacity));
+    const limit = categories.length - count;
+    offset = Math.min(limit, offset ?? Math.max(0, categories.indexOf(category) - count + 1));
+    const pitch = space / count, h = pitch - gap;
     const viewport = { x: list.x - list.w / 2 + pad, y: top + header, w: list.w - 2 * pad, h: count * pitch - gap };
     const motions = new Set(), movers = new Set(), places = [];
     let first = Math.floor(offset);
@@ -66,9 +82,9 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
       row.panel = owner; row.scrollViewports = [viewport]; rows.push(row);
       places.push(movingPart({ menu }, row, viewport, movers));
     }
-    for (const [i, direction] of ['up', 'down'].entries()) {
+    if (!phone) for (const [i, direction] of ['up', 'down'].entries()) {
       const arrow = homeV2Chevron({ kit, menu }, `icon-${direction}`, list.x + (i ? 1 : -1) * Math.max(55, (min + gap) / 2),
-        c.bottom - pad - min / 2, direction, false, () => {
+        list.bottom - pad - min / 2, direction, false, () => {
           if (!dead) motion.move(i ? 1 : -1);
         });
       arrow.panel = owner; arrows.push(arrow);
@@ -104,10 +120,10 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
     }
   }
   function buildGrid() {
-    const start = mobile ? 10 : header, band = (height - start - pad) / 2;
+    const start = mobile && !phone ? 10 : header, band = (height - start - pad) / 2;
     const titleH = Math.min(m.BODY + 20, band - gap - 2 * min);
     const w = (grid.w - 2 * pad - 2 * gap) / 3, h = (band - titleH - gap) / 2;
-    gridPanel = panel('grid', grid, () => mobile ? '' : category.label, (g, W) => {
+    gridPanel = panel('grid', grid, () => mobile && !phone ? '' : category.label, (g, W) => {
       const y = start + titleH / 2;
       label(g, category.freeLabel ?? 'Free', pad, y, m.BODY, W - 2 * pad);
       if (!category.premium.length) return;
@@ -155,8 +171,12 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
   }
   function build() {
     const before = new Set(kit.items);
-    panelSwitcher({ kit, menu }, { id: 'icon', selected: tab, onSelect: changeTab,
-      tabs: [{ key: 'list', label: 'Categories' }, { key: 'grid', label: 'Icons' }, { key: 'profile', label: 'Profile' }] });
+    const L = kit.layout, c = L.centre;
+    const barGap = c.top - (L.headerY + L.headerH / 2);
+    top = mobile && !phone ? c.top + NARROW.sectionH + barGap : c.top;
+    height = (phone ? L.bottom - L.inset : c.bottom) - top;
+    [list, grid, profile] = mobile ? [c, c, c] : L.columns(m.id === 'vr' ? [428, 614, 428] : [408, 614, 448]);
+    if (!phone) panelSwitcher({ kit, menu }, { id: 'icon', selected: tab, onSelect: changeTab, tabs });
     if (!mobile || tab === 'list') buildList();
     if (!mobile || tab === 'grid') buildGrid();
     if (!mobile || tab === 'profile') buildProfile();
@@ -168,10 +188,13 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
     clear(); tab = key; build();
   }
   build();
+  const phoneWindow = phone ? globalThis.window : null;
+  const resize = () => { if (!dead) { clear(); build(); } };
+  phoneWindow?.addEventListener('resize', resize);
   return {
     get parts() { return owned; },
     reveal(options) { if (!dead) { shown = true; revealOptions = options; kit.reveal(owned, options); } },
     update(next) { if (!dead) { const previous = model; model = next; syncTiles(previous); preview?.redraw(); } },
-    remove() { if (!dead) { dead = true; clear(); } },
+    remove() { if (!dead) { dead = true; phoneWindow?.removeEventListener('resize', resize); clear(); } },
   };
 }
