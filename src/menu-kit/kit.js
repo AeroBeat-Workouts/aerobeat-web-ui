@@ -567,16 +567,30 @@ void main() {
   function paintQueued() {
     const queue = [...items].filter(it => it.queued && !it.removing && !it.hidden).sort(readingOrder);
     const start = performance.now();
-    let pixels = 0;
+    let pixels = 0, together = 0;
     for (let n = 0; n < queue.length; n++) {
       const it = queue[n], [w, h] = it.plateSize, budgeted = n > 0 && !isControl(it);
       // Always at least one, so the queue drains on any device.
       if (budgeted && (n >= (paintBudget?.parts ?? Infinity) || performance.now() - start >= (paintBudget?.ms ?? Infinity))) break;
+      // A group that reveals together also paints fewer parts per update: its uploads are large.
+      if (it.paintTogether && !it.paintTogether.open && together++ >= it.paintTogether.perUpdate) continue;
       // Uploads land after this loop, so the time budget cannot see them: cap backing pixels too.
       pixels += w * h * (it.canvasScale ?? (it.kind === 'panel' || it.kind === 'plate' ? 2 : 3)) ** 2;
       if (budgeted && pixels > (paintBudget?.pixels ?? Infinity)) break;
       it.queued = false; it.redraw();
     }
+  }
+
+  /** A `paintTogether` group stays unrendered until every part of it in view is painted, so no row shows half built. */
+  function openPaintedGroups() {
+    const groups = new Set(), waiting = new Set();
+    for (const it of items) {
+      const group = it.paintTogether;
+      if (!group || group.open || it.removing) continue;
+      groups.add(group);
+      if (it.queued && !it.tex && !it.hidden) waiting.add(group);
+    }
+    for (const group of groups) group.open = !waiting.has(group);
   }
 
   // Bulk builders sort once, after the last add.
@@ -941,7 +955,7 @@ void main() {
   // visible frame must not overwrite an independent host mute.
   let inputParts = null;
   function setRendered(it, visible) {
-    if (it.toastMuted || (it.queued && !it.tex)) visible = false;
+    if (it.toastMuted || (it.queued && !it.tex) || (it.paintTogether && !it.paintTogether.open)) visible = false;
     // Keep the page rendered under the menu. Mute picking and scroll on late arrivals too.
     it.root.enabled = visible && !it.hidden;
     it.menuMasked = inputParts !== null && !inputParts.has(it);
@@ -970,6 +984,7 @@ void main() {
       it.show = it.want > it.show ? Math.min(it.want, it.show + step / 0.375) : Math.max(it.want, it.show - dt / 0.32);
     }
     paintQueued();
+    openPaintedGroups();
     let painting;
     for (const it of [...items]) {
       const owner = it.revealPanel;

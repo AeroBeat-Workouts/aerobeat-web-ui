@@ -214,6 +214,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         // Library: the fade sits just above the drawn arrows, so the next row of covers peeks out.
         peek: snapshot.libraryFilter && !phone ? gap + hit / 10 : 0,
         canContinue, onContinue: snapshot.paging && actions.loadMore ? requestMore : undefined,
+        // Placeholder rows (shown while their request runs) paint two tiles an update, then appear at once.
+        paintTogether: snapshot.feed.status === 'loading' && snapshot.results.length ? { open: false, perUpdate: 2 } : null,
         records: () => snapshot.results, busy, hidden, endTile: !snapshot.paging || Boolean(actions.loadMore),
         // An empty loading grid has no settled row to save over the returning athlete's position.
         initialRow: snapshot.feed.status === 'loading' && !snapshot.results.length ? 0 : row,

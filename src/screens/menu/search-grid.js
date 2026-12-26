@@ -68,7 +68,7 @@ function drawScrollTile(g, W, H, state, metrics, turn) {
 
 // Search owns the surrounding panel and rebuilds the grid when result identities change.
 export function createSearchGrid({ kit, menu, x, width, top, bottom, records, onSelect,
-  owner, disabled, busy, hidden, canContinue, onContinue, initialRow = 0, onRowChange, arrowY, endTile = false, page = null, peek = 0 }) {
+  owner, disabled, busy, hidden, canContinue, onContinue, initialRow = 0, onRowChange, arrowY, endTile = false, page = null, peek = 0, paintTogether = null }) {
   const read = records, hoverCards = new Set();
   const ctx = { kit, menu }, { TARGET_GAP: gap, TARGET_MIN: hit } = kit.metrics;
   const columns = Math.max(2, Math.min(4, Math.floor((width + gap) / (210 + gap))));
@@ -130,6 +130,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
       draw: (g, W, H) => drawCover(g, W, H, record(), kit.metrics),
       onSelect(part, input) { if (!removed && !part.disabled && !disabled(record())) onSelect(record(), part, input); } });
     tile.scrollViewports = [viewport]; tile.scrollList = 'results';
+    if (paintTogether) tile.paintTogether = paintTogether;
     let source, playlist;
     tile.readPlaylist = () => {
       const r = record();
