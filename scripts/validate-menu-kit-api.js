@@ -6161,6 +6161,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                           modifiers: [{ name: 'Test', note: 'Host note', multiplier: 1.2 }] } });
                         const panel = get(playlist ? 'results-grade-panel' : 'results-panel');
                         const last = playlist ? get('results-list-panel') : panel;
+                        for (const p of [panel, last]) assert.equal(p.w, layout.centre.w, `Results matches Pause width at ${w}x${h}`);
                         assert.equal(panel.y - panel.h / 2, layout.top + layout.inset);
                         assert.ok(Math.abs(last.y + last.h / 2 - layout.bottom + layout.inset) < .01);
                         assert.ok(!get('results-up') && !get('results-down') && !get('results-rail'));
@@ -6175,7 +6176,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                         assert.ok(bottom <= layout.bottom - layout.inset);
                         assert.ok(get('results-home').target);
                         assert.equal(Boolean(get('play-again')), !playlist);
-                        if (playlist) assert.ok(painted(get('results-song-0')).text.some(t => t.value === 'Best combo'));
+                        if (playlist) {
+                          const row = get('results-song-0');
+                          assert.ok(painted(row).text.some(t => t.value === 'Best combo'));
+                          view.reveal({ delay: 0 });
+                          for (const p of view.parts) p.show = 1;
+                          settle(() => assert.equal(row.fade * (row.disabled ? .45 : 1), 1,
+                            `Only the overflow edge fades at ${w}x${h}`));
+                        }
                       }
                       view.remove();
                     } finally { phone.dispose(); globalThis.innerWidth = width; globalThis.innerHeight = height; }
