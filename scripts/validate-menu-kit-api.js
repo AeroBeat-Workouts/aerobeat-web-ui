@@ -380,17 +380,18 @@ try {
     assert.equal(api.panelSwitcher({ kit, menu }, { id, tabs: tabs.slice(0, 1), selected: keys[0] }).length, 0);
   }
   for (const [width, height, narrow] of [[390, 844, true], [560, 1000, true], [599, 1000, true],
-    [600, 1000, true], [601, 1000, true], [768, 1024, true], [800, 900, true], [900, 900, true], [1024, 768, true],
-    [844, 390, true], [568, 320, true], [899, 900, true], [901, 900, true], [1280, 800, false], [1600, 900, false],
-    [1066, 667, true], [1067, 667, false], [1067, 666, true], [1200, 1200, false], [1200, 1201, true],
-    [1199, 2000, true], [1200, 2000, true], [1800, 600, true], [1800, 667, false]]) {
+    [600, 1000, true], [601, 1000, true], [768, 1024, true], [800, 900, true], [900, 900, false], [1024, 768, false],
+    [412, 810, true], [320, 568, true], [900, 1400, true], [810, 412, false], [850, 390, false], [1600, 1000, false],
+    [844, 390, false], [568, 320, false], [899, 900, true], [901, 900, false], [1280, 800, false], [1600, 900, false],
+    [1066, 667, false], [1067, 667, false], [1067, 666, false], [1200, 1200, false], [1200, 1201, true],
+    [1199, 2000, true], [1200, 2000, true], [1800, 600, false], [1800, 667, false]]) {
     globalThis.innerWidth = width; globalThis.innerHeight = height;
     assert.equal(api.isNarrow(menu), narrow, `Composition for ${width}x${height}`);
     assert.equal(api.menuMetrics(menu).id, narrow ? 'mobile' : 'desktop');
     assert.equal(Boolean(api.menuMetrics(menu).phonePortrait), narrow);
     assert.equal(api.menuMetrics(menu, 'mobile').id, 'mobile', 'Explicit phone profile still wins on tablets');
     if (width === 768 || width === 800) {
-      assert.equal(api.menuLayout(menu).width, 648, 'Small rendered desktop type switches to the existing mobile frame');
+      assert.equal(api.menuLayout(menu).width, 648, 'Portrait tablets use the existing mobile frame');
       assert.ok(api.menuLayout(menu).centre.h < 1000, 'Mobile tablet composition removes the mostly empty desktop-height band');
       menu.xr.active = true;
       assert.equal(api.menuMetrics(menu).id, 'vr', 'XR overrides tablet aspect');
