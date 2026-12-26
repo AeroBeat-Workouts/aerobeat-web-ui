@@ -2,7 +2,15 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 11:32 PM ET
+## Current decision — Dec 26, 6:56 AM ET
+
+35d5 is checking the three workout screens separately. Keep Assembly rebases on hold. 81cf owns Latest after the cover cache. Installed Guest on `50a9979+` (`DCFUh1-K`) reached Library from Home at 412×810 DPR2. Recent and all seven choices were visible (`phone-proof-driver/installed-DCFUh1-K-inventory10/4-v2-nav-library.png`). Coordinator reports duration Guest pass. Signed installed checks remain unavailable.
+
+- Pause #2378: `pause07` passed 7/7 each phone including audio, rotation, resume and exit. Desktop `pause08` differed by 0.85% and IWER `pause10` by 0.28% from `fee1ebe`. Both IWER runs reached manual Pause via thumbstick after menu callbacks. Candidate also hit the known startup texture errors (l0ort). Fresh QA `51e86a53-1c78-4415-90e8-057525efcfee` verified running then returned HOLD: ocean cuts through the Exit backing at 412×810 despite functional passes. Desktop and IWER layouts match. Corrective coder `885d41ce-8772-434a-8d22-d859bb5a0260` verified running to diagnose that occlusion and fix only Pause. Rebuild and review before handoff.
+- Between #2380: `between01` and `between02` passed 5/5 each phone (Retry on 320, Skip on 412). Desktop settled error identical; loading frames differed by 78.49%, requiring timing inspection. `between03` IWER passed 4/4 on both builds with pixel-identical loading and error screens.
+- Results #2381: coder `b94a3674-88c3-4161-a3fc-ca95415e543f`, verified running then settled, converted both bodies and updated README and source checks in pushed `8d1bc72`. `results01` launched for phone rotation, Home return and desktop comparison. Tracker keys `results-{phone,flat,xr,latest}`.
+
+## Dec 25, 11:32 PM ET
 
 Continuous webcam input reached the workout in `pause06`. The first two checks ran during the opening countdown, not manual Pause. After rotation, all nine actions appeared. Music changed to 4, Resume counted down and Exit reached Results without page errors. `pause07` waits for gameplay before tapping Pause on both phones and desktop. Prior `pause05` showed qualified input with zero hold progress after interrupting the feed; camera recovery remains unverified.
 
