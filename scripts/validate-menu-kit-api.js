@@ -5561,7 +5561,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             // Approved35: real public presenter/native parts, never host/fidelity acceptance.
             {
               const logo = { width: 32, height: 32 }, art = { width: 160, height: 160 };
-              const description = 'Supplied complete description with enough words to span more than two native lines. '.repeat(8);
+              const description = 'Supplied complete description with enough words to span more than two native lines. '.repeat(24);
               const options = [{ id: 'reason:host/A?', label: 'Host reason', disabled: false }, { id: 'reason:host/B?', label: 'Unavailable reason', disabled: true }];
               let facts = freezeHome({ ...model, initialPanel: 'playlist', playlist: { ...previewModel.playlist, id: 'playlist:35/?', creator: 'Creator formatted by host', length: 'Host 7m 09s', artwork: art, completed: true, description, reportOptions: options,
                 songs: [{ ...previewModel.playlist.songs[0], id: 'song:35/?', artist: 'BeatSaver', artwork: art, description, length: 'Host 3m 21s', source: { kind: 'aerobeat', label: 'Host provider copy', mapper: 'Host mapper35', logo }, audioPreview: { playing: false, enabled: true } }] } });
@@ -5648,6 +5648,18 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   const header = get35(song ? 'preview-description-song-editor-header' : 'preview-description-playlist-header');
                   assert.ok(cover.x < header.x && cover.y < get35('preview-description-copy-text').y, `35/${profile}: Read More cover at top left`);
                   assert.ok(painted(header).text.length >= 2, `35/${profile}: Read More includes title and metadata`);
+                  const body = get35('preview-description-copy-text'), viewport = body.scrollViewports[0];
+                  const second = painted(body).text[1], top = body.y - body.h / 2;
+                  assert.ok(geometric35(cover) && geometric35(header) && !body.hidden && top >= viewport.y &&
+                    top + second.y + second.size * .32 <= viewport.y + viewport.h, `35/${profile}: header and first two lines visible together`);
+                  const down = get35('preview-description-copy-down'), up = get35('preview-description-copy-up');
+                  assert.ok(up.disabled && !down.disabled, `35/${profile}: each description opens at top`);
+                  tap(down); settle(); expose35();
+                  assert.ok(!up.disabled && body.y - body.h / 2 < top, `35/${profile}: page down advances copy`);
+                  if (song) {
+                    tap(up); settle(); expose35();
+                    assert.ok(up.disabled && geometric35(cover), `35/${profile}: page up restores header`);
+                  }
                 }
                 checkDescriptionHeader(false);
                 const count = events.length; settingsSelect('ray'); assert.equal(events.length, count, '35 hidden Settings callback inert');
