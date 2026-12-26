@@ -2,7 +2,9 @@
 
 In progress · aerobeat-web-ui-mhny / #425 · session-1916e207-b959-47b5-9d19-a0b68fb43901 · Maximum safe integer rounds.
 
-Dec 26 decision: This Lead owns Guest Home transition capture (tracker row `right`). Cookie is unavailable. Per bb75, wait for 81cf’s explicit start after installs on Spark D. Confirm the assigned claim, then use one browser on CPUs 10–19 with MemoryMax=4G. On Latest Game desktop and phone, record Friends → Activity → Friends through both transitions. Check that Progress and Workouts do not flash and phone tabs do not reset. Repeat on Latest UI Demo only after Derrick lifts the hold.
+Dec 26 decision: This Lead owns Guest Home transition capture (tracker row `right`). Cookie is unavailable. Per bb75, wait for 81cf’s explicit start after installs on Spark D. Confirm the assigned claim, then use one browser on CPUs 10–19 with MemoryMax=4G. Launch with `systemd-run --user --scope -p AllowedCPUs=10-19 -p MemoryMax=4G env -u DBUS_SESSION_BUS_ADDRESS bash …` so the variable is unset inside the scope. Verify all Chrome processes for the run stay in that scope and that forcibly stopping the owned scope leaves none. Do not stop unrelated processes.
+
+On Latest Game desktop and phone, record Friends → Activity → Friends through both transitions. Check that Progress and Workouts do not flash and phone tabs do not reset. Repeat on Latest UI Demo only after Derrick lifts the hold.
 
 Dec 25 Latest Game 0f55941+ / UI 867a0d5: Guest phone stats were identical across all 567,060 pixels after both switches. Activity showed Unavailable and Friends returned to the original prompt. The three stills in Pico `phone-proof-driver/installed-BmLe_eBu-chip` do not show the transitions.
 
