@@ -13,8 +13,10 @@ const VS = `attribute vec3 aPosition; attribute vec3 aNormal; attribute vec2 aUv
 uniform mat4 matrix_model; uniform mat4 matrix_viewProjection;
 varying vec3 vNormal; varying vec2 vData; varying vec3 vPos;
 void main(){ vNormal=aNormal; vData=aUv0; vPos=aPosition; gl_Position=matrix_viewProjection*matrix_model*vec4(aPosition,1.0); }`;
-// uAnim: glow, dim, sweep position in the mesh's own x, sweep kind (0 off, 1 icon: pulse line only, 2 name).
-const FS = `varying vec3 vNormal; varying vec2 vData; varying vec3 vPos; uniform vec4 uAnim;
+// uAnim: glow, dim, position, kind. Kind 0 off; 1 icon and 2 name: a light at `position` in the mesh's own x;
+// 3 icon and 4 name: Fever colours, `position` is the hue at the mesh's middle.
+const FS = `#define ROW ${(ICON + GAP + WORD_WIDTH).toFixed(1)}
+varying vec3 vNormal; varying vec2 vData; varying vec3 vPos; uniform vec4 uAnim;
 void main(){
   vec3 c = vData.x < 0.5 ? mix(vec3(0.80,0.93,1.0), vec3(1.0), vData.y)
     : vData.x < 1.5 ? vec3(0.16,0.90,1.0)
@@ -22,7 +24,16 @@ void main(){
     : mix(vec3(0.015,0.10,0.20), vec3(0.05,0.37,0.58), vData.y) * (0.75 + 0.45*max(0.0, dot(vNormal, vec3(-0.45,0.85,0.28))));
   c = c * (1.0 - uAnim.y) + uAnim.x * (vData.x < 0.5 ? vec3(0.0) : vData.x < 1.5 ? vec3(0.45,0.10,0.0)
     : vData.x < 2.5 ? vec3(0.06,0.42,0.50) : vec3(0.03,0.28,0.34));
-  if (uAnim.w > 0.5) {
+  if (uAnim.w > 2.5) {
+    // Gameplay's Fever rainbow, once across the row. Icon: the plate; name: the letters. White lines stay white.
+    vec3 wheel = fract(vPos.x / ROW + uAnim.z + vec3(0.0, 0.66667, 0.33333));
+    vec3 rainbow = 0.16 + 0.84 * clamp(abs(wheel * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+    bool name = uAnim.w > 3.5;
+    if (vData.x < 0.5) c = name ? rainbow * mix(0.86, 1.0, vData.y) : c;
+    else if (vData.x < 1.5) c = vec3(1.0);
+    else if (vData.x < 2.5) c = rainbow * mix(0.42, 0.62, vData.y);
+    else c = rainbow * mix(0.10, 0.34, vData.y);
+  } else if (uAnim.w > 0.5) {
     float ahead = vPos.x - uAnim.z, reach = uAnim.w > 1.5 ? 150.0 : 60.0;
     float line = uAnim.w > 1.5 ? 1.0 : step(0.5, vPos.z);
     // Like a heart monitor: a bright head, and the line behind it fading back in.
@@ -95,11 +106,15 @@ export function titledKit(kit) {
 const ENTRANCE = .6, clamp = (v) => Math.min(1, Math.max(0, v));
 const bump = (t, at, length) => t > at && t < at + length ? Math.sin(Math.PI * (t - at) / length) ** 2 : 0;
 
-/** The three animations on trial, by seconds since the logo appeared. `sweep` is the light's place along the row (0 left, 1 right), or null.
- * a: heartbeat. b: a pulse of light along the pulse line and on through the name. c: slow breathing glow. */
-export function logoMotion(kind, seconds) {
+/** Beats since the start for a steady tempo. Menu music can later pass its own clock instead. */
+export const steadyBeat = (bpm) => (seconds) => seconds * bpm / 60;
+
+/** The animations on trial, by seconds since the logo appeared. `sweep` is the light's place along the row (0 left, 1 right), or null.
+ * a: heartbeat. b: a pulse of light along the pulse line and on through the name. c: slow breathing glow.
+ * d: Fever colours move left to right while the whole logo beats; `beats` is the only clock it follows. */
+export function logoMotion(kind, seconds, beats = 0) {
   const e = clamp(seconds / ENTRANCE) - 1, t = Math.max(0, seconds - ENTRANCE);
-  const at = { grow: 1 + 2.7 * e ** 3 + 1.7 * e ** 2, icon: 1, iconGlow: 0, wordGlow: 0, dim: 0, sweep: null };
+  const at = { grow: 1 + 2.7 * e ** 3 + 1.7 * e ** 2, icon: 1, iconGlow: 0, wordGlow: 0, dim: 0, sweep: null, fever: null };
   if (kind === 'a') {
     const beat = t % 2.4, lub = bump(beat, 0, .3) + .65 * bump(beat, .32, .34);
     at.icon = 1 + .08 * lub; at.iconGlow = lub;
@@ -109,13 +124,20 @@ export function logoMotion(kind, seconds) {
   } else if (kind === 'c') {
     const breath = (1 - Math.cos(Math.PI * 2 * t / 4)) / 2;
     at.iconGlow = at.wordGlow = breath; at.dim = .22 * (1 - breath) * clamp(t);
+  } else if (kind === 'd') {
+    // The Aqua shapes' beat: full on the beat, easing back as (1 - phase) squared. 5% stays inside a phone's screen.
+    at.grow = (1 + e ** 3) * (1 + .05 * (1 - (beats - Math.floor(beats))) ** 2);
+    at.fever = beats / 4; // One rainbow crosses the logo every four beats.
   }
   return at;
 }
 
+let elapsed = 0; // d only: a rebuilt start screen carries on, so the entrance plays once per visit.
+
 /** Add the logo above the centre panel. Call update() after a layout change.
- * @param {object} kit @param {{animation?: 'a'|'b'|'c'|null}} [options] An animated logo stays hidden until play(). */
-export function titleLogo(kit, { animation = null } = {}) {
+ * @param {object} kit @param {{animation?: 'a'|'b'|'c'|'d'|null, beat?: (seconds: number) => number}} [options]
+ * An animated logo stays hidden until play(). `beat` turns seconds since the start into beats. */
+export function titleLogo(kit, { animation = null, beat = steadyBeat(100) } = {}) {
   const { pc, menu, ctx } = kit;
   const material = new pc.ShaderMaterial({ uniqueName: 'ml-title-logo', vertexGLSL: VS, fragmentGLSL: FS,
     attributes: { aPosition: pc.SEMANTIC_POSITION, aNormal: pc.SEMANTIC_NORMAL, aUv0: pc.SEMANTIC_TEXCOORD0 } });
@@ -127,9 +149,10 @@ export function titleLogo(kit, { animation = null } = {}) {
     return entity;
   });
   const turn = new pc.Quat();
-  const moving = ['a', 'b', 'c'].includes(animation) && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const moving = ['a', 'b', 'c', 'd'].includes(animation) && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const uniforms = [new Float32Array(4), new Float32Array(4)];
   let placed = '', removed = false, size = 1, grow = moving ? 0 : 1, seconds = -1;
+  const resume = animation === 'd' ? elapsed : 0;
   function update() {
     if (removed) return;
     const to = logoPlacement(kit.layout), y = to.y + groupShift(kit.layout), key = `${to.x}|${y}|${to.scale}`;
@@ -146,12 +169,14 @@ export function titleLogo(kit, { animation = null } = {}) {
   const follow = (dt) => { if (!turn.equals(ctx.cameraRotation)) update(); if (seconds >= 0) animate(dt); };
   function animate(dt) {
     seconds += Math.min(dt, .05); // A slow frame while loading must not skip the entrance.
-    const at = logoMotion(animation, seconds), rowW = ICON + GAP + WORD_WIDTH, head = at.sweep === null ? 0 : (at.sweep - .5) * rowW;
+    if (animation === 'd') elapsed = seconds;
+    const at = logoMotion(animation, seconds, beat(seconds)), rowW = ICON + GAP + WORD_WIDTH, head = at.sweep === null ? 0 : (at.sweep - .5) * rowW;
     if (at.grow !== grow) { grow = at.grow; root.setLocalScale(size * grow, size * grow, size * grow); }
     icon.setLocalScale(at.icon, at.icon, at.icon);
     [icon, word].forEach((entity, i) => {
       const u = uniforms[i], centre = i ? rowW / 2 - WORD_WIDTH / 2 : ICON / 2 - rowW / 2;
       u[0] = i ? at.wordGlow : at.iconGlow; u[1] = at.dim; u[2] = head - centre; u[3] = at.sweep === null ? 0 : i + 1;
+      if (at.fever !== null) { const hue = centre / rowW - at.fever; u[2] = hue - Math.floor(hue); u[3] = i + 3; }
       for (const mesh of entity.render.meshInstances) mesh.setParameter('uAnim', u);
     });
   }
@@ -166,5 +191,5 @@ export function titleLogo(kit, { animation = null } = {}) {
   update();
   return { update, remove,
     /** Start the entrance and idle animation, once. */
-    play() { if (moving && seconds < 0) { seconds = 0; root.enabled = true; } } };
+    play() { if (moving && seconds < 0) { seconds = resume; root.enabled = true; animate(0); } } };
 }
