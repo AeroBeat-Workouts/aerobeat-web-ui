@@ -185,7 +185,10 @@ export function createDevicePrivacyScreen({ kit, menu = kit.menu }, { model, act
   const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
   function resize() {
     const geo = geometry(model);
-    if (!removed && !current.matches(geo)) install(model, geo);
+    if (removed || current.matches(geo)) return;
+    const names = new Map(current.parts.filter(p => p.preferenceId).map(p => [p.preferenceId, p.name]));
+    install(model, geo);
+    for (const p of current.parts) if (names.has(p.preferenceId)) p.name = names.get(p.preferenceId);
   }
   phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
