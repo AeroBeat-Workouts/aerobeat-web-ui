@@ -14,8 +14,8 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
 - All three UI batches have been pushed, and their source checks pass. Friends `ac3751d`, account safety `7b956a5`, signup `d85acf3`. Combined in that order as `aerobeat-web-ui` `phone/signed-stack` `6c3869c971e0b279cd2bd410355720488dbdfcb0` (tree `99b506d2`) on `b2e744c`. Full menu-kit validator and whitespace check green.
 - Host check against current `420fc6e12`: account, SMS and data views already get phone navigation and forward Download. Privacy routes through `settings`, which already gets phone bars. No host change needed for those.
-- Host change needed for signup: onboarding footer buttons stay 200 wide on phones and do not reflow on rotation or keyboard (`onboarding-v2.js:86`). Host coder `a4eb7733-e10e-4ae0-bb9b-baa264a680e7` (verified running) on `aerobeat-web-assembly` `phone/jyk26-host` from `420fc6e12`. This is a new host branch, not an Assembly rebase.
-- Fixture worker `e39f8df5` will run `signed01` on the combined candidate after the `signed00` before-images: both phones, rotation, swipe to last row, desktop comparison.
+- Host change needed for signup: onboarding footer buttons stay 200 wide on phones and do not reflow on rotation or keyboard (`onboarding-v2.js:86`). Host coder `a4eb7733-e10e-4ae0-bb9b-baa264a680e7` (verified running) on `aerobeat-web-assembly` `phone/jyk26-host` from `420fc6e12`. This is a new host branch, not an Assembly rebase. Pushed `37853eccfd5339787631f5ca7d62ddf98e0f77cc` (tree `213f516b`): full-width and evenly split phone footers, reflow on resize and keyboard; two new onboarding tests red→green, 34/34. Wider suites show the same 61 failures before and after with borrowed dependencies.
+- Fixture worker `e39f8df5` built reusable `phone-proof-driver/signed-fixture.cjs`; 412 baseline reached SMS, download, delete-confirm, birthday, handle and rights (Settings keys are `v2-settings-friends`/`v2-settings-privacy`). It will run `signed01` on GAME `37853ecc` + UI `6c3869c` after the `signed00` before-images: both phones, rotation, swipe to last row, desktop comparison.
 
 ## Signed screens — Dec 26, 8:08 AM ET
 
