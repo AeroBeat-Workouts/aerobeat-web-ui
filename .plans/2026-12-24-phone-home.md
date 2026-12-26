@@ -2,7 +2,11 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 11:00 PM ET
+## Current decision — Dec 25, 11:02 PM ET
+
+Pause `amcc4` is active. UI coder `1a0a4e4b-6c41-4ae2-92f3-04185e2a0494` verified running on phone/amcc4-pause from fee1ebe. Replace the short paged phone panel while preserving countdown and workout actions. Lead checks host camera ownership and local workout entry, then validates `pause-{phone,flat,xr,latest}`. Between and Results follow separately. Recordings rebuild `rec02` confirmed both exact commits and the same 7hNVW5SB output without the warning. bb75 approved Lobby and Recordings and handed both to 81cf after Webcam. File the empty-stack XR symptom if it recurs.
+
+## Previous decision — Dec 25, 11:00 PM ET
 
 Webcam #2375 received bb75 GO and went to 81cf. Lobby #2374 now fits both orientations. Requested separate GO. Recordings #2376 is next. Lead checks the build warning, then starts the workout journey under cc2kj. No new installed claims.
 
