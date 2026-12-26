@@ -16,7 +16,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre, narrow = m.id === 'mobile';
     const barGap = c.top - (L.headerY + L.headerH / 2);
-    const top = narrow ? c.top + NARROW.sectionH + barGap : c.top, bottom = c.bottom;
+    const top = narrow ? c.top + NARROW.sectionH + barGap : c.top, bottom = m.phonePortrait && !s.showBack ? L.bottom - L.inset : c.bottom;
     const gap = Math.max(32, m.TARGET_GAP);
     const list = { x: narrow ? c.x : c.x - 280 - gap / 2, w: narrow ? c.w : 760 };
     const preview = { x: narrow ? c.x : c.x + 380 + gap / 2, w: narrow ? c.w : 560 };
@@ -26,6 +26,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     const rowTop = top + PAD + m.TARGET_MIN + m.TARGET_GAP, room = catalogBottom - rowTop;
     const count = s.themes.length;
     const visible = count * pitch - m.TARGET_GAP <= room + 0.5 ? count
+      : m.phonePortrait ? (room + m.TARGET_GAP) / pitch
       : Math.max(1, Math.floor((room - m.TARGET_MIN + 0.5) / pitch));
     return { m, L, c, narrow, top, bottom, list, preview, status, catalogBottom, rowH, pitch, rowTop, visible, limit: Math.max(0, count - visible),
       shape: [m.id, ...Object.values(m), L.left, L.footerY, c.x, c.w, top, bottom, narrow ? tab : '', Boolean(s.showBack), s.message || '', s.error || '', ...s.themes.map(t => t.id)] };
@@ -69,7 +70,8 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     function panel(name, slot, draw) { return part(kit, name, slot.x, (top + bottom) / 2, slot.w, bottom - top, draw, undefined, { v2Centre: true, frontFacing: m.id === 'vr' && slot === preview }); }
     // The last step only travels the remaining distance, so the last card
     // stops above the arrows rather than leaving a whole blank row below it.
-    const listHeight = limit ? catalogBottom - m.TARGET_MIN - m.TARGET_GAP - rowTop : visible * pitch - m.TARGET_GAP;
+    const paged = limit > 0 && !m.phonePortrait;
+    const listHeight = paged ? catalogBottom - m.TARGET_MIN - m.TARGET_GAP - rowTop : visible * pitch - m.TARGET_GAP;
     const lastStepSlack = Math.max(0, listHeight - (visible * pitch - m.TARGET_GAP));
     const rowY = (index, value) => rowTop + rowH / 2 + (index - value) * pitch
       + lastStepSlack * Math.max(0, value - limit + 1);
@@ -130,7 +132,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
           bindings.push({ it, index, place: movingPart(ctx, it, viewport, moving) });
         });
         motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paintRows, motions, owner, { axis: 'y', viewports: [viewport], pixelsPerUnit: pitch, owner, depth: 1.7 });
-        if (limit > 0) {
+        if (paged) {
           const arrowY = catalogBottom - m.TARGET_MIN / 2;
           const dx = Math.max(55, (m.TARGET_MIN + m.TARGET_GAP) / 2);
           motion.arrows = ['up', 'down'].map((direction, i) => {

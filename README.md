@@ -10,7 +10,7 @@ The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. Th
 
 ## Theme picker and Aero panels
 
-The theme list uses the available space down to the navigation buttons. Partially visible rows can fade into view, but only whole rows accept input. Aero’s white lacquer frame uses a four-pixel bevel without the outer glass slab. The panel keeps its original padding. The gloss adapts Biagio Scaglia’s Frutiger.js surfaces; see [third-party notices](THIRD_PARTY_NOTICES.md).
+On portrait phones, swipe vertically through the full-width Themes list. Tap a theme to open Preview, then tap Themes to return to the same scroll position. Other layouts keep their paging buttons. Partially visible rows can fade into view, but only whole rows accept input. Aero’s white lacquer frame uses a four-pixel bevel without the outer glass slab. The panel keeps its original padding. The gloss adapts Biagio Scaglia’s Frutiger.js surfaces; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ### Check panel edges in VR
 
