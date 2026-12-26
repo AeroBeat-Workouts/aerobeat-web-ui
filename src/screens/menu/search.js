@@ -230,7 +230,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       if (!snapshot.paging || actions.loadMore) {
         const checkEnd = () => {
           const page = snapshot.paging, count = snapshot.results.length;
-          if (dead || removed) return;
+          if (dead || removed || kit.parked) return;
           const atEnd = !page?.canNext && (phone ? grid.nearEnd() : row >= grid.limit) && snapshot.feed.status === 'ready';
           grid.setEnd(hidden() || !count ? null : page?.loading ? 'loading' : atEnd ? 'end' : null);
           // Sparse matches can rebuild the grid without moving the athlete.

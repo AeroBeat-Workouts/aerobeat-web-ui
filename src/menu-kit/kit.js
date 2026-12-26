@@ -953,7 +953,10 @@ void main() {
 
   const tmp = new pc.Vec3();
   /** Per frame: group reveal, hover lift, hold band and flash. */
+  // A kept screen: it fades like a removed one, then costs nothing until unpark().
+  let parkedFor = null, asleep = false, parkedWants = [];
   function update(dt) {
+    if (asleep) return;
     if (drawnProfile !== metrics().id) {
       drawnProfile = metrics().id;
       for (const it of items) if (it.alive && !it.removing) it.redraw();
@@ -1032,6 +1035,10 @@ void main() {
       }
     }
     sortParts();
+    if (parkedFor !== null && (parkedFor += dt) > 0.4) {
+      for (const it of [...items]) if (it.removing) destroy(it); else setRendered(it, false);
+      asleep = true; uiLayer.enabled = false;
+    }
   }
   const updateHandler = (dt) => update(Math.min(0.1, dt));
   menu.app.on('update', updateHandler);
@@ -1066,6 +1073,24 @@ void main() {
       for (const it of items) setRendered(it, it.show > 0.001 && !it.removing);
     },
     get profile() { return metrics().id; },
+    /** Hide every part without removing it; after the fade nothing updates or renders. */
+    park() {
+      if (parkedFor !== null) return;
+      parkedFor = 0; parkedWants = [...items].map(it => [it, it.want]);
+      this.limitInputTo([]);
+      for (const it of items) { it.want = 0; it.revealDelay = 0; }
+    },
+    /** Undo park(). Parts are still hidden until the screen reveals them. */
+    unpark() {
+      // The shown kit owns the shared text-bounds hook again, parked or not.
+      globalThis.__mlTextBounds = textBounds;
+      if (parkedFor === null) return;
+      parkedFor = null; asleep = false; uiLayer.enabled = true;
+      for (const [it, want] of parkedWants) if (it.alive && !it.removing) it.want = want;
+      parkedWants = [];
+      this.limitInputTo(null);
+    },
+    get parked() { return parkedFor !== null; },
     /** `{ ms, parts, pixels }` caps first paints of non-controls per update for parts added afterwards; null paints on add. */
     set paintBudget(value) { paintBudget = value; },
     get paintBudget() { return paintBudget; },

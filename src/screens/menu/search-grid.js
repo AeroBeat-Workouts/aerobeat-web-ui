@@ -175,7 +175,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   const tick = (dt = 0) => {
     hover.tick(dt);
     // About ten redraws a second while loading; none otherwise.
-    if (scroll?.state === 'loading' && !scroll.tile.hidden) {
+    if (scroll?.state === 'loading' && !scroll.tile.hidden && !kit.parked) {
       const next = Math.floor(performance.now() / 100) * Math.PI / 8;
       if (next !== scroll.turn) { scroll.turn = next; scroll.tile.redraw(); }
     }
