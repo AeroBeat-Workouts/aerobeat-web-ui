@@ -3,7 +3,7 @@
 Status: **Proposal — Derrick answered the first decisions at 4:56 PM ET on Dec 26 (via bb75).** Nothing here is approved for implementation yet, and no visible UI may be added without Derrick's OK.
 Owner: Task Lead `pico/session-a1c97aca-5cce-42c1-8dc0-ce3a2c467bdb` for Coordinator `pico/session-bb753827-0df8-4e8c-ab91-f9a08e21b1d1` (bb75).
 Requested by Derrick at 10:08 AM ET on Dec 26: "missing a few options.. Edit Username, Change Password, Subscribe To Pro, etc."
-Epic Bead: `aerobeat-web-ui-bfbg`. Every item Bead (bfbg.1–21, .23, .28, .30 and .31) is open and labeled `needs-design`. bfbg.22 (server-branch fix) is closed: merged to main, source only; bfbg.29 is a Stripe payout check for Derrick (`needs-derrick`).
+Epic Bead: `aerobeat-web-ui-bfbg`. Every item Bead (bfbg.1–21, .23, .28 and .30–.32) is open and labeled `needs-design`. bfbg.22 (server-branch fix) is closed: merged to main, source only; bfbg.29 is a Stripe payout check for Derrick (`needs-derrick`).
 
 ## Derrick's answers (4:56 PM ET, Dec 26, via bb75)
 
@@ -20,7 +20,13 @@ What that changes:
 
 ### Where the free trial came from
 
-It is the friend referral reward, not a general trial. On Dec 1 the Friends design (`aerobeat-web-assembly/.plans/2026-12-01-friends-design.md` §6) added a two-sided referral. A friend who joins through an invite gets their first 30 days free. The inviter earns a $5 credit after that friend's first paid month. The server sets the 30 days (`aerobeat-bsgen-service/src/domain/referrals.js`, `referral.trialDays: 30`, commit e545dec) and passes them to Stripe checkout per athlete. The Stripe price itself has no trial. Nobody else gets a trial. **Open question for Derrick:** keep the referral free month, or remove it?
+It is the friend referral reward, not a general trial. On Dec 1 the Friends design (`aerobeat-web-assembly/.plans/2026-12-01-friends-design.md` §6) added a two-sided referral. A friend who joins through an invite gets their first 30 days free. The inviter earns a $5 credit after that friend's first paid month. The server sets the 30 days (`aerobeat-bsgen-service/src/domain/referrals.js`, `referral.trialDays: 30`, commit e545dec) and passes them to Stripe checkout per athlete. The Stripe price itself has no trial. Nobody else gets a trial. **Derrick (5:12 PM ET, verbatim):** "Yes keep it, that was a legit design decision, we just have no way for an athlete to generate a share code from the current athlete menu system, and no way to share their friend code, I think that might have been in settings. But perhaps the account page is the better spot. Thoughts?"
+
+The referral month stays. Sharing is the missing piece (item 32):
+- **Today:** the friend code shows on the Account card but cannot be shared. Settings → Friends only lists friends (remove, block, report). An older Friends screen with Invite, New code and a QR code still exists in source, but no current menu opens it.
+- **Server:** already makes invite links (`POST /v1/friends/invites` → `https://www.aerobeat-workouts.com/f/<token>`, valid 7 days, 10 uses). The client library has `friends.invite()` and `friends.rotateCode()`.
+- **Gap:** `https://www.aerobeat-workouts.com/f/...` returns 403 today, so a shared link would go nowhere. It needs a landing route that opens sign-up and sends the friend request.
+- **bb75's recommendation:** an "Invite friends" row on the Account page with the code and a Share button (share sheet on phones, copy link on desktop and VR), linked from the Friends screen.
 
 ### Stripe live check (read-only, Dec 26)
 
@@ -57,7 +63,7 @@ Teens raise no extra rule beyond this consent, because birthday already includes
 
 ## Decision needed now
 
-Derrick picks which items to design first. The recommendation is the nine **Launch** items. Start with Subscribe to Pro and Manage subscription, because Latest (the review build at aerobeat-workouts.com/review/latest-game) already shows Premium (soon Pro) locks whose Upgrade button does nothing.
+Derrick picks which items to design first. The recommendation is the ten **Launch** items. Start with Subscribe to Pro and Manage subscription, because Latest (the review build at aerobeat-workouts.com/review/latest-game) already shows Premium (soon Pro) locks whose Upgrade button does nothing.
 
 Server-branch finding: **merged to main (source only)** on Dec 26 (bfbg.22 closed). Deploys stay held until the parity check `aerobeat-web-ui-bfbg.26` passes.
 
@@ -127,6 +133,7 @@ Size: **S** about a day, **M** two to four days, **L** one to two weeks. "Backen
 | 11 | Change email | In-app: enter a new address, confirm a code sent to it, then update the athlete record. Hide for Google-only accounts, whose email comes from Google. | No; the stored email is never updated | L | None |
 | 30 | Weight step in sign-up | An optional "Your weight" step in the account creation flow (after birthday and handle), in kg or lb, with Skip (70 kg default). Includes a one-line health data consent, recorded like SMS consent. Stored on the account like birthday. | Partly: birthday-style profile storage, export and delete exist; weight field, consent record and Privacy Policy section are new | M | None (decided Dec 26) |
 | 31 | Edit weight in profile | A Weight option in the athlete profile options: view, change or clear back to the default. | Same as item 30 | S–M | Where it sits in profile options (same question as Edit username) |
+| 32 | Invite friends | An "Invite friends" row on Account: shows the friend code and a Share button (phone share sheet; copy link on desktop and VR), with a link from Friends. Also a landing page for `/f/` links. | Invite links yes; the `/f/` landing page is missing (403) | M, plus S–M for the landing | Desktop and VR visuals need Derrick's OK; phone does not |
 
 Item 3 is under Should-have.
 
@@ -164,7 +171,7 @@ Left out on purpose: pausing a subscription (Peloton offers it; Stripe's portal 
 
 ## Overlap with other work
 
-- **h5phi Account phone restyle (GitHub #2371, queued separately by bb75)** restyles the same Account card and row list (`app.js` Account rows near line 3796). Items 1, 2, 4, 5, 6, 7, 11 and 31 add rows there. Item 30 adds a step to the account creation flow (`aerobeat-web-ui` plan `2026-12-17-account-ceremony.md`), so build them after h5phi lands or coordinate with its owner.
+- **h5phi Account phone restyle (GitHub #2371, queued separately by bb75)** restyles the same Account card and row list (`app.js` Account rows near line 3796). Items 1, 2, 4, 5, 6, 7, 11, 31 and 32 add rows there. Item 30 adds a step to the account creation flow (`aerobeat-web-ui` plan `2026-12-17-account-ceremony.md`), so build them after h5phi lands or coordinate with its owner.
 - **Settings recovery (`aerobeat-web-ui-gc1s` and children)** already covers Achievements, Goal, Icon, Avatar, Family, Multiplayer, Friends (report and block) and More (Account data). Item 10 extends gc1s.11. Nothing in gc1s covers the Launch items.
 - **`aerobeat-web-ui-dys`** (Pro-locked utility states) owns the lock visuals. Item 1 only connects the Upgrade button.
 
@@ -173,7 +180,7 @@ Left out on purpose: pausing a subscription (Peloton offers it; Stripe's portal 
 Answered on Dec 26 (see above): name (Pro), plan ($5/month only), Stripe live (yes), selling (web only), password (in-app), change email (now), Apple and Meta sign-in (later), support email.
 
 Still open:
-1. **Referral free month:** keep the 30-day free month for invited friends, or remove it?
+1. **Invite placement:** Derrick leans toward the Account page (item 32); bb75 recommends Account plus a link from Friends.
 2. **Stripe payouts:** confirm in the Stripe dashboard that payouts go to the Gambit bank account (item 29).
 3. **Weight:** decided: an optional account detail handled like birthday (see the weight section). No question left for Derrick; item 30 notes the extra consent and Privacy Policy work.
 4. **Help page:** link an existing FAQ, or write one?
@@ -193,7 +200,7 @@ Still open:
 Filed in `aerobeat-web-ui`, all open and labeled `profile-gaps`. Item Beads also carry `needs-design`:
 
 - Epic: `aerobeat-web-ui-bfbg`
-- Item N in the tables is Bead `aerobeat-web-ui-bfbg.N` (1–21, 23, 28, 30 and 31). Priority: P1 for the Launch items (1, 2, 4–7, 11, 30 and 31), P2 for 3, 8–10 and 28, P3 for 12 and 14, P4 for 13, 15–21 and 23.
+- Item N in the tables is Bead `aerobeat-web-ui-bfbg.N` (1–21, 23, 28 and 30–32). Priority: P1 for the Launch items (1, 2, 4–7, 11 and 30–32), P2 for 3, 8–10 and 28, P3 for 12 and 14, P4 for 13, 15–21 and 23.
 - `aerobeat-web-ui-bfbg.22`: the server-branch finding. Closed Dec 26: merged to main, source only. Its deploy follow-ups are bfbg.24–.27 (owned by the backend lead).
 - `aerobeat-web-ui-bfbg.29`: Derrick confirms Stripe payouts reach the Gambit bank account (`needs-derrick`).
 - Dependency: item 16 (devices list) depends on item 12 (sign out everywhere).
