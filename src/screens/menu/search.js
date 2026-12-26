@@ -48,12 +48,12 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     const columns = L.columns([500, 1020]);
     const { x, w } = narrow ? { x: 800, w: L.centre.w } : columns[area === 'filters' ? 0 : 1];
     const width = w - 2 * pad, stroke = n => strokeWidth(n, m);
-    let dead = false, paint, dispose;
+    let dead = false, paint, dispose, rebuildOptions, owned;
     const collect = () => [...kit.items].filter(it => !before.has(it) && !it.keep);
     function plate(name, cx, y, W, draw, select, disabled, values, extra = {}) {
       const it = part(kit, name, cx, y, W, hit, draw, select && ((p, input) => {
         if (!dead && !removed && !p.disabled && !snapshot.disabled && !disabled()) select(p, input);
-      }), { kind: 'plate', noMat: true, depth: 1.69, ...extra });
+      }), { kind: 'plate', noMat: true, depth: 1.69, pooled: true, ...extra });
       const scrollable = phone || (phoneWorkspace && area === 'results');
       if (scrollable) {
         it.scrollViewports = [window]; it.scrollList = area;
@@ -114,10 +114,13 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           if (phone) folded = key === filter && !folded;
           stopInput(); filter = key; offset = 0; replace('filters');
           if (phone) sections.get('results').grid.reflow();
-        }, () => snapshot.filters[key].disabled, () => [snapshot.filters[key].disabled], { filterTab: key, iconOnly: true });
+        }, () => snapshot.filters[key].disabled, () => [snapshot.filters[key].disabled, filter === key], { filterTab: key, iconOnly: true });
         hoverTip(kit, tab, label, { width: 220, height: hit });
       });
       }
+      // 806ya: the parts above stay; only these option rows are built again.
+      const head = { parts: collect().length, bindings: bindings.length };
+      function options() {
       const facet = () => snapshot.filters[filter], count = phone && folded ? 0 : facet().options.length;
       const room = bottom - pad - listTop, fits = count * pitch - gap <= room + .5;
       const visible = Math.max(1, fits ? count : Math.floor((room - hit + .5) / pitch));
@@ -143,7 +146,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           if (workspace && narrow && !removed) { panel = 'results'; install(); }
         }, disabled, () => [read().label, read().selected, read().disabled, read().locked],
         // movingPart paints a row when it is first in view.
-        { depth: 1.7, paintOnShow: true, locked: Boolean(read().locked) });
+        { depth: 1.7, paintOnShow: true, pooled: true, locked: Boolean(read().locked) });
         bindings.at(-1).lock = () => { it.locked = Boolean(read().locked); };
         hoverTip(kit, it, () => read().tip ?? read().label, { width: 360, height: hit });
         if (phone) continue;
@@ -157,14 +160,28 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       }
       if (limit) motion.arrows = [-1, 1].map(delta => {
         const dir = delta < 0 ? 'up' : 'down';
-        return homeV2Chevron(ctx, `search-filter-${dir}`, x + delta * pitch / 2, arrowY, dir, false, () => { if (!dead && !snapshot.disabled) motion.move(delta); });
+        return homeV2Chevron(ctx, `search-filter-${dir}`, x + delta * pitch / 2, arrowY, dir, false, () => { if (!dead && !snapshot.disabled) motion.move(delta); }, { pooled: true });
       });
       paint = () => { motion.paint(); if (snapshot.disabled) for (const a of motion.arrows) disableTarget(menu, a, true); };
       const stop = attachScrollTicker(menu, motions, movers);
-      dispose = () => { stop(); motion.cancelDrag(true); };
+      dispose = () => { stop(); motion.cancelDrag(true); motions.clear(); };
+      }
+      options();
+      rebuildOptions = () => {
+        const at = offset; // Cancelling a scroll in flight must not replace the requested offset.
+        dispose?.(); dispose = paint = undefined; offset = at;
+        for (const it of owned.splice(head.parts)) { disableTarget(menu, it, true); kit.remove(it); }
+        bindings.length = head.bindings;
+        const kept = new Set(kit.items);
+        options();
+        const added = [...kit.items].filter(it => !kept.has(it) && !it.keep);
+        owned.push(...added);
+        refresh();
+        return added;
+      };
     }
     function results() {
-      const owner = phone ? page() : part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top, undefined, undefined, { frontFacing: m.id === 'vr' });
+      const owner = phone ? page() : part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top, undefined, undefined, { frontFacing: m.id === 'vr', pooled: true });
       if (workspace) {
         workspace.render({ kit, x, width, first, pitch, hit, gap, bottom: bottom - pad, plate, snapshot });
         if (!phoneWorkspace) return;
@@ -203,7 +220,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         const y = (noMatches ? art : art / 2) + heading + 20;
         text(g, title, W / 2, y, { size: heading, align: 'center', max: W });
         text(g, f.detail ?? (noMatches ? 'Try a different filter or search.' : ''), W / 2, y + detail + 20, { size: detail, weight: 400, color: palette.mutedText, align: 'center', max: W });
-      }, undefined, { kind: 'plate', noMat: true, depth: 1.7, paintOnShow: true });
+      }, undefined, { kind: 'plate', noMat: true, depth: 1.7, paintOnShow: true, pooled: true });
       const canContinue = () => !dead && !removed && !busy() && snapshot.paging?.canNext && !snapshot.paging.loading && snapshot.feed.status !== 'error';
       function requestMore() {
         if (!canContinue()) return;
@@ -277,14 +294,27 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       else if (area === 'filters') filters(); else results();
       refresh();
     } catch (error) { dispose?.(); for (const it of collect()) kit.remove(it); throw error; }
-    const owned = collect();
-    return { parts: owned, refresh, ownerPanel, prefix, grid, placeBindings, remove() {
+    owned = collect();
+    return { parts: owned, refresh, ownerPanel, prefix, grid, placeBindings, rebuildOptions, remove() {
       dead = true; dispose?.();
       for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
     } };
   }
+  // What the field and tabs are built from. Option rows always come from the live model.
+  const columnKey = area => area === 'filters' && !phone && !workspace && !snapshot.libraryFilter && filter !== 'library'
+    ? JSON.stringify([kit.metrics.id, kit.layout]) : null;
   function replace(area, reveal = revealOptions) {
-    const next = kit.batch(() => build(area)), old = sections.get(area);
+    const key = columnKey(area), old = sections.get(area);
+    // Only the new rows reveal: the kept field and tabs stay on screen.
+    if (key && old?.key === key) {
+      const added = kit.batch(() => old.rebuildOptions());
+      if (revealed) kit.reveal(added, reveal);
+      return;
+    }
+    // Before building: parts that paint during the build can already take these.
+    kit.recycle?.(old?.parts);
+    const next = kit.batch(() => build(area));
+    next.key = key;
     sections.set(area, next); old?.remove();
     if (revealed) kit.reveal(next.parts, reveal);
   }
@@ -298,7 +328,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
   }
   function remove() {
     if (removed) return; removed = true;
-    try { stopInput(); } finally { for (const section of sections.values()) section.remove(); sections.clear(); }
+    try { stopInput(); } finally { const all = parts(); for (const section of sections.values()) section.remove(); sections.clear(); kit.releaseCanvases?.(all); }
   }
   try { install(); } catch (error) { remove(); throw error; }
   return { get parts() { return parts(); },

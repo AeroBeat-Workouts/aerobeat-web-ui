@@ -62,9 +62,9 @@ export function disableTarget(menu, it, disabled) {
 /** Caller-positioned directional control. Vertical list Up/Down controls belong
  * together as a centred pair beneath the list, never beside or above it.
  */
-export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect, { size = 18, filled = false } = {}) {
+export function chevron({ kit, menu }, name, x, y, direction, disabled, onSelect, { size = 18, filled = false, pooled = false } = {}) {
   const m = metricsFor(kit), targetSize = Math.max(m.TARGET_MIN, size * 2 + strokeWidth(2.5, m)), scale = size / 18;
-  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: targetSize, h: targetSize, depth: 1.8, disabled,
+  const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: targetSize, h: targetSize, depth: 1.8, disabled, pooled,
     draw: (g, W, H, item) => {
       const cx = W / 2, cy = H / 2;
       g.strokeStyle = item.disabled ? palette.disabled : palette.text; g.lineWidth = strokeWidth(2.5, m);

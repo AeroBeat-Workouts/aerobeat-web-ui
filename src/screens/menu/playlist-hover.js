@@ -3,7 +3,7 @@ import { rr, palette, INNER, text, clipped, FONT, strokeWidth } from '../../menu
 import { alignToSourcePanel } from '../../menu-kit/tooltip-placement.js';
 
 // Reveal part with the screen, tick in seconds after tile motion, remove on teardown.
-export function createPlaylistHover({ kit, menu, hoverCards, inlineMinutes = false }) {
+export function createPlaylistHover({ kit, menu, hoverCards, inlineMinutes = false, pooled = false }) {
   const metrics = kit.metrics, { TEXT_MIN, BODY, H3, TARGET_GAP } = metrics;
   const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2);
   const card = { alpha: 0, source: null, lines: null, data: null, maxRows: 0 };
@@ -36,7 +36,7 @@ export function createPlaylistHover({ kit, menu, hoverCards, inlineMinutes = fal
     if (lines.more) text(g, `${lines.more} more songs`, m.pad, rowY(lines.rows.length), { size: LABEL_SM, weight: 400, color: ink });
   }
   const it = kit.add({ kind: 'plate', name: 'v2-playlist-card', x: 800, y: 500, w: 400, h: 200, depth: 1.55, order: 500,
-    noMat: true, hidden: true, panel: false, overlay: true, draw: drawPlaylistCard });
+    noMat: true, hidden: true, panel: false, overlay: true, pooled, draw: drawPlaylistCard });
   function tick(dt) {
     if (!it.alive || it.removing) return;
     dt = Math.min(0.1, dt);

@@ -393,6 +393,18 @@ void main() {
   let nextId = 0;
   let onPremiumNotice;
   let frameTime = 0;
+  // 806ya: allocating a canvas backing is the cost, so `pooled` parts hand theirs on.
+  const canvasPool = [];
+  const giveCanvas = c => {
+    if (!c || disposed || canvasPool.includes(c)) return;
+    // Oldest first, so sizes from an earlier layout cannot clog the pool.
+    if (canvasPool.push(c) > 32) { const old = canvasPool.shift(); old.width = old.height = 0; }
+  };
+  const takeCanvas = (width, height) => {
+    const i = canvasPool.findIndex(c => c.width === width && c.height === height);
+    return i < 0 ? null : canvasPool.splice(i, 1)[0];
+  };
+  const dropCanvases = () => { for (const c of canvasPool) c.width = c.height = 0; canvasPool.length = 0; };
   let drawnProfile = metrics().id;
   const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reducedMotion = () => isReducedMotion?.() ?? motionQuery?.matches ?? false;
@@ -612,6 +624,7 @@ void main() {
    * @param {number} [o.order]
    * @param {number} [o.canvasScale]
    * @param {boolean} [o.noMat]
+   * @param {boolean} [o.pooled] Take and hand back this part's canvas through the kit's small pool.
    * @param {boolean} [o.live] Frequently repainted art: reuse one texture without mipmaps.
    * @param {boolean} [o.keep]
    * @param {boolean} [o.hidden]
@@ -693,6 +706,8 @@ void main() {
         toggleSlots: it.toggleSlots, toggleIndex: 0, reducedMotion };
       TEXT_BOX.current = drawBox;
       if (globalThis.__mlOverflow) globalThis.__mlOverflow = globalThis.__mlOverflow.filter((r) => r.part !== (it.key ?? it.id));
+      const scale = o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3);
+      const sized = n => Math.max(2, Math.ceil(n * scale));
       let c;
       try {
         c = makeCanvas(pw, ph, (g) => {
@@ -726,15 +741,17 @@ void main() {
               g.stroke(); g.restore();
             }
           } finally { if (cropped) g.restore(); }
-        }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3), o.live ? it.canvas : null);
+        }, scale, o.live ? it.canvas : it.pooled ? takeCanvas(sized(pw), sized(ph)) : null);
       } finally {
         it.toggleSlots.length = drawBox.toggleIndex;
         TEXT_BOX.current = previousBox;
       }
       if (drawBox.inkBands && !it.framed && !it.locked && !(it.holdProgress > 0)) {
-        c = packCoverInk(c, drawBox.cover, drawBox.inkBands);
+        const full = c;
+        c = packCoverInk(c, drawBox.cover, drawBox.inkBands, it.pooled ? takeCanvas : undefined);
+        if (c !== full && it.pooled) giveCanvas(full);
       }
-      const old = it.tex;
+      const old = it.tex, spare = it.canvas;
       it.canvas = c;
       // Live art (e.g. the avatar preview) re-uploads into the same texture; no mip rebuild per frame.
       if (o.live && old?.setSource && old.width === c.width && old.height === c.height) old.setSource(c);
@@ -762,6 +779,7 @@ void main() {
       it.framedPlateMat?.setParameter('uTex', it.tex);
       it.frameMat?.setParameter('uFace', it.tex);
       if (old && old !== it.tex) old.destroy();
+      if (it.pooled && spare !== c) giveCanvas(spare);
       if (frames.size) dropFrames();
     };
     // Logical eligibility and temporary modal ownership share this native handle.
@@ -919,8 +937,13 @@ void main() {
     }
   }
 
+  // The GPU holds an uploaded copy, so a part on its way out no longer needs its canvas.
+  function recycle(parts = []) {
+    for (const it of parts) if (it.pooled && it.canvas && it.tex?._needsUpload !== true) { giveCanvas(it.canvas); it.canvas = null; }
+  }
   function remove(it) {
     it.want = 0; it.removing = true; it.syncTargetDisabled();
+    recycle([it]);
     if (it.revealPanel === it) for (const member of items) {
       if (member !== it && member.revealPanel === it) remove(member);
     }
@@ -930,6 +953,7 @@ void main() {
     it.alive = false; items.delete(it);
     it.toggleSlots.length = 0;
     it.root.destroy(); it.dropFrames(); it.tex?.destroy();
+    if (it.pooled) { giveCanvas(it.canvas); it.canvas = null; }
     for (const m of it.mats) m.destroy();
     if (it.target) {
       if (menu.removeTarget) menu.removeTarget(it.id);
@@ -1060,7 +1084,9 @@ void main() {
   globalThis.__mlTextBounds = textBounds;
 
   return {
-    ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, items, textBounds,
+    ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, recycle, items, textBounds,
+    /** A screen leaving: its parts stop pooling and the spare canvases are freed. */
+    releaseCanvases(parts = []) { for (const it of parts) it.pooled = false; dropCanvases(); },
     limitInputTo(parts) {
       inputParts = parts ? new Set(parts) : null;
       for (const it of items) setRendered(it, it.show > 0.001 && !it.removing);
@@ -1086,6 +1112,7 @@ void main() {
       disposeCallbacks.clear();
       onPremiumNotice = undefined;
       for (const it of [...items]) destroy(it);
+      dropCanvases();
       camera.layers = camera.layers.filter(id => id !== uiLayer.id);
       layers.remove(uiLayer);
       ctx.quad.decRefCount(); // Borrowed runtime geometry is not ours to destroy.

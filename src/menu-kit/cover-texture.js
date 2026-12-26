@@ -32,7 +32,7 @@ void main() {
 
 // Keep the two painted ends at 1:1 backing resolution. Callers opt in only
 // when the intervening rows (or columns) are identical, with a filtering guard.
-export function packCoverInk(canvas, cover, bands) {
+export function packCoverInk(canvas, cover, bands, spare) {
   const { width: w, height: h } = canvas;
   const horizontal = bands.left != null;
   const axis = horizontal ? 0 : 1, extent = horizontal ? w : h;
@@ -41,10 +41,12 @@ export function packCoverInk(canvas, cover, bands) {
   const last = Math.ceil((bands.right ?? bands.bottom) * scale);
   const gap = extent - first - last;
   if (gap <= 0) return canvas;
-  const packed = document.createElement('canvas');
-  packed.width = horizontal ? first + last : w;
-  packed.height = horizontal ? h : first + last;
+  const width = horizontal ? first + last : w, height = horizontal ? h : first + last;
+  const reused = spare?.(width, height);
+  const packed = reused ?? document.createElement('canvas');
+  if (!reused) { packed.width = width; packed.height = height; }
   const g = packed.getContext('2d');
+  if (reused) { if (g.reset) g.reset(); else packed.width = width; }
   if (horizontal) {
     g.drawImage(canvas, 0, 0, first, h, 0, 0, first, h);
     g.drawImage(canvas, w - last, 0, last, h, first, 0, last, h);

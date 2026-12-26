@@ -125,7 +125,7 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   kit.batch(() => { for (let i = 0; i < count; i++) {
     const index = Math.floor(i / columns), cx = x + (i % columns - (columns - 1) / 2) * pitch;
     const record = () => read()[i];
-    const tile = kit.add({ kind: 'plate', noMat: true, name: `search-result-${i}`, panel: owner, paintOnShow: true, cropInShader: true,
+    const tile = kit.add({ kind: 'plate', noMat: true, name: `search-result-${i}`, panel: owner, paintOnShow: true, cropInShader: true, pooled: true,
       x: cx, y: top + side / 2 + (index - start) * pitch, w: side, h: side, depth: 1.7,
       draw: (g, W, H) => drawCover(g, W, H, record(), kit.metrics),
       onSelect(part, input) { if (!removed && !part.disabled && !disabled(record())) onSelect(record(), part, input); } });
@@ -163,15 +163,15 @@ export function createSearchGrid({ kit, menu, x, width, top, bottom, records, on
   if (page) motion.reset(initial);
   else if (limit || onContinue) {
     const dx = (hit + gap) / 2;
-    motion.arrows = [homeV2Chevron(ctx, 'search-results-up', x - dx, arrowY, 'up', !start, () => motion.move(-1)),
+    motion.arrows = [homeV2Chevron(ctx, 'search-results-up', x - dx, arrowY, 'up', !start, () => motion.move(-1), { pooled: true }),
       homeV2Chevron(ctx, 'search-results-down', x + dx, arrowY, 'down', start === limit, () => {
         if (row < reach()) motion.move(1);
         else if (!removed && !motion.busy) onContinue?.();
-      })];
+      }, { pooled: true })];
   }
   motion.paint();
   const stop = attachScrollTicker(menu, motions, movers);
-  const hover = createPlaylistHover({ kit, menu, hoverCards, inlineMinutes: true });
+  const hover = createPlaylistHover({ kit, menu, hoverCards, inlineMinutes: true, pooled: true });
   const tick = (dt = 0) => {
     hover.tick(dt);
     // About ten redraws a second while loading; none otherwise.
