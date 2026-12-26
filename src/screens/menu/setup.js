@@ -63,6 +63,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.homeCentre;
     const top = c.y - c.h / 2, inner = c.w - 48, gap = m.TARGET_GAP;
+    const phone = m.phonePortrait && (s.view === 'input' || (s.view === 'mouse' && s.touch));
     const subtitleSize = m.BODY, labelSize = m.H2;
     // Keep the title on one line where a smaller heading size (down to H2) allows it.
     let titleSize = m.H1;
@@ -74,15 +75,19 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     const subY = Math.max(100, titleY + titleExtra + titleSize * .3 + 12 + subtitleSize);
     const headerH = Math.max(24, title.length ? titleY + titleExtra + titleSize * .3 : 24,
       subtitle.length ? subY + (subtitle.length - 1) * subtitleSize * 1.3 + subtitleSize * .3 : 24);
-    const nodes = [{ type: 'header', name: 'setup-header', x: c.x, y: headerH / 2, w: c.w, h: headerH, title, subtitle, subY, titleSize, subtitleSize, titleY }];
+    const nodes = [{ type: 'header', name: 'setup-header', inset: phone ? 24 : 40, x: c.x, y: headerH / 2, w: c.w, h: headerH, title, subtitle, subY, titleSize, subtitleSize, titleY }];
     function card(name, action, value, w, baseH, index = 0) {
-      const label = wrap(value.label, w - 24, labelSize, 700), detail = wrap(value.detail, w - 48, m.TEXT_MIN);
+      // Portrait rows place the icon beside the copy, including any lock message.
+      const textX = phone ? 120 : 0;
+      const label = wrap(value.label, w - textX - 24, labelSize, 700);
+      const detail = wrap(value.detail, w - (phone ? textX + 24 : 48), m.TEXT_MIN);
+      const textH = label.length * labelSize * 1.25 + detail.length * m.TEXT_MIN * 1.3;
       const extra = Math.max(0, label.length - 1) * labelSize * 1.25;
       const detailY = 126 + extra + (labelSize - m.H3) * 1.3;
       const copyEnd = Math.max(label.length ? 92 + extra + labelSize * .3 : 0,
         detail.length ? detailY + (detail.length - 1) * m.TEXT_MIN * 1.3 + m.TEXT_MIN * .3 : 0);
       return { type: 'card', name, action, id: value.id, index, label, detail, detailY, labelSize,
-        w, h: Math.max(m.TARGET_MIN, baseH, (copyEnd + 8) / .62),
+        w, textX, textH, h: phone ? Math.max(120, textH + 32) : Math.max(m.TARGET_MIN, baseH, (copyEnd + 8) / .62),
         icon: value.id === 'ar' ? 'show-surroundings' : value.kind === 'mouse' ? (value.touch ? 'touch' : 'mouse') : value.kind === 'webcam' ? 'webcam' : 'headset' };
     }
     function button(name, action, value, w, baseH) {
@@ -103,7 +108,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     if (s.view === 'input') {
       const narrow = m.id === 'mobile', columns = narrow ? 1 : Math.max(2, s.choices.length);
       const w = (inner - (columns - 1) * gap) / columns;
-      const more = s.showAll ? button('setup-show-all', 'showAll', s.showAll, Math.min(420, inner), 75) : null;
+      const more = s.showAll ? button('setup-show-all', 'showAll', s.showAll, phone ? inner : Math.min(420, inner), phone ? 96 : 75) : null;
       // Keep the cards and Show all options on one page where they fit.
       const rows = Math.ceil(s.choices.length / columns), bottom = c.h - 24 - (more ? more.h + gap : 0);
       const fit = more ? (bottom - headerH - rows * gap) / rows : Infinity;
@@ -128,9 +133,10 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         nodes.push(more); end = more.y + more.h / 2;
       }
     } else if (s.view === 'mouse') {
-      const lines = wrap(s.touch ? TOUCH_WORKOUT_NOTICE : MOUSE_WORKOUT_NOTICE, inner - 48, m.BODY, 700);
-      const h = lines.length * m.BODY * 1.3 + 48, y = Math.max(headerH + gap, (c.h - h) / 2);
-      nodes.push({ type: 'notice', name: 'setup-mouse-notice', x: c.x, y: y + h / 2, w: inner, h, lines });
+      const size = phone ? m.H2 : m.BODY;
+      const lines = wrap(s.touch ? TOUCH_WORKOUT_NOTICE : MOUSE_WORKOUT_NOTICE, phone ? inner : inner - 48, size, 700);
+      const h = lines.length * size * 1.3 + 48, y = phone ? headerH + gap : Math.max(headerH + gap, (c.h - h) / 2);
+      nodes.push({ type: 'notice', name: 'setup-mouse-notice', x: c.x, y: y + h / 2, w: inner, h, lines, size, phone });
       end = y + h;
     } else if (s.view === 'vr') {
       if (s.entry) {
@@ -180,7 +186,8 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
       }
       end = previewTop + previewH;
     }
-    const scroll = end > c.h - 24 + .5, viewH = Math.max(m.TARGET_MIN, c.h - 48 - (scroll ? m.TARGET_MIN + gap : 0));
+    const scroll = end > c.h - 24 + .5, arrows = scroll && !phone;
+    const viewH = Math.max(m.TARGET_MIN, c.h - 48 - (arrows ? m.TARGET_MIN + gap : 0));
     const limit = Math.max(0, end - 24 - viewH), stops = [0];
     const stride = Math.max(m.TARGET_MIN, viewH - Math.max(gap, m.H3 * 1.3, m.BODY * 1.3));
     for (let y = stride; y < limit; y += stride) stops.push(y);
@@ -192,7 +199,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     stops.splice(0, stops.length, ...[...new Set(stops)].sort((a, b) => a - b));
     const shape = JSON.stringify([s.view, ...Object.values(m), c.x, c.y, c.w, c.h, viewH,
       ...nodes.map(n => [n.type, n.name, n.action, n.id, n.x, n.y, n.w, n.h])]);
-    return { m, c, top, nodes, scroll, viewH, stops, shape };
+    return { m, c, top, nodes, scroll, arrows, viewH, stops, shape };
   }
   function install(next, geo = geometry(next)) {
     const saved = offset, turn = ++installation; let candidate;
@@ -236,26 +243,31 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     }
     function paint(g, W, H, n) {
       if (n.type === 'header') {
-        lines(g, n.title, 40, n.titleY, n.titleSize, 700, 'left', palette.text, n.titleSize * 1.25);
-        lines(g, n.subtitle, 40, n.subY, n.subtitleSize, 400, 'left', m.id === 'vr' ? palette.text : palette.mutedText, n.subtitleSize * 1.3, 'subtitle');
+        lines(g, n.title, n.inset, n.titleY, n.titleSize, 700, 'left', palette.text, n.titleSize * 1.25);
+        lines(g, n.subtitle, n.inset, n.subY, n.subtitleSize, 400, 'left', m.id === 'vr' ? palette.text : palette.mutedText, n.subtitleSize * 1.3, 'subtitle');
       } else if (n.type === 'card') {
         const selected = n.action === 'selectInput' && capability(n)?.selected === true;
         rr(g, 0, 0, W, H, 20); g.fillStyle = selected ? palette.selectedFill : palette.rowFill; g.fill();
         if (selected) { const stroke = strokeWidth(3, m); rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 19);
           g.strokeStyle = palette.highlight; g.lineWidth = stroke; g.stroke(); }
         const ink = selected ? palette.highlight : palette.text;
+        const cx = n.textX ? 60 : W / 2, cy = n.textX ? H / 2 : H * .38;
         if (n.icon === 'mouse') {
-          const cx = W / 2, cy = H * .38;
           rr(g, cx - 23, cy - 34, 46, 68, 23); g.strokeStyle = ink; g.lineWidth = strokeWidth(4, m); g.stroke();
           rr(g, cx - 3, cy - 21, 6, 17, 3); g.fillStyle = ink; g.fill();
         } else if (n.icon === 'touch') {
           // A fingertip with a tap ring.
-          const cx = W / 2, cy = H * .38;
           g.strokeStyle = ink; g.lineWidth = strokeWidth(4, m); g.lineCap = 'round';
           g.beginPath(); g.arc(cx, cy - 8, 26, Math.PI * .85, Math.PI * 2.15); g.stroke();
           g.beginPath(); g.moveTo(cx - 11, cy + 36); g.lineTo(cx - 11, cy - 8);
           g.arc(cx, cy - 8, 11, Math.PI, Math.PI * 2); g.lineTo(cx + 11, cy + 36); g.stroke();
-        } else glyph(g, n.icon, W / 2, H * .38, 34, ink);
+        } else glyph(g, n.icon, cx, cy, 34, ink);
+        if (n.textX) {
+          const top = (H - n.textH) / 2;
+          lines(g, n.label, n.textX, top + n.labelSize, n.labelSize, 700, 'left', palette.text, n.labelSize * 1.25);
+          lines(g, n.detail, n.textX, top + n.label.length * n.labelSize * 1.25 + m.TEXT_MIN, m.TEXT_MIN, 400, 'left', palette.mutedText);
+          return;
+        }
         lines(g, n.label, W / 2, H * .38 + 92, n.labelSize, 700, 'center', palette.text, n.labelSize * 1.25);
         lines(g, n.detail, W / 2, H * .38 + n.detailY, m.TEXT_MIN, 400, 'center', palette.mutedText);
       } else if (n.type === 'button') {
@@ -268,7 +280,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         lines(g, n.lines, W / 2 + (n.icon ? 14 : 0), (H - (n.lines.length - 1) * n.size * 1.3) / 2 + n.size * .36,
           n.size, 700, 'center', ink);
       } else if (n.type === 'notice') {
-        lines(g, n.lines, W / 2, 24 + m.BODY, m.BODY, 700);
+        lines(g, n.lines, n.phone ? 0 : W / 2, 24 + n.size, n.size, 700, n.phone ? 'left' : 'center');
       } else if (n.type === 'ask') {
         glyph(g, 'webcam', W / 2, 62, 40, palette.text);
         lines(g, n.label, W / 2, 152, m.BODY, 700);
@@ -344,7 +356,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
             row.it.fade = row.it.disabled ? 1 / .45 : 1;
         }
       }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: moves[0]?.it.depth });
-      if (geo.scroll) {
+      if (geo.arrows) {
         const y = geo.top + 24 + geo.viewH + m.TARGET_GAP + m.TARGET_MIN / 2, pitch = m.TARGET_MIN + m.TARGET_GAP;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `setup-${direction}`,
           geo.c.x + (i ? 1 : -1) * pitch / 2, y, direction, false,

@@ -3904,6 +3904,31 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       const phone = api.createKit(menu, pc), calls = [];
       try {
         assert.ok(phone.metrics.phonePortrait);
+        const { setupInputModel } = await import('../src/screens/menu/setup.js');
+        const input = { available: ['webcam', 'vr', 'mouse'], touch: true, arEnabled: false, busy: false, lockedInput: 'webcam' };
+        const chosen = [], welcome = createSetupScreen({ kit: phone, menu }, {
+          model: setupInputModel({ ...input, shown: ['webcam', 'mouse'] }),
+          actions: { showAll: () => chosen.push('all'), selectInput: id => chosen.push(id) }
+        });
+        const setupPart = id => welcome.parts.find(p => p.name === `setup-${id}`);
+        const expose = () => { for (const p of welcome.parts) p.show = p.want = 1; };
+        welcome.reveal({ delay: 0 }); expose();
+        assert.equal(setupPart('show-all').w, phone.layout.homeCentre.w - 48);
+        setupPart('show-all').target.onSelect('click');
+        welcome.update(setupInputModel(input)); expose();
+        assert.ok(!setupPart('up') && !setupPart('down') && !setupPart('account'));
+        for (const id of ['webcam', 'vr', 'ar', 'mouse']) {
+          const p = setupPart(id), v = p.scrollViewports[0];
+          assert.ok(p.w === v.w && p.y - p.h / 2 >= v.y && p.y + p.h / 2 <= v.y + v.h, `${id} fits portrait Welcome`);
+          assert.equal(Boolean(p.target.disabled), id === 'vr' || id === 'ar');
+          p.target.onSelect('click');
+        }
+        assert.deepEqual(chosen, ['all', 'webcam', 'mouse']);
+        welcome.update({ view: 'mouse', title: 'Touch', touch: true, busy: false, disabled: false });
+        const notice = setupPart('mouse-notice'), heading = setupPart('header');
+        const gap = notice.y - notice.h / 2 - (heading.y + heading.h / 2);
+        assert.ok(Math.abs(gap - phone.metrics.TARGET_GAP) < .01, 'Touch notice follows the heading');
+        welcome.remove();
         const actions = Object.fromEntries(settingsIds.map(id => [id, (...args) => calls.push([id, ...args])]));
         const screen = createSettingsScreen({ kit: phone, menu }, { model: settingsModel, actions });
         screen.reveal({ delay: 0 });
