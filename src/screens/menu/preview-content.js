@@ -362,7 +362,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       plate('preview-description-copy-text', x, y, W, H, g => copy.forEach((line, i) =>
         text(g, line, 0, font * .95 + i * lineH, { size: font, weight: 400, color: palette.text, max: W }))) ] });
     list('preview-description-copy', x, w, top + 24, specs, lineH, 'preview-description',
-      { bottom: bottom - target - gap, peek: !!m.phonePortrait });
+      { bottom: bottom - target - gap, peek: true });
     overlayClose(x, w, bottom);
   }
   function report(x, w, top, bottom) {
