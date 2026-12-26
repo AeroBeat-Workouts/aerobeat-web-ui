@@ -41,11 +41,12 @@ export function createAgeNoticeScreen({ kit, menu = kit.menu }, { model }) {
       return { key, copy, top: baseline - first, h: first + Math.max(0, copy.length - 1) * pitch + size * .3 + 8,
         first, size, pitch };
     }
-    const nodes = [node('age-notice-headline', headline, 190, m.H1, headlinePitch),
-      node('age-notice-detail', detail, 190 + Math.max(0, headline.length - 1) * headlinePitch + 28 + secondary,
+    const baseline = m.phonePortrait ? 86 : 190;
+    const nodes = [node('age-notice-headline', headline, baseline, m.H1, headlinePitch),
+      node('age-notice-detail', detail, baseline + Math.max(0, headline.length - 1) * headlinePitch + 28 + secondary,
         secondary, Math.round(secondary * 1.3))];
     const start = 25, contentEnd = Math.max(...nodes.map(n => n.top + n.h));
-    const scroll = contentEnd > c.h - 25;
+    const scroll = !m.phonePortrait && contentEnd > c.h - 25;
     const viewH = Math.max(m.TARGET_MIN, Math.min(contentEnd - start, c.h - 50 - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0)));
     const limit = Math.max(0, contentEnd - start - viewH), stops = [0];
     const pageStep = Math.max(m.TARGET_MIN, viewH - Math.max(m.TARGET_GAP, headlinePitch, Math.round(secondary * 1.3)));
@@ -112,8 +113,15 @@ export function createAgeNoticeScreen({ kit, menu = kit.menu }, { model }) {
       }, reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   install(geometry(model));
+  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  function resize() {
+    if (removed || !kit.metrics.phonePortrait) return;
+    const geo = geometry(model);
+    if (!current.matches(geo)) { offset = 0; install(geo); }
+  }
+  phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(next) { if (!removed) { const geo = geometry(next); if (current.matches(geo)) current.update(geo); else install(geo); } },
-    remove() { if (!removed) { removed = true; current.remove(); } } };
+    update(next) { if (!removed) { const geo = geometry(next); if (current.matches(geo)) current.update(geo); else install(geo); model = next; } },
+    remove() { if (!removed) { removed = true; phoneWindow?.removeEventListener('resize', resize); current.remove(); } } };
 }
