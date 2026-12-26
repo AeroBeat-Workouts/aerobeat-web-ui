@@ -2,7 +2,25 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 9:30 PM ET
+## Current decision — Dec 25, 10:01 PM ET
+
+Welcome sent to 81cf separately after Create. Both settled Mouse captures matched the parent byte for byte (`welcome02{,base}-flat/{notice,settled}.png`, SHA256 fa2e47892a05de9e7dd5c543bb595b25cf7450a7c0f4ad316183be5375ad29bf). The early chooser varied on repeat but matched in the first run. No desktop code change.
+
+Account #2371: host 51d06386 with d7664c0. New phone header test failed before the host fix and passed after. Two older failures also reproduced on unchanged parents (More footer and desktop data selection). Chip `account02` checks Guest and synthetic signed on both phones plus desktop and IWER against parent. Inspect results and request independent review before handoff.
+
+Themes `11awr`: coder `69c4a0d4-766f-497f-abef-7b748591cba2` verified running on `phone/11awr-themes` from d7664c0. Lead owns host integration and browser checks for `themes-{phone,preview,flat,xr,latest}`.
+
+## Earlier decision — Dec 25, 9:38 PM ET
+
+Create has bb75 GO with 81cf. Welcome reviewer `6c135305-0b52-4ed0-87a4-a49ae8b724e3` verified running then GO. Build RWb-SOIR passed 4/4 each phone, 3/3 desktop, 2/2 IWER. Desktop chooser identical and IWER Home one pixel different. Mouse notice shifted by 5 px after 2 seconds. Per bb75, repeat after settling and hand off only if identical.
+
+Account `h5phi`: coder `7df15d58-3947-4209-abcb-3fd30486cfbb` verified running then pushed d7664c0, source menu suite passed. Lead owns `account-{phone,signed,flat,xr,latest}`.
+
+- Problem and symptom: Home → account plate on phone shows utility icons instead of the expected hamburger. `account01.log` lines 38 and 146: `FAIL phone navigation` on Guest and synthetic signed builds.
+- Root cause and evidence: `renderAccountV2` calls `utilityScreen` with null selection. `buildHomeV2Bars` then picks the standard footer, hidden behind the newly extended body. Home still responds through that invisible target. Both routes loaded, so a bad tap or auth failure is unlikely. The initial body-only edit did not change host navigation.
+- Corrective action and verification: assert phone hamburger and no footer in the host fixture, then opt Account into phone navigation without changing the active tab. Repeat Guest and signed entry, scroll, rotation, Home return and wide comparisons. SMS and data bodies remain separate. Installed proof still pending.
+
+## Earlier decision — Dec 25, 9:30 PM ET
 
 Create #2364 is ready for separate integration after Settings. Asked bb75 for GO. On build 36B7AhxJ both phones passed draft edits, reorder, removal and visibility (create03 19/19), Guest sample restrictions and local-only save (create04 20/20). Desktop matched exactly. The strict IWER comparison failed at 11,283 of 1,600,000 changed pixels (0.705%, within 5%). Fresh reviewer `2a4d8ae2-f8db-4df4-a8c1-c4fb9e431283` verified running then GO: rays, reticle and hover only. Installed checks still pending. Camera follow-up lm8tg is #2367.
 
