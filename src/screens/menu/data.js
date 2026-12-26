@@ -231,7 +231,11 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
   install(model);
   const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
   function resize() {
-    if (!removed && !current.matches(model)) install(model);
+    if (removed || current.matches(model)) return;
+    // A resize does not pass through the host's update/alias hook.
+    const names = new Map(current.parts.filter(p => p.controlId).map(p => [p.controlId, p.name]));
+    install(model);
+    for (const p of current.parts) if (names.has(p.controlId)) p.name = names.get(p.controlId);
   }
   phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
