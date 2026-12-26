@@ -42,9 +42,7 @@ export function multiplayerOptionItems({ kit, menu = kit.menu }, { read, setPref
 
 /** Controlled Settings body. Hosts persist each change and update with the resulting snapshot. */
 export function createMultiplayerScreen({ kit, menu = kit.menu }, { model, actions = {} }) {
-  const ctx = { kit, menu }, m = kit.metrics, c = kit.layout.homeCentre;
-  const gap = m.TARGET_GAP, narrow = m.id === 'mobile';
-  const width = c.w, inner = width - 2 * PAD;
+  const ctx = { kit, menu }, phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
   let parts = [], rows = [], offset = 0, stop, removed = false, revealed = false, revealOptions;
   const allowed = s => s.signedIn === true && ['adult', 'teen'].includes(s.ageBand);
   const read = key => typeof model.preferences?.[key] === 'boolean' ? model.preferences[key] : model.ageBand === 'adult';
@@ -56,6 +54,9 @@ export function createMultiplayerScreen({ kit, menu = kit.menu }, { model, actio
   }
   function build() {
     if (!allowed(model)) return;
+    const m = kit.metrics, L = kit.layout, gap = m.TARGET_GAP, narrow = m.id === 'mobile';
+    const c = m.phonePortrait ? { ...L.centre, bottom: L.bottom - L.inset } : L.homeCentre;
+    const width = c.w, inner = width - 2 * PAD;
     const subtitle = model.ageBand === 'teen' ? wrap('Start with everything off. Turn on only what you want to use.', inner, m.TEXT_MIN) : [];
     const top = c.top + (subtitle.length ? 130 + (subtitle.length - 1) * 32 : 96);
     const panel = part(kit, 'multiplayer-panel', c.x, (c.top + c.bottom) / 2, width, c.bottom - c.top, g => {
@@ -88,7 +89,7 @@ export function createMultiplayerScreen({ kit, menu = kit.menu }, { model, actio
       error.panel = panel; parts.push(error); bottom -= h + gap;
     }
     if (total <= bottom - top) { offset = 0; return; }
-    const h = bottom - top - gap - m.TARGET_MIN;
+    const h = bottom - top - (m.phonePortrait ? 0 : gap + m.TARGET_MIN);
     const viewport = { x: c.x - inner / 2, y: top, w: inner, h };
     const moving = new Set(), motions = new Set();
     const places = rows.map(it => { it.scrollViewports = [viewport]; return movingPart(ctx, it, viewport, moving); });
@@ -104,7 +105,7 @@ export function createMultiplayerScreen({ kit, menu = kit.menu }, { model, actio
       });
     }, motions, panel, { axis: 'y', viewports: [viewport], stops: tops.slice(0, limit + 1), owner: panel, depth: rows[0].depth });
     const dx = Math.max(55, (m.TARGET_MIN + gap) / 2);
-    motion.arrows = ['up', 'down'].map((dir, i) => {
+    if (!m.phonePortrait) motion.arrows = ['up', 'down'].map((dir, i) => {
       const it = homeV2Chevron(ctx, `multiplayer-list-${dir}`, c.x + (i ? dx : -dx), bottom - m.TARGET_MIN / 2, dir, false,
         () => { if (!removed && parts.includes(it) && !it.disabled) motion.move(i ? 1 : -1); });
       it.panel = panel; moving.add(it); parts.push(it); return it;
@@ -112,17 +113,21 @@ export function createMultiplayerScreen({ kit, menu = kit.menu }, { model, actio
     motion.reset(offset);
     stop = attachScrollTicker(menu, motions, moving);
   }
+  function rebuild() {
+    clear(); build(); if (revealed) kit.reveal(parts, revealOptions);
+  }
   build();
+  phoneWindow?.addEventListener('resize', rebuild);
   return {
     get parts() { return parts; },
     reveal(options) { if (!removed) { revealed = true; revealOptions = options; kit.reveal(parts, options); } },
     update(next) {
       if (removed) return;
-      const rebuild = allowed(next) !== allowed(model) || next.ageBand !== model.ageBand || !!next.busy !== !!model.busy || !!next.error !== !!model.error;
+      const changed = allowed(next) !== allowed(model) || next.ageBand !== model.ageBand || !!next.busy !== !!model.busy || !!next.error !== !!model.error;
       model = next;
-      if (!rebuild) { rows.forEach(it => it.redraw()); return; }
-      clear(); build(); if (revealed) kit.reveal(parts, revealOptions);
+      if (changed) rebuild();
+      else rows.forEach(it => it.redraw());
     },
-    remove() { if (!removed) { removed = true; clear(); } },
+    remove() { if (!removed) { removed = true; phoneWindow?.removeEventListener('resize', rebuild); clear(); } },
   };
 }
