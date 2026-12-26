@@ -12,14 +12,17 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
   function stopInput() { inputEpoch++; const cleanup = inputCleanup; inputCleanup = null; cleanup?.(); }
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.centre, inner = c.w - 48, half = (inner - m.TARGET_GAP) / 2;
-    const vr = Boolean(menu.xr?.active || s.demoVR), FH = m.TARGET_MIN + 5, pitch = m.TARGET_MIN + m.TARGET_GAP;
+    const vr = Boolean(menu.xr?.active || s.demoVR);
+    const phoneEntry = m.phonePortrait && s.capabilities?.textEntry && !s.capabilities.speech && s.suggestions.length <= 3;
+    const rowH = phoneEntry ? Math.min(120, Math.floor((c.h - 216 - 3 * m.TARGET_GAP) / 4)) : m.TARGET_MIN;
+    const FH = phoneEntry ? rowH : m.TARGET_MIN + 5, pitch = rowH + m.TARGET_GAP;
     const bottomY = c.bottom - 24 - m.TARGET_MIN / 2;
     const roomy = c.top + 547 <= bottomY && c.top + 347 + pitch + m.TARGET_MIN / 2 + m.TARGET_GAP <= c.top + 547 - m.TARGET_MIN / 2;
     // Signup pairs three full-width suggestions with one editable field, not dictation.
     const signup = Boolean(s.capabilities?.textEntry && !s.capabilities.speech && s.suggestions.length <= 3);
-    const fieldY = signup ? c.top + 180 + FH / 2 : roomy ? c.top + 205 : c.top + 130 + FH / 2;
+    const fieldY = signup ? c.top + (m.phonePortrait ? 192 : 180) + FH / 2 : roomy ? c.top + 205 : c.top + 130 + FH / 2;
     const statusY = roomy ? c.top + 272 : fieldY + FH / 2 + 24;
-    const sugY = signup ? fieldY + FH / 2 + m.TARGET_GAP + m.TARGET_MIN / 2
+    const sugY = signup ? fieldY + FH / 2 + m.TARGET_GAP + rowH / 2
       : roomy ? c.top + 347 : statusY + 20 + m.TARGET_GAP + m.TARGET_MIN / 2;
     const actionsY = roomy ? c.top + 547 : Math.min(bottomY, sugY + pitch + m.TARGET_MIN + m.TARGET_GAP);
     const choicesOnly = !s.capabilities?.textEntry && !s.capabilities?.keyboard && !s.capabilities?.speech && !s.name && !s.placeholder;
@@ -57,7 +60,7 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
     const plate = (name, x, y, w, h, draw, onSelect, depth = 1.7) => kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth, draw, onSelect });
     function button(name, x, y, label, icon, onSelect) {
       // Exact secondary onboarding artwork, with actual native input forwarding.
-      return plate(name, x, y, stacked ? inner : half, m.TARGET_MIN, (g, W, H, item) => {
+      return plate(name, x, y, stacked ? inner : half, pitch - m.TARGET_GAP, (g, W, H, item) => {
         rr(g, 0, 0, W, H, Math.min(H / 2, 20)); g.fillStyle = palette.rowFill; g.fill();
         const ink = item.disabled ? palette.disabled : palette.text, text = label();
         let size = m.BODY, showIcon = icon;
@@ -134,8 +137,11 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   install(model);
+  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  function resize() { if (!removed && kit.metrics.phonePortrait && !current.matches(model)) install(model); }
+  phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); } },
-    remove() { if (!removed) { removed = true; try { stopInput(); } finally { current.remove(); } } } };
+    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); model = next; } },
+    remove() { if (!removed) { removed = true; phoneWindow?.removeEventListener('resize', resize); try { stopInput(); } finally { current.remove(); } } } };
 }
