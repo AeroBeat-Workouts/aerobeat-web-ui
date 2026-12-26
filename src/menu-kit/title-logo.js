@@ -63,6 +63,21 @@ export function logoPlacement(layout) {
   return { x, y: bottom - Math.min((band - size) / 2, MAX_LIFT) - size / 2, scale, icon: ICON / 2 - rowW / 2, word: rowW / 2 - WORD_WIDTH / 2 };
 }
 
+/** The start screen has no header or footer, so logo and panel are centred together: how far both move down, design px. */
+const groupShift = (layout) => {
+  const at = logoPlacement(layout), { y, h } = layout.homeCentre;
+  return (layout.top + layout.bottom - (at.y - ICON * at.scale / 2) - (y + h / 2 + PANEL_FRAME_OUTSET)) / 2;
+};
+
+/** The kit for a panel that carries the logo: the same kit, with its centre panel moved to its place in the group. */
+export function titledKit(kit) {
+  return Object.create(kit, { layout: { get() {
+    const layout = kit.layout, by = groupShift(layout);
+    const move = (c) => ({ ...c, y: c.y + by, top: c.top + by, bottom: c.bottom + by });
+    return { ...layout, centre: move(layout.centre), homeCentre: move(layout.homeCentre) };
+  } } });
+}
+
 /** Add the logo above the centre panel. Call update() after a layout change. */
 export function titleLogo(kit) {
   const { pc, menu, ctx } = kit;
@@ -79,11 +94,11 @@ export function titleLogo(kit) {
   let placed = '', removed = false;
   function update() {
     if (removed) return;
-    const to = logoPlacement(kit.layout), key = `${to.x}|${to.y}|${to.scale}`;
+    const to = logoPlacement(kit.layout), y = to.y + groupShift(kit.layout), key = `${to.x}|${y}|${to.scale}`;
     if (key === placed && turn.equals(ctx.cameraRotation)) return;
     placed = key; turn.copy(ctx.cameraRotation);
     const depth = 1.8, px = ctx.pxAt(depth) * to.scale; // The panel's own depth, so both move together as the head moves.
-    root.setPosition(ctx.worldAt(to.x, to.y, depth));
+    root.setPosition(ctx.worldAt(to.x, y, depth));
     root.setRotation(ctx.cameraRotation); root.rotateLocal(TILT, 0, 0);
     root.setLocalScale(px, px, px);
     icon.setLocalPosition(to.icon, 0, 0);
