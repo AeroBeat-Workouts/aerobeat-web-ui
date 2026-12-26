@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createAuthoringScreen, createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createSocialSettingsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen, STATION_IDS, stationResults, stationPreviewModel } from '@aerobeat/web-ui/screens';
+import { createSettingsMultiplayerScreen, createAuthoringScreen, createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createSocialSettingsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen, STATION_IDS, stationResults, stationPreviewModel } from '@aerobeat/web-ui/screens';
 import { radioStations } from '../fixtures/radio-stations.js';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
@@ -4142,9 +4142,59 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(!last.target.disabled);
         last.target.onSelect('click');
         assert.deepEqual(calls, [0, 11]);
+        const live = { uploads: Array.from({ length: 12 }, (_, id) => ({ state: 'failed', title: 'Song', error: 'Offline', id })) };
+        screen.update({ task: 3, live });
+        const failed = find('create-upload-11'), retry = find('create-retry-11');
+        assert.equal(retry.w, phone.layout.centre.w - 48);
+        assert.equal(failed.w, retry.w);
+        assert.ok(retry.y - retry.h / 2 >= failed.y + failed.h / 2 + phone.metrics.TARGET_GAP);
+        for (const p of screen.parts) p.show = p.want = 1;
+        const uploadsPage = api.getScrollRegions(menu).find(r => screen.parts.includes(r.owner));
+        assert.ok(uploadsPage.beginDrag(0) && uploadsPage.dragBy(5000, 16) && uploadsPage.endDrag(120));
+        assert.ok(!retry.target.disabled && !find('create-next'));
         screen.remove(); bars.dispose();
       } finally {
         phone.dispose(); globalThis.innerWidth = innerWidth; globalThis.innerHeight = innerHeight; menu.xr.active = xr;
+      }
+    }
+    {
+      const saved = [globalThis.innerWidth, globalThis.innerHeight, globalThis.window, menu.xr.active];
+      globalThis.window = new EventTarget(); menu.xr.active = false;
+      const achievements = Array.from({ length: 14 }, (_, id) => ({ id, category: `Group ${id}`, title: 'Run', detail: 'One mile' }));
+      const categories = achievements.map(({ category: label }, n) => ({ label, free: [{ id: `icon${n}`, draw() {} }], premium: [] }));
+      try {
+        for (const [create, model, panelName, last] of [
+          [createSettingsAchievementsScreen, { achievements }, 'settings-achievements', 'settings-achievements-13'],
+          [createSettingsMultiplayerScreen, { signedIn: true, ageBand: 'teen', error: true }, 'multiplayer-panel', 'multiplayer-voice'],
+          [createSettingsMultiplayerScreen, { signedIn: true }, 'multiplayer-panel', 'multiplayer-age'],
+          [createIconSelectorScreen, { categories, selected: 'icon0', profile: { name: 'Runner' } }, 'icon-categories', null],
+        ]) {
+          globalThis.innerWidth = 412; globalThis.innerHeight = 810;
+          const kit = api.createKit(menu, pc), screen = create({ kit, menu }, { model, actions: { birthday() {}, setPreference() {}, chooseIcon() {} } });
+          const get = name => screen.parts.find(p => p.name === name);
+          const show = () => { for (const p of screen.parts) p.show = p.want = 1; };
+          try {
+            screen.reveal({ delay: 0 }); show();
+            get('icon-tab-list')?.target.onSelect('click');
+            for (const [w, h] of [[412, 810], [810, 412], [320, 568], [568, 320], [412, 810]]) {
+              globalThis.innerWidth = w; globalThis.innerHeight = h; window.dispatchEvent(new Event('resize')); show();
+              const L = kit.layout, panel = get(panelName);
+              assert.ok(Math.abs(panel.y + panel.h / 2 - L.bottom + L.inset) < .01, `${panelName} bottom at ${w}x${h}`);
+              assert.ok(panel.y - panel.h / 2 >= L.centre.top - .01);
+              assert.ok(!screen.parts.some(p => /-(up|down|page)$/.test(p.name)));
+              const region = api.getScrollRegions(menu).find(r => r.owner === panel);
+              if (region) {
+                assert.ok(region.beginDrag(0)); region.dragBy(10000, 16); region.endDrag(120);
+              }
+              const tail = last ? get(last) : screen.parts.filter(p => p.name.startsWith('icon-category-') && !p.hidden).at(-1);
+              if (!last) assert.equal(painted(tail).text[0].value, 'Group 13');
+              assert.ok(!tail.hidden && !tail.disabled && tail.y + tail.h / 2 <= L.bottom - L.inset + .01, `${panelName} ${w}x${h}`);
+            }
+          } finally { screen.remove(); kit.dispose(); }
+        }
+      } finally {
+        [globalThis.innerWidth, globalThis.innerHeight, globalThis.window, menu.xr.active] = saved;
+        if (saved[2] === undefined) delete globalThis.window;
       }
     }
     const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { dayStreak: null, weekStreak: null, totalHours: null, weekMinutes: null, trendPoints: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
