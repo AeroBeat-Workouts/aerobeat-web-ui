@@ -392,6 +392,8 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     }
     // Opacity is a material property: never repaint a song texture to fade it.
     function fadeRows() {
+      // Phone rows can exceed the viewport. Leave disabled-hit compensation and edge fades to movingPart.
+      if (m.phonePortrait) return;
       for (const { it, i } of rows) it.fade = it.baseFade = clamp((clock$.seconds - (steps[i]?.start ?? SETTLED - .2)) / .2);
     }
     fadeRows();
