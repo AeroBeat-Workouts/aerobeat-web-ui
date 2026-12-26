@@ -315,7 +315,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       const arrived = !holding && stale; stale = holding;
       // Rows that arrive after a wait start at the top, unless they are the rows already shown.
       const changed = arrived && (next.results.length !== snapshot.results.length || next.results.some((item, i) => item.id !== snapshot.results[i].id));
-      const prior = snapshot, reset = !holding && changed || !holding && next.libraryFilter !== prior.libraryFilter || next.proRequired !== prior.proRequired || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
+      const prior = snapshot, reset = changed || (!holding && next.libraryFilter !== prior.libraryFilter) || next.proRequired !== prior.proRequired || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
       if (workspace && ['task', 'page', 'query', 'provider'].some(key => next.draft[key] !== prior.draft[key])) pageOffset = 0;
       snapshot = next; if (reset) { row = 0; requestedRow = -1; }
       const live = kit.layout;
@@ -341,6 +341,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           replace('results', !workspace && !next.libraryFilter ? { ...revealOptions, delay: 0, stagger: 0 } : revealOptions);
         }
         else sections.get('results').refresh();
+        // Same rows are refreshed, not rebuilt, so a reset must also scroll the view back.
+        if (!phone && reset && !next.libraryFilter && !workspace) sections.get('results').grid?.showTop();
         if (phone && submitted) sections.get('results').grid.showResults();
         else if (phone && resized) sections.get('results').grid.reflow();
       }
