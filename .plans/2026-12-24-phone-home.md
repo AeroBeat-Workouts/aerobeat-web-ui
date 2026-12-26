@@ -2,6 +2,13 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
+## Update — Dec 26, 7:14 AM ET
+
+- Installed Latest Guest Daily → Preview passed on `DCFUh1-K`: six complete Daily cards after swipe, Preview of Wild Ride with four songs, no errors (`phone-proof-driver/installed-DCFUh1-K-daily11/`). Sent to 81cf.
+- Pause correction `c37807d` (75% depth for phone portrait body) built with `420fc6e12`. `pause11`: Exit and bottom corners clear on both portrait phones; 320 passed 7/7. 412 passed 5/7: Song 1 moved to Between before the Pause assertions, possibly from cursor dwell over Next. Flat 0.94% and IWER 0.50% from parents. Repeat run `pause12` (two 412 runs) checks whether it recurs. Reviewer `51e86a53` re-review requested.
+- XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
+- Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
+
 ## Current decision — Dec 26, 6:56 AM ET
 
 35d5 is checking the three workout screens separately. Keep Assembly rebases on hold. 81cf owns Latest after the cover cache. Installed Guest on `50a9979+` (`DCFUh1-K`) reached Library from Home at 412×810 DPR2. Recent and all seven choices were visible (`phone-proof-driver/installed-DCFUh1-K-inventory10/4-v2-nav-library.png`). Coordinator reports duration Guest pass. Signed installed checks remain unavailable.
