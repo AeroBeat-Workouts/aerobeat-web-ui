@@ -2,7 +2,13 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 9:05 PM ET
+## Current decision — Dec 25, 9:30 PM ET
+
+Create #2364 is ready for separate integration after Settings. Asked bb75 for GO. On build 36B7AhxJ both phones passed draft edits, reorder, removal and visibility (create03 19/19), Guest sample restrictions and local-only save (create04 20/20). Desktop matched exactly. The strict IWER comparison failed at 11,283 of 1,600,000 changed pixels (0.705%, within 5%). Fresh reviewer `2a4d8ae2-f8db-4df4-a8c1-c4fb9e431283` verified running then GO: rays, reticle and hover only. Installed checks still pending. Camera follow-up lm8tg is #2367.
+
+Welcome `k0lc8` #2368: coder `59672cf6-f5e9-4a74-8743-a2675b4edca8` verified running, pushed UI 79123e2 on a6e7730. Source menu suite passed. Lead owns `welcome-{phone,options,flat,xr,latest}`. Run welcome01 on Chip, inspect initial and expanded choices, Touch notice, Back, rotation and entry to Home. Compare wide views with parent and obtain independent review. Account and Themes follow.
+
+## Earlier decision — Dec 25, 9:05 PM ET
 
 `qa2xc` #2351: bb75 GO after station. Sent 81cf the UI e356c75 handoff. Build D4Xnn6Cy passed 8/8 on each phone including the corrected Themes and Multiplayer age checks, 19/19 detail checks, and zero changed Settings pixels on desktop and emulated Quest. Fresh reviewer `1716db70-b7af-4058-870b-0154db3d7340` verified running then GO. Filed `lm8tg` for short landscape Camera text and an indication of options below the fold. Installed checks await pins.
 
