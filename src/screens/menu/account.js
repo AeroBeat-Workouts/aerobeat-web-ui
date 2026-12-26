@@ -27,7 +27,8 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
     const m = kit.metrics, L = kit.layout, centre = L.homeCentre;
     const { BODY, TEXT_MIN, H2, H3, TARGET_MIN, TARGET_GAP } = m;
     const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2), PAD = 24, ctx = { kit, menu };
-    const width = centre.w;
+    const width = centre.w, phone = m.phonePortrait;
+    const pageBottom = phone && !snapshot.showBack ? L.bottom - L.inset : centre.bottom;
     const inner = width - PAD * 2, left = centre.x - inner / 2;
     let measureCanvas;
     const measure = () => measureCanvas ??= document.createElement('canvas').getContext('2d');
@@ -83,7 +84,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       gate(it, unavailable); return bind(it, () => [unavailable()]);
     }
     const subtitleLines = snapshot.signedIn ? [] : wrap('You are playing as a guest.', inner, TEXT_MIN).slice(0, 2);
-    const top = centre.top + (subtitleLines.length ? 130 + (subtitleLines.length - 1) * 32 : 96), bottom = centre.bottom - PAD;
+    const top = centre.top + (subtitleLines.length ? 130 + (subtitleLines.length - 1) * 32 : 96), bottom = pageBottom - PAD;
     // Same measured page/row/group geometry as the approved Account source.
     const rowItem = index => ({ h: w => rowLayout(w, snapshot.rows[index]).h, make(x, y, w, h) {
       const read = () => snapshot.rows[index];
@@ -151,14 +152,16 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       const total = hs.reduce((a, h) => a + h, 0) + TARGET_GAP * (hs.length - 1);
       let h = bottom - top;
       const scroll = total > h + 0.5;
-      if (scroll) h -= TARGET_GAP + TARGET_MIN;
+      if (scroll && !phone) h -= TARGET_GAP + TARGET_MIN;
       hs.reduce((at, ih) => { tops.push(at); return at + ih + TARGET_GAP; }, 0);
       const parts = items.map((it, i) => it.make(centre.x, top + tops[i] + hs[i] / 2, inner, hs[i]));
       if (!scroll) return;
       let limit = 0; while (limit < items.length - 1 && total - tops[limit] > h + 0.5) limit++;
       const viewport = { x: left, y: top, w: inner, h };
       const places = parts.map(it => { it.scrollViewports = [viewport]; return movingPart(ctx, it, viewport, scrollParts); });
-      const pos = v => { const i = Math.floor(v); return i >= limit ? tops[limit] : tops[i] + (tops[i + 1] - tops[i]) * (v - i); };
+      const stops = tops.slice(0, limit + 1);
+      if (phone) stops[limit] = total - h;
+      const pos = v => { const i = Math.floor(v); return i >= limit ? stops[limit] : stops[i] + (stops[i + 1] - stops[i]) * (v - i); };
       const motion = scrollMotion(menu, 0, limit, n => { offset = n; }, (v, busy) => {
         const start = pos(v);
         parts.forEach((it, i) => {
@@ -166,11 +169,14 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
           places[i](centre.x, top + y + hs[i] / 2, busy);
         });
         applyGates();
-      }, motions, panel, { axis: 'y', viewports: [viewport], stops: tops.slice(0, limit + 1), owner: panel, depth: parts[0]?.depth });
-      const y = top + h + TARGET_GAP + TARGET_MIN / 2;
-      motion.arrows = [chevron(ctx, 'account-list-up', centre.x - 55, y, 'up', false, () => motion.move(-1)),
-        chevron(ctx, 'account-list-down', centre.x + 55, y, 'down', false, () => motion.move(1))];
-      motion.arrows.forEach(it => scrollParts.add(it)); motion.reset(Math.min(limit, offset));
+      }, motions, panel, { axis: 'y', viewports: [viewport], stops, owner: panel, depth: parts[0]?.depth });
+      if (!phone) {
+        const y = top + h + TARGET_GAP + TARGET_MIN / 2;
+        motion.arrows = [chevron(ctx, 'account-list-up', centre.x - 55, y, 'up', false, () => motion.move(-1)),
+          chevron(ctx, 'account-list-down', centre.x + 55, y, 'down', false, () => motion.move(1))];
+        motion.arrows.forEach(it => scrollParts.add(it));
+      }
+      motion.reset(Math.min(limit, offset));
     }
     function remove() {
       if (dead) return; dead = true; stopTick?.();
@@ -178,12 +184,12 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       motions.clear(); scrollParts.clear(); bindings.length = 0; gates.length = 0;
     }
     try {
-      panel = part(kit, 'account-panel', centre.x, centre.y, width, centre.h, g => {
+      panel = part(kit, 'account-panel', centre.x, (centre.top + pageBottom) / 2, width, pageBottom - centre.top, g => {
         tx(g, 'Account', PAD, 66, { size: textWidth('Account', H2) <= inner ? H2 : H3, color: palette.text, max: inner });
         subtitleLines.forEach((line, i) => tx(g, line, PAD, 106 + i * 32, { weight: 400, color: palette.mutedText, max: inner }));
       }, undefined, { v2Centre: true });
       if (!snapshot.signedIn) {
-        pageButton('account-signin', 'Sign in', centre.x, top + 24 + TARGET_MIN / 2, Math.min(inner, 420), actions.signIn, () => snapshot.signInDisabled || !actions.signIn, true);
+        pageButton('account-signin', 'Sign in', centre.x, top + 24 + TARGET_MIN / 2, phone ? inner : Math.min(inner, 420), actions.signIn, () => snapshot.signInDisabled || !actions.signIn, true);
         const lines = wrap(GUEST_NOTE, inner - PAD * 2, BODY), h = 36 + lines.length * BODY * 1.32;
         card('account-guest-note', centre.x, top + 24 + TARGET_MIN + 32 + h / 2, inner, h, g => {
           lines.forEach((line, i) => tx(g, line, PAD, 18 + BODY * 0.95 + i * BODY * 1.32, { size: BODY, weight: 400, max: inner - PAD * 2 }));
