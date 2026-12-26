@@ -10,6 +10,12 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Update — Dec 26, 8:01 AM ET
+
+- Results: fresh reviewer `cfadb716` GO (`phone-proof-driver/review-results04.md`). bb75 GO at 8:00 AM ET: 81cf takes `phone/results-stack` `b2e744c` as its own batch right after Between. Follow-ups `hdygl` (multi-song and modifier Results) and `4lna9` (physical phone check of the workout screens).
+- Tracker revision 322400: Pause, Between and Results local rows all pass; their Latest rows are pending.
+- Next per bb75: signed-only routes on local synthetic fixtures. Read-only inventory worker `f136571f-43eb-4a89-b19c-cb1b3799f187` (verified running) writes `phone-proof-driver/signed-inventory.md` with routes, current style, fixture path and proposed batches.
+
 ## Update — Dec 26, 7:55 AM ET
 
 - Results `results04` on `b2e744c` vs `244938a` (Chip local build): 28/28 checks. Both phones 7/7 with a naturally completed song, swipe in both orientations, Home return, no page errors. Card contrast restored; clipping only inside the swipe region. Desktop 0.00175%, IWER pixel-identical (`phone-proof-driver/results04.md`). Fresh reviewer `cfadb716-2a60-443a-83e4-a0e2a6ffde98` (verified running) writes `phone-proof-driver/review-results04.md`.
