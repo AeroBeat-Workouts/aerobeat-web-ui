@@ -8,6 +8,10 @@ This repository owns product presenters built from named `aero-*` Web Components
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
 
+## Pause on phones
+
+Pause uses the full workout area without menu bars. Song details, four workout actions, both volume controls and Exit fit together without paging.
+
 ## Lobby and Recordings on portrait phones
 
 Recordings uses the same hamburger header. Its active pane spans the full content width and extends to the bottom margin. Unavailable recording actions remain disabled.
