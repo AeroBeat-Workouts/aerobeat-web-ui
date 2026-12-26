@@ -2,7 +2,17 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 11:14 PM ET
+## Current decision — Dec 25, 11:32 PM ET
+
+Continuous webcam input reached the workout in `pause06`. The first two checks ran during the opening countdown, not manual Pause. After rotation, all nine actions appeared. Music changed to 4, Resume counted down and Exit reached Results without page errors. `pause07` waits for gameplay before tapping Pause on both phones and desktop. Prior `pause05` showed qualified input with zero hold progress after interrupting the feed; camera recovery remains unverified.
+
+Between worker settled at 3a0649c on c3920ad. Verified clean tracking and scoped diff. Source checks passed on four sizes across loading, ready, queued and error states. Next: exercise these controls in the build, compare wide views and check Results separately.
+
+### Dec 25, 11:24 PM ET
+
+Pause `amcc4`: `pause04` stayed calibrating through all 24 samples despite measured setup and ready webcam. The separate renderer errors were reported on `l0ort`. `pause05` measures live input qualification, hold time, advancing frames and gameplay safety before changing anything. Between `uvabp` coder `267690e2-2264-4762-ba17-136d70171fba` verified running: convert phone loading/rest/retry only, retain wide views and validate source. Parent owns built checks for `pause` and `between` phone, flat, XR and Latest.
+
+### Dec 25, 11:14 PM ET
 
 Library `7vab9` restacked alone at publisher request: 2135851 on e7e68fc, tree 63e441615484f66f308ad2ecae7ca4cfa4a17556. Validator and diff checks passed. Fresh reviewer `9bfe5107-5fdf-4bc3-863f-87a5c65e1884` verified running then GO: identical range-diff, separate logo checks retained. Sent pin to 81cf. Hold Assembly restacks pending sky decision.
 
