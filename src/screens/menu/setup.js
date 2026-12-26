@@ -61,8 +61,9 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     if (line) lines.push(line); return lines;
   }
   function geometry(s) {
-    const m = kit.metrics, c = kit.layout.homeCentre;
-    const top = c.y - c.h / 2, inner = c.w - 48, gap = m.TARGET_GAP;
+    kit.fitPanel?.(null);
+    const m = kit.metrics; let c = kit.layout.homeCentre;
+    let top = c.y - c.h / 2; const inner = c.w - 48, gap = m.TARGET_GAP;
     const subtitleSize = m.BODY, labelSize = m.H2;
     // Keep the title on one line where a smaller heading size (down to H2) allows it.
     let titleSize = m.H1;
@@ -179,6 +180,10 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
           w: w - 40, h: pillH + statusExtra, pillW, lines: status });
       }
       end = previewTop + previewH;
+    }
+    // On phones the panel ends right below the last option instead of filling the screen.
+    if (kit.fitPanel && m.id === 'mobile' && s.view === 'input' && end + 24 < c.h) {
+      kit.fitPanel(end + 24); c = kit.layout.homeCentre; top = c.y - c.h / 2;
     }
     const scroll = end > c.h - 24 + .5, viewH = Math.max(m.TARGET_MIN, c.h - 48 - (scroll ? m.TARGET_MIN + gap : 0));
     const limit = Math.max(0, end - 24 - viewH), stops = [0];
