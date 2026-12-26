@@ -29,17 +29,20 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
   }
   function describe(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre;
+    // Home supplies a read-only list, unlike the full multi-section Friends screen.
+    const phoneList = m.phonePortrait && (!s.signedIn || (s.section === 'list' && s.sections.length === 1));
+    const panelBottom = phoneList ? L.bottom - L.inset : c.bottom;
     const w = m.id === 'desktop' ? Math.min(s.signedIn ? 1300 : 760, L.width - 2 * L.inset) : c.w;
     const inner = w - PAD * 2, message = !s.signedIn ? 'Sign in to add friends.' : [s.restriction, s.message].filter(Boolean).join(' · ');
     const subtitle = message ? wrapLines(measure, message, inner, { size: m.TEXT_MIN, weight: 400 }).slice(0, 2) : [];
     const contentTop = c.top + (subtitle.length ? 130 + (subtitle.length - 1) * 32 : 96);
-    const top = contentTop + (s.signedIn ? m.TARGET_MIN + m.TARGET_GAP : 24), bottom = c.bottom - PAD;
+    const top = contentTop + (s.signedIn && !phoneList ? m.TARGET_MIN + m.TARGET_GAP : PAD), bottom = panelBottom - PAD;
     const items = [];
     const spec = (name, label, action, args = [], disabled = false, primary = false) => ({ name, label, action, args, disabled, primary });
     const text = (name, lines, fill = true, profileIconId = null) => items.push({ name, kind: 'text', lines, fill, profileIconId, specs: [] });
     const row = (name, person, lines, specs, btnW = 170, reaction = false) => items.push({ name, kind: 'row', profileIconId: person.profileIconId, lines, specs, btnW, reaction, fill: true });
     const buttons = (name, specs, btnW = 320) => items.push({ name, kind: 'buttons', lines: [], specs, btnW });
-    if (!s.signedIn) buttons('signin-row', [spec('friends-signin', 'Sign in', 'guestSignIn', [], s.signInDisabled, true)], 420);
+    if (!s.signedIn) buttons('signin-row', [spec('friends-signin', 'Sign in', 'guestSignIn', [], s.signInDisabled, true)], phoneList ? inner : 420);
     else if (s.section === 'activity' || s.section === 'you') {
       if (s.section === 'activity' && s.summary) text('activity-summary', [line(s.summary, m.BODY, 700)], false);
       if (s.section === 'you') items.push({ name: 'you-streaks', kind: 'progress', specs: [], lines: [], fill: true, progress: s.progress });
@@ -64,8 +67,11 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
     } else if (s.section === 'requests') {
       for (const r of s.requests) row(`req-${r.id}`, r, [line(r.text, m.BODY, 700)], [spec(`req-accept-${r.id}`, 'Accept', 'acceptRequest', [r.id], r.disabled || r.acceptDisabled, true), spec(`req-decline-${r.id}`, 'Decline', 'declineRequest', [r.id], r.disabled || r.declineDisabled)]);
     } else if (s.section === 'list') {
-      for (const f of s.friends) row(`friend-${f.id}`, f, [line(f.handle, m.BODY, 700), ...(f.last ? [line(`played ${f.last}`, m.TEXT_MIN, 400, 'mutedText')] : [])],
-        ['Remove', 'Block', 'Report'].map(label => spec(`friend-${label.toLowerCase()}-${f.id}`, label, `${label.toLowerCase()}Friend`, [f.id], f.disabled || f[`${label.toLowerCase()}Disabled`])), 160);
+      for (const f of s.friends) {
+        const lines = [line(f.handle, m.BODY, 700), ...(f.last ? [line(`played ${f.last}`, m.TEXT_MIN, 400, 'mutedText')] : [])];
+        if (phoneList) text(`friend-${f.id}`, lines, true, f.profileIconId);
+        else row(`friend-${f.id}`, f, lines, ['Remove', 'Block', 'Report'].map(label => spec(`friend-${label.toLowerCase()}-${f.id}`, label, `${label.toLowerCase()}Friend`, [f.id], f.disabled || f[`${label.toLowerCase()}Disabled`])), 160);
+      }
     } else if (s.section === 'referrals') {
       text('friends-referrals', [...(s.referral.title ? [line(s.referral.title, m.BODY, 700, 'highlight')] : []), ...(s.referral.body ? [line(s.referral.body, m.TEXT_MIN)] : [])]);
     }
@@ -86,16 +92,24 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
     total = Math.max(0, total - m.TARGET_GAP);
     const scroll = total > bottom - top + 0.5;
     let h = bottom - top;
-    if (scroll) {
+    if (scroll && !phoneList) {
       h -= m.TARGET_MIN + m.TARGET_GAP;
       let used = 0;
       for (const item of items) { const next = used + (used ? m.TARGET_GAP : 0) + item.h; if (next > h + 0.5) break; used = next; }
       h = Math.min(h, Math.max(Math.min(items[0]?.h ?? 0, h), used));
     }
-    let limit = 0; if (scroll) while (limit < items.length - 1 && total - tops[limit] > h + 0.5) limit++;
+    const stops = [0];
+    if (scroll) {
+      for (const y of tops.slice(1)) {
+        if (phoneList && y >= total - h) break;
+        stops.push(y);
+        if (total - y <= h + 0.5) break;
+      }
+      if (phoneList && stops.at(-1) < total - h) stops.push(total - h);
+    }
     const shape = JSON.stringify([m.id, L.width, L.height, c.x, c.y, c.h, w, top, h, s.signedIn, s.showBack, s.section,
       s.sections.map(t => [t.id, t.label]), items.map(it => [it.name, it.kind, it.h, it.textW, it.specs.map(b => [b.name, b.label])])]);
-    return { m, c, w, inner, contentTop, top, subtitle, items, tops, scroll, h, limit, shape };
+    return { m, c, w, inner, phoneList, panelBottom, contentTop, top, subtitle, items, tops, scroll, h, stops, shape };
   }
   function install(next) {
     const saved = offset; let candidate;
@@ -105,7 +119,8 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
   }
   function buildBody(initial) {
     let snapshot = initial, geo = describe(initial), dead = false, stopTick, motion;
-    const { m, c, w, inner, top, h, tops, scroll, limit } = geo;
+    const { m, c, w, inner, phoneList, panelBottom, top, h, tops, scroll, stops } = geo;
+    const limit = stops.length - 1;
     const before = new Set(kit.items), owned = [], rows = [], controls = [], bodyPaint = [], motions = new Set(), moving = new Set();
     let pagePart;
     const paintKey = item => JSON.stringify([item.lines, item.textLayout, item.value, item.progress, item.profileIconId]);
@@ -133,7 +148,7 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
       controls.push({ it, get }); return it;
     }
     function paint(value = offset, busy = false) {
-      const i = Math.floor(value), pos = value >= limit ? tops[limit] ?? 0 : tops[i] + (tops[i + 1] - tops[i]) * (value - i);
+      const i = Math.floor(value), pos = value >= limit ? stops[limit] : stops[i] + (stops[i + 1] - stops[i]) * (value - i);
       const previous = new Map(controls.map(({ it }) => [it, it.disabled]));
       controls.forEach(({ it, get }) => disableTarget(menu, it, Boolean(blocked(get()))));
       rows.forEach(r => r.place(r.x, r.y - (scroll ? pos : 0), busy));
@@ -145,12 +160,12 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function remove() { if (dead) return; dead = true; stopTick?.(); for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); } motions.clear(); moving.clear(); }
     try {
-      const panel = part(kit, 'friends-panel', c.x, c.y, w, c.h, (g, W) => {
+      const panel = part(kit, 'friends-panel', c.x, (c.top + panelBottom) / 2, w, panelBottom - c.top, (g, W) => {
         T(g, 'Friends', PAD, 66, { size: m.H2, color: palette.text, max: W - PAD * 2 });
         geo.subtitle.forEach((l, i) => T(g, l, PAD, 106 + i * 32, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: inner }));
       }, undefined, { v2Centre: true });
       pagePart = panel;
-      if (initial.signedIn && initial.sections.length) {
+      if (!phoneList && initial.signedIn && initial.sections.length) {
         const sections = initial.sections, ty = geo.contentTop + m.TARGET_MIN / 2;
         const tab = (index, x, width) => actionButton(() => ({ name: `friends-${snapshot.sections[index].id}`, label: snapshot.sections[index].label, action: 'selectSection', args: [snapshot.sections[index].id], disabled: snapshot.sections[index].disabled, selected: snapshot.sections[index].id === snapshot.section }), x, ty, width);
         if (m.id === 'mobile') {
@@ -220,8 +235,8 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
         }
         for (const it of group) { it.panel = panel; it.scrollViewports = [viewport]; rows.push({ it, x: it.x, y: it.y, place: movingPart(ctx, it, viewport, moving) }); }
       });
-      motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paint, motions, panel, { axis: 'y', viewports: [viewport], stops: tops.length ? tops.slice(0, limit + 1) : [0], owner: panel, depth: rows[0]?.it.depth });
-      if (scroll) {
+      motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paint, motions, panel, { axis: 'y', viewports: [viewport], stops, owner: panel, depth: rows[0]?.it.depth });
+      if (scroll && !phoneList) {
         const stride = Math.max(100, m.TARGET_MIN + m.TARGET_GAP), y = top + h + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = [chevron(ctx, `${initial.section}-list-up`, c.x - stride / 2, y, 'up', false, () => motion.move(-1)), chevron(ctx, `${initial.section}-list-down`, c.x + stride / 2, y, 'down', false, () => motion.move(1))];
         motion.arrows.forEach(it => { it.panel = panel; moving.add(it); });
@@ -246,9 +261,18 @@ export function createFriendsScreen({ kit, menu = kit.menu }, { model, actions }
       },
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
+  function resize() {
+    if (!removed && kit.metrics.phonePortrait && !current.matches(model)) install(model);
+  }
   install(model);
+  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); } },
-    remove() { if (!removed) { removed = true; current.remove(); } } };
+    update(next) {
+      if (removed) return;
+      if (current.matches(next)) current.update(next); else install(next);
+      model = next;
+    },
+    remove() { if (!removed) { removed = true; phoneWindow?.removeEventListener('resize', resize); current.remove(); } } };
 }
