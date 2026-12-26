@@ -2,7 +2,13 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 8:30 PM ET
+## Current decision — Dec 25, 8:45 PM ET
+
+`6zlu0` #2363: coder pushed Assembly 2a7fad0f. Shared framing now includes station. Focused source 22 passed; broader local suite missing suppliers and had fixture failures. Chip build `BGb3SfO5` with UI a23ffc5: Radio 12/12 on each phone (scroll to Global, rotate and open menu), Recent 7/7 on 320, flat and IWER each 7/7. XR baseline identical; flat differs 5,838/1,600,000 pixels on the right. Fresh reviewer `e2c5aa4d-640f-4018-9853-47c7429f6e0c` verified running to assess visible difference and phone flows. No installed proof.
+
+`7vab9` Recent 7/7 both phones on 05d52a86 before framing fix. `jm4r9` merges cleanly; sent both separately to 81cf pending final parents. `qa2xc` restacked and pushed e356c75 over Library; resolved README to reflect Recent station support. Next check: Settings on that build including overflow, Camera and Multiplayer.
+
+## Earlier decision — Dec 25, 8:30 PM ET
 
 bb75 approved Library `7vab9` then Time `jm4r9` separately. 81cf owns publication; check Recent station on 05d52a86 with UI a23ffc5, then verify final parents and served builds. Description still waits on Derrick. Radio owner confirmed no phone work underway. Separate `6zlu0` under `cc2kj`: use the shared phone Preview for stations, preserving Tune in, Pro, Now/Next, stats and tile behavior. Check both Recent and Radio entry, rotation and unchanged desktop/IWER. Update relevant docs. Session 35d5 owns tracker keys `station-{phone,flat,xr,latest}`, `description-{phone,flat,xr,latest}` and `duration-{phone,flat,xr,latest}`.
 
