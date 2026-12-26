@@ -8,6 +8,10 @@ This repository owns product presenters built from named `aero-*` Web Components
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
 
+## Lobby on portrait phones
+
+Lobby keeps the hamburger menu at the top. The existing Coming Soon panel fills the space below it down to the bottom margin.
+
 ## Webcam setup on portrait phones
 
 Camera permission and retry buttons use the width of the Welcome rows. The tracking ring expands into available space while keeping the whole camera frame visible. Framing tips and errors use body text. Camera access, readiness and calibration still belong to the host.

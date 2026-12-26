@@ -19,8 +19,12 @@ function constructionHat(g, cx, cy, size) {
  * @param {{model?:{name?:string,title?:string,message?:string,x?:number,y?:number,w?:number,h?:number}, actions?:object}} options
  */
 export function createComingSoonScreen({ kit }, { model = {} } = {}) {
-  const c = kit.layout.centre, { id, H2, BODY } = kit.metrics;
-  const { name = 'coming-soon', x = c.x, y = c.y, w = id === 'mobile' ? 600 : c.w, h = c.h } = model;
+  const L = kit.layout, c = L.centre, { id, H2, BODY, phonePortrait } = kit.metrics;
+  const { name = 'coming-soon', x = c.x } = model;
+  const phoneLobby = phonePortrait && name === 'v2-lobby';
+  const { w = id === 'mobile' && !phoneLobby ? 600 : c.w,
+    h = phoneLobby ? L.bottom - L.inset - c.top : c.h,
+    y = phoneLobby ? c.top + h / 2 : c.y } = model;
   let removed = false;
   const panel = part(kit, `${name}-panel`, x, y, w, h, (g, W, H) => {
     const { title = 'Lobby', message = 'Something new is on the way.' } = model;
