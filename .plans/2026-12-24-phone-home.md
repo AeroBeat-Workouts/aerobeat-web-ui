@@ -2,7 +2,15 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 7:26 PM ET
+## Current decision — Dec 25, 7:40 PM ET
+
+Derrick via bb75 adds `jm4r9` on every device. Problem: VR Time options missing. Evidence and root cause: `search-v2.js:57,68,145` derives options from the visible page and only refreshes that page on selection. A short default page reproduces it without a keyboard; not a VR-only layout problem. No previous fix attempted. Corrective action: keep Any plus all five ranges, query again on selection and apply duration to fresh results. Verify a match absent from the old page, blank and typed text, clearing, paging and stale responses. Unknown: provider range support; prefer existing fresh-fetch path. Coordinate with 5ba9 and da7f. Capture phone, flat and IWER, fresh review and bb75 GO. Tracker keys `duration-{phone,flat,xr,latest}`. This is the second authorized cross-device change.
+
+`hjn6z` #2358 pushed f424576. Before/after running. Library coder finished a23ffc5; source suite passed. Large phone 9/9. Small phone saw its first full tile after scrolling, not before (`lib05.log:117–129`); check clipping and correct the test. Desktop matches exactly; XR parent had page errors, so repeat comparison. Preserve da7f’s later Recent policy independently of phone changes.
+
+Duration coder `eec48b1b-4a4b-409f-bc66-88114f1fb74e` verified running: implement fixed ranges, fresh fetch, guards and regression checks on Assembly phone/jm4r9-time. 5ba9 owns performance only. da7f confirmed no Search overlap. At 320×568 the Daily tile is visibly clipped (`lib05320-phone/daily.png`); it must remain inactive until scrolled into view. The failed assertion expected a live target too early, despite the successful Preview tap after scrolling.
+
+## Earlier decision — Dec 25, 7:26 PM ET
 
 35d5 resumed the same goal after compaction cleared the context limit. Radio shipped as BMOXox38. Use Assembly c05eebf and UI 0918c46 from 81cf. No dependency remains on Radio delivery.
 
