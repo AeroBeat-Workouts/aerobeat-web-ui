@@ -10,6 +10,11 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Update — Dec 26, 7:39 AM ET
+
+- Between: reviewer `77a3639b` GO on `73d0ad5e` (`phone-proof-driver/review-between05.md`). Faint 568×320 header metadata filed as follow-up `q31m5`. Post-fix IWER parity `between06` running.
+- Results: reviewer `8ba43c2c` HOLD (`phone-proof-driver/review-results03.md`): landscape panel uses only 31–34% of the width and the review card looks disabled. Coder `04b7f420-d7be-498f-85b9-4aa04a36e9c0` (verified running) is matching approved sibling landscape width and limiting the fade to the edge on `phone/o6sjr-results`.
+
 ## Update — Dec 26, 7:34 AM ET
 
 - Pause `pause13`: with synthetic hands disabled right after HUD Pause, 412×810 passed 7/7 three times. The earlier 4/7 and 5/7 runs were test-input dwell on Next. Layout GO (reviewer `51e86a53`).
