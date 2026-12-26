@@ -12,7 +12,7 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
 ## Update — Dec 26, 7:39 AM ET
 
-- Between: reviewer `77a3639b` GO on `73d0ad5e` (`phone-proof-driver/review-between05.md`). Faint 568×320 header metadata filed as follow-up `q31m5`. Post-fix IWER parity `between06` running.
+- Between: reviewer `77a3639b` GO on `73d0ad5e` (`phone-proof-driver/review-between05.md`). Faint 568×320 header metadata filed as follow-up `q31m5`. Post-fix IWER `between06` 4/4 both builds, loading and error pixel-identical. Handoff stack `aerobeat-web-ui` `phone/pause-between-stack` `244938ada41ef70798b61b24668cc05552d089a4` (tree `6773333d`) = `c37807d` + both Between commits, range-diff identical, menu-kit validator green. GO requested from bb75 at 7:42 AM ET (message `dc23ac37`).
 - Results: reviewer `8ba43c2c` HOLD (`phone-proof-driver/review-results03.md`): landscape panel uses only 31–34% of the width and the review card looks disabled. Coder `04b7f420-d7be-498f-85b9-4aa04a36e9c0` (verified running) is matching approved sibling landscape width and limiting the fade to the edge on `phone/o6sjr-results`.
 
 ## Update — Dec 26, 7:34 AM ET
