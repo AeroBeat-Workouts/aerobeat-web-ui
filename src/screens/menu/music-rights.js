@@ -79,6 +79,8 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
   }
   function install(next, geo) {
     const saved = offset; let candidate;
+    // A stop from the old phone viewport may now place the heading offscreen.
+    if (geo.m.phonePortrait) offset = 0;
     try { candidate = buildBody(next, geo); if (revealed) candidate.reveal(revealOptions); }
     catch (error) { candidate?.remove(); offset = saved; throw error; }
     const prior = current; current = candidate; prior?.remove();
