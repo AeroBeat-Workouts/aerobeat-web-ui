@@ -5643,6 +5643,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const retained = profile === 'mobile' ? [] : screen.parts.filter(p => p.name.startsWith('preview-mod') || p.name === 'preview-playlist' || p.name.startsWith('preview-song-song:35'));
                 let retainedFacts = retained.map(p => [p, p.root, p.target, registeredSelections.get(p.target), p.x, p.y]);
                 tap(desc); expose35(); assert.equal(get35('preview-description').x, settings.x, '35 full description is CENTER'); assert.ok(settings.hidden && settings.disabled && settingsPart.target.disabled, '35 center scope hides/disables Settings');
+                function checkDescriptionHeader(song) {
+                  const cover = get35(song ? 'preview-description-song-cover' : 'preview-description-cover');
+                  const header = get35(song ? 'preview-description-song-editor-header' : 'preview-description-playlist-header');
+                  assert.ok(cover.x < header.x && cover.y < get35('preview-description-copy-text').y, `35/${profile}: Read More cover at top left`);
+                  assert.ok(painted(header).text.length >= 2, `35/${profile}: Read More includes title and metadata`);
+                }
+                checkDescriptionHeader(false);
                 const count = events.length; settingsSelect('ray'); assert.equal(events.length, count, '35 hidden Settings callback inert');
                 assert.equal(painted(get35('preview-description-copy-text')).text.map(t => t.value).join(' ').replace(/\s+/g, ' ').trim(), description.trim(), '35 full supplied description retained'); same35(); closeOverlay35();
                 assert.ok(get35('preview-workout') === settings, `35/${profile}: description Close retains Settings part identity`); assert.ok(settings.root === settingsRoot); assert.ok(settingsPart.target === settingsTarget); assert.ok(registeredSelections.get(settingsTarget) === settingsSelect); assert.equal(settingsPart.y, settingsY); assert.ok(!settings.hidden, '35 Close restores same Settings');
@@ -5682,7 +5689,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.ok(!screen.parts.some(p => p.name === 'preview-song-reset'), 'Song editor has no Reset target even with the legacy callback supplied');
                 assert.ok(!screen.parts.some(p => painted(p).text.some(t => t.value === 'Reset to playlist settings')), 'Song editor paints no Reset action');
                 assert.ok(!events.some(event => event[0] === 'usePlaylistSettings'), 'Retained legacy callback is never invoked by the editor');
-                const songDescription = seek35('preview-song-description', 'preview-editor'); checkDescription(songDescription); checkModal('song', 'song:35/?'); tap(songDescription); expose35(); checkModal('song-description', 'song:35/?'); assert.equal(get35('preview-description').x, settings.x); closeOverlay35(); checkModal('song', 'song:35/?'); assert.ok(get35('preview-song-editor'));
+                const songDescription = seek35('preview-song-description', 'preview-editor'); checkDescription(songDescription); checkModal('song', 'song:35/?'); tap(songDescription); expose35(); checkModal('song-description', 'song:35/?'); assert.equal(get35('preview-description').x, settings.x); checkDescriptionHeader(true); closeOverlay35(); checkModal('song', 'song:35/?'); assert.ok(get35('preview-song-editor'));
                 tap(seek35('preview-song-report', 'preview-editor')); expose35(); // Song options are optional: absent options keep Report inert.
                 assert.ok(!screen.parts.some(p => p.name === 'preview-report' && !p.target), '35 missing song report options inert');
                 facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, reportOptions: options })) } }); screen.update(facts); tap(seek35('preview-song-report', 'preview-editor')); expose35(); const songReason = seek35('preview-report-option-reason:host/A?', 'preview-report-options'); tap(songReason); event35('reportSong', [facts.playlist.songs[0].id, options[0].id], songReason); assert.ok(screen.parts.includes(songReason)); const oldReason = registeredSelections.get(songReason.target); closeOverlay35(); n = events.length; oldReason('ray'); assert.equal(events.length, n);
