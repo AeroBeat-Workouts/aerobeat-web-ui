@@ -18,6 +18,8 @@ Inventory `phone-proof-driver/signed-inventory.md` (source review of UI `b2e744c
 2. `imfk2` SMS, account data, device privacy (`sms.js`, `data.js`, `device-privacy.js`): `phone/imfk2-account-safety`, coder `b1b402a5-38c7-4b8d-ad96-371c2b9ab8f6`.
 3. `jyk26` Birthday, handle, music rights onboarding: `phone/jyk26-signup`, coder `119b3dc6-d71e-4b43-897d-58ff0f328bc3`.
 
+Fixture worker `e39f8df5-ba4d-4ce2-9f6e-dc705cf541e0` (verified running) builds the reusable `phone-proof-driver/signed-fixture.cjs` and captures old-style screenshots on `b2e744c` (`signed00.md`) to compare the conversions against.
+
 Batch 4 (upload form, achievements, icon, multiplayer shared layouts) waits for these. Fixture: offline interception from `search.cjs` plus synthetic `/v1/me` and `/v1/friends/me` with an adult or teen `ageBand` and Friends enabled, and `/v1/music` with rights accepted. Mocked writes only. Next per batch: Chip local build on both phones with rotation, desktop and IWER parity, fresh review, bb75 GO.
 
 ## Update — Dec 26, 8:01 AM ET
