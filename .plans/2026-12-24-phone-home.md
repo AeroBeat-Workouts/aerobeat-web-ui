@@ -2,7 +2,15 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 8:45 PM ET
+## Current decision — Dec 25, 8:53 PM ET
+
+Derrick approved the playlist/song description via bb75 at 8:51 PM ET. Library, duration, description and station Preview have separate GO handoffs to 81cf. Await final parents and installed Guest checks. Station reviewer e2c5aa4d confirmed the desktop difference was live track metadata only. No authorized signed browser is available for installed Radio; leave this gap open.
+
+Settings `qa2xc`: Guest Sound and Multiplayer age screen opened on both phones. The landscape swipe used portrait coordinates outside the screen (`set05.log`). Retest with viewport-relative input (`set06`) and check details and desktop/IWER parity (`set07`).
+
+Create `8a2qr`: coder `c9503447-e7d3-430f-b2ad-291459cb7497` verified running on phone/8a2qr-create above e356c75. Convert task and draft screens to shared phone navigation and scrolling without changing actions or wide layouts. Lead owns built checks and screenshots for `create-{phone,draft,flat,xr,latest}` in the same tracker. Continue gated inventory in parallel.
+
+## Earlier decision — Dec 25, 8:45 PM ET
 
 `6zlu0` #2363: coder pushed Assembly 2a7fad0f. Shared framing now includes station. Focused source 22 passed; broader local suite missing suppliers and had fixture failures. Chip build `BGb3SfO5` with UI a23ffc5: Radio 12/12 on each phone (scroll to Global, rotate and open menu), Recent 7/7 on 320, flat and IWER each 7/7. XR baseline identical; flat differs 5,838/1,600,000 pixels on the right. Fresh reviewer `e2c5aa4d-640f-4018-9853-47c7429f6e0c` verified running to assess visible difference and phone flows. No installed proof.
 
