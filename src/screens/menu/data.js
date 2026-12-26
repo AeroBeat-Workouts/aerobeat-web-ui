@@ -16,7 +16,10 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
   const offsets = new Map(), measure = document.createElement('canvas').getContext('2d');
   const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.homeCentre, mobile = m.id === 'mobile';
+    const m = kit.metrics, L = kit.layout, centre = L.homeCentre, mobile = m.id === 'mobile';
+    const phone = m.phonePortrait && s.view !== 'more' && s.view !== 'policy';
+    const bottomEdge = L.bottom - L.inset;
+    const c = phone ? { ...centre, bottom: bottomEdge, h: bottomEdge - centre.top, y: (centre.top + bottomEdge) / 2 } : centre;
     const w = c.w;
     const inner = w - PAD * 2, left = c.x - inner / 2;
     measure.font = `700 ${m.H2}px ${FONT}`;
@@ -40,8 +43,8 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
     function list(key, x, y, width, room, nodes) {
       let total = 0;
       const tops = nodes.map((n, i) => { if (i) total += n.gap ?? m.TARGET_GAP; const at = total; total += n.h; return at; });
-      const scroll = total > room + .5;
-      const h = Math.max(1, Math.min(total || 1, room - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0)));
+      const scroll = !phone && total > room + .5;
+      const h = phone ? room : Math.max(1, Math.min(total || 1, room - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0)));
       const limit = Math.max(0, total - h);
       // Item boundaries retain ordinary one-row paging. Extra stops let a long
       // supplied paragraph be read fully without adding another input control.
@@ -82,6 +85,21 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
       const bw = Math.min(520, (inner - m.TARGET_GAP * Math.max(0, controls.length - 1)) / Math.max(1, controls.length));
       const x0 = left + inner - controls.length * bw - Math.max(0, controls.length - 1) * m.TARGET_GAP;
       controls.forEach((node, i) => fixed.push({ node, x: controls.length === 1 ? c.x : x0 + bw / 2 + i * (bw + m.TARGET_GAP), y: actionY, w: bw }));
+    } else if (phone) {
+      const nodes = [];
+      if (s.explanation.length) nodes.push(copy('account-rights-explanation', s.explanation, inner, { fill: true }));
+      if (s.status) nodes.push(copy(s.status.id, [s.status], inner, { align: 'center' }));
+      let edge = bottom;
+      function pin(value, action, primary = false) {
+        if (!value) return;
+        fixed.push({ node: control(value, action, primary), x: c.x, y: edge - m.TARGET_MIN / 2, w: inner });
+        edge -= m.TARGET_MIN + m.TARGET_GAP;
+      }
+      pin(s.done, 'done', true);
+      if (s.view === 'download') pin(s.downloadAgain, 'openDownload');
+      if (s.view === 'delete-review') pin(s.review, 'reviewDeletion');
+      if (s.view === 'delete-confirm') pin(s.confirm, 'confirmDeletion');
+      list('account-rights-list', c.x, top, inner, edge - top, nodes);
     } else {
       const nodes = [];
       if (s.explanation.length) nodes.push(copy('account-rights-explanation', s.explanation, inner, { fill: true }));
@@ -211,8 +229,13 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   install(model);
+  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  function resize() {
+    if (!removed && !current.matches(model)) install(model);
+  }
+  phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); } },
-    remove() { if (!removed) { removed = true; current.remove(); offsets.clear(); } } };
+    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); model = next; } },
+    remove() { if (!removed) { removed = true; phoneWindow?.removeEventListener('resize', resize); current.remove(); offsets.clear(); } } };
 }
