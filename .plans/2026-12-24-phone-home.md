@@ -10,6 +10,11 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Update — Dec 26, 7:44 AM ET
+
+- bb75 GO for Pause then Between as two UI-only batches through 81cf from `phone/pause-between-stack` (`c37807d`, then `244938a`), after the queued phone batches ending with gijye. Assembly rebases still held.
+- Results: coder `04b7f420` measured landscape width already equal to approved Between and Pause (33.8% at 568×320, 30.6% at 810×412); no width change. The dim card came from the phone reveal overwriting scroll-region opacity compensation (45%); fixed in `d4e023f676dcb5fa86b23c9f870ae1ec72120f69`, check red→green. Stacked as `phone/results-stack` `b2e744c8e71c94debb4991d8bcc065d34110d732` (tree `45755347`) on the handoff stack. Worker `52bb3a6f-7989-49aa-86fc-3b1b15c32179` (verified running) runs `results04`. Results stays on HOLD until a fresh re-review and GO.
+
 ## Update — Dec 26, 7:39 AM ET
 
 - Between: reviewer `77a3639b` GO on `73d0ad5e` (`phone-proof-driver/review-between05.md`). Faint 568×320 header metadata filed as follow-up `q31m5`. Post-fix IWER `between06` 4/4 both builds, loading and error pixel-identical. Handoff stack `aerobeat-web-ui` `phone/pause-between-stack` `244938ada41ef70798b61b24668cc05552d089a4` (tree `6773333d`) = `c37807d` + both Between commits, range-diff identical, menu-kit validator green. GO requested from bb75 at 7:42 AM ET (message `dc23ac37`).
