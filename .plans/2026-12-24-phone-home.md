@@ -2,7 +2,15 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 8:02 PM ET
+## Current decision — Dec 25, 8:22 PM ET
+
+`hjn6z` #2358: 2e55c18 + c05eebf (`BiBWkwm1`) passed 23 Preview tests and 48/48 built checks. Reviewer `4f0e7df7-46a6-401a-96d2-36cd2fb1d4e0` found no actionable issue. Phones rotate between the two routes; wide checks cover the direct transition. Sent all six before/after pairs to bb75 (`phone-proof-driver/hjn6z-review`). Hold for Derrick's visual OK via bb75, not a release authorization.
+
+`jm4r9` #2362: `Ms0fS5kM` 27/27 built interactions on four profiles (`dur01` plus `dur02320`). Initial small-phone clear hid the Search field above the viewport; swiping back before folding fixed the test. Reviewer `10248d05-9251-4d28-befa-873f338ca963` confirmed all choices visible and 35-minute result fetched, noted redundant desktop hover tip. Typed tests on flat and phones, blank selection and clear via IWER rays. Additional catalog playlist check `dur03` passed 13/13 on Moto and IWER, including a 6:40 playlist found through 5–15. Requested bb75 GO.
+
+`7vab9` #2350: Guest review passed. Paid fixture authenticated during setup but could not advance past Touch even after a delay (`radio06`, `radio07`); sign-in from Home (`radio08`) passed 8/8 on both phones, including control-only Recent and station Preview entry. Requested bb75 GO. Separate issue for `cc2kj`: `radio08320-phone/preview.png` shows tiny station Preview, asked da7f about ownership. No installed claims.
+
+## Earlier decision — Dec 25, 8:02 PM ET
 
 - `7vab9` #2350: `library06.log` 9/9 on both phones, including the clipped tile and tap after scrolling. `parity06.log` 39 Radio tests passed and the parent and candidate now match exactly on desktop and IWER without page errors. Fresh reviewer `c572f030-a25f-4a73-bd12-aa0398c2d742` verified running. Paid Radio and Recent checks queued (`radio06`).
 - `hjn6z` #2358: reject f424576. Both phones passed, but `desc04.log:1067,1156,1343,1437` and desktop/IWER screenshots show playlist copy missing and song header out of view. The oversized text row did not fit the whole-row layout; the previous scroll offset survived reopening. Worker `68e25aa9-7ec4-4be1-b0f8-5c9babd788de` pushed 2e55c18 to use the available room and reset description scroll. Rebuild and four profiles running (`desc05`). Verify visible text and headers, paging, dismissal and opening the other route.
