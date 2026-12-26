@@ -10,6 +10,10 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Update — Dec 26, 7:55 AM ET
+
+- Results `results04` on `b2e744c` vs `244938a` (Chip local build): 28/28 checks. Both phones 7/7 with a naturally completed song, swipe in both orientations, Home return, no page errors. Card contrast restored; clipping only inside the swipe region. Desktop 0.00175%, IWER pixel-identical (`phone-proof-driver/results04.md`). Fresh reviewer `cfadb716-2a60-443a-83e4-a0e2a6ffde98` (verified running) writes `phone-proof-driver/review-results04.md`.
+
 ## Update — Dec 26, 7:44 AM ET
 
 - bb75 GO for Pause then Between as two UI-only batches through 81cf from `phone/pause-between-stack` (`c37807d`, then `244938a`), after the queued phone batches ending with gijye. Assembly rebases still held.
