@@ -33,7 +33,9 @@ function createSummaryScreen({ kit, menu = kit.menu }, { model, actions }) {
   let current, removed = false, revealed = false, revealOptions, offset = 0;
   const measure = document.createElement('canvas').getContext('2d');
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.centre;
+    const m = kit.metrics, L = kit.layout;
+    const c = m.phonePortrait ? { ...L.centre, top: L.top + L.inset, bottom: L.bottom - L.inset,
+      y: L.top + L.height / 2, h: L.height - 2 * L.inset } : L.centre;
     const cap = 900;
     const w = m.id === 'mobile' ? c.w : Math.min(cap, L.width - 2 * L.inset, m.id === 'vr' ? c.w : cap);
     const inner = w - 2 * PAD, nodes = [], controls = [];
@@ -81,21 +83,28 @@ function createSummaryScreen({ kit, menu = kit.menu }, { model, actions }) {
     copy('results-account', s.accountLine, Math.max(30, m.BODY), 700, 'highlight', 54, 42);
     copy('results-friend', s.friendLine, m.TEXT_MIN, 400, 'text');
     if (nodes.length > accountStart) nodes[accountStart].gap = 12;
-    const buttonW = (inner - PAD) / 2;
+    const buttonW = m.phonePortrait ? inner : (inner - PAD) / 2;
     for (const key of s.home ? ['home', 'playAgain'] : ['playAgain']) {
       const capability = s[key], label = capability.label ?? (key === 'home' ? 'Home' : 'Play again');
       const ink = lines(label, buttonW - 80, m.BODY, 700);
       controls.push({ key, label, lines: ink, w: buttonW, h: Math.max(m.TARGET_MIN, ink.length * m.BODY * 1.25 + 24) });
     }
-    const footerH = Math.max(...controls.map(control => control.h));
-    controls.forEach((control, i) => { control.h = footerH; control.x = controls.length === 1 ? c.x : c.x + (i ? 1 : -1) * (buttonW + PAD) / 2; control.y = c.bottom - PAD - footerH / 2; });
+    const footerH = m.phonePortrait ? controls.reduce((h, b) => h + b.h, 0) + (controls.length - 1) * m.TARGET_GAP
+      : Math.max(...controls.map(control => control.h));
+    let y = c.bottom - PAD - footerH;
+    controls.forEach((control, i) => {
+      if (!m.phonePortrait) control.h = footerH;
+      control.x = m.phonePortrait || controls.length === 1 ? c.x : c.x + (i ? 1 : -1) * (buttonW + PAD) / 2;
+      control.y = y + control.h / 2;
+      if (m.phonePortrait) y += control.h + m.TARGET_GAP;
+    });
     const top = c.top + PAD, bottom = c.bottom - PAD - footerH - m.TARGET_GAP;
     let total = 0;
     const tops = nodes.map((node, i) => {
       if (i) total += nodes[i - 1].gap ?? 0;
       const at = total; total += node.h; return at;
     });
-    const room = bottom - top, scroll = total > room + .5;
+    const room = bottom - top, scroll = !m.phonePortrait && total > room + .5;
     const h = Math.max(1, Math.min(total || 1, room - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0)));
     const limit = Math.max(0, total - h), stops = [0];
     // Intermediate stops keep even a single unusually long supplied cell fully readable.
