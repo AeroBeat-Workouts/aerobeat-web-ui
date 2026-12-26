@@ -636,31 +636,43 @@ void main() {
     if (disposed) throw new Error('Cannot add parts to a disposed menu kit');
     // Native mesh geometry is the hit region; leave informational parts unchanged.
     if (o.onSelect) o = { ...o, w: Math.max(metrics().TARGET_MIN, o.w), h: Math.max(metrics().TARGET_MIN, o.h ?? o.w) };
-    const it = { ...o, renderSequence: nextId, key: o.name ?? null, id: `${o.name ?? 'ml-' + o.kind}#${nextId++}`, show: 0, want: 1, hoverAmt: 0, armSm: 0, flash: 0, mats: [], glassMats: [], renders: [], texs: [], alive: true };
+    const reused = strip(o), renderSequence = nextId++;
+    const it = Object.assign(reused ?? {}, { ...o, renderSequence, key: o.name ?? null, id: `${o.name ?? 'ml-' + o.kind}#${renderSequence}`,
+      show: 0, want: 1, hoverAmt: 0, armSm: 0, flash: 0, glassMats: [], texs: [], alive: true });
+    if (!reused) Object.assign(it, { mats: [], renders: [] });
     const depth = o.depth ?? 1.75, px = ctx.pxAt(depth);
     // Existing movers and camera fitting must use the actual rendered plane.
     it.depth = depth;
     it.px = px;
-    const root = new pc.Entity(it.id); (o.worldParent ?? menu.app.root).addChild(root);
+    const root = reused?.root ?? new pc.Entity(it.id);
+    if (reused) root.name = it.id; else (o.worldParent ?? menu.app.root).addChild(root);
     it.root = root;
     if (!o.worldParent) {
       it.base = ctx.worldAt(o.x, o.y, depth);
       root.setPosition(it.base); root.setRotation(ctx.cameraRotation); root.setLocalScale(px, px, px);
     }
-    const inner = new pc.Entity('inner'); root.addChild(inner); it.inner = inner;
+    const inner = reused?.inner ?? new pc.Entity('inner');
+    if (reused) inner.setLocalScale(1, 1, 1); else root.addChild(inner);
+    it.inner = inner;
     const order = o.order ?? (o.kind === 'panel' || o.kind === 'plate' ? 150 : 160);
     const w = o.w, h = o.h ?? o.w;
     it.canvasSize = [w, h];
     const plateW = o.kind === 'bubble' ? w * 0.86 : o.kind === 'ring' ? w * 0.7 : w;
     const plateH = o.kind === 'bubble' ? w * 0.86 : o.kind === 'ring' ? w * 0.7 : h;
     it.plateSize = [plateW, plateH];
-    const plate = new pc.Entity('plate'); inner.addChild(plate);
-    it.plateMat = o.videoTexture ? material('video-face', VIDEO_PANEL_FS, { params: {
+    const plate = reused?.plate ?? new pc.Entity('plate');
+    if (reused) plate.setLocalPosition(0, 0, 0);
+    else {
+      inner.addChild(plate);
+      it.plateMat = o.videoTexture ? material('video-face', VIDEO_PANEL_FS, { params: {
       uVideo: o.videoTexture, uFrameSize: it.plateSize, uInset: 0, uContentRadius: VIDEO_PANEL.contentRadius, uSink: 1,
     } }) : texMat(o.sparkle, o.sweep);
-    it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
-    partRender(it, plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
+      it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
+      partRender(it, plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
+    }
+    if (reused) for (const row of it.renders) row.order = o.corner ? order + 2 : order;
     plate.setLocalScale(plateW, plateH, 1); it.plate = plate;
+    if (reused && it.shaderCrop) it.nativePlateMat.setParameter('uSize', it.plateSize);
     if (o.kind === 'panel' || o.kind === 'pill') {
       const pad = o.kind === 'panel' ? PANEL_FRAME_OUTSET : 6, r = o.kind === 'panel' ? 12 : Math.min((h + 2 * pad) / 2, (w + 2 * pad) / 2), hz = o.kind === 'panel' ? 12 : r;
       const gm = glass(o.kind === 'panel' ? 0.05 : 0.06, 1); it.glassMats.push(gm); it.mats.push(gm);
@@ -948,6 +960,43 @@ void main() {
       if (member !== it && member.revealPanel === it) remove(member);
     }
   }
+  function dropTarget(it) {
+    if (!it.target) return;
+    if (menu.removeTarget) menu.removeTarget(it.id);
+    else { const h = menu.hands.targets.find((t) => t.name === it.id); if (h) { h.disabled = true; menu.hands.targets.splice(menu.hands.targets.indexOf(h), 1); } }
+  }
+  // 806ya: plates a screen is replacing, by name, for add() to take over.
+  let spares = null;
+  /** Build with `parts` on offer: add() updates a same-named pooled plate in place
+   * (entities and materials stay; everything else starts as new). Parts not taken are
+   * left for the caller to remove. A taken part gets a new renderSequence.
+   */
+  function reuse(parts, build) {
+    const previous = spares;
+    spares = new Map();
+    for (const it of parts) if (it.pooled && it.kind === 'plate' && it.alive && !it.removing && it.key && !spares.has(it.key)) {
+      spares.set(it.key, it); items.delete(it);
+    }
+    try { return build(); } finally {
+      for (const it of spares.values()) items.add(it);
+      spares = previous;
+    }
+  }
+  /** Empty a spare back to a newly added part, keeping its entities and materials. */
+  function strip(o) {
+    const spare = spares?.get(o.name);
+    if (!spare || !o.pooled || o.kind !== 'plate' || o.worldParent || o.sparkle || o.sweep || o.videoTexture
+      || spare.sparkle || spare.sweep || spare.videoTexture || Boolean(spare.cropInShader) !== Boolean(o.cropInShader)
+      || Boolean(spare.noMat) !== Boolean(o.noMat)) return null;
+    spares.delete(o.name);
+    inputParts?.delete(spare); // A modal's allow-list named the old part, not this one.
+    dropTarget(spare); spare.dropFrames(); spare.tex?.destroy(); giveCanvas(spare.canvas);
+    spare.nativePlateMat.setParameter('uTex', null);
+    spare.coverMat?.setParameter('uCover', null); spare.coverMat?.setParameter('uTex', null);
+    const { root, inner, plate, mats, renders, nativePlateMat, coverMat, shaderCrop } = spare;
+    for (const key of Object.keys(spare)) delete spare[key];
+    return Object.assign(spare, { root, inner, plate, mats, renders, nativePlateMat, coverMat, shaderCrop });
+  }
   function destroy(it) {
     if (!it.alive) return;
     it.alive = false; items.delete(it);
@@ -955,10 +1004,7 @@ void main() {
     it.root.destroy(); it.dropFrames(); it.tex?.destroy();
     if (it.pooled) { giveCanvas(it.canvas); it.canvas = null; }
     for (const m of it.mats) m.destroy();
-    if (it.target) {
-      if (menu.removeTarget) menu.removeTarget(it.id);
-      else { const h = menu.hands.targets.find((t) => t.name === it.id); if (h) { h.disabled = true; menu.hands.targets.splice(menu.hands.targets.indexOf(h), 1); } }
-    }
+    dropTarget(it);
   }
 
   // Only a change in rendered eligibility may release a native mute. A normal
@@ -1084,7 +1130,7 @@ void main() {
   globalThis.__mlTextBounds = textBounds;
 
   return {
-    ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, recycle, items, textBounds,
+    ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, recycle, reuse, items, textBounds,
     /** A screen leaving: its parts stop pooling and the spare canvases are freed. */
     releaseCanvases(parts = []) { for (const it of parts) it.pooled = false; dropCanvases(); },
     limitInputTo(parts) {

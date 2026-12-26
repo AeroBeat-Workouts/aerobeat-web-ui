@@ -15,7 +15,7 @@ export async function createHarness(root = fileURLToPath(new URL('..', import.me
   const { bindMenuTheme } = await load('src/menu-kit/theme-bindings.js');
   const { createKit } = await load('src/menu-kit/kit.js');
   const { createSearchScreen } = await load('src/screens/menu/search.js');
-  const counts = { canvases: 0, parts: 0, textures: 0, paints: 0 };
+  const counts = { canvases: 0, parts: 0, entities: 0, materials: 0, textures: 0, paints: 0 };
   const made = [];
   const context = new Proxy({ canvas: null, measureText: v => ({ width: String(v).length * 8 }),
     createLinearGradient: () => ({ addColorStop() {} }) },
@@ -29,7 +29,7 @@ export async function createHarness(root = fileURLToPath(new URL('..', import.me
     made.push(c); return c;
   } });
   class Entity {
-    constructor() { this.node = new GraphNode(); }
+    constructor() { counts.entities++; this.node = new GraphNode(); }
     addChild(c) { this.node.addChild(c.node); }
     setPosition(...v) { this.node.setPosition(...v); }
     getPosition() { return this.node.getPosition(); }
@@ -42,7 +42,7 @@ export async function createHarness(root = fileURLToPath(new URL('..', import.me
     destroy() {}
   }
   const mesh = () => ({ refCount: 0, incRefCount() {}, decRefCount() {}, destroy() {} });
-  class ShaderMaterial { setParameter() {} getParameter() {} update() {} destroy() {} }
+  class ShaderMaterial { constructor() { counts.materials++; } setParameter() {} getParameter() {} update() {} destroy() {} }
   let layerId = 1;
   class Layer { constructor(o) { Object.assign(this, o); this.id = layerId++; } }
   const pc = { Entity, Vec3, Mat4, ShaderMaterial, Layer, Color: class { fromString() { return this; } },

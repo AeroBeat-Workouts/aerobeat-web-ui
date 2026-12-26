@@ -34,3 +34,23 @@ test('leaving the screen empties the canvas pool', async () => {
   assert.ok(h.made.some(c => c.width === 0), 'Spare canvases are released');
   h.kit.dispose();
 });
+
+test('desktop Search updates its plates in place; no plate keeps stale state', async () => {
+  const h = await createHarness();
+  const screen = h.screen(h.model('a'));
+  const named = () => new Map(screen.parts.map(it => [it.name, it]));
+  const before = named(), roots = new Map([...before].map(([name, it]) => [name, it.root]));
+  const targets = h.menu.hands.targets.length, oldId = before.get('search-result-0').id;
+  screen.update(h.model('b', { rows: 8 })); h.tick(40);
+  const after = named();
+  for (const name of ['search-result-0', 'search-result-7', 'search-radio-0', 'search-field', 'search-tab-tag']) {
+    assert.equal(after.get(name).root, roots.get(name), `${name} keeps its entity`);
+  }
+  assert.notEqual(after.get('search-result-0').id, oldId, 'A taken-over tile has a new native target id');
+  assert.equal(after.get('search-result-0').readPlaylist().name, 'b song 0');
+  assert.equal(after.has('search-result-8'), false);
+  assert.equal(h.menu.hands.targets.length, targets - 4, 'Dropped tiles lose their targets, taken ones are registered once');
+  assert.equal(h.menu.hands.targets.filter(t => t.name.startsWith('search-result-')).length, 8);
+  screen.remove(); h.tick(40); h.kit.dispose();
+  assert.equal(h.live.size, 0); assert.equal(h.menu.hands.targets.length, 0);
+});

@@ -48,7 +48,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     const columns = L.columns([500, 1020]);
     const { x, w } = narrow ? { x: 800, w: L.centre.w } : columns[area === 'filters' ? 0 : 1];
     const width = w - 2 * pad, stroke = n => strokeWidth(n, m);
-    let dead = false, paint, dispose, rebuildOptions, owned;
+    let dead = false, paint, dispose, rebuildOptions, owned, born;
     const collect = () => [...kit.items].filter(it => !before.has(it) && !it.keep);
     function plate(name, cx, y, W, draw, select, disabled, values, extra = {}) {
       const it = part(kit, name, cx, y, W, hit, draw, select && ((p, input) => {
@@ -170,12 +170,15 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       rebuildOptions = () => {
         const at = offset; // Cancelling a scroll in flight must not replace the requested offset.
         dispose?.(); dispose = paint = undefined; offset = at;
-        for (const it of owned.splice(head.parts)) { disableTarget(menu, it, true); kit.remove(it); }
+        const rows = owned.splice(head.parts);
         bindings.length = head.bindings;
-        const kept = new Set(kit.items);
-        options();
-        const added = [...kit.items].filter(it => !kept.has(it) && !it.keep);
+        const added = reusing(rows.map(it => [it, it.renderSequence]), () => {
+          const kept = new Set(kit.items);
+          options();
+          return [...kit.items].filter(it => !kept.has(it) && !it.keep);
+        });
         owned.push(...added);
+        for (const it of added) born.set(it, it.renderSequence);
         refresh();
         return added;
       };
@@ -295,14 +298,27 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       refresh();
     } catch (error) { dispose?.(); for (const it of collect()) kit.remove(it); throw error; }
     owned = collect();
-    return { parts: owned, refresh, ownerPanel, prefix, grid, placeBindings, rebuildOptions, remove() {
-      dead = true; dispose?.();
-      for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
+    born = new Map(owned.map(it => [it, it.renderSequence]));
+    function stop() { dead = true; dispose?.(); dispose = undefined; }
+    return { parts: owned, refresh, ownerPanel, prefix, grid, placeBindings, rebuildOptions, stop, remove() {
+      stop();
+      for (const it of owned) {
+        // A later section may have taken this part over.
+        if (born.has(it) && born.get(it) !== it.renderSequence) continue;
+        disableTarget(menu, it, true); kit.remove(it);
+      }
     } };
   }
+  // Offer `rows` ([part, renderSequence]) to build(); remove whichever it did not take over.
+  function reusing(rows, build) {
+    const result = kit.reuse ? kit.reuse(rows.map(([it]) => it), build) : build();
+    for (const [it, born] of rows) if (it.renderSequence === born) { disableTarget(menu, it, true); kit.remove(it); }
+    return result;
+  }
+  // Only desktop and VR Search update in place; phone, Library and Create rebuild as before.
+  const inPlace = () => !phone && !workspace && !snapshot.libraryFilter && filter !== 'library';
   // What the field and tabs are built from. Option rows always come from the live model.
-  const columnKey = area => area === 'filters' && !phone && !workspace && !snapshot.libraryFilter && filter !== 'library'
-    ? JSON.stringify([kit.metrics.id, kit.layout]) : null;
+  const columnKey = area => area === 'filters' && inPlace() ? JSON.stringify([kit.metrics.id, kit.layout]) : null;
   function replace(area, reveal = revealOptions) {
     const key = columnKey(area), old = sections.get(area);
     // Only the new rows reveal: the kept field and tabs stay on screen.
@@ -313,8 +329,15 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     }
     // Before building: parts that paint during the build can already take these.
     kit.recycle?.(old?.parts);
-    const next = kit.batch(() => build(area));
-    next.key = key;
+    const reuses = inPlace();
+    let next;
+    if (old && reuses && old.reuses) {
+      // End the old input first, without letting it overwrite the positions to restore.
+      const at = [row, offset, pageOffset];
+      old.stop(); [row, offset, pageOffset] = at;
+      next = kit.batch(() => reusing(old.parts.map(it => [it, it.renderSequence]), () => build(area)));
+    } else next = kit.batch(() => build(area));
+    next.key = key; next.reuses = reuses;
     sections.set(area, next); old?.remove();
     if (revealed) kit.reveal(next.parts, reveal);
   }
