@@ -83,7 +83,11 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
     if (initial.resumeCountdown) return buildCountdown(initial.resumeCountdown, initialGeometry);
     let snapshot = initial, geo = initialGeometry, dead = false, stopTick, panel, motion;
     const before = new Set(kit.items), owned = [], bindings = [], moving = new Set(), motions = new Set();
-    const ctx = { kit, menu }, m = geo.m, { TARGET_MIN: target, TEXT_MIN: min, BODY } = m;
+    const m = geo.m, { TARGET_MIN: target, TEXT_MIN: min, BODY } = m;
+    // Full-height Pause intersects the ocean at normal menu depth. Bring all
+    // layers and hit planes forward together; the kit scales pixels by depth.
+    const bodyKit = m.phonePortrait ? { ...kit, add: spec => kit.add({ ...spec, depth: spec.depth * .75 }) } : kit;
+    const ctx = { kit: bodyKit, menu };
     const viewport = { x: geo.x - geo.w / 2 + INNER, y: geo.top + geo.start, w: geo.w - INNER * 2, h: geo.viewportH };
     const blocked = (action, channel) => {
       if (snapshot.busy !== false || snapshot.disabled !== false || !actions[action]) return true;
@@ -103,11 +107,11 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
       bindings.push(b); return it;
     }
     function plate(name, x, localTop, w, h, draw, read, depth = 1.7) {
-      return bind(kit.add({ kind: 'plate', noMat: true, name, x, y: geo.top + localTop + h / 2, w, h, depth, draw }), read);
+      return bind(bodyKit.add({ kind: 'plate', noMat: true, name, x, y: geo.top + localTop + h / 2, w, h, depth, draw }), read);
     }
     function control(action, name, icon, x, localTop, w, fixed = false) {
       const read = () => { const c = snapshot.controls[action]; return [c.label, c.enabled, c.disabled]; };
-      const it = kit.add({ kind: 'plate', noMat: true, name, label: snapshot.controls[action].label, x, y: geo.top + localTop + geo.controlH / 2, w, h: geo.controlH, depth: 1.69,
+      const it = bodyKit.add({ kind: 'plate', noMat: true, name, label: snapshot.controls[action].label, x, y: geo.top + localTop + geo.controlH / 2, w, h: geo.controlH, depth: 1.69,
         disabled: blocked(action), onSelect: select(action), draw: (g, W, H, item) => {
           const primary = action === 'resume', ink = item.disabled ? palette.disabled : primary ? palette.ctaText : palette.text;
           if (primary) item.fade = item.disabled ? 1 / .45 : 1;
@@ -128,7 +132,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
       moving.clear(); motions.clear(); bindings.length = 0;
     }
     try {
-      panel = part(kit, 'pause-panel', geo.x, geo.y, geo.w, geo.h, (g, W) => {
+      panel = part(bodyKit, 'pause-panel', geo.x, geo.y, geo.w, geo.h, (g, W) => {
         g.fillStyle = palette.divider; g.fillRect(INNER, geo.divider, W - INNER * 2, 1.5);
       }, undefined, { v2Centre: true });
       plate('pause-header', geo.x, 25, geo.w - INNER * 2, 65, (g, W) => {
