@@ -4,13 +4,14 @@ import { part, text, rr, check, palette, panelSwitcher, NARROW, INNER, movingPar
 import { paintAvatarIcon } from './avatar-art.js';
 
 export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { model }) {
-  const ctx = { kit, menu }, m = kit.metrics, L = kit.layout, c = L.centre;
-  const mobile = m.id === 'mobile', gap = m.TARGET_GAP, hit = m.TARGET_MIN;
-  const [left, wide] = mobile ? [c, c] : L.columns([400, 1120]);
-  const top = mobile ? c.top + NARROW.sectionH + c.top - L.headerY - L.headerH / 2 : c.top;
+  const ctx = { kit, menu }, phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
   let selected = 'all', tab = 'rows', current, shown = false, removed = false, options;
 
   function build({ achievements }) {
+    const m = kit.metrics, L = kit.layout, mobile = m.id === 'mobile', gap = m.TARGET_GAP, hit = m.TARGET_MIN;
+    const c = m.phonePortrait ? { ...L.centre, bottom: L.bottom - L.inset } : L.centre;
+    const [left, wide] = mobile ? [c, c] : L.columns([400, 1120]);
+    const top = mobile ? c.top + NARROW.sectionH + c.top - L.headerY - L.headerH / 2 : c.top;
     const categories = [{ key: 'all', label: 'All', rows: achievements }];
     const names = new Set(achievements.map(a => a.category).filter(Boolean));
     for (const name of names) categories.push({ key: `category:${name}`, label: name, rows: achievements.filter(a => a.category === name) });
@@ -33,7 +34,8 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
       const inner = w - 2 * INNER, start = top + INNER + hit + gap, pitch = height + gap;
       const room = c.bottom - INNER - start + gap;
       const scroll = entries.length * pitch > room;
-      const count = scroll ? Math.max(1, Math.floor((room - hit - gap) / pitch)) : entries.length;
+      const count = !scroll ? entries.length : m.phonePortrait ? room / pitch
+        : Math.max(1, Math.floor((room - hit - gap) / pitch));
       const viewport = { x: x - inner / 2, y: start, w: inner, h: count * pitch - gap };
       const panel = part(kit, id, x, (top + c.bottom) / 2, w, c.bottom - top, (g, W) => {
         text(g, title, INNER, INNER + hit / 2 + m.H2 * .36, { size: m.H2, color: palette.text, max: inner });
@@ -57,14 +59,17 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
             if (phase !== next) { phase = next; row.redraw(); }
           });
         }
-        if (scroll) return movingPart(ctx, row, viewport, moving);
+        if (scroll) {
+          row.scrollViewports = [viewport];
+          return movingPart(ctx, row, viewport, moving);
+        }
       });
       if (!scroll) return;
       const motion = scrollMotion(menu, 0, entries.length - count, () => {}, (value, busy) => {
         places.forEach((place, i) => place(x, start + height / 2 + pitch * (i - value), busy));
       }, motions, panel, { axis: 'y', viewports: [viewport], pixelsPerUnit: pitch, owner: panel, depth: 1.72 });
       const stride = Math.max(100, hit + gap), y = c.bottom - INNER - hit / 2;
-      motion.arrows = ['up', 'down'].map((dir, i) => {
+      if (!m.phonePortrait) motion.arrows = ['up', 'down'].map((dir, i) => {
         const arrow = homeV2Chevron(ctx, `${id}-${dir}`, x + (i - .5) * stride, y, dir, false, () => {
           if (!dead && !removed) motion.move(i ? 1 : -1);
         });
@@ -109,11 +114,13 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
     const previous = current;
     current = build(next); model = next; previous?.remove();
   }
+  const resize = () => install(model);
   install(model);
+  phoneWindow?.addEventListener('resize', resize);
   return {
     get parts() { return current.parts; },
     reveal(opts) { if (!removed) { shown = true; options = opts; kit.reveal(current.parts, opts); } },
     update: install,
-    remove() { if (!removed) { removed = true; current.remove(); } },
+    remove() { if (!removed) { removed = true; phoneWindow?.removeEventListener('resize', resize); current.remove(); } },
   };
 }
