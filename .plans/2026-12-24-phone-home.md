@@ -20,6 +20,23 @@ Both Chip browser slots are taken (4a82 Expert and 81cf), so per bb75 I asked 81
 
 4:11 PM ET: 81cf freed slot 2. The song description passed on `DuY9Xsfq`, run on Chip's Intel GPU (`guest-gpu.cjs`, no SwiftShader), with load 0.53 to 0.65; evidence in `installed-DuY9Xsfq-hjn6z-song/`. The slot went back to 81cf. hjn6z is closed and the `description-latest` row passes.
 
+## g3w1d phone landscape → desktop — Dec 26, 5:39 PM ET
+
+Derrick at 5:38 PM ET, via bb75: switch phone landscape to the normal desktop layout. He'll check it on his phone and say what landscape should change if it isn't legible. His likely fix: drop the bottom nav, use the top phone nav, and use desktop's three-panel center.
+
+Scope:
+- Phone layout for portrait only; every landscape viewport gets the desktop layout, unmodified.
+- Real desktops and XR stay pixel-identical.
+- Phones still hide VR unless Show all is picked.
+
+Work:
+- Bead `g3w1d`, branch `phone/g3w1d-landscape-desktop` off UI origin/main `02c38c5`; UI main stays frozen.
+- Coder `dd611b86-edaa-4247-b3ae-8d7f287a33a2` (verified running) owns the layout rule in `src/menu-kit/metrics.js` `menuMetrics()`, plus any other place that decides phone vs desktop from screen size.
+- Then a build check: portrait unchanged at 412×810 and 320×568; 568×320 and 850×390 show desktop; desktop and XR parity; Guest walk-through.
+- Then a fresh review, bb75 GO, and 81cf Latest, ahead of the signed batch.
+
+ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
+
 ## Freeze — Dec 26, 3:30 PM ET
 
 bb75: `aerobeat-web-ui` main is frozen until 81cf's install queue clears. Nothing goes to main, not even plans or docs. Branches only; this plan lives on `phone/home-dec24`.
