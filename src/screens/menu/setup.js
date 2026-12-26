@@ -63,7 +63,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
   function geometry(s) {
     const m = kit.metrics, c = kit.layout.homeCentre;
     const top = c.y - c.h / 2, inner = c.w - 48, gap = m.TARGET_GAP;
-    const phone = m.phonePortrait && (s.view === 'input' || (s.view === 'mouse' && s.touch));
+    const phone = m.phonePortrait && (s.view === 'input' || s.view === 'camera' || (s.view === 'mouse' && s.touch));
     const subtitleSize = m.BODY, labelSize = m.H2;
     // Keep the title on one line where a smaller heading size (down to H2) allows it.
     let titleSize = m.H1;
@@ -144,6 +144,23 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         n.x = c.x; n.y = Math.max(560 - top - n.h / 2, headerH + gap) + n.h / 2;
         nodes.push(n); end = n.y + n.h / 2;
       }
+    } else if (phone && s.camera.state !== 'framing') {
+      const label = wrap(s.camera.label, inner, m.BODY, 700), guidance = wrap(s.camera.guidance, inner, m.BODY);
+      const guidanceY = 152 + label.length * m.BODY * 1.3 + gap;
+      const h = guidanceY + guidance.length * m.BODY * 1.3;
+      nodes.push({ type: 'ask', name: 'camera-preview', x: c.x, y: end + gap + h / 2, w: inner, h, label, guidance, guidanceY });
+      end += gap + h;
+      if (s.camera.action) {
+        const n = button('setup-camera-action', 'camera', s.camera.action, inner, 96);
+        n.x = c.x; n.y = end + gap + n.h / 2;
+        nodes.push(n); end += gap + n.h;
+      }
+      const lines = wrap(s.camera.status, inner, m.BODY);
+      if (lines.length) {
+        const h = lines.length * m.BODY * 1.3;
+        nodes.push({ type: 'cameraMessage', name: 'body-calibration-status', x: c.x, y: end + gap + h / 2, w: inner, h, lines });
+        end += gap + h;
+      }
     } else if (s.camera.state !== 'framing') {
       const label = wrap(s.camera.label, inner - 40, m.BODY, 700), guidance = wrap(s.camera.guidance, inner - 40, m.TEXT_MIN);
       const guidanceY = Math.max(198, 152 + Math.max(0, label.length - 1) * m.BODY * 1.3 + m.BODY * .3 + 12 + m.TEXT_MIN);
@@ -166,23 +183,25 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         end = y + h;
       }
     } else {
-      const w = Math.min(560, inner), guidance = wrap(s.camera.guidance, w - 40, m.TEXT_MIN);
-      const guidanceH = guidance.length * m.TEXT_MIN * 1.3;
+      const w = phone ? inner : Math.min(560, inner) - 40, size = phone ? m.BODY : m.TEXT_MIN;
+      const guidance = wrap(s.camera.guidance, w, size);
+      const guidanceH = guidance.length * size * 1.3;
       const previewTop = Math.max(120, headerH + gap + (guidance.length ? guidanceH + gap : 0));
       if (guidance.length) nodes.push({ type: 'guidance', name: 'setup-camera-guidance', x: c.x,
-        y: previewTop - gap - guidanceH / 2, w: w - 40, h: guidanceH, lines: guidance });
-      const status = wrap(s.camera.status, w - 40 - m.TEXT_MIN * 1.3, m.TEXT_MIN, 700);
-      const pillH = Math.round(m.TEXT_MIN * 1.8), statusExtra = Math.max(0, status.length - 1) * m.TEXT_MIN * 1.3;
-      const previewH = Math.max(170 + statusExtra, c.h - 24 - previewTop), imageH = previewH - 96 - statusExtra;
-      nodes.push({ type: 'frame', name: 'camera-preview', x: c.x, y: previewTop + 20 + imageH / 2, w: w - 40, h: imageH });
+        y: previewTop - gap - guidanceH / 2, w, h: guidanceH, lines: guidance, size });
+      const status = wrap(s.camera.status, w - size * 1.3, size, 700);
+      const pillH = Math.round(size * 1.8), statusExtra = Math.max(0, status.length - 1) * size * 1.3;
+      const reserve = phone ? pillH + gap + 20 : 96;
+      const previewH = Math.max(74 + reserve + statusExtra, c.h - 24 - previewTop), imageH = previewH - reserve - statusExtra;
+      nodes.push({ type: 'frame', name: 'camera-preview', x: c.x, y: previewTop + 20 + imageH / 2, w, h: imageH });
       if (s.camera.framing) nodes.push({ type: 'guide', name: 'setup-camera-guide', x: c.x,
-        y: previewTop + 34 + (imageH - 28) / 2, w: Math.min(320, w - 40), h: imageH - 28 });
+        y: previewTop + 34 + (imageH - 28) / 2, w: Math.min(320, w), h: imageH - 28 });
       if (status.length) {
-        measure.font = `700 ${m.TEXT_MIN}px ${FONT}`;
-        const pillW = Math.min(w - 40, Math.max(...status.map(line => measure.measureText(line).width)) + m.TEXT_MIN * 1.3);
+        measure.font = `700 ${size}px ${FONT}`;
+        const pillW = Math.min(w, Math.max(...status.map(line => measure.measureText(line).width)) + size * 1.3);
         nodes.push({ type: 'status', name: 'setup-camera-status', x: c.x,
-          y: previewTop + previewH - 62 - statusExtra + (pillH + statusExtra) / 2,
-          w: w - 40, h: pillH + statusExtra, pillW, lines: status });
+          y: previewTop + previewH - (phone ? pillH : 62) - statusExtra + (pillH + statusExtra) / 2,
+          w, h: pillH + statusExtra, pillW, pillH, size, lines: status });
       }
       end = previewTop + previewH;
     }
@@ -284,9 +303,10 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
       } else if (n.type === 'ask') {
         glyph(g, 'webcam', W / 2, 62, 40, palette.text);
         lines(g, n.label, W / 2, 152, m.BODY, 700);
-        lines(g, n.guidance, W / 2, n.guidanceY, m.TEXT_MIN, 400, 'center', palette.mutedText, 32);
-      } else if (n.type === 'guidance') lines(g, n.lines, W / 2, m.TEXT_MIN, m.TEXT_MIN, 400, 'center', palette.mutedText);
-      else if (n.type === 'cameraMessage') lines(g, n.lines, W / 2, 24, m.TEXT_MIN);
+        if (m.phonePortrait) lines(g, n.guidance, W / 2, n.guidanceY, m.BODY);
+        else lines(g, n.guidance, W / 2, n.guidanceY, m.TEXT_MIN, 400, 'center', palette.mutedText, 32);
+      } else if (n.type === 'guidance') lines(g, n.lines, W / 2, n.size, n.size, 400, 'center', m.phonePortrait ? palette.text : palette.mutedText);
+      else if (n.type === 'cameraMessage') lines(g, n.lines, W / 2, m.phonePortrait ? m.BODY : 24, m.phonePortrait ? m.BODY : m.TEXT_MIN);
       else if (n.type === 'frame') {
         rr(g, 0, 0, W, H, 18); g.fillStyle = '#3C5A6B'; g.fill();
         const frame = snapshot.view === 'camera' ? snapshot.camera.frame : null;
@@ -303,9 +323,10 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         rr(g, stroke / 2, stroke / 2, W - stroke, H - stroke, 14); g.stroke(); g.setLineDash([]);
       } else if (n.type === 'status') {
         const inFrame = snapshot.view === 'camera' ? snapshot.camera.framing?.inFrame : null;
-        rr(g, (W - n.pillW) / 2, 0, n.pillW, H, Math.round(m.TEXT_MIN * 1.8) / 2);
+        rr(g, (W - n.pillW) / 2, 0, n.pillW, H, n.pillH / 2);
         g.fillStyle = inFrame === true ? '#BFF3E3' : inFrame === false ? palette.highlight : palette.rowFill; g.fill();
-        lines(g, n.lines, W / 2, Math.round(m.TEXT_MIN * 1.8) / 2 + m.TEXT_MIN * .36, m.TEXT_MIN, 700);
+        lines(g, n.lines, W / 2, n.pillH / 2 + n.size * .36, n.size, 700, 'center',
+          m.phonePortrait && typeof inFrame === 'boolean' ? palette.ctaText : palette.text);
       }
     }
     function values(n, hit = false) {

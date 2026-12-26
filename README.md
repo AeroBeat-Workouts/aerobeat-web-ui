@@ -8,6 +8,10 @@ This repository owns product presenters built from named `aero-*` Web Components
 
 The embeddable product root is `aero-game`, owned by `aerobeat-web-assembly`. This package does not define or retain an `aerobeat-app` root.
 
+## Webcam setup on portrait phones
+
+Camera permission and retry buttons use the width of the Welcome rows. The tracking ring expands into available space while keeping the whole camera frame visible. Framing tips and errors use body text. Camera access, readiness and calibration still belong to the host.
+
 ## Theme picker and Aero panels
 
 On portrait phones, swipe vertically through the full-width Themes list. Tap a theme to open Preview, then tap Themes to return to the same scroll position. Other layouts keep their paging buttons. Partially visible rows can fade into view, but only whole rows accept input. Aero’s white lacquer frame uses a four-pixel bevel without the outer glass slab. The panel keeps its original padding. The gloss adapts Biagio Scaglia’s Frutiger.js surfaces; see [third-party notices](THIRD_PARTY_NOTICES.md).
