@@ -65,8 +65,9 @@ export function createAuthoringScreen(context, { model, actions }) {
       if (s.task === 3) paged(s.live.uploads, 'uploads', 1, (item, n) => {
         const failed = item.state === 'failed', span = Math.max(150, hit);
         const label = `${item.state} · ${item.title}${item.error ? `\n${item.error}` : ''}`;
-        cell(`upload-${n}`, label, null, { align: 'left', span: failed ? width - span - gap : width });
-        if (failed) cell(`retry-${n}`, 'Retry', () => actions.retry(item.id), { left: width - span, span });
+        cell(`upload-${n}`, label, null, { align: 'left', span: failed && !m.phonePortrait ? width - span - gap : width });
+        if (failed && m.phonePortrait) row++;
+        if (failed) cell(`retry-${n}`, 'Retry', () => actions.retry(item.id), m.phonePortrait ? {} : { left: width - span, span });
         row++;
       });
       else paged(s.samples, `task-${s.task}`, 1, (item, i) => {
@@ -130,6 +131,9 @@ export function createAuthoringScreen(context, { model, actions }) {
   }
   screen = createDualPanelScreen(context, { model: adapt(model), actions: { selectFilter: (_, id) => actions.task(id) } },
     { tabs: [{ key: 'filters', label: 'Create' }, { key: 'results', label: 'Workspace' }], render });
-  return { get parts() { return screen.parts; }, reveal: screen.reveal, update: next => screen.update(adapt(next)),
-    remove() { screen.remove(); actions.removeScreen?.(); } };
+  const phoneWindow = context.kit.metrics.phonePortrait ? globalThis.window : null;
+  const resize = () => screen.update(adapt(model));
+  phoneWindow?.addEventListener('resize', resize);
+  return { get parts() { return screen.parts; }, reveal: screen.reveal, update(next) { model = next; screen.update(adapt(next)); },
+    remove() { phoneWindow?.removeEventListener('resize', resize); screen.remove(); actions.removeScreen?.(); } };
 }
