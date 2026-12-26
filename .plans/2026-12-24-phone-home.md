@@ -18,6 +18,8 @@ Both Chip browser slots are taken (4a82 Expert and 81cf), so per bb75 I asked 81
 
 4:08 PM ET: bb75 approved Chip slot 2. Playlist description PASS on `DuY9Xsfq` (build 315b1cf); evidence in `phone-proof-driver/installed-DuY9Xsfq-hjn6z-playlist/`. The song pass never started: the load guard stopped it at 4.57, because 4a82's run was also on Chip. Slot released to 81cf. 81cf's installed synthetic run passed 11/11 on each phone. bb75 (4:09 PM ET): rerun only the song pass when 81cf has a low-load slot, then close hjn6z; until then the row reads playlist pass, song pending, and hjn6z stays open.
 
+4:11 PM ET: 81cf freed slot 2. The song description passed on `DuY9Xsfq`, run on Chip's Intel GPU (`guest-gpu.cjs`, no SwiftShader), with load 0.53 to 0.65; evidence in `installed-DuY9Xsfq-hjn6z-song/`. The slot went back to 81cf. hjn6z is closed and the `description-latest` row passes.
+
 ## Freeze — Dec 26, 3:30 PM ET
 
 bb75: `aerobeat-web-ui` main is frozen until 81cf's install queue clears. Nothing goes to main, not even plans or docs. Branches only; this plan lives on `phone/home-dec24`.
