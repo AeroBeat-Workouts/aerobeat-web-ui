@@ -261,9 +261,24 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
         });
       }, reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
+  function update(next) {
+    if (removed) return;
+    const geo = geometry(next);
+    if (current.matches(geo)) current.update(next, geo); else install(next, geo);
+    model = next;
+  }
+  // Rotation can change the phone frame while the host stays on the same snapshot.
+  function resize() {
+    if (!removed && kit.metrics.phonePortrait) {
+      const geo = geometry(model);
+      if (!current.matches(geo)) install(model, geo);
+    }
+  }
   install(model);
+  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(next) { if (!removed) { const geo = geometry(next); if (current.matches(geo)) current.update(next, geo); else install(next, geo); } },
-    remove() { if (!removed) { removed = true; current.remove(); } } };
+    update,
+    remove() { if (!removed) { removed = true; phoneWindow?.removeEventListener('resize', resize); current.remove(); } } };
 }
