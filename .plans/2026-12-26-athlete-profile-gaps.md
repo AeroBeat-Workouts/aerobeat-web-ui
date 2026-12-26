@@ -1,15 +1,51 @@
 # Athlete profile and Account: missing screens and features (proposal)
 
-Status: **Proposal — awaiting Derrick's review.** Nothing here is approved for implementation, and no visible UI may be added without Derrick's OK.
+Status: **Proposal — Derrick answered the first decisions at 4:56 PM ET on Dec 26 (via bb75).** Nothing here is approved for implementation yet, and no visible UI may be added without Derrick's OK.
 Owner: Task Lead `pico/session-a1c97aca-5cce-42c1-8dc0-ce3a2c467bdb` for Coordinator `pico/session-bb753827-0df8-4e8c-ab91-f9a08e21b1d1` (bb75).
 Requested by Derrick at 10:08 AM ET on Dec 26: "missing a few options.. Edit Username, Change Password, Subscribe To Pro, etc."
-Epic Bead: `aerobeat-web-ui-bfbg`. Every item Bead (bfbg.1–21 and bfbg.23) is open and labeled `needs-design`. bfbg.22 is the server-branch fix, labeled `fix-now`.
+Epic Bead: `aerobeat-web-ui-bfbg`. Every item Bead (bfbg.1–21, .23 and .28) is open and labeled `needs-design`. bfbg.22 (server-branch fix) is closed: merged to main, source only; bfbg.29 is a Stripe payout check for Derrick (`needs-derrick`).
+
+## Derrick's answers (4:56 PM ET, Dec 26, via bb75)
+
+Verbatim: "Let's call it Pro, to stick with the workout vibe. Monthly is fine, I wasn't aware of a free trial we designed. I wanted stripe to be live, let me know if it's not and if it isn't we need a ticket to walk through making it live and connected to my bank account for Gambit. We sell web only for now. I would like to keep everything in the app as much as possible. Change email and password should be done now. Apple and meta sign in can come later, we already support sso from Google. We don't currently ask athletes for their weight, should we for accurate calorie tracking or no? aerobeat.workouts@gmail.com is the support email."
+
+What that changes:
+- **Name:** "Pro" everywhere. Today the app and the Stripe product say "Premium" (new item 28).
+- **Plan:** $5/month only. No annual plan.
+- **Store:** web only through Stripe. A store app (item 21) stays later.
+- **Flows:** in the app wherever possible, not hosted pages. Password (item 5) becomes an in-app form; change email (item 11) is also in-app.
+- **Now:** change email (11) and change password (5) are in the Launch tier.
+- **Later:** Apple and Meta sign-in (item 13). Google sign-in already works.
+- **Support:** aerobeat.workouts@gmail.com (item 7).
+
+### Where the free trial came from
+
+It is the friend referral reward, not a general trial. On Dec 1 the Friends design (`aerobeat-web-assembly/.plans/2026-12-01-friends-design.md` §6) added a two-sided referral. A friend who joins through an invite gets their first 30 days free. The inviter earns a $5 credit after that friend's first paid month. The server sets the 30 days (`aerobeat-bsgen-service/src/domain/referrals.js`, `referral.trialDays: 30`, commit e545dec) and passes them to Stripe checkout per athlete. The Stripe price itself has no trial. Nobody else gets a trial. **Open question for Derrick:** keep the referral free month, or remove it?
+
+### Stripe live check (read-only, Dec 26)
+
+- **Stripe is live.** The server uses a live restricted key (`rk_live_` prefix, stored in AWS Secrets Manager `aerobeat-stripe`), and its config says `mode: live`.
+- The price is live and active: "AeroBeat Premium", $5.00 USD per month, no trial on the price.
+- The payment webhook is enabled, live, and points at `api.aerobeat-workouts.com`.
+- There is already **1 completed live checkout and 1 active live subscription**. Who it belongs to was not checked.
+- **Not verified:** whether payouts go to the Gambit bank account. The server key is restricted and cannot read account or payout details, which is correct for a server key. Only Derrick can confirm this in the Stripe dashboard (item 29).
+
+### Weight and calories (recommendation)
+
+Today calories are a rough estimate that assumes everyone weighs 70 kg and works at 5 METs (metabolic equivalent: how hard an activity is compared with sitting still), scaled by how many moves you hit (`phone-signed-host/src/activity-calories.js`). Calories are directly proportional to weight, so the 70 kg default is off by the ratio 70 ÷ your weight. For a 55 kg athlete the number is about 27% too high; for a 95 kg athlete it is about 26% too low. The fixed 5 METs is an even bigger source of error, because real effort varies a lot by song and person. Weight alone cannot make the number "accurate". It removes one known bias.
+
+Options:
+- **A. No weight.** Keep 70 kg and label the number as an estimate. No new privacy work.
+- **B. Optional weight, default 70 kg, adults only, kept on the device.** Better numbers for people who care, and no health data on our server. The catch: it must be entered once per device (headset and phone).
+- **C. Optional weight saved to the account.** One entry for every device. But it is health data. It needs consent text, inclusion in data export and delete, exclusion from friend sharing, and care under Washington's consumer health-data law. Teens would need to be excluded.
+
+**Recommendation: B**, with an "estimate" label. Move to C only if athletes ask for it to sync. Item 14 stays should-have.
 
 ## Decision needed now
 
-Derrick picks which items to design first. The recommendation is the six **Launch** items. After the server merge (decision 9), start with Subscribe and Manage subscription, because Latest (the review build at aerobeat-workouts.com/review/latest-game) already shows Premium locks whose Upgrade button does nothing.
+Derrick picks which items to design first. The recommendation is the seven **Launch** items. Start with Subscribe to Pro and Manage subscription, because Latest (the review build at aerobeat-workouts.com/review/latest-game) already shows Premium (soon Pro) locks whose Upgrade button does nothing.
 
-Also urgent: approve merging the live delete/export server code to `main` (see the finding below and decision 9).
+Server-branch finding: **merged to main (source only)** on Dec 26 (bfbg.22 closed). Deploys stay held until the parity check `aerobeat-web-ui-bfbg.26` passes.
 
 Answers needed to build the Launch items, plus a few later ones, are in "Decisions for Derrick" at the end. Smaller per-item asks are in the tables.
 
@@ -41,11 +77,13 @@ Answers needed to build the Launch items, plus a few later ones, are in "Decisio
 - Referral invites and the friend trial are already shown in Friends.
 - The leaderboard opt-in is already a "Global leaderboard" switch in Privacy (adults only).
 
-**Backend does not support:** change password while signed in, change email, sign out everywhere, a list of signed-in devices, a restore or re-sync of Premium, listing or linking sign-in methods, a display name separate from the handle, body weight or units, a support contact route, a record of which Terms version was accepted, or multi-factor sign-in. Sign-in methods are email/password and Google only.
+**Backend does not support:** change password while signed in, change email, sign out everywhere, a list of signed-in devices, a restore or re-sync of Pro, listing or linking sign-in methods, a display name separate from the handle, body weight or units, a support contact route, a record of which Terms version was accepted, or multi-factor sign-in. Sign-in methods are email/password and Google only.
 
 ### Finding: the live API runs code that is not on the server's main branch
 
 Download my data (`GET /v1/me/data`) and Delete my account (`DELETE /v1/me`) work on the live API. Their code exists only on `aerobeat-bsgen-service` branch `review/under13-retention` (Dec 5, with matching `aerobeat-vendor-aws` branch `review/under13-erasure-vendor`), not on `main`. A future deploy from `main` would silently remove both. Its plan (`.plans/2026-12-05-account-metrics-and-data-rights.md` on that branch) also says account deletion cancels the Stripe subscription, which `main` does not do. **Recommendation: fix now** — merge those branches to `main` before any account work. Likelihood is high on the next normal deploy; the outcome would be broken delete/export and subscriptions left billing after deletion.
+
+**Update, Dec 26:** done. The Coordinator verified the reviewed service, AWS and Cognito code on remote `main` (service 83d66b3, AWS 4ca64d9, Cognito 12a20f5), source only. Deploys are held in the READMEs and `ops/deploy.sh` until `aerobeat-web-ui-bfbg.26` (parity and packaging check) passes. No production change was made.
 
 ## Competitor baseline (short)
 
@@ -66,12 +104,13 @@ Size: **S** about a day, **M** two to four days, **L** one to two weeks. "Backen
 
 | # | Item | What it is | Backend | Size | Needs Derrick |
 |---|---|---|---|---|---|
-| 1 | Subscribe to Premium | Wire the dead Upgrade button, and add a "Get Premium" row to Account, to Stripe checkout. Handle the `?billing=success` and `?billing=cancelled` returns. | Yes | S–M | Name ("Pro" or "Premium"), price, trial for everyone or referrals only, annual plan, a plan/benefits screen before checkout |
-| 2 | Manage subscription | For Premium athletes: plan, renewal date and a "Manage or cancel" button to the Stripe portal. | Portal yes; renewal date no (small server add) | S–M | Portal settings (cancel at period end, invoices), renewal reminder emails |
+| 1 | Subscribe to Pro | Wire the dead Upgrade button, and add a "Get Pro" row to Account, to Stripe checkout ($5/month). Handle the `?billing=success` and `?billing=cancelled` returns. Checkout itself is a Stripe page, because cards must be entered there. | Yes | S–M | A plan/benefits screen before checkout; keep the referral free month? |
+| 2 | Manage subscription | For Pro athletes: plan, renewal date and a "Manage or cancel" button to the Stripe portal. | Portal yes; renewal date no (small server add) | S–M | Portal settings (cancel at period end, invoices), renewal reminder emails |
 | 4 | Edit username | Make the profile card tappable, opening the existing handle step from signup. Show the 30-day cooldown. | Yes | S–M | Where it lives (profile card, Account row, or both) |
-| 5 | Change / forgot password | For email-password accounts, send to Cognito's hosted reset page. Hide for Google accounts. | Hosted reset exists but is untested; no in-app change | S (hosted) or M (in-app) | Hosted page or in-app form; who checks the Cognito console settings (the pool is not in code) |
+| 5 | Change / forgot password | In-app forms (Derrick: "in the app as much as possible"). Change needs the current and new password; forgot sends a code by email. Hide for Google-only accounts. | No; the browser client gets Cognito tokens from the hosted page and has no password calls | M | Who checks the Cognito console settings (the pool is not in code) |
 | 6 | Show email and sign-in method | Show "Signed in as you@example.com with Google" on Account, so athletes know which account they are in. | Email yes; sign-in method is a small server add | S | None |
-| 7 | Help and support | A Help row: FAQ page and a contact email. | No route needed for a link | S | Support email address and help page URL |
+| 7 | Help and support | A Help row with the support email aerobeat.workouts@gmail.com and an FAQ. | No route needed for a link | S | Help/FAQ page: does one exist, or should we write it? |
+| 11 | Change email | In-app: enter a new address, confirm a code sent to it, then update the athlete record. Hide for Google-only accounts, whose email comes from Google. | No; the stored email is never updated | L | None |
 
 Item 3 is under Should-have.
 
@@ -79,21 +118,21 @@ Item 3 is under Should-have.
 
 | # | Item | What it is | Backend | Size | Needs Derrick |
 |---|---|---|---|---|---|
-| 3 | Restore / refresh Premium | A button that re-checks Stripe when Premium does not appear after paying. No failure has been observed yet; it is insurance against a missed payment notice from Stripe. | No | M | None |
+| 3 | Restore / refresh Pro | A button that re-checks Stripe when Pro does not appear after paying. No failure has been observed yet; it is insurance against a missed payment notice from Stripe. | No | M | None |
 | 8 | Notification preferences | Email switches per event next to SMS. | Yes | S–M | Which events are shown |
 | 9 | Profile visibility | Control who can see your profile and activity beyond the existing leaderboard switch (for example friends only or hidden). Today friend share switches exist but are scattered. | Mostly (share switches) | S–M | Which visibility levels |
 | 10 | Blocked users list | List blocked athletes by name with Unblock. Extends gc1s.11 (Friends). | Partly; the list returns IDs without names | S–M | None |
-| 11 | Change email | Change the address with re-verification, and update the athlete record. | No | L | Whether to allow it at all |
 | 12 | Sign out everywhere | Sign out every browser and headset. | No; headset tokens cannot be revoked today | M–L | None |
-| 13 | Sign-in methods and account linking | Show linked methods, and stop Google and email sign-ins with the same address becoming two accounts. Possibly add Apple. | No | L | Add Apple or Meta sign-in? (Apple, or an equivalent private login, is usually required for a future iOS app) |
-| 14 | Units and body stats | Metric or imperial, and optional weight for better calorie estimates. | No (stored body metrics are calibration geometry only) | M | Collect weight at all (health data, teens, Washington health-data law) |
+| 14 | Units and body stats | Metric or imperial, and optional weight for better calorie estimates. Recommendation: option B above (optional, adults, on the device). | No (stored body metrics are calibration geometry only) | M | Pick A, B or C above |
+| 28 | Rename Premium to Pro | Change every "Premium" label in the app (tier label, lock tip, "Premium trends") to "Pro". Rename the Stripe product shown on checkout and receipts. | Copy only; the Stripe rename is a dashboard change | S | Derrick or an approved agent renames the Stripe product |
 
-Items 3 and 8–10 come first (P2); items 11–14 come later (P3).
+Items 3, 8–10 and 28 come first (P2); items 12 and 14 come later (P3).
 
 ### Nice-to-have
 
 | # | Item | What it is | Backend | Size | Needs Derrick |
 |---|---|---|---|---|---|
+| 13 | Sign-in methods and account linking | Apple and Meta sign-in (Derrick: later). Show linked methods, and stop Google and email sign-ins with the same address becoming two accounts. | No | L | None now |
 | 15 | Connected services | Apple Health or Health Connect, Strava, heart-rate straps. | No | L | Which services; browser support on Quest is uncertain |
 | 16 | Signed-in devices | List headsets and browsers, with sign-out per device. Depends on 12. | No | L | None |
 | 17 | Display name | A friendly name separate from the handle. | No | M | Is the handle enough? (Recommendation: yes, skip) |
@@ -103,42 +142,42 @@ Items 3 and 8–10 come first (P2); items 11–14 come later (P3).
 | 21 | Store purchase path | Meta, Apple or Google billing if AeroBeat ships a store app. | No | L | Whether and when to ship store apps; pricing parity |
 | 23 | Redeem a code | A "Redeem code" entry for promo or gift codes. Checkout already accepts promo codes; gift codes do not exist. | Promo yes; gifts no | S–M | Sell gift codes? |
 
-Item 22 is the server-branch fix (see the finding above and Beads).
+Item 22 is the server-branch fix (see the finding above and Beads). Item 29 asks Derrick to confirm Stripe payouts reach the Gambit bank account.
 
 Left out on purpose: pausing a subscription (Peloton offers it; Stripe's portal does not without custom work). Invoices and card changes are covered by the Stripe portal in item 2.
 
 ## Overlap with other work
 
-- **h5phi Account phone restyle (GitHub #2371, queued separately by bb75)** restyles the same Account card and row list (`app.js` Account rows near line 3796). Items 1, 2, 4, 5, 6 and 7 add rows there, so build them after h5phi lands or coordinate with its owner.
+- **h5phi Account phone restyle (GitHub #2371, queued separately by bb75)** restyles the same Account card and row list (`app.js` Account rows near line 3796). Items 1, 2, 4, 5, 6, 7 and 11 add rows there, so build them after h5phi lands or coordinate with its owner.
 - **Settings recovery (`aerobeat-web-ui-gc1s` and children)** already covers Achievements, Goal, Icon, Avatar, Family, Multiplayer, Friends (report and block) and More (Account data). Item 10 extends gc1s.11. Nothing in gc1s covers the Launch items.
 - **`aerobeat-web-ui-dys`** (Pro-locked utility states) owns the lock visuals. Item 1 only connects the Upgrade button.
 
 ## Decisions for Derrick
 
-1. **Name:** the app says "Premium"; your note says "Pro". Which one?
-2. **Price and plans:** keep $5/month only, or add an annual plan? Free trial for everyone, or only for referred friends? Adding a price is a paid/public Stripe change.
-3. **Live billing:** is Stripe in live mode and approved to charge real athletes once item 1 ships? Wiring the button is itself a paid, public step.
-4. **Selling on Quest:** keep selling only on the web through Stripe for now? A future Meta Store app would need Meta billing and matching prices.
-5. **Password:** use Cognito's hosted reset page (fast) or build an in-app form?
-6. **Change email and Apple or Meta sign-in:** worth doing before launch, or later?
-7. **Weight and body stats:** collect them (better calories, more privacy work), or skip?
-8. **Support:** which contact email and help page?
-9. **Server branch fix:** OK to merge the live delete/export server code to `main` (the finding above)?
-10. **Launch item details:** a plan/benefits screen before checkout (item 1); Stripe portal settings and renewal reminder emails, which California law requires (item 2); where Edit username lives (item 4); and who checks the Cognito console settings, since the sign-in pool is not in code (item 5).
+Answered on Dec 26 (see above): name (Pro), plan ($5/month only), Stripe live (yes), selling (web only), password (in-app), change email (now), Apple and Meta sign-in (later), support email.
+
+Still open:
+1. **Referral free month:** keep the 30-day free month for invited friends, or remove it?
+2. **Stripe payouts:** confirm in the Stripe dashboard that payouts go to the Gambit bank account (item 29).
+3. **Weight:** option A, B or C (recommendation: B).
+4. **Help page:** link an existing FAQ, or write one?
+5. **Launch item details:** a plan/benefits screen before checkout (item 1); Stripe portal settings and renewal reminder emails, which California law requires (item 2); where Edit username lives (item 4); and who checks the Cognito console settings, since the sign-in pool is not in code (items 5 and 11).
 
 ## Tasks
 
 1. [complete] Map current UI, backend and Latest bundle. Files: none changed.
 2. [complete] Competitor and store-rule survey.
 3. [complete] Write this plan and file Beads.
-4. [pending] Derrick reviews and picks items. Then each picked item gets its own design (mockup) and plan before any code.
-5. [pending] Documentation: when items ship, update the `aerobeat-web-ui` README Account section and `aerobeat-docs` account docs.
+4. [complete] Record Derrick's Dec 26 answers, trial origin, Stripe live check and weight recommendation.
+5. [pending] Derrick answers the open decisions and picks items. Then each picked item gets its own design (mockup) and plan before any code.
+6. [pending] Documentation: when items ship, update the `aerobeat-web-ui` README Account section and `aerobeat-docs` account docs.
 
 ## Beads
 
 Filed in `aerobeat-web-ui`, all open and labeled `profile-gaps`. Item Beads also carry `needs-design`:
 
 - Epic: `aerobeat-web-ui-bfbg`
-- Item N in the tables is Bead `aerobeat-web-ui-bfbg.N` (1–21 and 23). Priority: P1 for the Launch items (1, 2, 4–7), P2 for 3 and 8–10, P3 for 11–14, P4 for 15–21 and 23.
-- `aerobeat-web-ui-bfbg.22`: the server-branch finding (fix now; needs a backend owner from the Coordinator). It is a merge, not a design item, so it is labeled `fix-now` instead.
+- Item N in the tables is Bead `aerobeat-web-ui-bfbg.N` (1–21, 23 and 28). Priority: P1 for the Launch items (1, 2, 4–7 and 11), P2 for 3, 8–10 and 28, P3 for 12 and 14, P4 for 13, 15–21 and 23.
+- `aerobeat-web-ui-bfbg.22`: the server-branch finding. Closed Dec 26: merged to main, source only. Its deploy follow-ups are bfbg.24–.27 (owned by the backend lead).
+- `aerobeat-web-ui-bfbg.29`: Derrick confirms Stripe payouts reach the Gambit bank account (`needs-derrick`).
 - Dependency: item 16 (devices list) depends on item 12 (sign out everywhere).
