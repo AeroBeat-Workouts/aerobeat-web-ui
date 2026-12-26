@@ -4,7 +4,7 @@
 // every fact (scores, grades, Fever share, hazards, modifiers); this file only
 // lays them out and animates the ring.
 import { part, T, fitText, rr, palette, disableTarget, movingPart, scrollMotion,
-  attachScrollTicker, homeV2Chevron, hoverTip, coverRect, FONT } from '../../menu-kit/index.js';
+  attachScrollTicker, homeV2Chevron, hoverTip, coverRect, FONT, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 import { thresholds, workoutGrade } from './workout-grade.js';
 import { drawFeverArc, pulse, rainbow } from './workout-pulse.js';
 
@@ -164,8 +164,12 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
 
   function columns(m, L, c) {
     if (m.id !== 'mobile') return L.columns([560, 960]);
-    const split = Math.round(c.h * .46), gap = m.TARGET_GAP;
     const col = (top, bottom) => ({ ...c, top, bottom, h: bottom - top, y: (top + bottom) / 2 });
+    if (m.phonePortrait) {
+      const top = L.top + L.inset, split = top + Math.min(660, Math.max(600, L.height * .48));
+      return [col(top, split), col(split + m.TARGET_GAP + 2 * PANEL_FRAME_OUTSET, L.bottom - L.inset)];
+    }
+    const split = Math.round(c.h * .46), gap = m.TARGET_GAP;
     return [col(c.top, c.top + split), col(c.top + split + gap, c.bottom)];
   }
 
@@ -250,12 +254,14 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     const LP = gap * 1.2, listInner = wide.w - 2 * LP, footerH = Math.max(m.TARGET_MIN, m.BODY * 2);
     const rowH = Math.round(m.BODY * 1.3 + m.TEXT_MIN * 2.9 + 2 * gap);
     const statsH = stripHeight(m);
+    const tagH = m.TARGET_MIN * 1.2 + gap;
+    const songH = m.phonePortrait ? rowH + tagH + 2 * statsH + gap : rowH + statsH + gap * .5;
     const nodes = [];
     w.songs.forEach((song, i) => {
       const cells = [['Hits', fmt(song.hits ?? 0)], ['Misses', fmt(song.misses ?? 0)], ['Best combo', fmt(song.maxCombo ?? 0)],
         ['Bombs', fmt(song.bombs ?? 0), song.bombs > 0], ['Walls', fmt(song.walls ?? 0), song.walls > 0],
         ['Fever', known(song.feverShare) ? `${Math.round(100 * song.feverShare)}%` : '—']];
-      nodes.push({ key: `results-song-${i}`, h: rowH + statsH + gap * .5, draw: (g, W, H) => songRow(g, W, H, s.workout.songs[i], cells) });
+      nodes.push({ key: `results-song-${i}`, h: songH, draw: (g, W, H) => songRow(g, W, H, s.workout.songs[i], cells) });
     });
     const mods = Array.isArray(w.modifiers) ? w.modifiers : [];
     if (mods.length) {
@@ -268,8 +274,9 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     }
     let total = 0;
     const tops = nodes.map((node, i) => { if (i) total += gap * .6; const at = total; total += node.h; return at; });
-    const room = c.h - 2 * LP - footerH - gap, scroll = total > room + .5;
-    const viewH = Math.max(1, Math.min(total, room));
+    const room = (m.phonePortrait ? wide.h : c.h) - 2 * LP - footerH - gap;
+    const scroll = !m.phonePortrait && total > room + .5;
+    const viewH = m.phonePortrait ? room : Math.max(1, Math.min(total, room));
     const panelH = 2 * LP + viewH + gap + footerH;
     const panelTop = wide.top, panelY = panelTop + panelH / 2;
     const railW = scroll ? m.TARGET_MIN : 0;
@@ -308,9 +315,9 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
         } });
       rail.panel = listPanel;
     }
-    const buttonW = (listInner - gap) / 2, buttonY = panelTop + LP + viewH + gap + footerH / 2;
+    const buttonW = m.phonePortrait ? listInner : (listInner - gap) / 2, buttonY = panelTop + LP + viewH + gap + footerH / 2;
     const label = s.home?.label ?? 'Home';
-    const home = kit.add({ kind: 'plate', noMat: true, name: 'results-home', label, x: wide.x + (buttonW + gap) / 2, y: buttonY,
+    const home = kit.add({ kind: 'plate', noMat: true, name: 'results-home', label, x: m.phonePortrait ? wide.x : wide.x + (buttonW + gap) / 2, y: buttonY,
       w: buttonW, h: footerH, depth: 1.7, draw: (g, W, H, item) => {
         rr(g, 0, 0, W, H, 18); g.fillStyle = item.disabled ? palette.rowFill : palette.cta; g.fill();
         const color = item.disabled ? palette.mutedText : palette.ctaText;
@@ -329,11 +336,27 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       const pad = gap * .8, cs = rowH - 2 * pad;
       coverRect(g, song.cover ?? null, pad, pad, cs, cs, 12);
       const badge = Math.min(rowH * .62, m.TARGET_MIN * 1.2), scoreW = Math.max(m.BODY * 5.2, W * .16);
-      const badgeX = W - pad - scoreW - gap - badge / 2, x = pad + cs + gap, max = badgeX - badge / 2 - gap - x;
+      const badgeX = W - pad - scoreW - gap - badge / 2, x = pad + cs + gap;
+      const max = (m.phonePortrait ? W - pad : badgeX - badge / 2 - gap) - x;
       const top = pad + (cs - (m.BODY * 1.3 + m.TEXT_MIN * 2.9)) / 2;
       fitText(g, song.title, x, top + m.BODY, { size: m.BODY, color: palette.text, max });
       const sub = [song.artist, known(song.seconds) ? clock(song.seconds) : null].filter(Boolean).join(' · ');
       if (sub) T(g, sub, x, top + m.BODY * 1.3 + m.TEXT_MIN * 1.05, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max });
+      if (m.phonePortrait) {
+        const cy = rowH + tagH / 2, statsTop = rowH + tagH;
+        smallRing(g, pad + badge / 2, cy, badge, song, m);
+        fitText(g, fmt(song.score), W - pad, cy, { size: m.BODY, align: 'right', color: palette.text, max: scoreW });
+        T(g, percent(song.accuracy), W - pad, cy + m.TEXT_MIN * 1.25, { size: m.TEXT_MIN, align: 'right', color: palette.highlight });
+        const labels = [];
+        if (song.partial) labels.push(`Partial · ${clock(song.playedSeconds ?? 0)} of ${clock(song.seconds ?? 0)}`);
+        const hazards = [song.bombs > 0 && plural(song.bombs, 'bomb'), song.walls > 0 && plural(song.walls, 'wall')].filter(Boolean);
+        if (hazards.length) labels.push(`Hit ${hazards.join(', ')}`);
+        labels.forEach((text, i) => fitText(g, text, pad + badge + gap, cy + (i - (labels.length - 1) / 2) * m.BODY + 8,
+          { size: m.TEXT_MIN, color: text.startsWith('Hit') ? palette.error : palette.text, max: W - 2 * pad - badge - scoreW - 2 * gap }));
+        strip(g, pad, statsTop, W - 2 * pad, statsH, cells.slice(0, 3), m);
+        strip(g, pad, statsTop + statsH + gap * .5, W - 2 * pad, statsH, cells.slice(3), m);
+        return;
+      }
       let tx = x;
       const ty = top + m.BODY * 1.3 + m.TEXT_MIN * 2.2, small = m.TEXT_MIN;
       if (song.partial) tx += tag(g, `Partial · ${clock(song.playedSeconds ?? 0)} of ${clock(song.seconds ?? 0)}`, tx, ty, small, palette.text, palette.selectedFill) + gap * .5;
