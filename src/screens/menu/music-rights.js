@@ -32,7 +32,8 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
     return measure.measureText(value ?? '').actualBoundingBoxAscent;
   }
   function geometry(s) {
-    const m = kit.metrics, c = kit.layout.centre, w = c.w - 80;
+    const m = kit.metrics, c = kit.layout.centre, phone = m.phonePortrait;
+    const w = c.w - (phone ? 48 : 80);
     function heading(key, value, top, size, weight) {
       const copy = wrap(value, w, size, weight), first = Math.max(size, key === 'rights-title' ? 38 : 0, ascent(value, size, weight));
       const pitch = Math.ceil(size * 1.32), h = copy.length ? first + (copy.length - 1) * pitch + size * .3 : 0;
@@ -40,9 +41,31 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
     }
     const title = heading('rights-title', s.title, 24, m.H1, 700);
     const subtitle = heading('rights-subtitle', s.subtitle, title.top + title.h + 12, m.BODY, 400);
-    const statement = wrap(s.statement, w - 108, m.BODY, 700), guidance = wrap(s.guidance, w - 48, m.BODY, 400);
+    const statement = wrap(s.statement, w - 108, m.BODY, 700);
     const first = Math.max(50, 24 + ascent(s.statement, m.BODY, 700)), pitch = Math.ceil(m.BODY * 1.32);
     const last = statement.length ? first + (statement.length - 1) * pitch : 0;
+    if (phone) {
+      // Keep the supplied statement on the fixed check row unless it would crowd out the reader.
+      const start = 24, nodes = [title, subtitle], rowH = Math.max(m.TARGET_MIN, 88, last + m.BODY * .3 + 24);
+      const overflow = rowH > c.h / 2, h = overflow ? Math.max(88, m.TARGET_MIN) : rowH;
+      let end = subtitle.top + subtitle.h;
+      if (overflow) {
+        const text = heading('rights-statement', s.statement, end + 24, m.BODY, 700);
+        nodes.push(text); end = text.top + text.h;
+      }
+      const note = heading('rights-guidance', s.guidance, end + 24, m.BODY, 400);
+      nodes.push(note);
+      const top = c.h - 24 - h, viewH = top - m.TARGET_GAP - start;
+      const limit = Math.max(0, note.top + note.h - start - viewH), stops = [0];
+      const step = Math.max(m.TARGET_MIN, viewH - pitch);
+      for (let at = step; at < limit; at += step) stops.push(at);
+      if (limit) stops.push(limit);
+      nodes.push({ key: 'rights-checkbox', checkbox: true, fixed: true, top, w, h,
+        statement: overflow ? [] : statement, guidance: [], first, pitch });
+      const shape = JSON.stringify([Object.values(m), c, nodes.map(n => [n.key, n.top, n.h])]);
+      return { m, c, nodes, start, viewH, scroll: false, split: false, stops, shape };
+    }
+    const guidance = wrap(s.guidance, w - 48, m.BODY, 400);
     const noteFirst = Math.max(120, last + m.BODY * .3 + 16 + ascent(s.guidance, m.BODY, 400)), notePitch = Math.ceil(m.BODY * 1.32);
     const end = guidance.length ? noteFirst + (guidance.length - 1) * notePitch + m.BODY * .3 : Math.max(60, last + m.BODY * .3);
     const row = { key: 'rights-checkbox', checkbox: true, top: Math.max(185, subtitle.top + subtitle.h + 32, title.top + title.h + 32), w,
@@ -73,8 +96,9 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
       && it.target && !it.target.disabled && it.show > .5 && it.want > .5;
     function select(it, input) { if (live(it) && !blocked(snapshot)) actions.setChecked?.(!snapshot.checked, it, input); }
     try {
-      const panel = onboardingPanel(kit, 'ob-panel', null, {}), m = geo.m;
-      const viewport = { x: panel.x - geo.c.w / 2 + 40, y: geo.c.top + geo.start, w: geo.c.w - 80, h: geo.viewH };
+      const { m, c } = geo;
+      const panel = onboardingPanel(kit, 'ob-panel', null, {});
+      const viewport = { x: panel.x - geo.nodes[0].w / 2, y: c.top + geo.start, w: geo.nodes[0].w, h: geo.viewH };
       geo.nodes.forEach((n, index) => {
         const get = () => geo.nodes[index], split = n.checkbox && geo.split;
         const it = kit.add({ kind: 'plate', noMat: true, panel, name: `${n.key}${split ? '-copy' : ''}`, x: panel.x,
@@ -90,7 +114,9 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
               node.guidance.forEach((line, i) => T(g, line, 24, node.noteFirst + i * node.notePitch, { size: m.BODY, weight: 400, color: palette.text }));
             } else node.copy.forEach((line, i) => T(g, line, 0, node.first + i * node.pitch, { size: node.size, weight: node.weight, color: palette.text }));
           }, onSelect: n.checkbox && !split ? select : undefined });
-        it.scrollViewports = [viewport]; bindings.push({ it, get, previous: signature(n) });
+        bindings.push({ it, get, previous: signature(n) });
+        if (n.fixed) { disableTarget(menu, it, blocked(snapshot)); return; }
+        it.scrollViewports = [viewport];
         places.push({ it, index, copy: !!split, move: movingPart(ctx, it, viewport, movers) });
         if (split) {
           const target = kit.add({ kind: 'plate', noMat: true, panel, name: n.key, x: panel.x, y: geo.c.top + n.top + m.TARGET_MIN / 2,
@@ -116,7 +142,7 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
       }
       motion.reset(offset);
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
-      if (geo.scroll) stopTick = attachScrollTicker(menu, motions, movers);
+      if (geo.stops.length > 1) stopTick = attachScrollTicker(menu, motions, movers);
     } catch (error) {
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it);
       remove(); throw error;
@@ -124,12 +150,29 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
     return { parts: owned, matches(nextGeo) { return geo.shape === nextGeo.shape; },
       update(next, nextGeo) {
         snapshot = next; geo = nextGeo; motion.paint();
-        for (const b of bindings) { const value = signature(b.get()); if (value !== b.previous) { b.previous = value; b.it.redraw(); } }
+        for (const b of bindings) {
+          const node = b.get(), value = signature(node);
+          if (node.fixed) disableTarget(menu, b.it, blocked(snapshot));
+          if (value !== b.previous) { b.previous = value; b.it.redraw(); }
+        }
       }, reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
+  function resize() {
+    if (!removed && kit.metrics.phonePortrait) {
+      const geo = geometry(model);
+      if (!current.matches(geo)) install(model, geo);
+    }
+  }
   install(model, geometry(model));
+  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(next) { if (!removed) { const geo = geometry(next); if (current.matches(geo)) current.update(next, geo); else install(next, geo); } },
-    remove() { if (!removed) { removed = true; current.remove(); } } };
+    update(next) {
+      if (removed) return;
+      const geo = geometry(next);
+      if (current.matches(geo)) current.update(next, geo); else install(next, geo);
+      model = next;
+    },
+    remove() { if (!removed) { removed = true; phoneWindow?.removeEventListener('resize', resize); current.remove(); } } };
 }
