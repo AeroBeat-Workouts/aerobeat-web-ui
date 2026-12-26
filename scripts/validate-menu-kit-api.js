@@ -4277,6 +4277,44 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     }
     console.log('Achievements single-native-frame/strict-earned-not-selected/retained-redraw-no-flash/staged-rollback checks passed (source-only).');
     const themeModel = freezeHome({ themes: Array.from({ length: 13 }, (_, i) => ({ id: `host-theme-${i}`, label: `Host theme ${i}`, decodedCover: null, description: 'Host supplied preview copy', fallbackColors: ['#123456', '#789abc'], selected: i === 0, current: i === 12 })), switchDisabled: false, switchLocked: true, showBack: true });
+    {
+      const { innerWidth, innerHeight } = globalThis, xr = menu.xr.active;
+      globalThis.innerWidth = 390; globalThis.innerHeight = 844; menu.xr.active = false;
+      const phone = api.createKit(menu, pc), calls = [];
+      try {
+        const screen = createThemeScreen({ kit: phone, menu }, {
+          model: { ...themeModel, showBack: false, message: 'Ready' },
+          actions: { selectTheme: id => calls.push(id), switchTheme: () => calls.push('switch') }
+        });
+        screen.reveal({ delay: 0 });
+        const find = name => screen.parts.find(p => p.name === `theme-${name}`);
+        const tap = p => { p.show = p.want = 1; p.target.onSelect('click'); };
+        const full = p => {
+          assert.equal(p.w, phone.layout.centre.w);
+          assert.equal(p.y + p.h / 2, phone.layout.bottom - phone.layout.inset);
+        };
+        full(find('list'));
+        assert.ok(find('list-status') && !find('up') && !find('down'));
+        for (const part of screen.parts) part.show = part.want = 1;
+        const first = find('row-host-theme-0');
+        const page = api.getScrollRegions(menu).find(r => r.owner === find('list') && r.contains(first.x, first.y));
+        const last = find('row-host-theme-12');
+        assert.ok(last.target.disabled && page.beginDrag(0) && page.dragBy(5000, 200) && page.endDrag(320));
+        assert.ok(!last.target.disabled);
+        tap(last);
+        full(find('preview'));
+        assert.ok(find('preview-status') && find('switch').locked);
+        tap(find('switch'));
+        assert.deepEqual(calls, ['host-theme-12']);
+        tap(find('tab-list'));
+        assert.ok(!find('row-host-theme-12').target.disabled);
+        tap(find('tab-preview'));
+        full(find('preview'));
+        screen.remove();
+      } finally {
+        phone.dispose(); globalThis.innerWidth = innerWidth; globalThis.innerHeight = innerHeight; menu.xr.active = xr;
+      }
+    }
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const themeKit = api.createKit(menu, pc, { profile });
       try {
