@@ -25,7 +25,8 @@ export function createSettingsMultiplayerScreen({ kit, menu = kit.menu }, { mode
     const select = child ? actions.keepGuest : actions.birthday;
     const disabled = !!v.busy || !select;
     const { H2, H3, BODY, TEXT_MIN, TARGET_MIN } = kit.metrics;
-    const { x, top, bottom, w: width } = kit.layout.homeCentre;
+    const L = kit.layout, phone = kit.metrics.phonePortrait;
+    const { x, top, bottom, w: width } = phone ? { ...L.centre, bottom: L.bottom - L.inset } : L.homeCentre;
     const max = width - PAD * 2;
     measure ??= document.createElement('canvas').getContext('2d');
     const size = textWidth(title, H2) <= max ? H2 : H3;
@@ -36,7 +37,7 @@ export function createSettingsMultiplayerScreen({ kit, menu = kit.menu }, { mode
     }, undefined, { v2Centre: true });
     panel.page = { left: x - width / 2 + PAD, inner: max, contentTop: top + (lines.length ? 130 + (lines.length - 1) * 32 : 96), contentBottom: bottom - PAD };
     const button = kit.add({ kind: 'plate', noMat: true, name: 'multiplayer-age', label, disabled, depth: 1.69,
-      panel, x, y: panel.page.contentTop + 24 + TARGET_MIN / 2, w: Math.max(TARGET_MIN, Math.min(max, 520)), h: TARGET_MIN,
+      panel, x, y: panel.page.contentTop + 24 + TARGET_MIN / 2, w: phone ? max : Math.max(TARGET_MIN, Math.min(max, 520)), h: TARGET_MIN,
       draw(g, W, H, item) {
         const text = item.label ?? label;
         item.fade = item.disabled ? 1 / 0.45 : 1;
@@ -48,11 +49,14 @@ export function createSettingsMultiplayerScreen({ kit, menu = kit.menu }, { mode
     gate = [panel, button];
     if (shown) kit.reveal(gate, revealOptions);
   }
+  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  const resize = () => { if (gate.length) { clearGate(); buildGate(model); } };
   buildGate(model);
+  phoneWindow?.addEventListener('resize', resize);
   return {
     get parts() { return gate.length ? gate : options.parts; },
-    update(next) { if (!removed) { clearGate(); options.update(next); buildGate(next); } },
+    update(next) { if (!removed) { model = next; clearGate(); options.update(next); buildGate(next); } },
     reveal(opts) { shown = true; revealOptions = opts; options.reveal(opts); if (gate.length) kit.reveal(gate, opts); },
-    remove() { removed = true; clearGate(); options.remove(); },
+    remove() { removed = true; phoneWindow?.removeEventListener('resize', resize); clearGate(); options.remove(); },
   };
 }
