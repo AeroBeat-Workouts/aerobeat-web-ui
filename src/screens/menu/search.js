@@ -20,7 +20,7 @@ export function createSearchScreen(context, options) {
 
 // Library shares Search's phone page. Create still uses the panel switcher.
 export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions }, workspace = null) {
-  let snapshot = model, panel = model.initialPanel ?? 'results', filter = model.initialFilter ?? 'genre';
+  let stale = false, snapshot = model, panel = model.initialPanel ?? 'results', filter = model.initialFilter ?? 'genre';
   let row = model.initialRow ?? 0, offset = 0, cleanup, epoch = 0, removed = false, revealed = false, revealOptions;
   const sections = new Map(), ctx = { kit, menu, ctx: menu.context };
   const parts = () => [...sections.values()].flatMap(section => section.parts);
@@ -305,7 +305,15 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     reveal(options) { if (!removed) { revealed = true; revealOptions = options; kit.reveal(parts(), options); } },
     update(next) {
       if (removed) return;
-      const prior = snapshot, reset = next.libraryFilter !== prior.libraryFilter || next.proRequired !== prior.proRequired || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
+      const holding = Boolean(!workspace && next.feed.status === 'loading' && !next.results.length && snapshot.results.length);
+      if (holding) {
+        const keep = Object.entries(snapshot.filters).map(([key, facet]) => [key, { ...facet, options: facet.options.map(option => ({ ...option,
+          selected: next.filters[key].options.some(o => o.id === option.id && o.selected) })) }]);
+        next = { ...next, results: snapshot.results, filters: Object.fromEntries(keep),
+          paging: next.paging && { ...next.paging, loading: false, canNext: false, canPrevious: false } };
+      }
+      const arrived = !holding && stale; stale = holding;
+      const prior = snapshot, reset = !holding && arrived || !holding && next.libraryFilter !== prior.libraryFilter || next.proRequired !== prior.proRequired || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id;
       if (workspace && ['task', 'page', 'query', 'provider'].some(key => next.draft[key] !== prior.draft[key])) pageOffset = 0;
       snapshot = next; if (reset) { row = 0; requestedRow = -1; }
       const live = kit.layout;
@@ -325,7 +333,9 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         else sections.get('filters').refresh();
       }
       if (sections.has('results')) {
-        if (workspace || (reset && (!phone || filter === 'library')) || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) replace('results');
+        if (revealOptions) revealOptions = { ...revealOptions, delay: 0, stagger: 0 };
+        if (holding) sections.get('results').refresh();
+        else if (workspace || (!phone && reset) || (phone && reset && filter === 'library') || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) replace('results');
         else sections.get('results').refresh();
         if (phone && submitted) sections.get('results').grid.showResults();
         else if (phone && resized) sections.get('results').grid.reflow();
