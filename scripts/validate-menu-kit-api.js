@@ -7421,13 +7421,16 @@ console.log('Show Surroundings dotted headset SVG/ink/fit/profile-floor/state re
   console.log('Quest keyboard layout/!123/shift/caps/backspace/Enter/hover checks passed (source-only).');
 }
 {
-  const { logoMotion, logoPlacement, titledKit } = await import('../src/menu-kit/title-logo.js');
+  const { logoMotion, logoPlacement, steadyBeat, titledKit } = await import('../src/menu-kit/title-logo.js');
   for (const profile of ['desktop', 'mobile', 'vr']) {
     const layout = api.menuLayout({}, { profile }), at = logoPlacement(layout), panel = titledKit({ layout }).layout.homeCentre;
     const above = at.y + panel.y - layout.homeCentre.y - 64 * at.scale - layout.top, below = layout.bottom - panel.y - panel.h / 2 - api.PANEL_FRAME_OUTSET;
     assert.ok(Math.abs(above - below) < .001 && above > 0, `${profile}: start-screen logo and panel are centred as one group`);
   }
   for (const kind of ['a', 'b', 'c']) for (const t of [.6, 60.6]) assert.equal(logoMotion(kind, t).grow, 1, 'The logo settles at its real size');
+  for (let t = 0; t < 6; t += .01) assert.ok(logoMotion('d', t, steadyBeat(100)(t)).grow <= 1.05 + 1e-9, 'd never grows past a phone screen');
+  assert.equal(logoMotion('d', 9, 8).grow, 1.05, 'd is largest on the beat'); assert.ok(logoMotion('d', 9, 8.99).grow < 1.0001, 'and back before the next');
+  assert.equal(logoMotion('d', 9, 4).fever - logoMotion('d', 9, 0).fever, 1, 'four beats carry the colours once across');
   console.log('Start-screen logo group centring and animation checks passed (source-only).');
 }
 if (originalPath2D === undefined) delete globalThis.Path2D; else globalThis.Path2D = originalPath2D;
