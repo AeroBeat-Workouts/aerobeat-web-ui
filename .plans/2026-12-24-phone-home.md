@@ -10,6 +10,13 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Update — Dec 26, 7:34 AM ET
+
+- Pause `pause13`: with synthetic hands disabled right after HUD Pause, 412×810 passed 7/7 three times. The earlier 4/7 and 5/7 runs were test-input dwell on Next. Layout GO (reviewer `51e86a53`).
+- Between `between05` on `73d0ad5`: both phones 5/5 including landscape and restore with all controls uncropped; desktop 5/5, loading 0.016%, error 0% vs parent. Fresh reviewer `77a3639b-2724-4c3e-b05d-f35025dea781` launched (`phone-proof-driver/review-between05.md`).
+- Results `results03b/c`: one-song workout completed naturally on both phones and returned Home; one swipe reveals all six stats. 320 7/7; 412 6/7 only from the known texture errors. Desktop 0.0002% vs parent. Initial review card looks dim and clipped at 320 and landscape. Fresh reviewer `8ba43c2c-a5e2-42fa-9089-6292e7dd8678` judging that (`phone-proof-driver/review-results03.md`).
+- Evidence summaries: `phone-proof-driver/pause13-between05.md`, `results03.md`.
+
 ## Current decision — Dec 26, 6:56 AM ET
 
 35d5 is checking the three workout screens separately. Keep Assembly rebases on hold. 81cf owns Latest after the cover cache. Installed Guest on `50a9979+` (`DCFUh1-K`) reached Library from Home at 412×810 DPR2. Recent and all seven choices were visible (`phone-proof-driver/installed-DCFUh1-K-inventory10/4-v2-nav-library.png`). Coordinator reports duration Guest pass. Signed installed checks remain unavailable.
