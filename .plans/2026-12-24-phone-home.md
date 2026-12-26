@@ -10,6 +10,12 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## hjn6z on Latest — Dec 26, 3:57 PM ET
+
+81cf installed hjn6z Preview on Latest: `315b1cf87` + `9ac18e00`, `integration-DuY9Xsfq.js`. I confirmed Latest serves it. 81cf's staged Preview checks passed 48/48, and 81cf passed the installed Guest check.
+
+Both Chip browser slots are taken (4a82 Expert and 81cf), so per bb75 I asked 81cf for a slot. When one frees, I'll run my Guest check, `SERVED_PIN=DuY9Xsfq` with `MORE=playlist` and then `MORE=song`, `chip-guest.sh` under a 3G cap and the browser lock. Then the `description-latest` row passes and hjn6z can close.
+
 ## Freeze — Dec 26, 3:30 PM ET
 
 bb75: `aerobeat-web-ui` main is frozen until 81cf's install queue clears. Nothing goes to main, not even plans or docs. Branches only; this plan lives on `phone/home-dec24`.
