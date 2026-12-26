@@ -29,8 +29,8 @@ export function createDevicePrivacyScreen({ kit, menu = kit.menu }, { model, act
   }
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.homeCentre;
-    const w = c.w, h = Math.min(650, c.h);
-    const y = Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2)), top = y - h / 2;
+    const phone = m.phonePortrait, w = c.w, h = phone ? L.bottom - L.inset - c.top : Math.min(650, c.h);
+    const y = phone ? c.top + h / 2 : Math.max(c.top + h / 2, Math.min(523, c.bottom - h / 2)), top = y - h / 2;
     const inner = w - 48, titleSize = Math.max(25, m.H3), labelSize = Math.max(21, m.BODY), subSize = m.TEXT_MIN;
     // Reserve conservative full title ascent inside the native 24px clipped inset.
     const title = wrap(s.title, inner, titleSize, 700), titleFirst = Math.max(48, 24 + titleSize * .95);
@@ -51,14 +51,15 @@ export function createDevicePrivacyScreen({ kit, menu = kit.menu }, { model, act
     });
     const message = wrap(s.message, inner, subSize);
     if (message.length) {
-      const at = Math.max(553 - subSize, end), nodeH = message.length * subSize * 1.3 + 12;
+      const at = phone ? end : Math.max(553 - subSize, end), nodeH = message.length * subSize * 1.3 + 12;
       tops.push(at); nodes.push({ kind: 'message', h: nodeH, lines: message }); end = at + nodeH;
     } else end = Math.max(titleH, s.preferences.length ? end - m.TARGET_GAP : 0);
-    const back = s.showBack === true && s.back != null, backW = Math.min(240, inner);
+    const back = s.showBack === true && s.back != null, backW = phone ? inner : Math.min(240, inner);
     const backLines = wrap(back ? s.back.label : null, backW - 32, m.BODY, 700);
-    const backH = Math.max(m.TARGET_MIN, backLines.length * m.BODY * 1.25 + 24), backY = Math.min(799 - top, h - 24 - backH / 2);
+    const backH = Math.max(m.TARGET_MIN, backLines.length * m.BODY * 1.25 + 24), bottomY = h - 24 - backH / 2;
+    const backY = phone ? bottomY : Math.min(799 - top, bottomY);
     const room = (back ? backY - backH / 2 - m.TARGET_GAP : h - 24) - 24;
-    const scroll = end > room + 24 + .5, viewH = Math.max(1, room - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0));
+    const scroll = end > room + 24 + .5, viewH = Math.max(1, room - (scroll && !phone ? m.TARGET_MIN + m.TARGET_GAP : 0));
     const limit = Math.max(0, end - 24 - viewH), stops = [0];
     nodes.forEach((node, i) => {
       for (let at = Math.max(0, tops[i] - 24); at < tops[i] + node.h - 24; at += Math.max(m.TARGET_MIN, viewH - m.TARGET_GAP)) {
@@ -131,10 +132,11 @@ export function createDevicePrivacyScreen({ kit, menu = kit.menu }, { model, act
         if (split) {
           // An over-height copy row cannot be a fully visible native hit region.
           // Keep its full text scrollable and the actual toggle as a full target.
-          const controlW = Math.max(110, m.TARGET_MIN), x = geo.x + geo.inner / 2 - 65;
+          const controlW = m.phonePortrait ? geo.inner : Math.max(110, m.TARGET_MIN);
+          const x = m.phonePortrait ? geo.x : geo.x + geo.inner / 2 - 65;
           const control = bind(kit.add({ kind: 'plate', noMat: true, name: `device-privacy-${getPreference().id}`,
             x, y: it.y, w: controlW, h: m.TARGET_MIN, depth: 1.69,
-            draw: (g, W, H) => drawToggle(g, W, H, getPreference(), true), onSelect: select }), () => [getPreference().on, blocked(get().index)]);
+            draw: (g, W, H) => drawToggle(g, W, H, getPreference(), !m.phonePortrait), onSelect: select }), () => [getPreference().on, blocked(get().index)]);
           control.panel = panel; control.preferenceId = getPreference().id; control.scrollViewports = [viewport];
           places.push({ it: control, index, x, move: movingPart(ctx, control, viewport, movers), gated: true, indexOfPreference: node.index });
         }
@@ -148,7 +150,7 @@ export function createDevicePrivacyScreen({ kit, menu = kit.menu }, { model, act
           p.it.fade = p.it.disabled ? 1 / .45 : 1;
         }
       }, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: 1.7 });
-      if (geo.scroll) {
+      if (geo.scroll && !m.phonePortrait) {
         const pitch = m.TARGET_MIN + m.TARGET_GAP, y = viewport.y + geo.viewH + m.TARGET_GAP + m.TARGET_MIN / 2;
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `device-privacy-${direction}`, geo.x + (i ? 1 : -1) * pitch / 2, y, direction, false,
           () => { if (!dead && !removed) motion.move(i ? 1 : -1); }));
@@ -180,8 +182,14 @@ export function createDevicePrivacyScreen({ kit, menu = kit.menu }, { model, act
       }, reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   install(model);
+  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  function resize() {
+    const geo = geometry(model);
+    if (!removed && !current.matches(geo)) install(model, geo);
+  }
+  phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(next) { if (!removed) { const geo = geometry(next); if (current.matches(geo)) current.update(next, geo); else install(next, geo); } },
-    remove() { if (!removed) { removed = true; current.remove(); } } };
+    update(next) { if (!removed) { const geo = geometry(next); if (current.matches(geo)) current.update(next, geo); else install(next, geo); model = next; } },
+    remove() { if (!removed) { removed = true; phoneWindow?.removeEventListener('resize', resize); current.remove(); } } };
 }
