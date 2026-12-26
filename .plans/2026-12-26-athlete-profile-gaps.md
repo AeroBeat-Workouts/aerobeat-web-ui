@@ -30,27 +30,30 @@ It is the friend referral reward, not a general trial. On Dec 1 the Friends desi
 - There is already **1 completed live checkout and 1 active live subscription**. Who it belongs to was not checked.
 - **Not verified:** whether payouts go to the Gambit bank account. The server key is restricted and cannot read account or payout details, which is correct for a server key. Only Derrick can confirm this in the Stripe dashboard (item 29).
 
-### Weight and calories (Derrick: add weight; storage open)
+### Weight and calories (Derrick: add weight, stored on the account)
 
-Today calories are a rough estimate that assumes everyone weighs 70 kg and works at 5 METs (metabolic equivalent: how hard an activity is compared with sitting still), scaled by how many moves you hit (`phone-signed-host/src/activity-calories.js`). Calories are directly proportional to weight, so the 70 kg default is off by the ratio 70 ÷ your weight. For a 55 kg athlete the number is about 27% too high; for a 95 kg athlete it is about 26% too low. The fixed 5 METs is an even bigger source of error, because real effort varies a lot by song and person. Weight alone cannot make the number "accurate". It removes one known bias.
+Today calories are a rough estimate that assumes everyone weighs 70 kg and works at 5 METs (metabolic equivalent: how hard an activity is compared with sitting still), scaled by how many moves you hit (`phone-signed-host/src/activity-calories.js`). Calories are directly proportional to weight, so the 70 kg default is off by the ratio 70 ÷ your weight. For a 55 kg athlete the number is about 27% too high; for a 95 kg athlete it is about 26% too low. The fixed 5 METs is an even bigger source of error, so calories stay labelled as an estimate even with weight.
 
-Options:
-- **A. No weight.** Keep 70 kg and label the number as an estimate. No new privacy work.
-- **B. Optional weight, default 70 kg, kept on the device.** Better numbers for people who care, and no health data on our server. The catch: it must be entered once per device (headset and phone).
-- **C. Optional weight saved to the account.** One entry for every device. But it is health data. It needs consent text, inclusion in data export and delete, exclusion from friend sharing, and care under Washington's consumer health-data law. Teens would need to be excluded.
+**Derrick's decisions (Dec 26, verbatim):**
+- 4:59 PM ET: "Add weight to the plan, it will need to be a step in the account creation ceremony as well as in the athlete profile options to edit it"
+- 5:10 PM ET: "Weight should be an account stored personal detail, that is more setup on our end to deal with properly, but not that different then the birthday information we already deal with"
 
-**Derrick's decision (4:59 PM ET, Dec 26, verbatim):** "Add weight to the plan, it will need to be a step in the account creation ceremony as well as in the athlete profile options to edit it"
+So weight is an optional personal detail stored on the account, handled like birthday. It gets a sign-up step (item 30) and a profile edit (item 31).
 
-So weight is in, with a sign-up step (item 30) and a profile edit (item 31). Option A is dropped. The one open choice is **where it is stored: B (on the device) or C (on the account)**. bb75 is asking Derrick. Both items are written to work either way.
+How birthday works today (server `main`), and what weight copies:
+- **Storage:** birthday month and day live on the athlete's private social profile record (`aerobeat-bsgen-service/src/domain/friends.js`). Weight goes on the same record.
+- **Who sees it:** only the athlete, through `GET /v1/me`. It is never sent to friends, leaderboards, the feed or the profile card.
+- **Edit and delete:** birthday is set and corrected through `PUT /v1/me/age`. Weight gets the same kind of call, plus clearing it back to the 70 kg default.
+- **Download and delete:** Download my data exports the whole profile record (`src/domain/account-data.js`), and Delete my account removes it. Weight comes along automatically.
+- **Ages:** birthday is collected from everyone 13 and older, teens included; under-13s get no account. Weight follows the same rule.
+- **Optional:** a Skip choice on the sign-up step; skipped means the 70 kg default. Entry in kg or lb (item 14 adds the wider units setting).
 
-Rules for both options (bb75's guidance):
-- **Optional.** A Skip choice on the sign-up step. Skipped means the 70 kg default.
-- **Private.** Never shared with friends, leaderboards or the feed, and never shown on the public profile card.
-- **Editable and deletable.** The profile option changes it or clears it back to the default.
-- **In data download and account deletion.** With C, the server export and delete include it. With B, Download my data adds the device value, and Delete my account and Sign out clear it from the device.
-- **Units.** kg or lb entry (item 14 adds the wider units setting).
-- **Labelled as an estimate.** Calories stay "estimated" even with weight.
-- **Teens:** C needs a decision on teens (13–17), because weight is health data. B can allow teens, since nothing leaves the device.
+**Where weight needs more than birthday has** (Bead note on item 30, for bb75): weight is health data and birthday is not. Washington's My Health My Data Act (and similar laws in Nevada and Connecticut) requires a separate, clear consent before collecting it, a published consumer health data privacy policy, and no selling or sharing without more consent. Birthday has no consent step today. So item 30 needs:
+- one plain consent line on the weight step ("Used only to estimate calories. Private to you. Delete anytime."), with the acceptance recorded like the SMS consent record;
+- a short health data section in the Privacy Policy;
+- a check that existing analytics or logs never receive the value.
+
+Teens raise no extra rule beyond this consent, because birthday already includes teens and nothing is shared.
 
 ## Decision needed now
 
@@ -122,7 +125,7 @@ Size: **S** about a day, **M** two to four days, **L** one to two weeks. "Backen
 | 6 | Show email and sign-in method | Show "Signed in as you@example.com with Google" on Account, so athletes know which account they are in. | Email yes; sign-in method is a small server add | S | None |
 | 7 | Help and support | A Help row with the support email aerobeat.workouts@gmail.com and an FAQ. | No route needed for a link | S | Help/FAQ page: does one exist, or should we write it? |
 | 11 | Change email | In-app: enter a new address, confirm a code sent to it, then update the athlete record. Hide for Google-only accounts, whose email comes from Google. | No; the stored email is never updated | L | None |
-| 30 | Weight step in sign-up | An optional "Your weight" step in the account creation flow (after birthday and handle), in kg or lb, with Skip (70 kg default). One sentence on why: better calorie estimates, kept private. | B: none needed. C: new private field, plus export, delete and teen rules | M | B or C; whether teens see the step |
+| 30 | Weight step in sign-up | An optional "Your weight" step in the account creation flow (after birthday and handle), in kg or lb, with Skip (70 kg default). Includes a one-line health data consent, recorded like SMS consent. Stored on the account like birthday. | Partly: birthday-style profile storage, export and delete exist; weight field, consent record and Privacy Policy section are new | M | None (decided Dec 26) |
 | 31 | Edit weight in profile | A Weight option in the athlete profile options: view, change or clear back to the default. | Same as item 30 | S–M | Where it sits in profile options (same question as Edit username) |
 
 Item 3 is under Should-have.
@@ -172,7 +175,7 @@ Answered on Dec 26 (see above): name (Pro), plan ($5/month only), Stripe live (y
 Still open:
 1. **Referral free month:** keep the 30-day free month for invited friends, or remove it?
 2. **Stripe payouts:** confirm in the Stripe dashboard that payouts go to the Gambit bank account (item 29).
-3. **Weight storage:** B (on the device, recommended) or C (on the account)? bb75 is asking. Items 30 and 31 work either way.
+3. **Weight:** decided: an optional account detail handled like birthday (see the weight section). No question left for Derrick; item 30 notes the extra consent and Privacy Policy work.
 4. **Help page:** link an existing FAQ, or write one?
 5. **Launch item details:** a plan/benefits screen before checkout (item 1); Stripe portal settings and renewal reminder emails, which California law requires (item 2); where Edit username lives (item 4); and who checks the Cognito console settings, since the sign-in pool is not in code (items 5 and 11).
 
