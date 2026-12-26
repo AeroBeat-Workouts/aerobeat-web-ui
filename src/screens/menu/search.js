@@ -292,7 +292,9 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           paging: next.paging && { ...next.paging, loading: false, canNext: false, canPrevious: false } };
       }
       const arrived = !holding && stale; stale = holding;
-      const prior = snapshot, reset = !holding && (arrived || next.libraryFilter !== prior.libraryFilter || next.proRequired !== prior.proRequired || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id);
+      // Rows that arrive after a wait start at the top, unless they are the rows already shown.
+      const changed = arrived && (next.results.length !== snapshot.results.length || next.results.some((item, i) => item.id !== snapshot.results[i].id));
+      const prior = snapshot, reset = !holding && (changed || next.libraryFilter !== prior.libraryFilter || next.proRequired !== prior.proRequired || (!next.libraryFilter && next.query !== prior.query) || next.paging?.id !== prior.paging?.id);
       snapshot = next; if (reset) { row = 0; requestedRow = -1; }
       const live = kit.layout;
       // Phones show one panel at a time: a submitted search opens its results.
