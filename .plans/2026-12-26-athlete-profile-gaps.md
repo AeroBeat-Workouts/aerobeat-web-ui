@@ -3,7 +3,7 @@
 Status: **Proposal — Derrick answered the first decisions at 4:56 PM ET on Dec 26 (via bb75).** Nothing here is approved for implementation yet, and no visible UI may be added without Derrick's OK.
 Owner: Task Lead `pico/session-a1c97aca-5cce-42c1-8dc0-ce3a2c467bdb` for Coordinator `pico/session-bb753827-0df8-4e8c-ab91-f9a08e21b1d1` (bb75).
 Requested by Derrick at 10:08 AM ET on Dec 26: "missing a few options.. Edit Username, Change Password, Subscribe To Pro, etc."
-Epic Bead: `aerobeat-web-ui-bfbg`. Every item Bead (bfbg.1–21, .23 and .28) is open and labeled `needs-design`. bfbg.22 (server-branch fix) is closed: merged to main, source only; bfbg.29 is a Stripe payout check for Derrick (`needs-derrick`).
+Epic Bead: `aerobeat-web-ui-bfbg`. Every item Bead (bfbg.1–21, .23, .28, .30 and .31) is open and labeled `needs-design`. bfbg.22 (server-branch fix) is closed: merged to main, source only; bfbg.29 is a Stripe payout check for Derrick (`needs-derrick`).
 
 ## Derrick's answers (4:56 PM ET, Dec 26, via bb75)
 
@@ -30,20 +30,31 @@ It is the friend referral reward, not a general trial. On Dec 1 the Friends desi
 - There is already **1 completed live checkout and 1 active live subscription**. Who it belongs to was not checked.
 - **Not verified:** whether payouts go to the Gambit bank account. The server key is restricted and cannot read account or payout details, which is correct for a server key. Only Derrick can confirm this in the Stripe dashboard (item 29).
 
-### Weight and calories (recommendation)
+### Weight and calories (Derrick: add weight; storage open)
 
 Today calories are a rough estimate that assumes everyone weighs 70 kg and works at 5 METs (metabolic equivalent: how hard an activity is compared with sitting still), scaled by how many moves you hit (`phone-signed-host/src/activity-calories.js`). Calories are directly proportional to weight, so the 70 kg default is off by the ratio 70 ÷ your weight. For a 55 kg athlete the number is about 27% too high; for a 95 kg athlete it is about 26% too low. The fixed 5 METs is an even bigger source of error, because real effort varies a lot by song and person. Weight alone cannot make the number "accurate". It removes one known bias.
 
 Options:
 - **A. No weight.** Keep 70 kg and label the number as an estimate. No new privacy work.
-- **B. Optional weight, default 70 kg, adults only, kept on the device.** Better numbers for people who care, and no health data on our server. The catch: it must be entered once per device (headset and phone).
+- **B. Optional weight, default 70 kg, kept on the device.** Better numbers for people who care, and no health data on our server. The catch: it must be entered once per device (headset and phone).
 - **C. Optional weight saved to the account.** One entry for every device. But it is health data. It needs consent text, inclusion in data export and delete, exclusion from friend sharing, and care under Washington's consumer health-data law. Teens would need to be excluded.
 
-**Recommendation: B**, with an "estimate" label. Move to C only if athletes ask for it to sync. Item 14 stays should-have.
+**Derrick's decision (4:59 PM ET, Dec 26, verbatim):** "Add weight to the plan, it will need to be a step in the account creation ceremony as well as in the athlete profile options to edit it"
+
+So weight is in, with a sign-up step (item 30) and a profile edit (item 31). Option A is dropped. The one open choice is **where it is stored: B (on the device) or C (on the account)**. bb75 is asking Derrick. Both items are written to work either way.
+
+Rules for both options (bb75's guidance):
+- **Optional.** A Skip choice on the sign-up step. Skipped means the 70 kg default.
+- **Private.** Never shared with friends, leaderboards or the feed, and never shown on the public profile card.
+- **Editable and deletable.** The profile option changes it or clears it back to the default.
+- **In data download and account deletion.** With C, the server export and delete include it. With B, Download my data adds the device value, and Delete my account and Sign out clear it from the device.
+- **Units.** kg or lb entry (item 14 adds the wider units setting).
+- **Labelled as an estimate.** Calories stay "estimated" even with weight.
+- **Teens:** C needs a decision on teens (13–17), because weight is health data. B can allow teens, since nothing leaves the device.
 
 ## Decision needed now
 
-Derrick picks which items to design first. The recommendation is the seven **Launch** items. Start with Subscribe to Pro and Manage subscription, because Latest (the review build at aerobeat-workouts.com/review/latest-game) already shows Premium (soon Pro) locks whose Upgrade button does nothing.
+Derrick picks which items to design first. The recommendation is the nine **Launch** items. Start with Subscribe to Pro and Manage subscription, because Latest (the review build at aerobeat-workouts.com/review/latest-game) already shows Premium (soon Pro) locks whose Upgrade button does nothing.
 
 Server-branch finding: **merged to main (source only)** on Dec 26 (bfbg.22 closed). Deploys stay held until the parity check `aerobeat-web-ui-bfbg.26` passes.
 
@@ -111,6 +122,8 @@ Size: **S** about a day, **M** two to four days, **L** one to two weeks. "Backen
 | 6 | Show email and sign-in method | Show "Signed in as you@example.com with Google" on Account, so athletes know which account they are in. | Email yes; sign-in method is a small server add | S | None |
 | 7 | Help and support | A Help row with the support email aerobeat.workouts@gmail.com and an FAQ. | No route needed for a link | S | Help/FAQ page: does one exist, or should we write it? |
 | 11 | Change email | In-app: enter a new address, confirm a code sent to it, then update the athlete record. Hide for Google-only accounts, whose email comes from Google. | No; the stored email is never updated | L | None |
+| 30 | Weight step in sign-up | An optional "Your weight" step in the account creation flow (after birthday and handle), in kg or lb, with Skip (70 kg default). One sentence on why: better calorie estimates, kept private. | B: none needed. C: new private field, plus export, delete and teen rules | M | B or C; whether teens see the step |
+| 31 | Edit weight in profile | A Weight option in the athlete profile options: view, change or clear back to the default. | Same as item 30 | S–M | Where it sits in profile options (same question as Edit username) |
 
 Item 3 is under Should-have.
 
@@ -123,7 +136,7 @@ Item 3 is under Should-have.
 | 9 | Profile visibility | Control who can see your profile and activity beyond the existing leaderboard switch (for example friends only or hidden). Today friend share switches exist but are scattered. | Mostly (share switches) | S–M | Which visibility levels |
 | 10 | Blocked users list | List blocked athletes by name with Unblock. Extends gc1s.11 (Friends). | Partly; the list returns IDs without names | S–M | None |
 | 12 | Sign out everywhere | Sign out every browser and headset. | No; headset tokens cannot be revoked today | M–L | None |
-| 14 | Units and body stats | Metric or imperial, and optional weight for better calorie estimates. Recommendation: option B above (optional, adults, on the device). | No (stored body metrics are calibration geometry only) | M | Pick A, B or C above |
+| 14 | Units and body stats | Metric or imperial everywhere, plus height or other body stats beyond weight. Weight itself is items 30 and 31. | No (stored body metrics are calibration geometry only) | M | Collect anything beyond weight? |
 | 28 | Rename Premium to Pro | Change every "Premium" label in the app (tier label, lock tip, "Premium trends") to "Pro". Rename the Stripe product shown on checkout and receipts. | Copy only; the Stripe rename is a dashboard change | S | Derrick or an approved agent renames the Stripe product |
 
 Items 3, 8–10 and 28 come first (P2); items 12 and 14 come later (P3).
@@ -148,7 +161,7 @@ Left out on purpose: pausing a subscription (Peloton offers it; Stripe's portal 
 
 ## Overlap with other work
 
-- **h5phi Account phone restyle (GitHub #2371, queued separately by bb75)** restyles the same Account card and row list (`app.js` Account rows near line 3796). Items 1, 2, 4, 5, 6, 7 and 11 add rows there, so build them after h5phi lands or coordinate with its owner.
+- **h5phi Account phone restyle (GitHub #2371, queued separately by bb75)** restyles the same Account card and row list (`app.js` Account rows near line 3796). Items 1, 2, 4, 5, 6, 7, 11 and 31 add rows there. Item 30 adds a step to the account creation flow (`aerobeat-web-ui` plan `2026-12-17-account-ceremony.md`), so build them after h5phi lands or coordinate with its owner.
 - **Settings recovery (`aerobeat-web-ui-gc1s` and children)** already covers Achievements, Goal, Icon, Avatar, Family, Multiplayer, Friends (report and block) and More (Account data). Item 10 extends gc1s.11. Nothing in gc1s covers the Launch items.
 - **`aerobeat-web-ui-dys`** (Pro-locked utility states) owns the lock visuals. Item 1 only connects the Upgrade button.
 
@@ -159,7 +172,7 @@ Answered on Dec 26 (see above): name (Pro), plan ($5/month only), Stripe live (y
 Still open:
 1. **Referral free month:** keep the 30-day free month for invited friends, or remove it?
 2. **Stripe payouts:** confirm in the Stripe dashboard that payouts go to the Gambit bank account (item 29).
-3. **Weight:** option A, B or C (recommendation: B).
+3. **Weight storage:** B (on the device, recommended) or C (on the account)? bb75 is asking. Items 30 and 31 work either way.
 4. **Help page:** link an existing FAQ, or write one?
 5. **Launch item details:** a plan/benefits screen before checkout (item 1); Stripe portal settings and renewal reminder emails, which California law requires (item 2); where Edit username lives (item 4); and who checks the Cognito console settings, since the sign-in pool is not in code (items 5 and 11).
 
@@ -168,7 +181,7 @@ Still open:
 1. [complete] Map current UI, backend and Latest bundle. Files: none changed.
 2. [complete] Competitor and store-rule survey.
 3. [complete] Write this plan and file Beads.
-4. [complete] Record Derrick's Dec 26 answers, trial origin, Stripe live check and weight recommendation.
+4. [complete] Record Derrick's Dec 26 answers, trial origin, Stripe live check, weight options and his weight decision (items 30, 31).
 5. [pending] Derrick answers the open decisions and picks items. Then each picked item gets its own design (mockup) and plan before any code.
 6. [pending] Documentation: when items ship, update the `aerobeat-web-ui` README Account section and `aerobeat-docs` account docs.
 
@@ -177,7 +190,7 @@ Still open:
 Filed in `aerobeat-web-ui`, all open and labeled `profile-gaps`. Item Beads also carry `needs-design`:
 
 - Epic: `aerobeat-web-ui-bfbg`
-- Item N in the tables is Bead `aerobeat-web-ui-bfbg.N` (1–21, 23 and 28). Priority: P1 for the Launch items (1, 2, 4–7 and 11), P2 for 3, 8–10 and 28, P3 for 12 and 14, P4 for 13, 15–21 and 23.
+- Item N in the tables is Bead `aerobeat-web-ui-bfbg.N` (1–21, 23, 28, 30 and 31). Priority: P1 for the Launch items (1, 2, 4–7, 11, 30 and 31), P2 for 3, 8–10 and 28, P3 for 12 and 14, P4 for 13, 15–21 and 23.
 - `aerobeat-web-ui-bfbg.22`: the server-branch finding. Closed Dec 26: merged to main, source only. Its deploy follow-ups are bfbg.24–.27 (owned by the backend lead).
 - `aerobeat-web-ui-bfbg.29`: Derrick confirms Stripe payouts reach the Gambit bank account (`needs-derrick`).
 - Dependency: item 16 (devices list) depends on item 12 (sign out everywhere).
