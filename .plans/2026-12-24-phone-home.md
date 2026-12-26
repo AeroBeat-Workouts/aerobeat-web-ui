@@ -15,6 +15,9 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - Requests rotation defect: the cause is in the host. `app.js:574` re-runs `showRound5` on every framing change, and for `settings-friends` (`:2784`) that creates a new controller, which defaults to My friends (`settings-friends-v2.js:8`). The UI keeps its state when the same screen instance is resized (validator `005e563`). Host coder `b85f6f1f-b1fe-493f-93e2-9a6d0e0dcccc` (verified running) on `phone/eubcd-host` from `c6e65b65`.
 - Batch 4 `ron54`: UI `37d545b` (achievements, icon selector, multiplayer, authoring upload retries); host `c6e65b65fcc634eae497730298b58cfdfc639080` (upload form fills the phone body, fields stacked, keyboard-safe actions, state kept on resize; 3 tests red→green).
 - UI stack `phone/signed-stack` now `c74c8ae5ef5cfb257d094e142f78c621faa0b3c9` (tree `353c60a7`): Friends, account safety, signup, Friends test, batch 4. Validator green. Host stack: `420fc6e12` → `37853ecc` (signup footers) → `c6e65b65` (upload) → eubcd fix pending. Browser rerun on the complete pair follows the host fix.
+- `signed01` (UI `6c3869c` vs `b2e744c`, `phone-proof-driver/signed01.md`): phones 18/20, with the only failures the Requests reset on both sizes. All end targets reached. Desktop 10/10 within 5% (nine exact; Handle 0.48% in the suggestion text).
+- Friends host fix `7f5829883d2b00fd8a74c1726744f995f016ead1` (tree `cf4ec44a`) on `phone/eubcd-host`: same-athlete flat Friends screens update in place on reframe; account changes and XR still remount. Round5 host test red→green, six focused tests pass, broader suite has the same 46 failures before and after.
+- `signed02` started 8:52 AM ET on GAME `7f582988` + UI `c74c8ae`: all four batches, both phones with rotation, desktop against base, IWER spot checks.
 
 ## Signed screens — Dec 26, 8:17 AM ET
 
