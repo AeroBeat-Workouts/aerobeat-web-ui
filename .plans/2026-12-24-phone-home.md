@@ -17,7 +17,9 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - the Achievements Categories and Earned selections;
 - the Icon picker List and Profile views (back to Grid, both tiers).
 
-Evidence `phone-proof-driver/signed02-phone/`. Host coder `08515d34-faa9-485d-91f2-f0a6f1e5cf63` (verified running) is generalizing the in-place reframe on `phone/signed-host`, with regressions and a comparison against the 45 baseline failure names. The worker is finishing the small phone, keyboard and desktop runs.
+Evidence `phone-proof-driver/signed02-phone/`. Host coder `08515d34-faa9-485d-91f2-f0a6f1e5cf63` (verified running) is generalizing the in-place reframe on `phone/signed-host`, with regressions and a comparison against the 45 baseline failure names. `signed02` final (`phone-proof-driver/signed02.md`): both phones 15/23, with the eight failures each being these reframe resets. Upload retry, Artist keyboard bounds, rights gating, Requests, pop-up, Home final row and signup footers pass. Desktop 23/23 within 5% (max Handle 0.47%). XR navigation timed out on base and candidate alike, so no XR parity claim yet.
+
+Host fix `31be1b9d045914923b0620a896d3fad6fc270c05` (tree `aa48486f`): a shared in-place reframe for resize-aware phone screens (Create, Achievements, Icon, Multiplayer, More, policy, Friends). XR, account changes and Avatar still remount. Three regressions red→green; 116 pass; the same 45 failure names. `signed03` rerun requested: the eight journeys, a regression pass, desktop recapture and XR navigation diagnosis.
 
 ## Signed screens — Dec 26, 9:21 AM ET
 
