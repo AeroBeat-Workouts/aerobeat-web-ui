@@ -2,7 +2,13 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 7:40 PM ET
+## Current decision — Dec 25, 8:02 PM ET
+
+- `7vab9` #2350: `library06.log` 9/9 on both phones, including the clipped tile and tap after scrolling. `parity06.log` 39 Radio tests passed and the parent and candidate now match exactly on desktop and IWER without page errors. Fresh reviewer `c572f030-a25f-4a73-bd12-aa0398c2d742` verified running. Paid Radio and Recent checks queued (`radio06`).
+- `hjn6z` #2358: reject f424576. Both phones passed, but `desc04.log:1067,1156,1343,1437` and desktop/IWER screenshots show playlist copy missing and song header out of view. The oversized text row did not fit the whole-row layout; the previous scroll offset survived reopening. Worker `68e25aa9-7ec4-4be1-b0f8-5c9babd788de` pushed 2e55c18 to use the available room and reset description scroll. Rebuild and four profiles running (`desc05`). Verify visible text and headers, paging, dismissal and opening the other route.
+- `jm4r9` #2362: 0e6434ac pushed; vendor has no duration bounds. Search the fresh provider response plus catalog playlists, not just old tiles. 52 source tests passed. Four-profile fresh request and result check queued (`dur01`). 5ba9 has both candidate IDs for cache integration.
+
+## Earlier decision — Dec 25, 7:40 PM ET
 
 Derrick via bb75 adds `jm4r9` on every device. Problem: VR Time options missing. Evidence and root cause: `search-v2.js:57,68,145` derives options from the visible page and only refreshes that page on selection. A short default page reproduces it without a keyboard; not a VR-only layout problem. No previous fix attempted. Corrective action: keep Any plus all five ranges, query again on selection and apply duration to fresh results. Verify a match absent from the old page, blank and typed text, clearing, paging and stale responses. Unknown: provider range support; prefer existing fresh-fetch path. Coordinate with 5ba9 and da7f. Capture phone, flat and IWER, fresh review and bb75 GO. Tracker keys `duration-{phone,flat,xr,latest}`. This is the second authorized cross-device change.
 
