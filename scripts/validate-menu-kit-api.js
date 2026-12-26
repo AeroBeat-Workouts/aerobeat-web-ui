@@ -6180,6 +6180,32 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               let n = calls.length; for (const p of old.filter(p => p.target)) select(p); assert.equal(calls.length, n); const final = s.parts.slice(); s.remove(); s.remove(); for (const p of final.filter(p => p.target)) select(p); assert.equal(calls.length, n); assert.ok(final.every(p => !p.alive || p.removing)); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
               const missing = create({ kit: scoped, menu }, { model: kind === 'pause' ? model : { ...model, home: { available: true } }, actions: {} }); for (const p of missing.parts.filter(p => p.target && !/-(up|down)$/.test(p.name))) { assert.ok(p.disabled); select(p); } assert.equal(calls.length, n); missing.remove(); missing.remove(); assert.equal(updates.size, baseline);
               if (kind === 'pause' && profile === 'mobile') {
+                // Automatic phone sizing reclaims both bars; explicit mobile below retains its pager.
+                for (const [w, h] of [[320, 568], [412, 810], [568, 320], [810, 412]]) {
+                  globalThis.innerWidth = w; globalThis.innerHeight = h;
+                  const phone = api.createKit(menu, pc);
+                  try {
+                    const view = createPauseScreen({ kit: phone, menu }, { model, actions });
+                    const get = name => view.parts.find(p => p.name === name);
+                    const panel = get('pause-panel'), layout = phone.layout;
+                    assert.equal(panel.h, layout.height - 2 * layout.inset);
+                    assert.equal(panel.y - panel.h / 2, layout.top + layout.inset);
+                    assert.equal(panel.w, layout.centre.w);
+                    assert.ok(!get('pause-body-up') && !get('pause-body-down'));
+                    assert.ok(view.parts.every(whole));
+                    const targets = view.parts.filter(p => p.target);
+                    assert.equal(targets.length, 9);
+                    for (const p of targets) {
+                      assert.ok(!p.hidden && !p.disabled && !p.target.disabled && p.h >= m.TARGET_MIN && p.w >= m.TARGET_MIN, p.name);
+                      assert.ok(p.y + p.h / 2 <= layout.bottom - layout.inset);
+                    }
+                    const rows = ['pause-song', 'pause-resume', 'pause-restart', 'pause-next', 'pause-recalibrate', 'pause-audio-0', 'pause-exit'].map(get);
+                    rows.slice(1).forEach((p, i) => assert.ok(p.y - p.h / 2 >= rows[i].y + rows[i].h / 2 + m.TARGET_GAP - .01));
+                    view.update({ ...model, resumeCountdown: { label: '3', progress: .25 } });
+                    assert.deepEqual(view.parts.map(p => p.name), ['resume-countdown']);
+                    view.remove();
+                  } finally { phone.dispose(); }
+                }
                 // xqm.14: six reported windows, real Pause targets/pager, same native fixture.
                 try { for (const [affectedWidth, affectedHeight] of [[390, 844], [360, 780], [430, 932], [768, 1024], [1024, 768], [900, 900]]) {
                   globalThis.innerWidth = affectedWidth; globalThis.innerHeight = affectedHeight; const view = createPauseScreen({ kit: scoped, menu }, { model: pauseModel, actions }); view.reveal({ delay: 0 }); for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
