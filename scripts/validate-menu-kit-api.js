@@ -6242,6 +6242,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             for (const [w, h] of [[320, 568], [412, 810], [568, 320], [810, 412]]) {
               globalThis.innerWidth = w; globalThis.innerHeight = h;
               const phone = api.createKit(menu, pc), L = phone.layout, m = phone.metrics;
+              const previousWindow = globalThis.window;
+              globalThis.window = new EventTarget();
               try {
                 const actions = Object.fromEntries(betweenKeys.map(([key]) => [key, () => {}]));
                 const view = createBetweenScreen({ kit: phone, menu }, { model: betweenModel, actions });
@@ -6264,9 +6266,24 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     bottom = p.y + p.h / 2;
                   }
                   assert.ok(bottom <= L.bottom - L.inset);
+                  // Rotate the mounted screen without another host snapshot, then restore it.
+                  for (const [width, height] of [[h, w], [w, h]]) {
+                    globalThis.innerWidth = width; globalThis.innerHeight = height;
+                    window.dispatchEvent(new Event('resize'));
+                    const frame = phone.layout, header = get('between-header');
+                    assert.ok(!header.hidden && header.y - header.h / 2 >= frame.top + frame.inset, `${phase} header at ${width}x${height}`);
+                    const buttons = view.parts.filter(p => p.target);
+                    assert.equal(buttons.length, count);
+                    for (const p of buttons) {
+                      assert.ok(!p.disabled && !p.hidden && p.y - p.h / 2 >= frame.top + frame.inset && p.y + p.h / 2 <= frame.bottom - frame.inset, `${p.name} at ${width}x${height}`);
+                    }
+                  }
                 }
                 view.remove();
-              } finally { phone.dispose(); }
+              } finally {
+                if (previousWindow === undefined) delete globalThis.window; else globalThis.window = previousWindow;
+                phone.dispose();
+              }
             }
             globalThis.innerWidth = width; globalThis.innerHeight = height;
           }
