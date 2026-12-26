@@ -2,7 +2,15 @@
 
 Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 
-## Current decision — Dec 25, 10:01 PM ET
+## Current decision — Dec 25, 10:11 PM ET
+
+Account #2371 has bb75 GO and was sent to 81cf after Welcome. Jqj-UY37 passed Guest 4/4 and synthetic Premium 5/5 at both widths. Desktop and IWER matched RWb-SOIR exactly. Reviewer `2751039a-3044-4a2c-94c0-e2f8556834e0` verified running then GO after all 14 phone captures. Before/end images establish full progress visibility; the scratch presence assertion alone does not. Landscape is small. Installed Guest pending; no signed installed test.
+
+Themes UI 84f7f15 passed the source validator. The existing host already supplies Settings navigation and `showBack: false`. DMQA9NZ3 both phones 6/6; four themes fit in portrait. Verify the last row after landscape drag (`themes02`) and wide comparisons (`themes01`) before review.
+
+Webcam `pw0tj` coder `e5fd3b71-93e0-4141-813f-459a688e9128` verified running from 84f7f15. Lead owns `webcam-{phone,tracking,flat,xr,latest}`. Desktop baseline `webcam01base` uses the existing local fake camera clip. No real camera or credentials.
+
+## Earlier decision — Dec 25, 10:01 PM ET
 
 Welcome sent to 81cf separately after Create. Both settled Mouse captures matched the parent byte for byte (`welcome02{,base}-flat/{notice,settled}.png`, SHA256 fa2e47892a05de9e7dd5c543bb595b25cf7450a7c0f4ad316183be5375ad29bf). The early chooser varied on repeat but matched in the first run. No desktop code change.
 
