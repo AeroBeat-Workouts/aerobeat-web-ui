@@ -13,21 +13,32 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
   const TITLE = "When's your birthday?", PAD = 24, VALUE_W = 260, measure = document.createElement('canvas').getContext('2d');
   function fit(label, room, sizes) { return sizes.find(size => { measure.font = `700 ${size}px ${FONT}`; return measure.measureText(label).width <= room; }) ?? sizes.at(-1); }
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.homeCentre, inner = c.w - 2 * PAD, edit = s.mode === 'edit', narrow = m.id === 'mobile';
+    const m = kit.metrics, L = kit.layout, edit = s.mode === 'edit', narrow = m.id === 'mobile';
+    // Account edit has no tracker or host footer. Signup shares both with the other steps.
+    const c = m.phonePortrait && edit ? { ...L.homeCentre, top: L.top + L.inset, bottom: L.top + L.height - L.inset,
+      y: L.top + L.height / 2, h: L.height - 2 * L.inset } : L.homeCentre;
+    const inner = c.w - 2 * PAD;
     const base = edit ? Math.max(c.top, c.top + 96 - 94) : c.top, limit = c.bottom - PAD - m.TARGET_MIN / 2;
     const statusPitch = hasHostStatus(s) && narrow && edit
       ? (Math.min(base + 588, limit) - base - 120 - 2 * m.TARGET_MIN - 2 * m.TARGET_GAP) / 3 : Infinity;
     const pitch = Math.max(m.TARGET_MIN + m.TARGET_GAP, Math.min(100, (limit - base - 120) / 4.68, statusPitch));
     const rows = narrow ? { month: base + 120, year: base + 120 + pitch, ten: base + 120 + pitch * 2, day: base + 120 + pitch * (edit ? 3 : 2), actions: Math.min(base + 588, limit) }
       : { month: base + 132, year: base + 232, ten: base + 232, day: base + 332, actions: Math.min(base + 547, limit) };
-    const chev = VALUE_W / 2 + m.TARGET_GAP + m.TARGET_MIN / 2;
+    if (m.phonePortrait) {
+      const stride = Math.min(132, (c.h - 240) / (edit ? 5 : 3));
+      rows.month = base + 156; rows.year = rows.month + stride;
+      rows.ten = rows.year + stride; rows.day = rows.ten + (edit ? stride : 0);
+      rows.actions = limit - (s.showBack ? m.TARGET_MIN + m.TARGET_GAP : 0);
+    }
+    const valueW = m.phonePortrait ? inner - 2 * (m.TARGET_MIN + m.TARGET_GAP) : VALUE_W;
+    const chev = valueW / 2 + m.TARGET_GAP + m.TARGET_MIN / 2;
     const tenW = narrow ? 150 : inner / 2 - chev - m.TARGET_MIN / 2 - m.TARGET_GAP - 4;
     const ten = narrow ? inner / 2 - tenW / 2 : chev + m.TARGET_MIN / 2 + m.TARGET_GAP + tenW / 2;
     const status = hasHostStatus(s), statusTop = rows.day + m.TARGET_MIN / 2 + m.TARGET_GAP;
     if (status && statusTop + m.TARGET_MIN > (edit ? rows.actions - m.TARGET_MIN / 2 - m.TARGET_GAP : c.bottom - PAD)) {
       throw new RangeError('Birthday host status cannot fit without overlapping native controls');
     }
-    return { m, L, c, inner, edit, rows, chev, tenW, ten, status, statusTop,
+    return { m, L, c, inner, valueW, edit, rows, chev, tenW, ten, status, statusTop,
       shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.bottom, c.w, c.h, L.left, L.footerY, edit, edit && Boolean(s.showBack), s.message || '', s.error || ''] };
   }
   function install(next) {
@@ -102,7 +113,7 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
         fitText(g, TITLE, edit ? PAD : W / 2, 66, { size: edit ? m.H2 : m.H1, align: edit ? 'left' : 'center', color: palette.text, max: inner });
       }, undefined, { v2Centre: true });
       for (const key of ['month', 'year', 'day']) {
-        const value = plate(key, c.x, rows[key], VALUE_W, (g, W, H) => {
+        const value = plate(key, c.x, rows[key], geo.valueW, (g, W, H) => {
           rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
           fitText(g, displayValue(snapshot[key]), W / 2, H / 2 + 13, { size: m.BODY, align: 'center', color: palette.text, max: W - 24 });
         }, flatSignup ? (nativePart, input) => openPicker(key, nativePart, input) : undefined);
@@ -127,7 +138,7 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
         const rgb = color => { const value = color.trim(); if (value.startsWith('#')) { const hex = value.length === 4 ? value.slice(1).split('').map(x => x + x).join('') : value.slice(1, 7); return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)); } return (value.match(/[\d.]+/g) ?? ['0', '0', '0']).slice(0, 3).map(Number); };
         const lum = color => rgb(color).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
         const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-        const save = plate('age-save', c.x, rows.actions, (inner - m.TARGET_GAP) / 2, (g, W, H, item) => {
+        const save = plate('age-save', c.x, rows.actions, m.phonePortrait ? inner : (inner - m.TARGET_GAP) / 2, (g, W, H, item) => {
           item.fade = item.disabled ? 1 / 0.45 : 1;
           const cta = rgb(palette.cta), panel = rgb(palette.panelFill), fill = item.disabled ? `rgb(${cta.map((v, i) => Math.round((v + panel[i]) / 2)).join(',')})` : palette.cta;
           rr(g, 0, 0, W, H, Math.min(H / 2, 20)); g.fillStyle = fill; g.fill();
@@ -139,7 +150,7 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
         }, (nativePart, input) => { if (!dead && !removed && !nativePart.disabled && !saveBlocked()) actions.editSave?.(nativePart, input); }, 1.69);
         save.panel = panel; gate(save, saveBlocked);
         if (snapshot.showBack) {
-          const back = plate('back', L.left + 220, L.footerY, 240, (g, W, H, item) => {
+          const back = plate('back', m.phonePortrait ? c.x : L.left + 220, m.phonePortrait ? rows.actions + m.TARGET_MIN + m.TARGET_GAP : L.footerY, m.phonePortrait ? inner : 240, (g, W, H, item) => {
             item.fade = item.disabled ? 1 / 0.45 : 1; rr(g, 0, 0, W, H, 18); g.fillStyle = palette.rowFill; g.fill();
             const size = fit('Back', W - 40, [m.BODY, m.TEXT_MIN]); T(g, 'Back', W / 2, H / 2 + size * 0.36, { size, align: 'center', color: item.disabled ? palette.mutedText : palette.text, max: W - 24 });
           }, (nativePart, input) => { if (!dead && !removed && !nativePart.disabled && !snapshot.disabled && !snapshot.backDisabled) actions.back?.(nativePart, input); }, 1.69);
@@ -166,8 +177,11 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   install(model);
+  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  function resize() { if (!removed && kit.metrics.phonePortrait && !current.matches(model)) install(model); }
+  phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); } },
-    remove() { if (!removed) { removed = true; current.remove(); } } };
+    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); model = next; } },
+    remove() { if (!removed) { removed = true; phoneWindow?.removeEventListener('resize', resize); current.remove(); } } };
 }
