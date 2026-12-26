@@ -10,6 +10,14 @@ Reopened · phone/home-dec24 · maximum rounds: Maximum safe integer
 - XR Results `results02`: Results and Home passed on both builds; Results images identical. The candidate also logged the known `l0ort` texture errors.
 - Worker `a1b8f977-98a3-4b8e-bff7-a07ea5d57252` (verified running): `between04` settled loading capture and `results03` completed-song Results. Inspector summary `phone-proof-driver/inspect-0706.md`.
 
+## Signed screens ready for GO — Dec 26, 11:17 AM ET
+
+Candidate: UI `phone/signed-stack` `8cd5a079` (tree `714bcb46`) + host `phone/signed-host` `31be1b9d` (tree `aa48486f`), against base `420fc6e12` + `b2e744c`. Local built synthetic fixture only; signed installed checks are unavailable.
+- `signed03` (worker `e39f8df5-ba4d-4ce2-9f6e-dc705cf541e0`, `phone-proof-driver/signed03.md`): 412×810 24/24 (Multiplayer clean on retry after `l0ort` texture errors), 320×568 24/24. All eight rotate/restore journeys keep state. Desktop 1600×1000 11/11 pixel-identical.
+- XR: callback navigation 2/2 on each build, so the signed02 timeout came from the emulated controller press, not the screens. Parity worker `c1e6b4e4-7640-45b2-b497-ce88354cb05f` (`signed03-xrparity.md`): menu panels 0% different; the 26–32% full-frame change is the animated background, since same-build repeats differ 27–34%.
+- Reviews: eubcd `6c6dae36` GO WITH FOLLOW-UPS (`review-eubcd.md`, follow-up `wh2sy`). jyk26 `111e8330` GO WITH FOLLOW-UPS (`review-jyk26.md`; Handle keyboard fix confirmed; follow-up `86feq`). ron54 `8b13a20c` HOLD (`review-ron54.md`) only because Upload Close/Add are an evenly split pair (`upload-v2.js:67,125-126`). Lead accepts: the pair spans the row, the same split as the approved signup footers (268+16+268), and the reviewer said this is not a blocker under that reading. Follow-up `si0tr` (Retry activation assertion). imfk2 GO from `dcf68865` stands.
+- Next: bb75 GO for the signed handoff; the host branch is new work, not an Assembly rebase.
+
 ## Signed screens — Dec 26, 10:04 AM ET
 
 `signed02` early results at 412×810. Friends Requests, the moderation pop-up and Home last-row position now survive rotation. The same host remount on rotation (`app.js:574`) still resets:
