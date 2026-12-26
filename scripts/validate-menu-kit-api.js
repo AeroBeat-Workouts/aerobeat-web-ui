@@ -7287,6 +7287,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             try {
               for (const state of states) {
                 screen.update(state);
+                const alias = p => p.controlId ? `account-${p.controlId}` : p.preferenceId ? `privacy-${p.preferenceId}` : null;
+                for (const p of screen.parts) if (alias(p)) p.name = alias(p);
                 for (const [width, height] of [[w, h], [h, w], [w, h]]) {
                   globalThis.innerWidth = width; globalThis.innerHeight = height;
                   window.dispatchEvent(new Event('resize'));
@@ -7297,6 +7299,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   for (const p of parts) p.show = p.want;
                   const region = api.getScrollRegions(menu).find(r => parts.includes(r.owner) && r.axis === 'y');
                   const targets = parts.filter(p => p.target), reached = new Set();
+                  for (const p of targets) if (alias(p)) assert.equal(p.name, alias(p), 'Host target alias survives resize');
                   const fixed = targets.filter(p => !p.scrollViewports);
                   for (const p of fixed) {
                     if (region) assert.ok(p.y - p.h / 2 >= region.viewports[0].y + region.viewports[0].h - .01, p.name);
@@ -7316,7 +7319,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   }
                   assert.deepEqual(targets.filter(p => !reached.has(p)).map(p => p.name), []);
                   if (state.view) {
-                    assert.equal(targets.some(p => p.name === 'delete-now'), state.view === 'delete-confirm');
+                    assert.equal(targets.some(p => p.name === 'account-delete-now'), state.view === 'delete-confirm');
                     for (const p of targets) assert.ok(!p.scrollViewports && p.w === panel.w - 48);
                     if (state.disabled) assert.ok(targets.every(p => p.target.disabled));
                     assert.ok(drag(10000, 15000));
