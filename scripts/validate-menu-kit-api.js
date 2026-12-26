@@ -7086,6 +7086,60 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       const displaySource = document.createElement('canvas'); displaySource.width = 640; displaySource.height = 480; displaySource.close = () => assert.fail('Borrowed setup frame must not be destroyed'); const setupFraming = freezeHome({ ...setupPermission, camera: { state: 'framing', label: null, guidance: 'Host guidance', status: 'Host status', framing: { inFrame: null }, frame: { source: displaySource, frameVersion: 1, width: 1600, height: 900 }, action: null } });
       const setupVr = freezeHome({ view: 'vr', title: 'Host VR', subtitle: 'Host supplied prompt', entry: { label: 'Host entry', detail: 'Host detail', available: true, disabled: false }, busy: false, disabled: false });
       const musicModel = freezeHome({ title: 'Host rights', subtitle: 'Host subtitle', statement: 'Host acknowledgement', guidance: 'Host guidance', checked: false, available: true, busy: false, disabled: false });
+      // Signup BODY owns the centre; Assembly owns tracker, keyboard and navigation.
+      {
+        const saved = [globalThis.innerWidth, globalThis.innerHeight, globalThis.window, menu.xr.active];
+        globalThis.window = new EventTarget(); menu.xr.active = false;
+        const value = label => ({ label, ready: true, options: [label], selectedIndex: 0 });
+        const date = { month: value('February'), day: value('31'), year: value('2000'), error: 'Invalid date', saveDisabled: true };
+        const handle = { name: 'Runner', suffix: '', subtitle: 'Pick a suggestion, or set your own', capabilities: { textEntry: true },
+          suggestions: ['One', 'Two', 'Three'].map(id => ({ id, label: id })) };
+        const actions = { editSave() {}, selectValue() {}, requestEntry() {}, chooseSuggestion() {}, setChecked() {} };
+        try {
+          for (const [create, model, last] of [
+            [createBirthdayScreen, { ...date, mode: 'signup' }, 'day'],
+            [createBirthdayScreen, { ...date, mode: 'edit', showBack: true }, 'back'],
+            [createHandleScreen, handle, 'suggest-2'],
+            [createAgeNoticeScreen, { headline: 'Is this date correct?', detail: 'Continue as a guest. '.repeat(100) }, 'age-notice-detail'],
+            [createMusicRightsScreen, { ...musicModel, guidance: 'Required. '.repeat(200) }, 'rights-guidance'],
+          ]) {
+            globalThis.innerWidth = 412; globalThis.innerHeight = 810;
+            const kit = api.createKit(menu, pc), screen = create({ kit, menu }, { model, actions });
+            const get = name => screen.parts.find(p => p.name === name);
+            screen.reveal({ delay: 0 });
+            try {
+              for (const [w, h] of [[412, 810], [810, 412], [320, 568], [568, 320], [412, 810]]) {
+                globalThis.innerWidth = w; globalThis.innerHeight = h; window.dispatchEvent(new Event('resize'));
+                const L = kit.layout, panel = get('ob-panel') || get('heading'), tail = get(last);
+                assert.equal(panel.h, model.mode === 'edit' ? L.height - 2 * L.inset : L.centre.h);
+                assert.ok(!screen.parts.some(p => /-(up|down|page|menu)$/.test(p.name)));
+                for (const p of screen.parts) p.show = p.want = 1;
+                if (model.mode === 'edit') {
+                  assert.ok(get('age-save').disabled && get('age-save').w === panel.w - 48);
+                  assert.ok(get('birthday-status').y + 75 <= get('age-save').y);
+                }
+                if (model === handle) assert.ok(get('handle-field').y < get('suggest-0').y && tail.w === panel.w - 48);
+                if (!tail.scrollViewports) {
+                  assert.ok(!tail.hidden && tail.y + tail.h / 2 <= panel.y + panel.h / 2);
+                  continue;
+                }
+                const v = tail.scrollViewports[0], check = get('rights-checkbox'), fixed = check?.y;
+                const header = get('age-notice-headline') || get('rights-title');
+                assert.ok(!header.hidden && header.y - header.h / 2 >= v.y - .01, `${header.name} at ${w}x${h}: top ${header.y - header.h / 2}, viewport ${v.y}`);
+                if (check) assert.ok(check.y - check.h / 2 >= v.y + v.h && check.y + check.h / 2 <= L.centre.bottom);
+                const region = api.getScrollRegions(menu)[0];
+                assert.ok(region.scrollBy(100000));
+                for (let i = 0; i < 12; i++) { now += 50; for (const tick of updates) tick(); }
+                assert.ok(!tail.hidden && tail.y + tail.h / 2 <= v.y + v.h + .01, `${last} end reachable at ${w}x${h}`);
+                assert.equal(check?.y, fixed);
+              }
+            } finally { screen.remove(); kit.dispose(); }
+          }
+        } finally {
+          [globalThis.innerWidth, globalThis.innerHeight, globalThis.window, menu.xr.active] = saved;
+          if (saved[2] === undefined) delete globalThis.window;
+        }
+      }
       /** @type {import('@aerobeat/web-ui/screens').CameraMenuControlsModel} */
       const cameraControlsModel = freezeHome({ title: 'Camera Menu Controls', subtitle: null, error: null, value: 'two-hand-hold', enabled: true, options: [
         { id: 'two-hand-hold', label: 'Two-Hand Hold', description: 'Hold both hands on a target to select.', enabled: true },
