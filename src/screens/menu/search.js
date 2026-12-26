@@ -336,7 +336,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       }
       if (sections.has('results')) {
         if (holding) sections.get('results').refresh();
-        else if (workspace || (!phone && reset) || (phone && reset && filter === 'library') || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) {
+        else if (workspace || (!phone && reset && Boolean(next.libraryFilter)) || (phone && reset && filter === 'library') || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) {
           // Search shows new results at once; Library and Create keep their reveal.
           replace('results', !workspace && !next.libraryFilter ? { ...revealOptions, delay: 0, stagger: 0 } : revealOptions);
         }
