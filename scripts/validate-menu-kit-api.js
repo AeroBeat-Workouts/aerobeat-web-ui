@@ -2808,6 +2808,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.equal(calls.length, beforeStatusCalls, 'Library rendering does not execute an action');
         }
         if (profile !== 'mobile') {
+          for (const name of ['search-filters', 'search-results']) {
+            assert.ok(firstLibrary.parts.some(p => p.name === name), `${profile}: Library retains ${name} panel`);
+          }
           const feeds = firstLibrary.parts.filter(p => /^search-radio-/.test(p.name));
           assert.equal(feeds.length, 6, 'Radio Stations is listed only when stations are supplied');
           feeds[3].show = feeds[3].want = 1; feeds[3].target.onSelect('pointer');
@@ -3133,6 +3136,53 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         tap('search-back-top');
         assert.equal(field.y, startY);
         assert.ok(back.hidden && back.target.disabled);
+        screen.remove();
+
+        const feeds = [], opened = [];
+        const daily = { ...libraryModel, filter: 'daily', results };
+        screen = createLibraryScreen({ kit: phone, menu }, { model: daily,
+          actions: { setFilter: id => feeds.push(id), openResult: id => opened.push(id) } });
+        screen.reveal({ delay: 0 }); settle();
+        const libraryPage = () => {
+          const regions = api.getScrollRegions(menu).filter(r => r.axis === 'y' && screen.parts.includes(r.owner));
+          assert.equal(regions.length, 1, 'Library shares one scrolling page');
+          return regions[0];
+        };
+        assert.equal(radios(), 6, 'Library feeds start unfolded');
+        for (let i = 0; i < 6; i++) {
+          const feed = find(`search-radio-${i}`);
+          assert.ok(!feed.hidden && feed.target && !feed.target.disabled, `Library feed ${i} is visible and selectable`);
+        }
+        const oldTile = find('search-result-0');
+        libraryPage();
+        tap('search-radio-4'); assert.deepEqual(feeds, ['for-you']);
+        // Keep the result IDs identical: switching the lock alone must retire the grid.
+        screen.update({ ...daily, filter: 'for-you', proRequired: true }); settle();
+        assert.ok(find('library-for-you-pro').locked);
+        assert.ok(!screen.parts.some(p => /^search-result-\d+$/.test(p.name)));
+        libraryPage();
+        assert.equal(radios(), 6);
+        tap('search-radio-2'); assert.deepEqual(feeds, ['for-you', 'daily']);
+        screen.update(daily); settle();
+        assert.ok(!screen.parts.some(p => p.name === 'library-for-you-pro'));
+        assert.notEqual(find('search-result-0'), oldTile);
+        const restored = libraryPage(), firstFeed = find('search-radio-0'), initialFeedY = firstFeed.y;
+        assert.ok(restored.scrollBy(restored.viewports[0].h / 3)); settle();
+        assert.ok(firstFeed.y < initialFeedY, 'Library feeds scroll with the results');
+        const visible = screen.parts.find(p => /^search-result-\d+$/.test(p.name) && !p.hidden && !p.target.disabled);
+        assert.ok(visible, 'Restored Library has a reachable result');
+        tap(visible.name);
+        assert.deepEqual(opened, [results[Number(visible.name.split('-').at(-1))].id]);
+        const radio = { ...daily, filter: 'radio-stations', stations: radioStations };
+        screen.update({ ...radio, proRequired: true, proLocked: true }); settle();
+        assert.equal(radios(), 7);
+        assert.ok(find('search-radio-4').locked && find('search-radio-5').locked);
+        assert.equal(find('library-for-you-pro').label, 'Radio Stations with Pro');
+        assert.ok(!screen.parts.some(p => /^search-result-\d+$/.test(p.name)));
+        screen.update(radio); settle();
+        assert.ok(!find('search-radio-5').locked);
+        assert.equal(screen.parts.filter(p => /^search-result-\d+$/.test(p.name)).length, STATION_IDS.length);
+        libraryPage();
       } finally {
         screen?.remove(); phone.dispose();
         globalThis.performance = savedPerformance;
