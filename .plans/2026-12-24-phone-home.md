@@ -49,6 +49,11 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 2:05 AM ET update
+
+- Installed Between uvabp on Latest BqhjFLvq PASS: 3/3 viewports, 15/15 assertions, ocean clear, Retry/Skip/Cancel work (`phone-proof-driver/installed-BqhjFLvq-between/report.md`, released 2:03:39 AM ET). uvabp closed. Tracker 123/132.
+- Staged Results o6sjr results09 BwCRAppR vs BqhjFLvq PASS: 8/8 runs, 36/36 assertions (`results09.md`). Awaiting install.
+
 ## Dec 27, 1:14 AM ET update
 
 - 1:41 AM ET: final-base recheck between09 BqhjFLvq vs DIytTyfU (game 50a4d08fe) PASS. 28/28 phone images fully painted, 5/5 per build per phone and desktop, IWER 4/4 first try, desktop diff up to 0.072%, XR 0%. Cleared to 81cf for install (`phone-proof-driver/between09.md`).
