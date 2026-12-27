@@ -270,13 +270,13 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
   }
   // Rotation can change the phone frame while the host stays on the same snapshot.
   function resize() {
-    if (!removed && kit.metrics.phonePortrait) {
+    if (!removed && !menu.xr?.active) {
       const geo = geometry(model);
       if (!current.matches(geo)) install(model, geo);
     }
   }
   install(model);
-  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  const phoneWindow = menu.xr?.active ? null : globalThis.window;
   phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
