@@ -6,7 +6,7 @@ Offline fixture coder 52c93527-c36c-46bb-949e-94dcb0076c56 verified running then
 
 ## Current check — Dec 27, 12:43 AM ET
 
-Private BVQxED3W: phone taps selected BeatSaver Expert+ then AeroBeat Hard. Both desktop and IWER reached the two headings and three sampled levels. Expert+ showed its tip but no cyan focus. Desktop comparison by cc53911b: 0 of 15,903 button pixels changed; the tip covered Medium and Hard. UI owner c6db17d3 is correcting focus and placement. Repeat fidelity on the corrected build.
+Private BVQxED3W: phone taps selected BeatSaver Expert+ then AeroBeat Hard. Both desktop and IWER reached the two headings and three sampled levels. Expert+ showed its tip but no cyan focus. Desktop comparison by cc53911b: 0 of 15,903 button pixels changed; the tip covered Medium and Hard. UI owner c6db17d3 pushed 53eb353: playlist-only cyan focus, desktop last-row tips below the target and VR tips above the picker. Lead inspected both UI modules and reran the menu validator successfully. At 12:46 AM ET requested a new private build from 81cf (3a386e4c). Repeat fidelity and check Back and header clearance before review.
 
 The driver timed out on desktop lanes and IWER knees. Scroll to fully visible controls on retry. First Light played with selectedVariant.mode = flow at 6.08 seconds, no authored turns. The driver incorrectly asserted session.mode and stopped before Second Wind. Corrected the assertion. The scope exited cleanly. Retry stopped before launch at load 21.68 (limit 14). Asked 81cf for clearance to retry mixed playback then #2244. Neither restoration nor release is proven.
 
