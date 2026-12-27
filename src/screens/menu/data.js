@@ -229,7 +229,7 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   install(model);
-  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  const phoneWindow = menu.xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
   function resize() {
     if (removed || current.matches(model)) return;
     // A resize does not pass through the host's update/alias hook.

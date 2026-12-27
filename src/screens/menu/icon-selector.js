@@ -6,17 +6,18 @@ import { paintProfileCard } from './profile-card.js';
 // Host supplies a stable catalogue (up to six icons per tier), entitlement and profile.
 // Browsing never changes the current icon. Host publishes the accepted selection.
 export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, actions }) {
-  const m = kit.metrics, phone = m.phonePortrait;
+  let m = kit.metrics, phone = m.phonePortrait;
   // Keep previous selections paintable without offering those collections for browsing.
   const categories = model.categories.filter(({ label }) => !['Classics', 'Nature', 'Achievements'].includes(label));
-  const mobile = m.id === 'mobile', pad = 24, gap = m.TARGET_GAP, min = m.TARGET_MIN;
+  let mobile = m.id === 'mobile', gap = m.TARGET_GAP, min = m.TARGET_MIN;
+  const pad = 24;
   let list, grid, profile, top, height;
   const icons = category => [...category.free, ...category.premium];
   const catalog = model.categories.flatMap(icons);
   let category = categories.find(entry => icons(entry).some(icon => icon.id === model.selected)) ?? categories[0];
   const tabs = [{ key: 'list', label: 'Categories' }, { key: 'grid', label: 'Icons' }, { key: 'profile', label: 'Profile' }];
-  const headingTop = pad + (phone ? min + gap : 0);
-  const header = headingTop + m.H2 + 12;
+  let headingTop = pad + (phone ? min + gap : 0);
+  let header = headingTop + m.H2 + 12;
   let offset, tab = 'grid';
   let dead = false, shown = false, revealOptions, owned = [], preview, gridPanel;
   const rows = [], tiles = [], arrows = [];
@@ -188,8 +189,14 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
     clear(); tab = key; build();
   }
   build();
-  const phoneWindow = phone ? globalThis.window : null;
-  const resize = () => { if (!dead) { clear(); build(); } };
+  const phoneWindow = menu.xr?.active ? null : globalThis.window;
+  const resize = () => {
+    if (dead) return;
+    // Rotation can switch between the portrait phone body and the desktop layout.
+    m = kit.metrics; phone = m.phonePortrait; mobile = m.id === 'mobile'; gap = m.TARGET_GAP; min = m.TARGET_MIN;
+    headingTop = pad + (phone ? min + gap : 0); header = headingTop + m.H2 + 12;
+    clear(); build();
+  };
   phoneWindow?.addEventListener('resize', resize);
   return {
     get parts() { return owned; },

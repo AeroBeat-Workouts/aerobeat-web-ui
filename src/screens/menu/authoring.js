@@ -131,7 +131,7 @@ export function createAuthoringScreen(context, { model, actions }) {
   }
   screen = createDualPanelScreen(context, { model: adapt(model), actions: { selectFilter: (_, id) => actions.task(id) } },
     { tabs: [{ key: 'filters', label: 'Create' }, { key: 'results', label: 'Workspace' }], render });
-  const phoneWindow = context.kit.metrics.phonePortrait ? globalThis.window : null;
+  const phoneWindow = (context.menu ?? context.kit.menu).xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
   const resize = () => screen.update(adapt(model));
   phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return screen.parts; }, reveal: screen.reveal, update(next) { model = next; screen.update(adapt(next)); },

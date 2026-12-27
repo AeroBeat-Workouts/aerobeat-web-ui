@@ -155,7 +155,7 @@ export function createSmsScreen({ kit, menu = kit.menu }, { model, actions }) {
     current?.remove(); current = candidate;
   }
   install(model);
-  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  const phoneWindow = menu.xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
   function resize() {
     if (!removed && !current.matches(model)) install(model);
   }

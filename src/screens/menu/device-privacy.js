@@ -182,7 +182,7 @@ export function createDevicePrivacyScreen({ kit, menu = kit.menu }, { model, act
       }, reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   install(model);
-  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  const phoneWindow = menu.xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
   function resize() {
     const geo = geometry(model);
     if (removed || current.matches(geo)) return;

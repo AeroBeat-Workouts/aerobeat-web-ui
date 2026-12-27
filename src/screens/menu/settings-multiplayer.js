@@ -49,7 +49,7 @@ export function createSettingsMultiplayerScreen({ kit, menu = kit.menu }, { mode
     gate = [panel, button];
     if (shown) kit.reveal(gate, revealOptions);
   }
-  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  const phoneWindow = menu.xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
   const resize = () => { if (gate.length) { clearGate(); buildGate(model); } };
   buildGate(model);
   phoneWindow?.addEventListener('resize', resize);

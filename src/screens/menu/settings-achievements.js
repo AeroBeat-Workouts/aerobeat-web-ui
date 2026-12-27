@@ -4,7 +4,7 @@ import { part, text, rr, check, palette, panelSwitcher, NARROW, INNER, movingPar
 import { paintAvatarIcon } from './avatar-art.js';
 
 export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { model }) {
-  const ctx = { kit, menu }, phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  const ctx = { kit, menu }, phoneWindow = menu.xr?.active ? null : globalThis.window;
   let selected = 'all', tab = 'rows', current, shown = false, removed = false, options;
 
   function build({ achievements }) {
