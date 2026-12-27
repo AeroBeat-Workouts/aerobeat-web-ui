@@ -723,3 +723,5 @@ Dec 27, 4:41 PM ET: 81cf asked for a restack. Sent reviewed tips: UI `phone/hbpa
 Dec 27, 5:09 PM ET: installed check PASS on Latest `BfnusZa5` (Assembly 1b58f5fab with portrait 8055996e5, UI 2fccf3c). Portrait sizes show the platform and the inset, raised HUD; landscape/desktop unchanged. qwn7w and hbpah closed; 28goc open for untested paths. bv3e8 build continuing.
 
 Dec 27, 5:28 PM ET: bv3e8 steps 2+3 ready on `phone/bv3e8-cv-pacing` b645745ce. Pico A/B with 4x CPU throttle: 1.97 → 5.05 fresh poses/s and median pose age 592 → 187 ms; pacing alone gives 4.49/s. Fresh reviewer 689ee479 GO WITH FOLLOW-UPS, follow-ups applied. Unit list: same 348 environment-asset failures on base and candidate (unprovisioned assets), candidate adds 9 passing tests. Requested bb75 GO. Not measured on a real phone.
+
+Dec 27, 5:29 PM ET: bb75 GO for bv3e8 (b645745ce) as its own Latest install after the Fever fix; handed to 81cf. After install: one installed desktop webcam check (calibration, play, no accidental pause in normal stance). Driver and a T-pose → arms-down camera clip are being prepared on Pico (worker 4aad37d9). bb75 will ask Derrick to try it on his phone.
