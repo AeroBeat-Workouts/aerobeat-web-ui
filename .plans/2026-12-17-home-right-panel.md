@@ -2,7 +2,7 @@
 
 In progress · aerobeat-web-ui-mhny / #425 · session-1916e207-b959-47b5-9d19-a0b68fb43901 · Maximum safe integer rounds · tracker `right`.
 
-Dec 27, 4:05 AM ET: bb75 assigned the isolated portrait correction on cbcabd2. Mobile owner notified. Source fix eae6815 pushed. The new portrait case failed before any host update on cbcabd2. The full menu validator now passes both switches at a shared valid offset. If the new feed is shorter than the current scroll position, the page still clamps to its bottom. Reviewed candidate sent to bb75 at 4:23 AM ET. Next: resolve desktop center parity with bb75 and verify the integrated build on a named start. No new controls or instructions. Latest UI Demo remains held.
+Dec 27, 4:05 AM ET: bb75 assigned the isolated portrait correction on cbcabd2. Mobile owner notified. Source fix eae6815 pushed. The new portrait case failed before any host update on cbcabd2. The full menu validator now passes both switches at a shared valid offset. If the new feed is shorter than the current scroll position, the page still clamps to its bottom. At 4:24 AM ET bb75 approved integration. Publisher 81cf owns staged center comparison with real daily data. Reference sent. Next: after installation and a named start, 1916 verifies Guest phone and desktop switches on Latest Game. No new controls or instructions. Latest UI Demo remains held.
 
 ## Private candidate, Dec 27, 4:22 AM ET
 
