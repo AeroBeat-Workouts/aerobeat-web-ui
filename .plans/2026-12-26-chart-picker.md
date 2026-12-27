@@ -8,7 +8,9 @@ Offline fixture coder 52c93527-c36c-46bb-949e-94dcb0076c56 verified running then
 
 Private BVQxED3W: phone taps selected BeatSaver Expert+ then AeroBeat Hard. Both desktop and IWER reached the two headings and three sampled levels. Expert+ showed its tip but no cyan focus. Desktop comparison by cc53911b: 0 of 15,903 button pixels changed; the tip covered Medium and Hard. UI owner c6db17d3 pushed 53eb353: playlist-only cyan focus, desktop last-row tips below the target and VR tips above the picker. Lead inspected both UI modules and reran the menu validator successfully. At 12:46 AM ET requested a new private build from 81cf (3a386e4c). Repeat fidelity and check Back and header clearance before review.
 
-The driver timed out on desktop lanes and IWER knees. Scroll to fully visible controls on retry. First Light played with selectedVariant.mode = flow at 6.08 seconds, no authored turns. The driver incorrectly asserted session.mode and stopped before Second Wind. Corrected the assertion. The scope exited cleanly. Retry stopped before launch at load 21.68 (limit 14). Asked 81cf for clearance to retry mixed playback then #2244. Neither restoration nor release is proven.
+The driver timed out on desktop lanes and IWER knees. Scroll to fully visible controls on retry. First Light played with selectedVariant.mode = flow at 6.08 seconds, no authored turns. The driver incorrectly asserted session.mode and stopped before Second Wind. Corrected the assertion. The scope exited cleanly. Retry stopped before launch at load 21.68 (limit 14). #2244 subsequently ran separately and returned its slot. Neither restoration nor release is proven.
+
+Dec 27, 1:16 AM ET: 81cf staged B2Jke8Qu (53eb3535 + 2f0b6e9e5) and authorized B2. Verified bundle SHA-256 d0cbcdaf96b8c91c56933f125a70ca3bff78726dca49cda61696b2e64a84e0c7. The load check stopped at 16.06 before browser launch. Scope inactive. Requested retry window 882c7767. Resume from /tmp/kbr1916p495b on Spark B only after clearance and load below 14. Run mixed, desktop, IWER and phone serially in one 8 GiB scope with D-Bus unset and silent offline data.
 
 ## UI Fidelity
 
