@@ -439,6 +439,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         const tab = plate(`preview-results-${key}`, x + (i - 1) * step, start + TARGET_MIN / 2,
           step - TARGET_GAP, TARGET_MIN, (g, W, H) => tabFace(g, W, H, label, key === audience), () => {
             audience = key;
+            actions.onBoardAudience?.(key);
             for (const tip of tips) disableTarget(menu, tip.part, tip.disabled());
             disableTarget(menu, board, boardDisabled());
             // Global is read-only for guests, not unavailable. Keep its text at full opacity.
