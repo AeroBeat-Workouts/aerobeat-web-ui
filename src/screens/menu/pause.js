@@ -48,7 +48,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
       }
     }
     if (limit > stops[stops.length - 1]) stops.push(limit);
-    const shape = [s.playlist.id, s.song.id, ...s.channels.map(channel => channel.id), ...Object.values(m),
+    const shape = [s.playlist.id, s.song.id, Boolean(s.controls.nextSong), ...s.channels.map(channel => channel.id), ...Object.values(m),
       L.width, L.height, c.x, c.y, c.w, c.h, c.top, c.bottom, w, h, y, songH, firstRow, rowPitch, audioH, stackedAudio, scroll, viewportH, exitTop];
     return { m, controlH, x: c.x, y, top, w, h, cellW, secondary, stackedSong, songH, firstRow, rowPitch,
       audioTop, audioH, audioSize, audioLabelRoom, stackedAudio, exitTop, divider, start, viewportH, scroll, stops, shape };
@@ -181,6 +181,8 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
       }, () => { const s = snapshot.song; return [s.title, s.artist, s.artwork, s.time, s.position, s.progress]; });
       const actionW = m.phonePortrait ? viewport.w : geo.cellW;
       BUTTONS.forEach(([action, name, icon], i) => {
+        // A host leaves Next song out (null) where it would break lock step; the rest keep their places.
+        if (!snapshot.controls[action]) return;
         const x = m.phonePortrait ? geo.x : geo.x + (i % 2 ? 1 : -1) * (geo.cellW + INNER) / 2;
         control(action, name, icon, x, geo.firstRow + (m.phonePortrait ? i : Math.floor(i / 2)) * geo.rowPitch, actionW);
       });
