@@ -7508,6 +7508,24 @@ console.log('Show Surroundings dotted headset SVG/ink/fit/profile-floor/state re
     assert.equal(short.h, 300); assert.equal(logo.scale, at.scale, 'A shorter panel keeps the logo its size');
     assert.ok(Math.abs(logo.y + moved - 64 * logo.scale - layout.top - (layout.bottom - short.bottom - api.PANEL_FRAME_OUTSET)) < .001, `${profile}: still centred with a shorter panel`);
   }
+  {
+    // The host's design camera: 1.6 m up, pitched down so eye level is design y 470. Turning must not change the height.
+    const focal = 1200, pitch = -Math.atan(30 / focal), eye = { x: 0, y: 1.6, z: 0 };
+    const ctx = (yaw) => ({ cameraPosition: eye, worldAt: (x, y, d) => {
+      const u = (x - 800) / focal, v = (500 - y) / focal, up = v * Math.cos(pitch) + Math.sin(pitch), ahead = Math.cos(pitch) - v * Math.sin(pitch);
+      return { x: (u * Math.cos(yaw) - ahead * Math.sin(yaw)) * d, y: eye.y + up * d, z: (-u * Math.sin(yaw) - ahead * Math.cos(yaw)) * d };
+    } });
+    const angle = (y) => pitch + Math.atan((500 - y) / focal);
+    for (const height of [null, 300]) for (const yaw of [0, 1.2]) {
+      const layout = api.menuLayout({}, { profile: 'vr' }), kit = titledKit({ layout, ctx: ctx(yaw) }); kit.fitPanel(height);
+      const logo = logoPlacement(kit.titleLayout), panel = kit.layout.homeCentre, moved = panel.y - kit.titleLayout.homeCentre.y;
+      assert.ok(Math.abs(angle(logo.y + moved - 64 * logo.scale) + angle(panel.bottom + api.PANEL_FRAME_OUTSET)) < 1e-6, 'VR: start-screen logo and panel are centred on eye level');
+    }
+    for (const profile of ['desktop', 'mobile']) {
+      const layout = api.menuLayout({}, { profile });
+      assert.deepEqual(titledKit({ layout, ctx: ctx(0) }).layout, titledKit({ layout }).layout, `${profile}: eye level does not move the start screen`);
+    }
+  }
   for (let t = 0; t < 6; t += .01) assert.ok(logoMotion(t, steadyBeat(100)(t)).grow <= 1.05 + 1e-9, 'The logo never grows past a phone screen');
   assert.equal(logoMotion(9, 8).grow, 1.05, 'The logo is largest on the beat'); assert.ok(logoMotion(9, 8.99).grow < 1.0001, 'and back before the next');
   assert.equal(logoMotion(9, 4).fever - logoMotion(9, 0).fever, 1, 'four beats carry the colours once across');

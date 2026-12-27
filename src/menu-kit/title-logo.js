@@ -76,10 +76,19 @@ export function logoPlacement(layout) {
   return { x, y: bottom - Math.min((band - size) / 2, MAX_LIFT) - size / 2, scale, icon: ICON / 2 - rowW / 2, word: rowW / 2 - WORD_WIDTH / 2 };
 }
 
-/** The start screen has no header or footer, so logo and panel are centred together: how far both move down, design px. */
-const groupShift = (layout) => {
+/** The start screen has no header or footer, so logo and panel are centred together: how far both move down, design px.
+ * Screens centre them in the menu frame. VR has no frame, and its menus aim a little below eye level, so there they centre on eye level. */
+const groupShift = (layout, ctx) => {
   const at = logoPlacement(layout), { y, h } = layout.homeCentre;
-  return (layout.top + layout.bottom - (at.y - ICON * at.scale / 2) - (y + h / 2 + PANEL_FRAME_OUTSET)) / 2;
+  const top = at.y - ICON * at.scale / 2, bottom = y + h / 2 + PANEL_FRAME_OUTSET;
+  const by = (layout.top + layout.bottom - top - bottom) / 2;
+  if (layout.profile !== 'vr' || !ctx?.worldAt) return by;
+  const slope = (at) => { const p = ctx.worldAt(800, at, 1), eye = ctx.cameraPosition; return (p.y - eye.y) / Math.hypot(p.x - eye.x, p.z - eye.z); };
+  // As far above eye level as below it. Newton steps: the menu plane is tilted, so equal design px are not quite equal angles.
+  const off = (shift) => slope(top + shift) + slope(bottom + shift);
+  let shift = by;
+  for (let i = 0; i < 3; i++) shift -= off(shift) / (off(shift + 1) - off(shift));
+  return shift;
 };
 
 /** The kit for a panel that carries the logo: the same kit, with its centre panel moved to its place in the group.
@@ -93,7 +102,7 @@ export function titledKit(kit) {
     return { ...layout, centre: fit(layout.centre), homeCentre: fit(layout.homeCentre) };
   };
   return Object.create(kit, { fitPanel: { value: (h) => { height = h; } }, titleLayout: { get: fitted }, layout: { get() {
-    const layout = fitted(), by = groupShift(layout);
+    const layout = fitted(), by = groupShift(layout, kit.ctx);
     const move = (c) => ({ ...c, y: c.y + by, top: c.top + by, bottom: c.bottom + by });
     return { ...layout, centre: move(layout.centre), homeCentre: move(layout.homeCentre) };
   } } });
@@ -133,7 +142,7 @@ export function titleLogo(kit, { beat = steadyBeat(100) } = {}) {
   let placed = '', removed = false, size = 1, grow = moving ? 0 : 1, seconds = -1;
   function update() {
     if (removed) return;
-    const layout = kit.titleLayout, to = logoPlacement(layout), y = to.y + groupShift(layout), key = `${to.x}|${y}|${to.scale}`;
+    const layout = kit.titleLayout, to = logoPlacement(layout), y = to.y + groupShift(layout, ctx), key = `${to.x}|${y}|${to.scale}`;
     if (key === placed && turn.equals(ctx.cameraRotation)) return;
     placed = key; turn.copy(ctx.cameraRotation);
     const depth = 1.8, px = ctx.pxAt(depth) * to.scale; // The panel's own depth, so both move together as the head moves.
