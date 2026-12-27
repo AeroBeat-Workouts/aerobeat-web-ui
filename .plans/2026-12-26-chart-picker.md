@@ -1,6 +1,27 @@
 # Playlist difficulty — one choice, resolved per song
 
-**Design for Derrick’s approval only · aerobeat-web-ui-1zyr · Dec 26, 10:15 PM ET via bb75.** Owner: session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. No UI implementation, build or release. Next: review copy and annotated desktop and emulated VR views with Derrick.
+**Approved Dec 26, 10:46 PM ET by Derrick via bb75 · aerobeat-web-ui-1zyr.** Owner: session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. In progress: confirm Latest pins with 81cf and isolate UI and Assembly branches. Then implement the picker and song resolution, test both, document behavior, and verify the real build. Fresh reviewer GO → bb75 GO → 81cf publication → Latest checks. No self-release.
+
+## UI Fidelity
+
+```yaml
+ui_fidelity:
+  design_truth:
+    repo: aerobeat-web-ui
+    files: [.plans/chart-picker/desktop.png, .plans/chart-picker/vr.png, .plans/2026-12-26-chart-picker.md]
+    approved: 2026-12-26
+    revision: 1
+  viewports:
+    desktop: {width: 1600, height: 1000}
+    iwer: {width: 1920, height: 960}
+  states:
+    - {state: desktop-picker, tier: structural, mockup: {file: .plans/chart-picker/desktop.png}, drive: 'Playlist Preview → Difficulty, Auto selected, hover BeatSaver Expert+'}
+    - {state: vr-picker, tier: structural, mockup: {file: .plans/chart-picker/vr.png}, drive: 'Same playlist via IWER, aim at BeatSaver Expert+'}
+  real_app: {build: Latest-based Assembly with shared UI}
+  human_gate: bb75 review before 81cf
+```
+
+Tracker keys `picker-desktop`, `picker-vr`, `picker-phone`, `picker-mixed`, `picker-latest` in the owner session. Desktop and IWER visual anchors: use the original crops at 076b94a, not the annotation banner or pointer artwork as UI. Final copy below supersedes the pictured wording and can wrap. Compare the two provider groups, grid, active and focused controls and readable tip. Retain token table, reference/real/diff/composite, percentage and regions, and residuals. Phone is interaction-covered: touch selection, settings and fit. Mixed playback is interaction-covered using silent synthetic songs. Latest Game and Demo are pending installed checks; respect the Demo hold.
 
 ## What the current source does
 
@@ -13,16 +34,20 @@ Preview’s centre Settings panel opens Difficulty. It is not a second picker un
 
 Keep those explanations on the headings. Give each button its own action tip on mouse hover or VR pointer focus. Hover never changes the selection.
 
-## Proposed copy
+## Approved copy
 
-- **AeroBeat · Auto:** “Automatically match this playlist’s AeroBeat difficulty to your skill.”
-- **AeroBeat · Hard:** “Set every song in this playlist to AeroBeat Hard.”
-- **BeatSaver · Expert+:** “Each song: BeatSaver Expert+ if available, otherwise AeroBeat Expert+.<br>
-  Incompatible settings pause only on BeatSaver songs.”
+- **AeroBeat · Auto:** “Match songs to your skill level using generated AeroBeat charts.”
+- **AeroBeat · Hard:** “Set every song in this playlist to an AeroBeat Hard generated chart”
+- **BeatSaver · Expert+:** “Set every song to BeatSaver Expert+ if available, otherwise use AeroBeat Expert+. Incompatible settings skipped for BeatSaver songs.”
+- **Incompatible modes and modifiers:** append a newline and “Skipped for BeatSaver song charts” to the setting description.
+
+81cf confirmed Latest CQlELvEP: Assembly 4d8eb897b, UI 34ffa3ee, renderer e629e4a6, gameplay 79592c9d, content d0c6494d, API 1c1b5998. Use isolated branches only.
 
 Substitute the chosen level, including the plus sign, in both places. Use the existing shared tooltip, not a new permanent panel. Keep the selected level highlighted while another is hovered.
 
-## Behavior for approval
+UI coder `c6db17d3-c6fe-47c6-aaf3-bfbfdd46b98e` verified running: implement playlist tips, settings warnings and availability with validator checks. Lead owns Assembly resolution and integration. Both branches `feat/1zyr-1916` created from the confirmed pins.
+
+## Approved behavior
 
 - Keep the existing order and grid. Always offer AeroBeat Auto, Easy, Medium, Hard, Expert, Expert+ and BeatSaver Medium, Hard, Expert, Expert+. No disabled levels based on the playlist, mode or current chart inventory. Do not invent BeatSaver Auto or Easy. Preserve ordinary busy/input safety and account permissions.
 - Selecting a level clears earlier per-song chart and difficulty overrides. Preserve skips and unrelated edits. Auto uses the athlete’s AeroBeat difficulty. For BeatSaver, resolve each song independently at the exact requested level. If missing, use AeroBeat at that level, never a nearby BeatSaver chart. Keep the playlist preference even if no songs match. Preview’s song rows show what will play. Do not treat a transport failure as confirmed absence.
@@ -35,6 +60,6 @@ Substitute the chosen level, including the plus sign, in both places. Use the ex
 
 ## Review and next check
 
-After approval only: exercise a playlist with BeatSaver Expert+ present → missing → present. Verify actual provider, level and effective settings across both boundaries, then exit and check preferences. Repeat for zero matches, Auto and a fixed AeroBeat level. Check desktop and emulated Quest pointer tips for two lines or fewer without clipping or covering the target. Update the UI contract and athlete docs with implementation, not before.
+Exercise a playlist with BeatSaver Expert+ present → missing → present. Verify actual provider, level and effective settings across both boundaries, then exit and check preferences. Repeat for zero matches, Auto and a fixed AeroBeat level. Check desktop and emulated Quest pointer tips without clipping or covering the target. Check phone touch. Update the UI contract and athlete docs with implementation.
 
 Research `765d695c-b9c6-4915-b2c5-24d68e50edbb` finished its read-only playback trace on older main. The Lead checked the integration branch above. Reviewer `1a4be076-9203-46ac-97be-88857f711152` checked both grids and copy. Revised both annotations to say “Each song”, show the longest BeatSaver tip in VR and move the reticle clear of the label. Fresh QA `f7f0d54d-4f54-49ca-9c47-d01cf1112d48` verified running, then finished with no actionable defects: both show 6 + 4 options, gold Auto, clear Expert+ focus and unobstructed two-line copy. Static review only; actual hover, stereo legibility and playback remain untested.
