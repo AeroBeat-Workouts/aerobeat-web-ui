@@ -49,6 +49,11 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 12:15 PM ET update
+
+- Signed batch installed: Latest `integration-CkWnUKbb.js` (12:01 PM ET). Installed Guest check PASS on Chip slot 2, 12:09–12:12 PM ET, 4 sizes, 0 page errors (`phone-proof-driver/installed-CkWnUKbb-signed/report.md`). Two earlier tries failed only because my driver blocked api.beatsaver.com. Closed eubcd, imfk2, jyk26, ron54, irbkq, 61rrp. Tracker rev 446036: 131/135 ever-proven.
+- Remaining required rows (all installed Latest): settings-latest (qa2xc), create-latest (8a2qr), duration-latest (jm4r9), station-latest (6zlu0). All four features are in CkWnUKbb. Combined Guest driver `latest4.cjs` being prepared (worker dfca1cc5); run on Chip slot 2 after 81cf's IWER scoring.
+
 ## Dec 27, 11:55 AM ET update
 
 - signed27k `integration-CkWnUKbb.js` (Assembly f7b57d06f on b0716f9a0, UI b9398f4 = 9715929 restacked on escape27i): staged QA PASS on Chip slot 2, 11:37–11:51 AM ET (`phone-proof-driver/signed27k-qa.md`). Rotation 8/8 portrait start, 6/6 selectable landscape start incl. Uploads both ways (61rrp). Exact parity vs signed27j DKwLVpjO: desktop 17/17 and IWER 6/6 at 0 differing pixels. Fresh reviewer 769798ca GO. bb75 GO 11:54 AM ET.
