@@ -4158,6 +4158,30 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       }
     }
     {
+      // 61rrp: a task chosen on the rotated (desktop) phone stays open as the Workspace back in portrait.
+      const saved = [globalThis.innerWidth, globalThis.innerHeight, globalThis.window, menu.xr.active];
+      globalThis.window = new EventTarget(); menu.xr.active = false; globalThis.innerWidth = 810; globalThis.innerHeight = 412;
+      const kit = api.createKit(menu, pc);
+      let model = { task: 0, page: 'songs', provider: 'all', songs: [], results: [] };
+      const screen = createAuthoringScreen({ kit, menu }, { model, actions: { task: id => { model = { ...model, task: id, live: { uploads: [] } }; screen.update(model); }, upload() {} } });
+      const has = name => screen.parts.some(p => p.name === name);
+      try {
+        screen.reveal({ delay: 0 }); for (const p of screen.parts) p.show = p.want = 1;
+        assert.equal(kit.layout.profile, 'desktop');
+        screen.parts.find(p => p.name === 'search-radio-3').target.onSelect('click');
+        assert.ok(has('create-upload') && has('search-radio-3'), 'desktop shows the task list and Uploads together');
+        globalThis.innerWidth = 412; globalThis.innerHeight = 810; window.dispatchEvent(new Event('resize'));
+        assert.ok(has('create-upload') && !has('search-radio-3'), 'portrait after landscape keeps the Uploads workspace');
+        globalThis.innerWidth = 810; globalThis.innerHeight = 412; window.dispatchEvent(new Event('resize'));
+        globalThis.innerWidth = 412; globalThis.innerHeight = 810; window.dispatchEvent(new Event('resize'));
+        assert.ok(has('create-upload') && !has('search-radio-3'), 'second round trip keeps the Uploads workspace');
+      } finally {
+        screen.remove(); kit.dispose();
+        [globalThis.innerWidth, globalThis.innerHeight, globalThis.window, menu.xr.active] = saved;
+        if (saved[2] === undefined) delete globalThis.window;
+      }
+    }
+    {
       const saved = [globalThis.innerWidth, globalThis.innerHeight, globalThis.window, menu.xr.active];
       globalThis.window = new EventTarget(); menu.xr.active = false;
       const achievements = Array.from({ length: 14 }, (_, id) => ({ id, category: `Group ${id}`, title: 'Run', detail: 'One mile' }));
