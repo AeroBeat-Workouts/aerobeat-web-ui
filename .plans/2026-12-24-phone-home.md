@@ -702,3 +702,14 @@ Coder 1f391fb5 finished the carousel regression in 1af8dc3. The menu suite passe
 ### 1:59 AM ET — short rotation fixed
 
 UI ad7d669 on e8438c77 passed finalhome.log 6/6 on both phone sizes. Both rotations now show three active covers and two peeks. Same 4× CPU result (8/0/0, one daily), menu validation passed, desktop and IWER each 0/1,600,000 different. README explains swiping. Fresh QA 445f07bb-c424-4014-9c7f-c905875fe1df verified running to review the corrected captures including both rotations. GO, no actionable feedback. Asked bb75 for conditional delivery after installed hh7sf and local Preview work in parallel. Next: use 81cf’s installed pin and assigned slot for header Guest verification. Restack d10b7d3..ad7d669 onto that UI, then test Home as Guest with SECTIONS=1 when separately published.
+
+## Dec 27, 2:20 PM ET — phone portrait gameplay follow-ups (bb75 assignment)
+
+Derrick tested webcam play on his phone (I'm Here, Mixed Auto). Menus were fine; landscape gameplay UI was fine. Three Beads, owner 35d5:
+- `aerobeat-web-assembly-qwn7w` — portrait gameplay camera: show the theme base around the athlete's feet where the lane ends.
+- `aerobeat-web-assembly-hbpah` — portrait in-game HUD: safe gap from the viewport edges and moved up into the free sky.
+- `aerobeat-web-assembly-bv3e8` — research only: slow phone tracking. Options brief at `phone-proof-driver/bv3e8-tracking-options.md` (production already runs MediaPipe Lite on a CPU worker; try bigger notes/wired display first, then CPU pacing and smaller input, then a matched GPU retest).
+
+Only phone portrait changes; landscape, desktop and VR must stay pixel-identical. Branch `phone/qwn7w-portrait-gameplay` (Assembly, from Latest 4e82c27bc), UI `phone/hbpah-portrait-hud` if needed.
+
+Base evidence (local-built BeZ4nGXw = 4e82c27bc, Chip slot 1, Guest webcam, offline 40 s synthetic Flow song because the driver may not stream protected song audio): `phone-proof-driver/qwn7w/base/<WxH>/play-{03,10,25}.png`. Portrait shows the glass running off the bottom edge with no platform, and the score/pause and song panels clipped at the left/right edges. Driver: `phone-proof-driver/qwn7w/capture.cjs` + `run.sh`.
