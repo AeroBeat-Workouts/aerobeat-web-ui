@@ -3003,6 +3003,31 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(paintedPart(songRows()[0]).values.includes('Now playing'));
         assert.ok(songRows().slice(1).every(p => !paintedPart(p).values.includes('Now playing')));
         assert.ok(!preview.parts.some(p => /^preview-(bookmark|share|report|shuffle)$/.test(p.name)));
+        assert.ok(!preview.parts.some(p => p.name.startsWith('preview-song-row-preview-')), `${profile}: no song Preview without host audio`);
+        {
+          // The same row Preview button as a playlist song, beside each read-only station row.
+          let playing = -1;
+          const audio = slot => ({ playing: slot.i === playing, enabled: true });
+          const heard = [];
+          const screen = createPreviewScreen({ kit: radioKit, menu }, { model: stationPreviewModel(station, { ...host, proRequired: false, audioPreview: audio }),
+            actions: { ...actions, setSongPreview: (id, playing) => heard.push([id, playing]) } });
+          screen.reveal({ delay: 0 });
+          const buttons = screen.parts.filter(p => p.name.startsWith('preview-song-row-preview-slot:') && p.alive && !p.removing);
+          assert.equal(buttons.length, 4, `${profile}: every station song has a Preview button`);
+          assert.ok(screen.parts.filter(p => /^preview-song-slot:/.test(p.name)).every(p => !p.target), `${profile}: station rows stay unclickable`);
+          const tap = p => { p.show = p.want = 1; p.target.onSelect('ray'); };
+          // Rows scrolled out of the list are muted, as on a playlist; the first row is in view.
+          // Phone places the songs below the playlist header, so this unscrolled phone list shows none.
+          if (!buttons[0].hidden) {
+            const id = `slot:${station.now.i}:${station.now.startSec}`;
+            tap(buttons[0]); playing = station.now.i;
+            screen.update(stationPreviewModel(station, { ...host, proRequired: false, audioPreview: audio }));
+            tap(screen.parts.find(p => p.name === `preview-song-row-preview-${id}` && p.alive && !p.removing));
+            assert.deepEqual(heard, [[id, true], [id, false]],
+              `${profile}: station song Preview plays and stops through setSongPreview`);
+          }
+          screen.remove();
+        }
         const tune = preview.parts.find(p => p.name === 'preview-workout-cta');
         assert.ok(paintedPart(tune).values.includes('Tune in'));
         press(tune);

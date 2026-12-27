@@ -171,7 +171,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   function songRow(index, width) {
     const read = () => playlistRecord().songs[index], layout = rowLayout(read(), width);
     return { height: layout.h, make: (x, y, W, H, viewport) => {
-      // Station rows are read-only: no target, editor, history or audio preview.
+      // Station rows are read-only: no target, editor or history.
       const station = Boolean(view().station);
       const split = !station && layout.copyH > viewport.h, left = x - W / 2;
       const editX = left + layout.editW / 2, editY = y - H / 2 + layout.copyH / 2;
@@ -195,7 +195,11 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         if (note(r)) paintLines(g, lines(note(r), layout.textW, 700), tx, creatorTop + Math.max(1, creator.length) * pitch, layout.textW, 700, palette.highlight);
       }, station || split ? undefined : select, () => { const r = read(), p = view().settings; return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, r.settings?.difficulty, r.settings?.charts, p?.difficulty, p?.charts, r.nowPlaying, ...sourceValues(r.source)]; },
       () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
-      if (station) return [it];
+      // A station row is read-only, but plays the same song Preview as a playlist row.
+      const audio = () => audioButton(`preview-song-row-preview-${read().id}`, read,
+        layout.stacked ? x : left + W - target / 2,
+        layout.stacked ? y + H / 2 - target / 2 : y, target, target);
+      if (station) return layout.audio ? [it, audio()] : [it];
       const parts = [it], control = split ? plate(`preview-song-${read().id}`, editX, editY, layout.editW, target, () => {}, select) : it;
       if (split) parts.push(control);
       hoverTip(kit, control, () => {
@@ -203,9 +207,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         const history = typeof playedBefore === 'boolean' ? playedBefore ? 'Played before · ' : 'Not played before · ' : '';
         return `${history}Click to change${settingsLimited === true ? '\nShort song - some settings disabled.' : ''}`;
       });
-      if (layout.audio) parts.push(audioButton(`preview-song-row-preview-${read().id}`, read,
-        layout.stacked ? x : left + W - target / 2,
-        layout.stacked ? y + H / 2 - target / 2 : y, target, target));
+      if (layout.audio) parts.push(audio());
       return parts;
     } };
   }

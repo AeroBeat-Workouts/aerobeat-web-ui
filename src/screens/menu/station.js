@@ -43,10 +43,12 @@ export function stationResults(stations) {
  * new model through update() when the playing slot changes.
  * @param {Station} station
  * @param {Pick<import('./preview-contracts.js').PreviewModel,'modes'|'mode'|'modifiers'|'settings'|'theme'>
- *   & {proRequired:boolean,busy?:boolean,message?:string|null}} host
+ *   & {proRequired:boolean,busy?:boolean,message?:string|null,
+ *     audioPreview?:(slot:StationSlot)=>import('./preview-contracts.js').PreviewAudio|null|undefined}} host
+ * `audioPreview` gives a slot's song Preview button state, as a playlist song's; null or omitted shows no button.
  * @returns {import('./preview-contracts.js').PreviewModel}
  */
-export function stationPreviewModel(station, { proRequired, settings, busy = false, message = null, ...host }) {
+export function stationPreviewModel(station, { proRequired, settings, busy = false, message = null, audioPreview, ...host }) {
   const locked = Object.freeze({ ...settings, charts: 'aerobeat', chartsLocked: true,
     beatsaverAvailable: false, beatsaverPreparing: false });
   const source = Object.freeze({ kind: 'aerobeat', label: 'AeroBeat', mapper: null, logo: null });
@@ -58,7 +60,7 @@ export function stationPreviewModel(station, { proRequired, settings, busy = fal
       songs: slots(station).map(slot => ({ id: `slot:${slot.i}:${slot.startSec}`, title: slot.title,
         artist: slot.artist, length: length(slot), artwork: slot.artwork ?? null, source, settings: locked,
         skipped: false, overridden: false, playEnabled: true, unavailableReason: null,
-        nowPlaying: slot === station.now })) },
+        nowPlaying: slot === station.now, ...(audioPreview && { audioPreview: audioPreview(slot) ?? null }) })) },
     // The station Scoreboard reads station.stats; this only satisfies the model shape.
     progress: { label: '', detail: '' },
     start: { label: 'Tune in', enabled: !station.offAir, reason: station.offAir ? OFF_AIR : null } };
