@@ -2731,6 +2731,28 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             } if (width === 1600) assert.ok(fittedMiddle, 'The1600 middle row/column exercises three-detail-row adjacent fit'); s.remove(); s.remove(); assert.equal(updates.size, before.size);
           } finally { scoped.dispose(); } assert.ok(menu.hands.targets.length === 1 && menu.hands.targets[0] === hostTarget); assert.equal(updates.size, 0);
         }
+        // Resize one Home across the compact threshold, including identical aspect ratios.
+        menu.xr.active = false; globalThis.innerWidth = 568; globalThis.innerHeight = 320;
+        const responsive = api.createKit(menu, pc);
+        try {
+          let opened;
+          const s = createHomeScreen({ kit: responsive, menu }, { model: nine, actions: { openPlaylist(id) { opened = id; } } });
+          s.reveal({ delay: 0 });
+          for (const [w, h, compact] of [[568,320,true], [850,390,true], [915,412,true], [810,412,true],
+            [900,405,true], [1800,730,true], [1280,720,false], [1366,768,false], [1440,900,false],
+            [1600,1000,false], [1920,1080,false], [640,360,true]]) {
+            globalThis.innerWidth = w; globalThis.innerHeight = h; s.update(nine);
+            for (const name of ['v2-hero', 'v2-carousel-prev', 'v2-carousel-next'])
+              assert.equal(s.parts.some(p => p.name === name), !compact, `${w}x${h}: ${name}`);
+            assert.equal(s.parts.some(p => p.name === 'v2-focus-title'), compact);
+            if (compact) {
+              const focus = find(s, 'v2-card-0-0');
+              assert.ok(focus.w > 400 && focus.w === focus.h && !focus.disabled);
+              opened = null; select(focus); assert.equal(opened, nine.today.id);
+            }
+          }
+          s.remove();
+        } finally { responsive.dispose(); }
         // Automatic portrait layout uses the phone stack, unlike the explicit mobile profile.
         menu.xr.active = false; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
         const phone = api.createKit(menu, pc);

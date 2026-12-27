@@ -7,7 +7,7 @@ import { rr, coverRect, palette, hoverTip, panelSwitcher, NARROW, INNER, text, c
 
 import { drawGoalRing, goalMet } from './goal-ring.js';
 import { createPlaylistHover } from './playlist-hover.js';
-import { rouletteArrowY } from './roulette-layout.js';
+import { compactHomeTitle, rouletteArrowY } from './roulette-layout.js';
 function communityAvatar(g, person, x, y, radius) {
   if (person.profileIconId) profileIcon(person.profileIconId, true).draw(g, x, y, radius);
   else avatar(g, person.name, x, y, radius);
@@ -40,7 +40,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     heroId: model.initialPlaylistId ?? null, carouselIndex: null, homeOffset: 0, friendsOffset: 0, activityOffset: 0 };
   let notifiedHero;
   function notifyHero() {
-    const id = current.parts.some(part => part.name === 'v2-hero') ? ui.heroId : null;
+    const id = current.parts.some(part => part.name === 'v2-hero' || part.name === 'v2-focus-title') ? ui.heroId : null;
     if (id === notifiedHero) return;
     notifiedHero = id;
     if (id != null) actions.heroChanged?.(id);
@@ -75,6 +75,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     // Only Home gives the footer space back to the page on portrait phones.
     const pageBottom = phone ? L.bottom - L.inset : L.centre.bottom;
     const page = { x: L.centre.left, y: L.centre.top, w: L.centre.w, h: pageBottom - L.centre.top, reuseTexture: phone };
+    let titleSize = 0, workoutWidth;
     const pageGuards = new Map();
     // Phone Home scrolls as one viewport. Keep each plate's texture and move the clip.
     const plate = { kind: 'plate', noMat: true, cropInShader: phone };
@@ -304,18 +305,29 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const baselineSide = Math.max(TARGET_MIN, (baselineLength - 8 * CARD_GAP) / 9);
       const stripW = portrait ? Math.max(baselineSide, 2 * TARGET_MIN + TARGET_GAP) : innerW;
       const stripX = portrait ? left + innerW - stripW / 2 : 800;
-      const endSpace = phone ? 0 : TARGET_MIN + TARGET_GAP;
+      workoutWidth = width;
+      titleSize = portrait ? 0 : compactHomeTitle(L, width, menu.xr.active);
+      const compact = titleSize > 0;
+      const endSpace = phone || compact ? 0 : TARGET_MIN + TARGET_GAP;
       const available = (portrait ? innerH : innerW) - 2 * endSpace;
       // Three whole targets plus two decorative half covers and four gaps.
       const baselineTop = bottom - TARGET_MIN - TARGET_GAP - baselineSide;
-      const side = Math.max(TARGET_MIN, Math.min(portrait ? stripW : bottom - baselineTop, available / 4 - CARD_GAP));
-      const stripTop = portrait ? top : narrow ? bottom - side : baselineTop;
+      const titleH = Math.ceil(titleSize * 1.35);
+      const coverH = Math.max(TARGET_MIN, innerH - titleH - CARD_GAP);
+      // Keep focus centred. Fit another whole pair only if covers retain 85% of height.
+      const pairs = Math.floor(((available + CARD_GAP) / (.85 * coverH + CARD_GAP) - 1) / 2);
+      const count = cards.length === 2 ? 2 : Math.max(1, 1 + 2 * pairs);
+      const side = compact ? Math.min(coverH, (available + CARD_GAP) / count - CARD_GAP)
+        : Math.max(TARGET_MIN, Math.min(portrait ? stripW : bottom - baselineTop, available / 4 - CARD_GAP));
+      const stripTop = compact ? top + (coverH - side) / 2 : portrait ? top : narrow ? bottom - side : baselineTop;
       const heroW = portrait ? innerW - stripW - TARGET_GAP : innerW;
       const heroH = portrait ? innerH : stripTop - TARGET_GAP - top;
       const heroX = portrait ? left + heroW / 2 : 800, heroY = top + heroH / 2;
-      const stride = side + CARD_GAP, visible = Math.min(3, cards.length);
+      const stride = side + CARD_GAP, visible = Math.min(compact ? count : 3, cards.length);
       const stripLength = visible * stride - CARD_GAP;
-      const peek = Math.max(0, Math.min(CARD_GAP + side / 2, (available - stripLength) / 2));
+      const spare = (available - stripLength) / 2;
+      const peek = compact ? (spare > CARD_GAP + side * .15 ? spare : 0)
+        : Math.max(0, Math.min(CARD_GAP + side / 2, spare));
       const center = portrait ? bandMid() : 800;
       const viewport = [{ x: portrait ? stripX - side / 2 : center - stripLength / 2,
         y: portrait ? center - stripLength / 2 : stripTop,
@@ -333,9 +345,13 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       ui.heroId = readAt(selected).id; ui.carouselIndex = initial;
       panel.columns = visible; panel.carouselAxis = axis;
       const readHero = () => readAt(selected);
-      const hero = tile('v2-hero', heroX, heroY, heroW, heroH, readHero, panel, { hero: true });
-      const heroPlace = kitMovingPart(ctx, hero, phone ? page : [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
+      const title = compact && bind(kit.add({ ...plate, name: 'v2-focus-title', x: center, y: bottom - titleH / 2,
+        w: innerW, h: titleH, depth: 1.7, draw: (g, W, H) => text(g, clipped(g, readHero().name, W, titleSize),
+          W / 2, H / 2 + titleSize * .36, { size: titleSize, align: 'center', color: palette.cover.text }) }), () => [readHero().name]);
+      const hero = !compact && tile('v2-hero', heroX, heroY, heroW, heroH, readHero, panel, { hero: true });
+      const heroPlace = hero && kitMovingPart(ctx, hero, phone ? page : [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
       const placeHero = () => {
+        if (!hero) return;
         heroPlace(heroX, heroY - pageOffset, pageBusy);
         if (!actions.openPlaylist || readHero().disabled) disableTarget(menu, hero, true);
       };
@@ -345,7 +361,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const previous = selected;
         selected = cardIndex(Math.round(value));
         ui.heroId = readAt(selected).id; ui.carouselIndex = selected;
-        if (previous !== selected) {
+        if (previous !== selected && title) {
+          bindings.find(b => b.it === title).previous = [readHero().name];
+          title.redraw();
+        }
+        if (previous !== selected && hero) {
           hero.playlist = readHero();
           bindings.find(b => b.it === hero).previous = cardValues(hero.playlist, true);
           hero.redraw();
@@ -365,7 +385,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       }, { axis, viewports: phone ? () => {
         const y = stripTop - pageOffset;
         return y >= page.y && y + side <= page.y + page.h ? [{ ...viewport[0], y }] : [];
-      } : viewport, pixelsPerUnit: stride, owner: panel, depth: 1.7, snap: true, wrap: cards.length >= 3, onSettled: promote });
+      } : compact ? [{ ...viewport[0], x: left, w: innerW }] : viewport, pixelsPerUnit: stride, owner: panel, depth: 1.7, snap: true, wrap: cards.length >= 3, onSettled: promote });
       cards.forEach(({ r, i }, index) => {
         const read = () => snapshot.rows[r].cards[i];
         const it = tile(`v2-card-${r}-${i}`, portrait ? stripX : center + distanceFromCenter(index, initial) * stride,
@@ -379,7 +399,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       });
       const arrowsY = stripTop + side / 2;
       if (phone) repaintStrip = motion.paint;
-      else motion.arrows = [chevron('v2-carousel-prev', portrait ? stripX : left + TARGET_MIN / 2,
+      else if (!compact) motion.arrows = [chevron('v2-carousel-prev', portrait ? stripX : left + TARGET_MIN / 2,
         portrait ? top + TARGET_MIN / 2 : arrowsY, portrait ? 'up' : 'left', false, () => motion.move(-1)),
       chevron('v2-carousel-next', portrait ? stripX : left + innerW - TARGET_MIN / 2,
         portrait ? bottom - TARGET_MIN / 2 : arrowsY, portrait ? 'down' : 'right', false, () => motion.move(1))];
@@ -615,6 +635,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       matches(next) {
         const nextShape = structure(next), live = kit.layout;
         return Boolean(kit.metrics.phonePortrait) === phone && kit.metrics.id === m.id && live.width === L.width && live.height === L.height && live.centre.top === L.centre.top && live.centre.bottom === L.centre.bottom && live.centre.w === L.centre.w
+          && (workoutWidth == null || titleSize === compactHomeTitle(live, workoutWidth, menu.xr.active))
           && shape.length === nextShape.length && shape.every((v, i) => v === nextShape[i]);
       },
       update(next) {
