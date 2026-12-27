@@ -49,6 +49,12 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 9:47 AM ET update
+
+- i1b00 spec change from Derrick (9:32 AM ET, via bb75): the common bottom-nav panel sits behind the stalled-calibration Back, as wide as the camera centre panel, shown only before webcam calibration completes. Assembly `802c4bd92` (pushed on phone/i1b00-calibration-escape). Source 35/35 at three sizes; reviewer dd17872d GO.
+- Staged escape27i `ButtjGd2` (Assembly 552875a10 = 802c4bd92, UI 7332d18) vs DzUbiRsC: PASS 6/6 on Spark B, 9:38–9:45 AM ET (`phone-proof-driver/escape06.md`). Desktop preview `escape06-visuals/1600x1000-25s.png`.
+- bb75 sent GO to 81cf for escape27i at 9:47 AM ET. Next: installed Latest Webcam check once served, then signed27j.
+
 ## Dec 27, 8:42 AM ET update
 
 - irbkq02 exact-RGB PASS on Spark B, 8:33–8:41 AM ET (`phone-proof-driver/irbkq02.md`). 0 differing product pixels in 17/17 desktop and 6/6 IWER pairs. The only exclusion is the version pill; Handle suggestions were pinned. Late XR frames were retaken in-window. Filed `aerobeat-web-assembly-61rrp` (P3): Uploads list not restored in portrait after landscape. signed27j ready for bb75 GO and install.
