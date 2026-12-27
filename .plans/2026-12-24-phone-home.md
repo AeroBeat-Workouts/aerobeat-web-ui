@@ -49,6 +49,17 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 12:45 PM ET — complete
+
+All remaining mobile pages are on the new style and accepted on Latest. Acceptance tracker (owner `pico/session-35d53c5f-53f6-4d0f-b3d0-355ef2e23814`, rev 454325): 135/135 required rows ever-proven, every installed Latest row passing.
+
+- Last window, Chip slot 2, 12:40–12:43 PM ET on Latest `integration-CkWnUKbb.js`, 0 page errors, handed to 4e22:
+  - jm4r9 duration: 5–15 min and Any length each send a fresh `/search/text` request and show live results at 412/320/850 (`phone-proof-driver/installed-CkWnUKbb-latest4/jm4r9-rerun/`).
+  - 6zlu0 Radio station Preview, signed in as Pro test account 3 (stdin only, verified app and hosted sign-out): Warm-Up Wave Preview with Tune in on desktop, 412×810 and 320×568, and back (`phone-proof-driver/installed-CkWnUKbb-station-pro/`).
+- Closed today: i1b00, 15rmc, eubcd, imfk2, jyk26, ron54, irbkq, 61rrp, si0tr, wh2sy, qa2xc, 8a2qr, jm4r9, 6zlu0, amcc4, 7vab9, cc2kj.
+- Open non-blocking follow-ups (not in this assignment): akzxo (P2 Home fixture), mcb9c, a4zaa, lm8tg, q31m5, hdygl, 659m5, 4lna9 (physical phone), yh7xd, t12v4, qnimz, ujkyn, 86feq.
+- Branches pushed: UI `phone/61rrp-uploads-portrait` (9715929), Assembly `phone/irbkq-reframe-keep` (410265f07), `phone/i1b00-calibration-escape` (7897be767). Publisher 81cf restacked and installed them.
+
 ## Dec 27, 12:39 PM ET update
 
 - Four-row installed Guest pass on CkWnUKbb (Chip slot 2, 12:24–12:28 PM ET, 0 page errors): qa2xc and 8a2qr PASS at 412/320/850, beads closed. jm4r9 stopped on my driver (live catalog has no 30–45 min workouts; product sent a fresh query and showed "No workouts found"); driver fixed to 5–15 min and to accept the empty state. 6zlu0 Radio Stations is Pro-locked for Guest. Tracker rev 449542: 133/135.
