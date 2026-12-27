@@ -49,6 +49,25 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## osmru Home compact roulette — Dec 26, 8:07 PM ET
+
+Derrick at 8:05 PM ET, via bb75: sideways phone is largely acceptable. But on a phone in landscape, Home's center panel is wide and short, so the featured cover plus the roulette don't work visually. He wants a pure roulette of large covers with no chevrons when the center panel is wide and short.
+
+Scope:
+- Phone UI, so no Derrick sign-off. bb75 will show him the screenshots.
+- Must trigger on phone landscape (568×320 through 2000×900 device).
+- Must never trigger on real desktops (1280×720 and up), XR or IWER; those stay pixel-identical.
+
+Work:
+- Bead `osmru`; branch `phone/osmru-home-compact` from Latest UI `b7825459`.
+- Coder `130b45ea-8db1-47c1-9800-06f6c6d81073` (verified running).
+- Then a Chip build with screenshots at 850×390, 915×412, 1800×730 and 568×320, desktop and XR parity, and Guest starting a song.
+- Then a fresh reviewer, bb75, 81cf.
+
+ETA to bb75: code about 9:15 PM ET, checks about 10:00 PM ET.
+
+Chip slot queue from 81cf: Account `h5phi` (worker `341faaf8`, running), then Themes `11awr` and Webcam `pw0tj` (worker `fd85db1e-518f-4553-bc89-52a70d35ffb6` preparing). Account results go first, then pause for 81cf's installed Account check.
+
 ## k0lc8 Welcome restack — Dec 26, 7:31 PM ET
 
 - 81cf asked for a port of `df21a3d` onto ym1m6 UI `47ea04d`, which also has g3w1d. Done as `review/k0lc8-on-ym1m6` `5f454faf`. I kept both sides of the two `setup.js` conflicts: the fitPanel reset with adjustable c/top, plus `const phone`.
