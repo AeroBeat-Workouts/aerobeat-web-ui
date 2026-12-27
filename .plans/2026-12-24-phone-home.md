@@ -49,6 +49,11 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 2:45 AM ET update
+
+- i1b00 escape03 (7tt2F1D4 vs DhjxYE-5) 6/8 (`phone-proof-driver/escape03.md`). Timeout, Back, retry, late feed, 15rmc heading and parity pass. The camera staying live after Back predates i1b00: base shows the same after the pre-Next Back (menu hand pointer). The 2-3 line timeout copy overflowed the 1600, 850 and 320 panels, so it is now one line in Assembly `3b12c2242` (33/33). Restage requested from 81cf.
+- The signed27d onboarding test failure is a stale landscape expectation (568x320 now matches desktop). 81cf owns the test-only fix.
+
 ## Dec 27, 2:05 AM ET update
 
 - 2:15 AM ET: installed Results o6sjr on Latest BwCRAppR PASS 22/22 (`phone-proof-driver/installed-BwCRAppR-results/report.md`, released 2:14:11 AM ET). o6sjr closed. Tracker 124/132. Next: staged escape27c RC-z4z9_ vs picker27 yjjnIT8R (i1b00 + 15rmc), worker 45b05fa8, report escape02.md. Then visuals go to bb75.
