@@ -2780,6 +2780,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const oldBand = Math.min(bottom - inset - centre.top, centre.w + 200);
           assert.equal(hero.w, centre.w - 2 * api.INNER);
           assert.equal(hero.h, oldBand - 2 * api.INNER - phone.metrics.TARGET_GAP - 76.5, 'Larger covers preserve phone hero height');
+          const owner = find(s, 'v2-workouts'), stats = find(s, 'v2-stats');
+          for (const p of s.parts) p.show = p.want = 1;
+          const page = api.getScrollRegions(menu).find(r => r.owner === owner && r.axis === 'y');
+          assert.ok(page.beginDrag());
+          // Keep the tabs in view at an offset valid for either feed height.
+          assert.ok(page.dragBy(find(s, 'v2-community-activity').y - (bottom - inset - 160)));
+          page.cancelDrag();
+          const statsY = stats.y;
+          for (const tab of ['activity', 'friends']) {
+            const button = find(s, `v2-community-${tab}`);
+            button.show = button.want = 1;
+            assert.ok(!button.disabled && !button.hidden);
+            button.target.onSelect('pointer');
+            assert.ok([owner, stats, hero, ...tiles].every(p => s.parts.includes(p) && !p.removing),
+              `Portrait ${tab} must retain Home before any host update`);
+            assert.equal(s.parts.some(p => p.name === 'v2-react-0-heart'), tab === 'activity');
+            s.update(nine);
+            assert.ok(api.getScrollRegions(menu).includes(page));
+            assert.equal(stats.y, statsY);
+          }
           s.remove();
           const bars = api.buildHomeV2Bars({ kit: phone, menu }, { selected: 'lobby' });
           assert.ok(bars.some(p => p.name === 'v2-hamburger'), 'Lobby uses phone navigation');
