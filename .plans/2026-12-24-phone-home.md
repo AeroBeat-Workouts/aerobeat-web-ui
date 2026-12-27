@@ -49,6 +49,15 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 26, 9:20 PM ET update
+
+- `osmru` closed. Verified on Latest `C9vGzcWi` (`installed-C9vGzcWi-osmru/`):
+  - Touch at 909×409 (real Daily covers), 568×320 and 850×390 is compact.
+  - At 850×390, drag changes the focus, tapping the focused cover opens Preview, Workout is visible, and Back restores the compact Home. The first 850 attempt timed out entering through Webcam on the public page; the rerun through Touch passed.
+  - Mouse at 1800×730 and 1600×1000 stays normal; portrait is unchanged; 0 page errors.
+  - Follow-ups `t12v4`, `qnimz`.
+- `8yi8t`: bb75 GO at 9:17 PM ET. Home POINTS exception confirmed; `ujkyn` is a follow-up. Waiting for 81cf's staged artifact, then a staged A/B and Latest Guest check.
+
 ## Dec 26, 9:17 PM ET update
 
 - `osmru`: bb75 GO at 8:54 PM ET. Derrick is happy with it (9:04 PM ET) and wants a real Daily-cover capture at 909×409.
