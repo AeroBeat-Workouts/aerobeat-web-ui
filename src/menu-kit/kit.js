@@ -669,6 +669,9 @@ void main() {
       partRender(it, ring, torus(R - tube, tube), gm, order + 1);
     }
     it.toggleSlots = [];
+    // Fever repaints the HUD every frame during its fade. Reuse the surfaces
+    // like live art, but keep the HUD's mipmaps and initial paint budget.
+    const reuseSurface = o.live || o.hudPlate;
     // Looping art: paint and upload each frame once, then only swap textures.
     // An ordinary redraw (theme or profile change) discards the stored frames.
     const frames = new Map();
@@ -727,7 +730,7 @@ void main() {
               g.stroke(); g.restore();
             }
           } finally { if (cropped) g.restore(); }
-        }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3), o.live ? it.canvas : null);
+        }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3), reuseSurface ? it.canvas : null);
       } finally {
         it.toggleSlots.length = drawBox.toggleIndex;
         TEXT_BOX.current = previousBox;
@@ -737,8 +740,7 @@ void main() {
       }
       const old = it.tex;
       it.canvas = c;
-      // Live art (e.g. the avatar preview) re-uploads into the same texture; no mip rebuild per frame.
-      if (o.live && old?.setSource && old.width === c.width && old.height === c.height) old.setSource(c);
+      if (reuseSurface && old?.setSource && old.width === c.width && old.height === c.height) old.setSource(c);
       else it.tex = ctx.texture(c, { mips: !o.live });
       it.pendingPaint = null;
       // Keep the ordinary material for image fallback. Only a GPU cover needs
