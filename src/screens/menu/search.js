@@ -140,7 +140,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           text(g, clipped(g, item.label, room, size), 64, H / 2 + 11, { size, max: room });
         }, (p, input) => {
           actions.selectFilter?.(filter, read().id, p, input);
-          if (workspace && narrow && !removed) { panel = 'results'; install(); }
+          // A chosen task opens its Workspace; desktop shows both panels, but a later portrait remount keeps it (61rrp).
+          if (workspace && !removed) { panel = 'results'; if (narrow) install(); }
         }, disabled, () => [read().label, read().selected, read().disabled, read().locked],
         // movingPart paints a row when it is first in view.
         { depth: 1.7, paintOnShow: true, locked: Boolean(read().locked) });
