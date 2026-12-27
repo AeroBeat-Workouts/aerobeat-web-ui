@@ -52,19 +52,23 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const previousUI = { ...ui };
     let body, panel;
     try {
-      if (!communityOnly || kit.metrics.phonePortrait) body = buildBody(next, false);
-      if (!kit.metrics.phonePortrait && (kit.metrics.id !== 'mobile' || ui.panel === 'community')) panel = buildBody(next, true);
+      if (!communityOnly) body = buildBody(next, false);
+      if (kit.metrics.phonePortrait || kit.metrics.id !== 'mobile' || ui.panel === 'community') {
+        panel = buildBody(next, true, (body ?? current).phonePage);
+      }
       if (revealed) kit.reveal([...(body?.parts ?? []), ...(panel?.parts ?? [])], revealOptions);
     } catch (error) {
       body?.remove(); panel?.remove(); Object.assign(ui, previousUI); throw error;
     }
     if (body) { current?.remove(); current = body; }
     social?.remove(); social = panel;
+    current.phonePage?.attach(social.phoneSection);
     if (body) notifyHero();
   }
   function refresh() { if (!removed) install(current.model); }
 
-  function buildBody(initial, communityOnly) {
+  function buildBody(initial, communityOnly, parentPage) {
+    let phonePage, phoneSection;
     let snapshot = initial, dead = false, playlistCard = null;
     const before = new Set(kit.items), owned = [], motions = new Set(), scrollParts = new Set(), hoverCards = new Set(), bindings = [];
     const m = kit.metrics, L = kit.layout, narrow = m.id === 'mobile';
@@ -550,22 +554,26 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     function phoneHome() {
       const { x, w } = L.centre;
-      pagePanel = part(kit, 'v2-workouts', x, bandMid(), w, page.h);
-      // Author each shared section in document coordinates. Only the outer
-      // viewport scrolls vertically, including every row of the selected feed.
-      BAND_H = snapshot.feed.status === 'ready' && snapshot.rows.some(r => r.cards.length)
-        ? Math.min(page.h, w + 200 + (TARGET_MIN + TARGET_GAP) / 2) : 440;
-      workouts(w);
-      BAND_TOP += BAND_H + TARGET_GAP;
-      BAND_H = 660;
-      stats(x, w);
-      BAND_TOP += BAND_H + TARGET_GAP;
-      dy = BAND_TOP - 198;
-      const friends = ui.community === 'friends', source = friends ? snapshot.friends : snapshot.activity;
-      const count = source.status === 'ready' ? source.items.length : 0;
-      const pitch = friends ? 122 : activityEntry(Infinity).h + 8;
-      BAND_H = count ? 118 + count * pitch + INNER : 480;
-      community(x, w);
+      // Both builds use document coordinates and the same vertical scroll owner.
+      if (communityOnly) {
+        pagePanel = parentPage.owner;
+        BAND_TOP = parentPage.top;
+        dy = BAND_TOP - 198;
+        const friends = ui.community === 'friends', source = friends ? snapshot.friends : snapshot.activity;
+        const count = source.status === 'ready' ? source.items.length : 0;
+        const pitch = friends ? 122 : activityEntry(Infinity).h + 8;
+        BAND_H = count ? 118 + count * pitch + INNER : 480;
+        community(x, w);
+      } else {
+        pagePanel = part(kit, 'v2-workouts', x, bandMid(), w, page.h);
+        BAND_H = snapshot.feed.status === 'ready' && snapshot.rows.some(r => r.cards.length)
+          ? Math.min(page.h, w + 200 + (TARGET_MIN + TARGET_GAP) / 2) : 440;
+        workouts(w);
+        BAND_TOP += BAND_H + TARGET_GAP;
+        BAND_H = 660;
+        stats(x, w);
+        BAND_TOP += BAND_H + TARGET_GAP;
+      }
 
       const moving = [];
       for (const it of kit.items) {
@@ -574,13 +582,25 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const disabled = it.disabled;
         moving.push({ place: kitMovingPart(ctx, it, page, scrollParts), x: it.x, y: it.y, guard, disabled });
       }
-      const limit = Math.max(0, BAND_TOP + BAND_H - pageBottom);
-      ui.homeOffset = Math.min(ui.homeOffset, limit);
-      scrollMotion(ui.homeOffset, limit, value => { ui.homeOffset = value; }, (value, busy) => {
-        pageOffset = value; pageBusy = busy;
+      function placeRows(value, busy) {
         for (const row of moving) row.place(row.x, row.y - value, busy || (row.guard ? row.guard() : row.disabled));
+      }
+      if (communityOnly) {
+        phoneSection = { height: BAND_H, placeRows };
+        return;
+      }
+      let section;
+      const limit = () => Math.max(0, BAND_TOP + section.height - pageBottom);
+      const motion = scrollMotion(ui.homeOffset, limit, value => { ui.homeOffset = value; }, (value, busy) => {
+        pageOffset = value; pageBusy = busy;
+        placeRows(value, busy);
+        section.placeRows(value, busy);
         repaintStrip?.();
-      }, { axis: 'y', viewports: [page], pixelsPerUnit: 1, owner: pagePanel }).paint();
+      }, { axis: 'y', viewports: [page], pixelsPerUnit: 1, owner: pagePanel });
+      phonePage = { owner: pagePanel, top: BAND_TOP, attach(next) {
+        section = next;
+        motion.reset(ui.homeOffset); // Clamp only when the new feed is shorter.
+      } };
     }
     let lastHoverAt = null;
     // Structural comparison uses only layout/content identities, never image serialization.
@@ -631,7 +651,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       for (const it of kit.items) if (!before.has(it) && !it.keep && !owned.includes(it)) owned.push(it);
       remove(); throw error;
     }
-    return { parts: owned, get model() { return snapshot; },
+    return { parts: owned, phonePage, phoneSection, get model() { return snapshot; },
       matches(next) {
         const nextShape = structure(next), live = kit.layout;
         return Boolean(kit.metrics.phonePortrait) === phone && kit.metrics.id === m.id && live.width === L.width && live.height === L.height && live.centre.top === L.centre.top && live.centre.bottom === L.centre.bottom && live.centre.w === L.centre.w
