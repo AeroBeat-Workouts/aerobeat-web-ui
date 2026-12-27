@@ -2930,7 +2930,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const library = createLibraryScreen({ kit: radioKit, menu }, { model: { query: '', filter: 'radio-stations', row: 0, results: [], stations: radioStations },
           actions: { openResult: record('open'), setFilter: record('filter') } });
         library.reveal({ delay: 0 });
-        if (profile !== 'mobile') assert.equal(library.parts.filter(p => /^search-radio-/.test(p.name)).length, 7);
+        if (profile !== 'mobile') {
+          const feeds = library.parts.filter(p => /^search-radio-/.test(p.name));
+          assert.equal(feeds.length, 7);
+          const tip = [...radioKit.items].find(p => p.name === 'v2-tooltip');
+          assert.deepEqual(feeds.map(feed => {
+            feed.show = feed.want = 1;
+            feed.target.hover = feed.target.live = true;
+            api.updateV2Common(radioKit, .1);
+            feed.target.hover = false;
+            return paintedPart(tip).values.join(' ');
+          }), [
+            'Songs, playlists and stations you played recently.',
+            'Songs and playlists you saved for later.',
+            'Today’s playlist and past daily playlists.',
+            'Playlists popular with other athletes.',
+            'Workout mixes made for you.',
+            'Stations for continuous music workouts.',
+            'Playlists you created in My Music.',
+          ], `${profile}: Library category hover descriptions`);
+        }
         const tiles = library.parts.filter(p => /^search-result-\d+$/.test(p.name));
         assert.equal(tiles.length, 16);
         const first = paintedPart(tiles[0]);
