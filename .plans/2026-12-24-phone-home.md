@@ -49,6 +49,24 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 26, 10:42 PM ET update
+
+- Closed after Latest Guest checks:
+  - `8yi8t` on `yxxtLZ8O` (`installed-yxxtLZ8O-scores/report.md`). Guest Global boards are blank, so live k/M/B can't be seen as Guest; it was proven staged in scores02.
+  - `11awr` on `DxcizLcF` (`installed-DxcizLcF-themes/report.md`). All four rows fit on both portraits; Preview and rotation pass.
+  - `pw0tj` on `_4tDLE-9` (`installed-_4tDLE-9-webcam/report.md`). Synthetic calibration reaches Home at both portraits and 850×390.
+- Black-feed calibration stalls at "Hold a T-pose" with no Continue, Skip or Back. This also happens on base `DxcizLcF` (`webcam07-base.md`), so it is not a pw0tj regression. Filed as `i1b00` (P2).
+  - Fix: Assembly `phone/i1b00-calibration-escape` `ced9dac51`. After 20 s it shows camera guidance and Back to the input chooser. bb75 agreed there is no Skip. Design note: `i1b00-design.md`.
+  - bb75 reviews the desktop and VR visuals after staging, before merge.
+- `15rmc` (P3, faded first W in the portrait Webcam heading): UI `phone/15rmc-webcam-heading` `4c294109`, inset 24→40.
+- 81cf queued one combined stage for i1b00 and 15rmc.
+- Staged A/B passes:
+  - `pc1du` Lobby `CQlELvEP` (`lobby05.md`).
+  - `tmb8q` Recordings `GF3p3fGo` (`rec05.md`).
+  - bb75 GO at 10:42 PM ET; next is the 81cf install, then a Latest Guest check.
+- `uvabp`: 81cf fixed Between's rotation guards for portrait ↔ desktop. Pause and Results don't have that listener.
+- Tracker: 119/132.
+
 ## Dec 26, 9:20 PM ET update
 
 - `osmru` closed. Verified on Latest `C9vGzcWi` (`installed-C9vGzcWi-osmru/`):
