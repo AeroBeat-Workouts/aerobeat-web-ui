@@ -6269,6 +6269,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                           modifiers: [{ name: 'Test', note: 'Host note', multiplier: 1.2 }] } });
                         const panel = get(playlist ? 'results-grade-panel' : 'results-panel');
                         const last = playlist ? get('results-list-panel') : panel;
+                        if (w > h) {
+                          assert.equal(layout.profile, 'desktop');
+                          if (playlist) assert.ok(panel.x + panel.w / 2 < last.x - last.w / 2);
+                          else assert.equal(panel.w, Math.min(900, layout.width - 2 * layout.inset));
+                          assert.equal(Boolean(get('play-again')), !playlist);
+                          for (const p of playlist ? [get('results-home')] : [get('results-home'), get('play-again')]) {
+                            assert.ok(p.target && !p.disabled && !p.hidden && whole(p));
+                          }
+                          continue;
+                        }
                         for (const p of [panel, last]) assert.equal(p.w, layout.centre.w, `Results matches Pause width at ${w}x${h}`);
                         assert.equal(panel.y - panel.h / 2, layout.top + layout.inset);
                         assert.ok(Math.abs(last.y + last.h / 2 - layout.bottom + layout.inset) < .01);
