@@ -5900,6 +5900,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                       p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1);
                       const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
                       assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), `${tip} ${skipped}`, 'Disabled lane retains exact approved VR Only hover');
+                      const wasTracking = menu.hands.tracking;
+                      try {
+                        menu.hands.tracking = true;
+                        api.updateV2Common(scoped, .1);
+                        assert.equal(painted(hover).text.map(t => t.value).join(' '),
+                          menu.xr.active ? `${tip} ${skipped}` : 'Available only in VR and AR',
+                          'Webcam lane hover replaces all lines; active XR retains the option description');
+                      } finally { menu.hands.tracking = wasTracking; }
                       p.flash = 0; // Isolate each disabled press from prior enabled selection feedback.
                       const n = calls.length, uploaded = uploads.length, flash = p.flash, snapshot = JSON.stringify(disabledFacts);
                       const premium = premiumNotices.length;

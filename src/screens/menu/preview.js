@@ -670,8 +670,12 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           }
           // On phones the tabs occupy the space above the panel. Use the empty end of its heading.
           // VR (gtj6w.3): every tip sits directly above its own control, so Seated does not anchor to the panel.
-          hoverTip(kit, target, () => [modifierTip(read()),
-            !view.station && ['lane-changes', 'knee-strikes'].includes(read().kind) && skippedTip, read().scoreLine].filter(Boolean).join('\n'), isSeated(read()) && m.id !== 'vr'
+          hoverTip(kit, target, () => {
+            const c = read();
+            if (c.kind === 'lane-changes' && !menu.xr?.active && menu.hands.tracking === true) return 'Available only in VR and AR';
+            return [modifierTip(c), !view.station && ['lane-changes', 'knee-strikes'].includes(c.kind) && skippedTip,
+              c.scoreLine].filter(Boolean).join('\n');
+          }, isSeated(read()) && m.id !== 'vr'
             ? { anchor: group, width: 332, insideTopRight: narrow, gap: narrow ? 8 : m.TARGET_GAP } : undefined);
           return split ? [it, target] : [it];
         };
