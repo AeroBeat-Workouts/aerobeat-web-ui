@@ -51,6 +51,8 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 
 ## Dec 27, 4:43 AM ET update
 
+- 5:06 AM ET: the base counterfactual on Spark B (CgsVnhgk, 4:53–5:01 AM ET) shows the selection resets predate 22efc44. Base also has the old rotation geometry failures, which 22efc44 fixes. Filed `aerobeat-web-assembly-irbkq` (P2) for host-level selection keeping. Told 81cf signed27i is not a selection regression; desktop/IWER parity still unrun.
+
 - signed05 PARTIAL on Chip slot 2, released 4:41:26 AM ET (`phone-proof-driver/signed05.md`). Candidate signed27i v7Xe7s0u: layout follows rotation in both directions for every screen, including landscape mount → full-height phone. Privacy, SMS, download, delete, birthday, handle, rights, age notice, friends list and multiplayer keep their state. Requests, popup, Achievements Earned, Icon pane, Uploads/Upload and Home-friends scroll reset on rotation. Likely cause, unproven: the host remounts the route via showRound5 on flat reframe; only Friends updates in place. Base counterfactual and desktop/IWER parity not run. Asked 81cf for a ~10 min base-only slot.
 
 ## Dec 27, 3:51 AM ET update
