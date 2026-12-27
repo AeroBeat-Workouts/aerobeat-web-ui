@@ -1,6 +1,35 @@
 // @ts-check
 
 import { questKeyboard } from './quest-keyboard.js';
+import { textFont } from './kit.js';
+import { palette } from './palette.js';
+
+// Only one native input is focused at a time: its non-collapsed selection, and
+// the field that last painted it (redrawn when the selection changes).
+let selection = null, field = null;
+function setSelection(next) {
+  if (selection?.start === next?.start && selection?.end === next?.end && selection?.value === next?.value) return;
+  selection = next;
+  if (field && field.alive !== false && !field.hidden) field.redraw?.();
+}
+
+/**
+ * Paint the focused field's selection behind its text, before drawing the text.
+ * value is the typed text, shown the painted copy (maybe clipped), x/width its
+ * drawn span. Returns true while text is selected, so the caller omits its caret.
+ */
+export function drawTextSelection(g, item, { value, shown = value, x, y, height = 36, size, weight = 700, width = Infinity }) {
+  field = item;
+  if (!selection || selection.value !== value) return false;
+  g.save();
+  g.font = textFont({ size, weight });
+  const at = i => Math.min(width, g.measureText(shown.slice(0, i)).width);
+  const left = at(selection.start), right = selection.end >= value.length ? at(shown.length) : at(selection.end);
+  g.globalAlpha = 0.3; g.fillStyle = palette.highlight;
+  g.fillRect(x + left, y - height / 2, Math.max(0, right - left), height);
+  g.restore();
+  return true;
+}
 
 /**
  * Flat requests focus a native input synchronously within the caller's trusted action.
@@ -36,6 +65,8 @@ export function createTextEntry(kit, menu) {
     let keys = [];
     let unwatch = null;
     const keyboardEvents = ['keydown', 'keyup', 'keypress'];
+    // select covers Ctrl+A; the others also report a collapse.
+    const selectionEvents = ['select', 'selectionchange', 'input', 'keyup'];
     let composition;
     const queryEvents = { search: enter, change, beforeinput: softEnter,
       compositionstart: startComposition, compositionupdate: previewComposition, compositionend: change };
@@ -45,6 +76,8 @@ export function createTextEntry(kit, menu) {
       ended = true;
       if (active === cleanup) active = null;
       if (input) {
+        setSelection(null); field = null;
+        for (const type of selectionEvents) input.removeEventListener(type, select);
         input.removeEventListener('input', change);
         input.removeEventListener('blur', submit);
         for (const [type, handler] of Object.entries(queryEvents)) input.removeEventListener(type, handler);
@@ -60,6 +93,12 @@ export function createTextEntry(kit, menu) {
       if (ended) return;
       cleanup();
       onCancel?.(current);
+    }
+    // Email inputs expose no selection (selectionStart is null), so none is painted.
+    function select() {
+      if (ended || !input) return;
+      const { selectionStart: start, selectionEnd: end, value } = input;
+      setSelection(end > start ? { start, end, value } : null);
     }
     function set(value) {
       current = value.slice(0, maxLength);
@@ -114,7 +153,7 @@ export function createTextEntry(kit, menu) {
           onKey: key => {
             if (ended) return;
             set(key === 'back' ? current.slice(0, -1) : current + key);
-            if (input) input.value = current;
+            if (input) { input.value = current; select(); }
           },
           onDone: enter, onHide: hide });
       } catch (error) {
@@ -150,6 +189,8 @@ export function createTextEntry(kit, menu) {
       // Chromium resets the caret to zero on each IME commit in a 1px-wide
       // search input. Keep a real editing width even though the canvas paints it.
       input.style.cssText = 'position:fixed;left:0;top:0;width:min(320px,100vw);height:1px;opacity:0;border:0;padding:0;pointer-events:none;';
+      // Before change, so the host's repaint already sees the new selection.
+      for (const type of selectionEvents) input.addEventListener(type, select);
       input.addEventListener('input', change);
       input.addEventListener('blur', submit);
       for (const type of keyboardEvents) input.addEventListener(type, keyEvent);

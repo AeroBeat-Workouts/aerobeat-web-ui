@@ -1,7 +1,8 @@
 // @ts-check
 // Country BODY only. Host owns filtered records, input, onboarding and policy.
 import { onboardingPanel, T, FONT, glyph, rr, wrapLines, scrollFadeMask, palette,
-  homeV2Chevron, disableTarget, strokeWidth, movingPart, scrollMotion, attachScrollTicker } from '../../menu-kit/index.js';
+  homeV2Chevron, disableTarget, strokeWidth, movingPart, scrollMotion, attachScrollTicker,
+  drawTextSelection } from '../../menu-kit/index.js';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
@@ -90,13 +91,14 @@ export function createCountryScreen({ kit, menu = kit.menu }, { model, actions }
     const plate = (name, x, y, w, h, draw, onSelect, extra = {}) => kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth: 1.7, draw, onSelect, ...extra });
     try {
       const panel = onboardingPanel(kit, 'ob-panel', null, { title: 'Where do you live?' });
-      field = plate('country-field', c.x, fieldY, inner, rowH, (g, W, H) => {
+      field = plate('country-field', c.x, fieldY, inner, rowH, (g, W, H, it) => {
         const focused = snapshot.typing, q = snapshot.query, size = q ? m.BODY : Math.max(m.TEXT_MIN, Math.round(m.BODY * 0.8));
         rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();
         g.strokeStyle = focused ? palette.highlight : palette.mutedText; g.lineWidth = strokeWidth(2, m); g.stroke();
         glyph(g, 'search', 34, H / 2, 11, palette.mutedText);
+        const selected = focused && drawTextSelection(g, it, { value: q, x: 62, y: H / 2, size, width: W - 86 });
         const width = T(g, q || 'Search countries', 62, H / 2 + size * 0.36, { size, weight: q ? 700 : 400, color: q ? palette.text : palette.mutedText, max: W - 86 });
-        if (focused) { g.fillStyle = palette.highlight; g.fillRect(62 + (q ? width : 0) + 3, H / 2 - 16, 3, 32); }
+        if (focused && !selected) { g.fillStyle = palette.highlight; g.fillRect(62 + (q ? width : 0) + 3, H / 2 - 16, 3, 32); }
       }, startInput, { depth: 1.69 });
       field.panel = panel; gate(field, fieldBlocked());
       if (!keys) {
