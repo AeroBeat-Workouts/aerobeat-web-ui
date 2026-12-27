@@ -23,19 +23,13 @@
  * tracking?:CalibrationTracking|null
  * }>} CalibrationModel
  *
- * Tracking is a distinct flat/webcam/mobile view AFTER host camera permission.
- * Adapter supplies guidance 'Step back so your whole body is in frame' and label
- * 'Getting body tracking ready…'; null copy paints nothing. Host owns MediaPipe
- * lazy loading after choosing Camera, actual progress/error/retry/readiness and
- * switching view to calibration. State ready is EXPLICIT HOST truth, never
- * derived from progress1, locked, elapsed time or animation. The optional framing
- * label is soft NONBLOCKING information shown only in ready; inFrame may only
- * style that supplied label. Unknown remains unknown/absent. It never gates ANY
- * target, Next, navigation, readiness or success. Continue stays the EXISTING
- * HOST chrome bottom-right Next; no body button or continue action exists here.
- * Before ready, guidance is text only with the approved live feed/progress ring:
- * no pose/tracking overlay. A host already ready on entry may skip this view by
- * its own routing; the SDK never auto-skips. While loading, top-level progress
+ * Tracking is download-only. Supply a MediaPipe label, not a camera preview.
+ * The host skips this view if ready and switches automatically to calibration
+ * when loading completes. No Next, guidance or framing information is painted.
+ * For Webcam calibration, supply tracking.state='ready' and the raw, unmirrored
+ * feed. The presenter mirrors the entire frame above the native pose ring.
+ * VR omits tracking. The host owns readiness, capture and routing.
+ * While loading, top-level progress
  * finite0..1 paints actual progress; null/nonfinite rotates a constant segment
  * as an indeterminate UI animation, never fake accumulating loading progress.
  * Ready/error stops this loading animation and leaves a neutral ring; no native
