@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPlayingScreen } from '../src/screens/menu/playing.js';
 
-function playing(id = 'vr') {
+function playing(id = 'vr', phonePortrait = id === 'mobile') {
   const kit = {
-    metrics: { id, phonePortrait: id === 'mobile', TEXT_MIN: 32, TARGET_MIN: 88, TARGET_GAP: 28 },
+    metrics: { id, phonePortrait, TEXT_MIN: 32, TARGET_MIN: 88, TARGET_GAP: 28 },
     layout: { top: 0, inset: 20, bottom: 900 }, items: [],
     ctx: { rayAt: () => ({ z: -1 }), worldAt() {} },
     add(spec) {
@@ -17,6 +17,20 @@ function playing(id = 'vr') {
   const screen = createPlayingScreen({ kit }, { model, actions: {} });
   return { screen, model, ctx: kit.ctx, find: name => screen.parts.find(it => it.name === name) };
 }
+
+test('only phone portrait changes the baseline HUD coordinates', () => {
+  function positions(id, portrait) {
+    const { find } = playing(id, portrait);
+    return ['hud-score', 'hud-song', 'hud-pause'].map(name => [find(name).x, find(name).y]);
+  }
+  const flat = [[202, 216], [1398, 351], [202, 444]];
+  const vr = [[132, 216], [1468, 436], [132, 444]];
+  assert.deepEqual(positions('desktop'), flat);
+  assert.deepEqual(positions('mobile', false), flat);
+  assert.deepEqual(positions('mobile', true), [[467, 41], [1133, 176], [467, 269]]);
+  assert.deepEqual(positions('vr'), vr);
+  assert.deepEqual(positions('vr', true), vr);
+});
 
 test('portrait moves both cards and pause higher and toward centre', () => {
   const flat = playing('desktop'), phone = playing('mobile');
