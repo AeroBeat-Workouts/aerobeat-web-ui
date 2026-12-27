@@ -49,6 +49,17 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 26, 8:53 PM ET update
+
+- `osmru`:
+  - First reviewer `1acb03b7` HOLD: the geometry-only rule also compacted a mouse desktop window at 1800×730.
+  - Fix `bc9af63e` requires a coarse pointer. Second reviewer `a5ff9c82` GO WITH FOLLOW-UPS (`t12v4`, `qnimz`).
+  - 81cf restaged it as osmru26b `C9vGzcWi` (UI `4234198`, range-diff identical).
+  - osmru04 PASS (`osmru04.md`; released 8:52:10 PM ET). At 1800×730 and 909×409, fine pointer is normal and coarse is compact. Desktop within 0.1%, portrait and IWER 0, Webcam Guest workout passes.
+  - GO requested from bb75 with screenshots.
+- `h5phi` closed: 81cf installed it as Guest 4/4 on `RmrM2E29`.
+- `8yi8t`: `9c7776c7`, with Home identical to Latest. Validator passes. Built on Chip; waits for a slot.
+
 ## Dec 26, 8:13 PM ET update
 
 - `osmru` code is `5fa96d05` (tree `8c44cc7c`) on `b7825459`.
