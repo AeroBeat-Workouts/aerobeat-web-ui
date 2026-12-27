@@ -1,6 +1,10 @@
 # Playlist difficulty — one choice, resolved per song
 
-**Dec 27, 2:34 AM ET — combined staging passed.** Owner 1916 returned B2 to publisher 81cf. Next: installed Latest pin and separate named start (bcaccf59) for Guest controls and eligible mixed playback. Do not count the offline run as installed verification.
+**Dec 27, 3:16 AM ET — installed Game passed 5/5.** Owner 1916 reported to publisher 81cf (7293f93b). Latest Game DhjxYE-5 matched SHA-256 8aba7e9d…d2bb3b8 in all five contexts. Next: Coordinator disposition; Demo remains held. No #2233 reset replay.
+
+Pico `.review/picker1916/installed-DhjxYE-5/`: `run.log` shows signed-out Guest retained Auto through both headings and ten levels, then reopened Expert+. Desktop and IWER `*-reopened.png` show gold BeatSaver Expert+ after Boxing. Both exercised all four warning targets. Phone switched to AeroBeat Hard by touch. `mixed-requests.json` and native snapshots show BeatSaver 5 Flow without authored turns at 6.10 s, then generated 90° with a live 30° turn at 6.01 s. `mixed-results-after-7s.png` matches 400 + 1,300 = 1,700/D, 28 s and nonpartial completion. Installed client with silent offline fixtures, not live service or headset proof. Individual restriction and Boxing/knees restoration checks remain source-only. Load 10.76; guard clean and scope inactive.
+
+**History · Dec 27, 2:34 AM ET — combined staging passed.** Owner 1916 returned B2 to publisher 81cf. Next: installed Latest pin and separate named start (bcaccf59) for Guest controls and eligible mixed playback. Do not count the offline run as installed verification.
 
 DhjxYE-5 (e63245097 + cc61e9c including 4e0kw), Pico `.review/picker1916/DhjxYE-5/run.log` and `mixed-requests.json`: five serial checks passed. Signed-out Guest retained Auto on hover and reopened Expert+. `guest-aerobeat-3.png` shows cyan Hard, gold Auto and no covered buttons. Desktop and IWER exercised the four warning targets and kept Expert+ after Boxing. Phone switched to AeroBeat Hard. Silent IWER played BeatSaver Flow without turns at 6.10 s then generated Flow with a 30° turn at 6.01 s through Results. Boxing and knees restoration remain source-only. Load 2.40, guard clean, scope inactive, scratch removed. Functional replay only; design evidence remains on D0mE-WRG.
 
