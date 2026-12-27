@@ -4106,7 +4106,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(bars.some(p => p.name === 'v2-hamburger'));
         const model = { task: 0, page: 'songs', provider: 'all', songs: [],
           results: Array.from({ length: 12 }, (_, id) => ({ id, title: 'Song', artist: 'Artist', sourceLabel: 'AeroBeat' })) };
-        const screen = createAuthoringScreen({ kit: phone, menu }, { model, actions: { task: id => calls.push(id), add: id => calls.push(id) } });
+        const screen = createAuthoringScreen({ kit: phone, menu }, { model, actions: { task: id => calls.push(id), add: id => calls.push(id), retry: id => calls.push(`retry:${id}`) } });
         screen.reveal({ delay: 0 });
         const find = name => screen.parts.find(p => p.name === name);
         for (const p of screen.parts) p.show = p.want = 1;
@@ -4132,6 +4132,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const uploadsPage = api.getScrollRegions(menu).find(r => screen.parts.includes(r.owner));
         assert.ok(uploadsPage.beginDrag(0) && uploadsPage.dragBy(5000, 16) && uploadsPage.endDrag(120));
         assert.ok(!retry.target.disabled && !find('create-next'));
+        // si0tr: Retry activates the host with that failed upload's id, not just reachability.
+        retry.target.onSelect('click');
+        assert.deepEqual(calls, [0, 11, 'retry:11']);
         screen.remove(); bars.dispose();
       } finally {
         phone.dispose(); globalThis.innerWidth = innerWidth; globalThis.innerHeight = innerHeight; menu.xr.active = xr;
