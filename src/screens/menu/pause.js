@@ -183,7 +183,9 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
       BUTTONS.forEach(([action, name, icon], i) => {
         // A host leaves Next song out (null) where it would break lock step; the rest keep their places.
         if (!snapshot.controls[action]) return;
-        const x = m.phonePortrait ? geo.x : geo.x + (i % 2 ? 1 : -1) * (geo.cellW + INNER) / 2;
+        // A button left alone in its row (Next song omitted) is centred, not left beside a gap.
+        const alone = BUTTONS.filter(([other], j) => Math.floor(j / 2) === Math.floor(i / 2) && snapshot.controls[other]).length === 1;
+        const x = m.phonePortrait || alone ? geo.x : geo.x + (i % 2 ? 1 : -1) * (geo.cellW + INNER) / 2;
         control(action, name, icon, x, geo.firstRow + (m.phonePortrait ? i : Math.floor(i / 2)) * geo.rowPitch, actionW);
       });
       snapshot.channels.forEach((_, i) => {
