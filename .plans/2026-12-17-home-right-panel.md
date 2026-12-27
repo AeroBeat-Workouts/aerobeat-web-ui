@@ -2,7 +2,11 @@
 
 In progress · aerobeat-web-ui-mhny / #425 · session-1916e207-b959-47b5-9d19-a0b68fb43901 · Maximum safe integer rounds.
 
-Dec 26 decision: This Lead owns Guest Home transition capture (tracker row `right`). Cookie is unavailable. Per bb75, wait for 81cf’s explicit start after installs on Spark D. Confirm the assigned claim, then use one browser on CPUs 10–19 with MemoryMax=4G. Launch with `systemd-run --user --scope -p AllowedCPUs=10-19 -p MemoryMax=4G env -u DBUS_SESSION_BUS_ADDRESS bash …` so the variable is unset inside the scope. Verify all Chrome processes for the run stay in that scope and that forcibly stopping the owned scope leaves none. Do not stop unrelated processes.
+**Dec 27, 4:00 AM ET — desktop passed; phone needs a new start.** Publisher 81cf assigned Spark B slot 2 instead of Spark D. Latest Game BAdnzpFk (a505ac4+ / cbcabd2), Guest 1440×900: Friends → Activity → Friends retained all nine tracked items in 171 + 175 animation frames. Across 216 recorded frames from 13 seconds onward, no sampled pixel in either left or center panel interior changed by more than 24 grayscale levels (100×100 per crop). Only the right panel switched. Evidence: Pico `.review/home1916/BAdnzpFk/desktop.log` and `desktop-run/desktop/` video and stills. This is partial evidence for `right`, not a phone or Demo pass.
+
+Desktop load 12.96. Phone load 16.42 exceeded the limit of 14 before launch. Both separate 8 GiB scopes inactive; B2 returned. Requested a phone-only start from 81cf (a272652c). Next: confirm assigned claim and bundle, then capture both phone transitions and check scroll retention. Demo remains held.
+
+History · Dec 26 decision: This Lead owns Guest Home transition capture (tracker row `right`). Cookie is unavailable. Per bb75, wait for 81cf’s explicit start after installs on Spark D. Confirm the assigned claim, then use one browser on CPUs 10–19 with MemoryMax=4G. Launch with `systemd-run --user --scope -p AllowedCPUs=10-19 -p MemoryMax=4G env -u DBUS_SESSION_BUS_ADDRESS bash …` so the variable is unset inside the scope. Verify all Chrome processes for the run stay in that scope and that forcibly stopping the owned scope leaves none. Do not stop unrelated processes.
 
 On Latest Game desktop and phone, record Friends → Activity → Friends through both transitions. Check that Progress and Workouts do not flash and phone tabs do not reset. Repeat on Latest UI Demo only after Derrick lifts the hold.
 
