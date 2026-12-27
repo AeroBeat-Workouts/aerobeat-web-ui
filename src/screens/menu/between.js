@@ -137,6 +137,9 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
   function buildBody(initial, initialGeo) {
     let snapshot = initial, geo = initialGeo, dead = false, stopTick, motion;
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set(), m = geo.m;
+    // Full-height phone Between intersects the ocean at normal menu depth (as Pause did).
+    // Bring every layer and hit plane forward together; the kit scales pixels by depth.
+    const bodyKit = m.phonePortrait ? { ...kit, add: spec => kit.add({ ...spec, depth: (spec.depth ?? 1.8) * .75 }) } : kit;
     const viewport = { x: geo.x - geo.w / 2 + PAD, y: geo.top + geo.start, w: geo.w - PAD * 2, h: geo.viewH };
     let fill = initial.status.progress, from = fill, started = performance.now();
     function retarget(next) {
@@ -164,11 +167,11 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
         { size: line.size, weight: line.weight, align: line.align, color: line.tone === 'muted' ? palette.mutedText : line.tone === 'error' ? palette.error : line.tone === 'highlight' ? palette.highlight : palette.text });
     }
     try {
-      const panel = part(kit, 'between-panel', geo.x, geo.y, geo.w, geo.h, undefined, undefined, { v2Centre: true });
+      const panel = part(bodyKit, 'between-panel', geo.x, geo.y, geo.w, geo.h, undefined, undefined, { v2Centre: true });
       geo.nodes.forEach((initialNode, index) => {
         const read = () => geo.nodes[index];
         const signature = () => [JSON.stringify({ ...read(), artwork: undefined }), read().artwork];
-        const it = kit.add({ kind: 'plate', noMat: true, panel, name: initialNode.key, x: initialNode.x,
+        const it = bodyKit.add({ kind: 'plate', noMat: true, panel, name: initialNode.key, x: initialNode.x,
           y: geo.top + initialNode.top + initialNode.h / 2, w: initialNode.w, h: initialNode.h, depth: 1.7,
           paintOnShow: true, // movingPart below does the first paint.
           draw: (g, W, H) => {
@@ -210,11 +213,11 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
           fill = value; it.redraw();
         } });
         it.scrollViewports = [viewport]; it.betweenPhase = snapshot.phase;
-        bindings.push({ it, read: signature, previous: signature(), node: index, move: movingPart({ kit, menu }, it, viewport, moving) });
+        bindings.push({ it, read: signature, previous: signature(), node: index, move: movingPart({ kit: bodyKit, menu }, it, viewport, moving) });
       });
       geo.footer.forEach((initialControl, index) => {
         const read = () => geo.footer[index], signature = () => [JSON.stringify(read()), blocked(read().key)];
-        const it = kit.add({ kind: 'plate', noMat: true, panel, name: NAMES[initialControl.key], label: snapshot.controls[initialControl.key]?.label ?? '',
+        const it = bodyKit.add({ kind: 'plate', noMat: true, panel, name: NAMES[initialControl.key], label: snapshot.controls[initialControl.key]?.label ?? '',
           x: initialControl.x, y: geo.top + initialControl.top + initialControl.h / 2, w: initialControl.w, h: initialControl.h, depth: 1.69,
           disabled: blocked(initialControl.key), onSelect: (actual, input) => {
             const key = read().key;
@@ -239,8 +242,8 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
       motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, apply, motions, panel, { axis: 'y', viewports: [viewport], stops: geo.stops, owner: panel, depth: bindings.find(b => b.move)?.it.depth });
       if (geo.scroll) {
         const y = viewport.y + viewport.h + m.TARGET_GAP + m.TARGET_MIN / 2, stride = m.TARGET_MIN + m.TARGET_GAP;
-        motion.arrows = [homeV2Chevron({ kit, menu }, 'between-body-up', geo.x - stride / 2, y, 'up', false, () => { if (!dead && !removed) motion.move(-1); }),
-          homeV2Chevron({ kit, menu }, 'between-body-down', geo.x + stride / 2, y, 'down', false, () => { if (!dead && !removed) motion.move(1); })];
+        motion.arrows = [homeV2Chevron({ kit: bodyKit, menu }, 'between-body-up', geo.x - stride / 2, y, 'up', false, () => { if (!dead && !removed) motion.move(-1); }),
+          homeV2Chevron({ kit: bodyKit, menu }, 'between-body-down', geo.x + stride / 2, y, 'down', false, () => { if (!dead && !removed) motion.move(1); })];
         motion.arrows.forEach(it => { it.panel = panel; moving.add(it); });
       }
       motion.reset(offset);
