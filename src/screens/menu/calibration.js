@@ -84,7 +84,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const shape = [s.view, tracking ? Boolean(action) : action?.kind, ...Object.values(m), c.x, c.y, c.w, c.h, c.top, c.bottom,
       headerBottom, ringY, statusTop, statusH, noticeTop, noticeH, footerY, actionH, viewH, contentEnd,
       ringSize, guidance.length, label.length, error.length, Math.max(1, framing.length)];
-    return { m, c, top, inner, gap, inset, detail, phone, title, titleSize, titleY, subtitle, subtitleSize, subFirst, headerBottom, ringY, status, statusTop, statusH,
+    return { m, c, top, inner, gap, detail, phone, title, titleSize, titleY, subtitle, subtitleSize, subFirst, headerBottom, ringY, status, statusTop, statusH,
       notice, noticeTop, noticeH, action, actionW, actionLines, actionY: footerY, actionH, scroll, viewH, stops, shape,
       tracking, guidance, guidanceTop, ringSize, label, labelTop, error, errorTop, framing, framingTop, inlineAction };
   }
@@ -99,7 +99,8 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     let snapshot = initial, geo = initialGeo, dead = false, calibration, panel, noticeAction, actionCopy, stopTick, body, trackingRing;
     let ringAngle = 0, previousProgress;
     const owned = [], before = new Set(kit.items), bindings = [], movers = new Set(), motions = new Set(), moves = [];
-    const { m, detail, inset, phone } = geo, ctx = { kit, menu };
+    const { m, detail, phone } = geo, ctx = { kit, menu };
+    const inset = 40; // Match Welcome's header without narrowing the phone preview.
     const capability = () => geo.tracking ? snapshot.tracking?.retry : snapshot.noticeAction;
     const actionKind = () => geo.tracking ? 'retry' : snapshot.noticeAction?.kind;
     const blocked = () => snapshot.busy !== false || snapshot.disabled !== false || capability()?.available !== true
