@@ -49,6 +49,10 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 5:50 AM ET update
+
+- i1b00 + 15rmc, restacked on current Latest: escape27h B-f9BINs (game ea630de40 = i1b00 patch IDs, UI 7332d18) vs mhny27 DzUbiRsC. PASS 6/6 on Spark B, 5:41–5:48 AM ET (`phone-proof-driver/escape05.md`). Desktop max 1.41%, IWER max 2.58%. The frame for Derrick's desktop review is now `escape05-visuals/1600x1000-25s.png`; bb75 has been told. Install still waits for Derrick's OK.
+
 ## Dec 27, 5:22 AM ET update
 
 - signed27i v7Xe7s0u desktop/IWER parity PASS on Spark B, 5:07–5:21 AM ET (`phone-proof-driver/signed06.md`). Desktop 17/17, max 0.487% (Handle). IWER panels 6/6, max 0.878%. 11 XR states untested. Combined verdict sent to 81cf: rotation geometry fixed, selection resets pre-existing (irbkq), desktop/XR unchanged. Ready for bb75 GO, install and the Latest Guest check.
