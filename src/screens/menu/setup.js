@@ -76,7 +76,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     const subY = Math.max(100, titleY + titleExtra + titleSize * .3 + 12 + subtitleSize);
     const headerH = Math.max(24, title.length ? titleY + titleExtra + titleSize * .3 : 24,
       subtitle.length ? subY + (subtitle.length - 1) * subtitleSize * 1.3 + subtitleSize * .3 : 24);
-    const nodes = [{ type: 'header', name: 'setup-header', inset: phone ? 24 : 40, x: c.x, y: headerH / 2, w: c.w, h: headerH, title, subtitle, subY, titleSize, subtitleSize, titleY }];
+    const nodes = [{ type: 'header', name: 'setup-header', inset: 40, x: c.x, y: headerH / 2, w: c.w, h: headerH, title, subtitle, subY, titleSize, subtitleSize, titleY }];
     function card(name, action, value, w, baseH, index = 0) {
       // Portrait rows place the icon beside the copy, including any lock message.
       const textX = phone ? 120 : 0;
