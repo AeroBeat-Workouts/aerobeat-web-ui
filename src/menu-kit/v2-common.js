@@ -102,6 +102,14 @@ export function updateV2Common(kit, dt) {
     if (!part.removing && !part.hidden && !part.disabled && part.show >= 0.99 && part.want === 1
       && part.target?.hover && part.target?.live) { source = part; registration = entry; break; }
   }
+  // Redraw opt-in canvas ink only when the active target changes, not on each frame.
+  const focused = registration?.opts.focusOutline ? source : null;
+  if (tips.focused !== focused) {
+    const previous = tips.focused;
+    tips.focused = focused;
+    if (previous?.alive) { previous.tipFocused = false; previous.redraw(); }
+    if (focused) { focused.tipFocused = true; focused.redraw(); }
+  }
   const it = tips.part;
   if (source) {
     const { opts } = registration;
@@ -112,7 +120,8 @@ export function updateV2Common(kit, dt) {
     if (value !== tips.text || it.w !== width || tips.size !== size) {
       tips.lines = tooltipLines(tips.measure, value, width - 48, size);
     }
-    const height = Math.max(opts.height ?? (2 * size * 1.3 + 24), tips.lines.length * size * 1.3 + 24);
+    const padding = 2 * (opts.paddingY ?? 12);
+    const height = Math.max(opts.height ?? (2 * size * 1.3 + padding), tips.lines.length * size * 1.3 + padding);
     if (value !== tips.text || it.w !== width || it.h !== height || tips.size !== size) {
       tips.text = value; tips.size = size; it.w = width; it.h = height;
       it.plateSize = [width, height]; it.plate.setLocalScale(width, height, 1); it.redraw();
@@ -122,6 +131,7 @@ export function updateV2Common(kit, dt) {
     // Keep hover on the control, but allow a whole group to stay clear during hover and fade.
     source = opts.anchor ?? source;
     tips.insideTopRight = opts.insideTopRight;
+    tips.side = opts.side;
     if (!placeTooltip(kit, it, source, width, height, tips)) {
       source = null; tips.alpha = 0; // The overlay plane is outside the camera's view.
     }
@@ -152,7 +162,7 @@ function coveredControls(kit, tip, source) {
 }
 
 /** Fit the informational plate inside the camera viewport. */
-function placeTooltip(kit, tip, source, width, height, { gap, insideTopRight }) {
+function placeTooltip(kit, tip, source, width, height, { gap, insideTopRight, side: preferredSide }) {
   const { ctx, pc } = kit, origin = ctx.worldAt(800, 500, tip.depth);
   const right = ctx.worldAt(801, 500, tip.depth).sub(origin);
   const down = ctx.worldAt(800, 501, tip.depth).sub(origin);
@@ -165,7 +175,7 @@ function placeTooltip(kit, tip, source, width, height, { gap, insideTopRight }) 
   const side = vr ? (L && source.y <= L.headerY + L.headerH / 2 ? 'below' : 'above') : null;
   // Phones have little room beside controls: cover as little of the others as possible (qbk9u).
   const avoid = kit.metrics?.id === 'mobile' ? coveredControls(kit, tip, source) : null;
-  const fit = fitTooltip(ctx, pc, source, tip.depth, origin, offsets, gap, insideTopRight, avoid, side);
+  const fit = fitTooltip(ctx, pc, source, tip.depth, origin, offsets, gap, insideTopRight, avoid, preferredSide ?? side);
   if (!fit) return false;
   tip.root.setLocalScale(tip.px * fit.scale, tip.px * fit.scale, tip.px * fit.scale);
   tip.base.copy(fit.position);
