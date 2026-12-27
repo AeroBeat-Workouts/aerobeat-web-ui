@@ -2,13 +2,19 @@ import { movingPart, scrollMotion, attachScrollTicker, profileIcon, athleteCard,
 
 // Lists and actions are supplied by the host. Selection never writes to a service here.
 export function createSocialSettingsScreen({ kit, menu = kit.menu }, { model, actions }) {
-  const ctx = { kit, menu }, m = kit.metrics, L = kit.layout;
-  // Reserve the opposite wing in VR so content sits on the straight center panel.
-  const c = L.centre;
-  const mobile = m.id === 'mobile', gap = m.TARGET_GAP, hit = m.TARGET_MIN;
-  const [left, wide] = mobile ? [c, c] : L.columns(m.id === 'vr' ? [400, 760, 400] : [400, 1120]);
-  const top = mobile ? c.top + NARROW.sectionH + c.top - L.headerY - L.headerH / 2 : c.top;
-  const start = top + INNER + hit + gap, bottom = c.bottom - INNER;
+  const ctx = { kit, menu };
+  let m, L, c, mobile, gap, hit, left, wide, top, start, bottom;
+  // Rotation can switch between the portrait phone and desktop layouts (g3w1d).
+  function frame() {
+    m = kit.metrics; L = kit.layout;
+    // Reserve the opposite wing in VR so content sits on the straight center panel.
+    c = L.centre;
+    mobile = m.id === 'mobile'; gap = m.TARGET_GAP; hit = m.TARGET_MIN;
+    [left, wide] = mobile ? [c, c] : L.columns(m.id === 'vr' ? [400, 760, 400] : [400, 1120]);
+    top = mobile ? c.top + NARROW.sectionH + c.top - L.headerY - L.headerH / 2 : c.top;
+    start = top + INNER + hit + gap; bottom = c.bottom - INNER;
+  }
+  frame();
   let tab = 'list', offset = 0, parts = [], shown = false, removed = false, revealOptions;
   let stopTick;
   function clear() {
@@ -81,6 +87,9 @@ export function createSocialSettingsScreen({ kit, menu = kit.menu }, { model, ac
     if (removed) return;
     if (next.selected !== model.selected) offset = 0;
     model = next; clear();
+    const profile = m?.id; frame();
+    // Phone scroll and desktop paging measure offset differently.
+    if (profile && profile !== m.id) offset = 0;
     const before = new Set(kit.items);
     if (m.phonePortrait && ['friends', 'requests'].includes(model.selected)) renderPhone();
     else if (model.popup) {
@@ -163,7 +172,7 @@ export function createSocialSettingsScreen({ kit, menu = kit.menu }, { model, ac
     }
   }
   render();
-  const phoneWindow = m.phonePortrait ? globalThis.window : null;
+  const phoneWindow = menu.xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
   const resize = () => render();
   phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return parts; }, update: render,
