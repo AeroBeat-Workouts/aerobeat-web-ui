@@ -1,6 +1,8 @@
 # Playlist difficulty — one choice, resolved per song
 
-**Dec 27, 2:15 AM ET — staged replay passed.** 1916 returned B2 to 81cf. Next: wait for installed pin and separate named start. Verify Guest picker and eligible mixed playlist without unlocking premium settings. The reviewed design comparison remains on D0mE-WRG; this replay is functional, not a new fidelity verdict.
+**Dec 27, 2:16 AM ET — repeat after the preview fix.** bb75 confirmed yjjnIT8R lacks 4e0kw (a3cb75d16). Publisher 81cf owns the combined build. Requested replacement pin and B2 start (df21e577). Owner 1916 repeats all four serial checks before installation. Preserve preview lookup for songs with levels and distinguish confirmed empty levels from unknown inventory. Verify installed picker as Guest separately. If turns require an account, use only the designated test account through the approved stdin process, sign out and retain no password.
+
+**History · Dec 27, 2:15 AM ET — staged replay passed.** 1916 returned B2 to 81cf. Next: wait for installed pin and separate named start. Verify Guest picker and eligible mixed playlist without unlocking premium settings. The reviewed design comparison remains on D0mE-WRG; this replay is functional, not a new fidelity verdict.
 
 Pico `.review/picker1916/yjjnIT8R/retry.log`: fresh start at load 9.04, exit 0. Desktop Hard left gold Auto, the full grid and Back visible. Both headings and ten desktop levels kept Auto, as did five IWER targets. Both reached four warning controls and retained Expert+ after Boxing and reopening. Phone switched Expert+ to AeroBeat Hard. Silent offline IWER played BeatSaver Flow without authored turns at 6.08 s, then AeroBeat with a live 30° turn at 6.01 s. Boxing and knees restoration remain source-only. `mixed-results-after-7s.png` shows 400 + 1,300 = 1,700/D, matching nonpartial completion in `mixed-requests.json`. No persistent score discrepancy (#497 / 77kz). Guard clean, scope inactive, scratch removed.
 
