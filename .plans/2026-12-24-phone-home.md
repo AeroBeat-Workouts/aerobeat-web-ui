@@ -49,6 +49,11 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 11:14 AM ET update
+
+- i1b00 + 15rmc installed: Latest `integration-ButtjGd2.js` (Assembly 552875a10 = 802c4bd92, UI 7332d18). Installed Guest Webcam check PASS on Chip slot 2, 11:08–11:11 AM ET, 0 page errors (`phone-proof-driver/installed-ButtjGd2-webcam/report.md`). Beads i1b00 and 15rmc closed; tracker escape-latest pass (rev 438324, 127/135 ever-proven).
+- signed27j restage with UI `9715929` (adds 61rrp `d95edad` + si0tr test) per bb75 GO 11:03 AM ET. Once 81cf names it, and after 81cf's Guest/VR scoring and build/unit pass: Chip slot 2 Uploads rotation + desktop/IWER exact parity (Spark B is back with Apex), fresh review, bb75 GO, install, Guest check.
+
 ## Dec 27, 11:01 AM ET update
 
 - Pico DSH restart done (bb75 cleared resume at 10:54 AM ET). Spark B returned to Apex; my B scratch removed 10:24 AM ET. escape27i install pending with 81cf after its VR Boxing check; installed Webcam driver ready at Chip `/mnt/dsh-volume/p1yzv-35d5/inst06.sh`.
