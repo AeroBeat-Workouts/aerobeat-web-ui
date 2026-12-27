@@ -1,6 +1,6 @@
 # Playlist difficulty — one choice, resolved per song
 
-**Approved Dec 26, 10:46 PM ET by Derrick via bb75 · aerobeat-web-ui-1zyr.** Owner: session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. #495: Latest confirmed and branches isolated. UI 7a604f1 passed menu validation. Assembly a9b16c3ae passed 23 model tests and ac4a59508 passed 9 focused host tests. Next: use the same per-song choice in preparation and native playback, test restoration, document behavior and verify the real build. Fresh reviewer GO → bb75 GO → 81cf publication → Latest checks. No self-release.
+**Approved Dec 26, 10:46 PM ET by Derrick via bb75 · aerobeat-web-ui-1zyr.** Owner: session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. #495: Latest confirmed and branches isolated. UI 7a604f1 passed menu validation. Assembly a9b16c3ae passed 23 model tests and ac4a59508 passed 9 focused host tests. Assembly 0571d2906 now resolves the same chart in preparation and playback and applies Flow only to actual BeatSaver songs. Focused preparation checks passed (5), as did pending-song tests (9). Two broader failures reproduced before that patch at ac4a59508: sparse Mixed/360 Auto and SDK collection provenance. Next: verify unknown inventory retry and native restoration, document behavior and check the real build. Fresh reviewer GO → bb75 GO → 81cf publication → Latest checks. No self-release.
 
 ## UI Fidelity
 
