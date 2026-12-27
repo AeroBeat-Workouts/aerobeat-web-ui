@@ -6252,6 +6252,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     const view = createPauseScreen({ kit: phone, menu }, { model, actions });
                     const get = name => view.parts.find(p => p.name === name);
                     const panel = get('pause-panel'), layout = phone.layout;
+                    if (w > h) {
+                      assert.equal(layout.profile, 'desktop');
+                      assert.equal(panel.h, Math.min(650, layout.centre.h));
+                      assert.equal(get('pause-resume').y, get('pause-restart').y);
+                      assert.ok(get('pause-resume').x < get('pause-restart').x);
+                      assert.ok(view.parts.every(whole));
+                      view.remove();
+                      continue;
+                    }
                     assert.equal(panel.h, layout.height - 2 * layout.inset);
                     assert.equal(panel.y - panel.h / 2, layout.top + layout.inset);
                     assert.equal(panel.w, layout.centre.w);
