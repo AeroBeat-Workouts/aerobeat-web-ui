@@ -1,6 +1,6 @@
 # Playlist difficulty — one choice, resolved per song
 
-**Approved Dec 26, 10:46 PM ET by Derrick via bb75 · aerobeat-web-ui-1zyr.** Owner: session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. In progress: confirm Latest pins with 81cf and isolate UI and Assembly branches. Then implement the picker and song resolution, test both, document behavior, and verify the real build. Fresh reviewer GO → bb75 GO → 81cf publication → Latest checks. No self-release.
+**Approved Dec 26, 10:46 PM ET by Derrick via bb75 · aerobeat-web-ui-1zyr.** Owner: session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. #495: Latest confirmed and branches isolated. UI 7a604f1 passed menu validation. Assembly a9b16c3ae passed 23 model tests and ac4a59508 passed 9 focused host tests. Next: use the same per-song choice in preparation and native playback, test restoration, document behavior and verify the real build. Fresh reviewer GO → bb75 GO → 81cf publication → Latest checks. No self-release.
 
 ## UI Fidelity
 
