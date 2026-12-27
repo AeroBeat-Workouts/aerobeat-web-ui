@@ -53,6 +53,14 @@ const modifierTip = c => isSeated(c) ? 'Adjusts the workout for playing in a sea
   : c.kind === 'lane-changes' ? LANES.find(option => option.value === c.lane)?.tip ?? c.reason ?? ''
     : MODIFIER_COPY[c.kind]?.tip ?? c.reason ?? c.detail ?? c.label;
 const DIFFICULTIES = ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'];
+const skippedTip = 'Skipped for BeatSaver song charts';
+function playlistDifficultyTip(provider, level) {
+  const name = DIFFICULTIES[level];
+  if (!level) return 'Match songs to your skill level using generated AeroBeat charts.';
+  return provider === 'beatsaver'
+    ? `Set every song to BeatSaver ${name} if available, otherwise use AeroBeat ${name}. Incompatible settings skipped for BeatSaver songs.`
+    : `Set every song in this playlist to an AeroBeat ${name} generated chart`;
+}
 const chartLabel = value => ({ aerobeat: 'AeroBeat', beatsaver: 'BeatSaver' })[value];
 const PERIODS = [['weekly', 'Weekly'], ['allTime', 'All-time']];
 const formatPoints = points => Number.isFinite(points) ? points.toLocaleString('en-US') : '—';
@@ -333,7 +341,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const track=song();
       const settings = () => song()?.settings ?? view.settings;
       const blocked = (provider, level) => view.busy || typeof (track ? actions.setSongChoice : actions.setChoice) !== 'function'
-        || (provider === 'beatsaver' && (settings().beatsaverAvailable !== true
+        || (track && provider === 'beatsaver' && (settings().beatsaverAvailable !== true
           || (settings().beatsaverDifficulties !== undefined && !settings().beatsaverDifficulties.includes(level))));
       panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
       const W=w-48, gap=TARGET_GAP, h=TARGET_MIN;
@@ -356,7 +364,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         for(let row=0;row<levels.length;row+=per) specs.push({height:h,make:(x,y)=>levels.slice(row,row+per).map((level,j)=>{
           const value=level||'auto';
           const selected=()=>settings().charts===provider&&settings().difficulty===value;
-          return plate(`${provider}-${level}`,x+(j-(per-1)/2)*(cw+gap),y,cw,h,(g,W,H)=>{
+          const option = plate(`${provider}-${level}`,x+(j-(per-1)/2)*(cw+gap),y,cw,h,(g,W,H)=>{
             rowBackground(g,W,H);text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider, level)?palette.disabled:selected()?palette.highlight:palette.text});
           },(p,input)=>{
             if (p.disabled || blocked(provider, level)) return;
@@ -364,6 +372,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             if (track) invoke(actions.setSongChoice, track.id, value, provider, p, input);
             else invoke(actions.setChoice, value, provider, p, input);
           }, () => [blocked(provider, level),selected()], () => blocked(provider, level));
+          if (!track && !view.station) hoverTip(kit, option, playlistDifficultyTip(provider, level),
+            { width: narrow ? Math.min(520, W) : 680 });
+          return option;
         })});
       }
       // Native floors and gaps take priority over squeezing all rows into a short panel.
@@ -646,7 +657,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           }
           // On phones the tabs occupy the space above the panel. Use the empty end of its heading.
           // VR (gtj6w.3): every tip sits directly above its own control, so Seated does not anchor to the panel.
-          hoverTip(kit, target, () => [modifierTip(read()), read().scoreLine].filter(Boolean).join('\n'), isSeated(read()) && m.id !== 'vr'
+          hoverTip(kit, target, () => [modifierTip(read()),
+            !view.station && ['lane-changes', 'knee-strikes'].includes(read().kind) && skippedTip, read().scoreLine].filter(Boolean).join('\n'), isSeated(read()) && m.id !== 'vr'
             ? { anchor: group, width: 332, insideTopRight: narrow, gap: narrow ? 8 : m.TARGET_GAP } : undefined);
           return split ? [it, target] : [it];
         };
@@ -704,6 +716,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           }, () => [...Object.values(read()), presentedModeSelected(view.modes, read())], () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }]);
           it.label = read().label; motion.it = it; modeAnimations.set(read().id, motion);
           hoverTip(kit, it, () => [read().reason ?? read().detail ?? read().label,
+            !view.station && ['boxing', 'mix'].includes(kind) && skippedTip,
             view.playlist.songs.find(s => s.id === (ui.song ?? view.selectedSongId))?.modeScoreLines?.[read().id]].filter(Boolean).join('\n'));
           return it;
         });
