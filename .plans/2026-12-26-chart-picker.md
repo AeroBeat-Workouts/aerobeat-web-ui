@@ -29,7 +29,7 @@ ui_fidelity:
   human_gate: bb75 review before 81cf
 ```
 
-Tracker keys `picker-desktop`, `picker-vr`, `picker-phone`, `picker-mixed`, `picker-latest` in the owner session. Desktop and IWER visual anchors: use the original crops at 076b94a, not the annotation banner or pointer artwork as UI. Final copy below supersedes the pictured wording and can wrap. Compare the two provider groups, grid, active and focused controls and readable tip. Retain token table, reference/real/diff/composite, percentage and regions, and residuals. Phone is interaction-covered: touch selection, settings and fit. Mixed playback is interaction-covered using silent synthetic songs. Latest Game and Demo are pending installed checks; respect the Demo hold.
+Tracker keys `picker-desktop`, `picker-vr`, `picker-phone`, `picker-mixed`, `picker-latest` in the owner session. #495 replaces the previous centre reset in `mode-flat`, `mode-xr`, `mode-orders` and `mode-latest`, not individual-song restrictions. Reran the four mode cases and the individual override reset with UI 53eb353 linked: 5/5 source tests passed. Desktop and IWER visual anchors: use the original crops at 076b94a, not the annotation banner or pointer artwork as UI. Final copy below supersedes the pictured wording and can wrap. Compare the two provider groups, grid, active and focused controls and readable tip. Retain token table, reference/real/diff/composite, percentage and regions, and residuals. Phone is interaction-covered: touch selection, settings and fit. Mixed playback is interaction-covered using silent synthetic songs. Latest Game and Demo are pending installed checks; respect the Demo hold.
 
 ## What the current source does
 
