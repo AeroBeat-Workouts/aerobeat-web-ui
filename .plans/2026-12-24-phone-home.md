@@ -713,3 +713,5 @@ Derrick tested webcam play on his phone (I'm Here, Mixed Auto). Menus were fine;
 Only phone portrait changes; landscape, desktop and VR must stay pixel-identical. Branch `phone/qwn7w-portrait-gameplay` (Assembly, from Latest 4e82c27bc), UI `phone/hbpah-portrait-hud` if needed.
 
 Base evidence (local-built BeZ4nGXw = 4e82c27bc, Chip slot 1, Guest webcam, offline 40 s synthetic Flow song because the driver may not stream protected song audio): `phone-proof-driver/qwn7w/base/<WxH>/play-{03,10,25}.png`. Portrait shows the glass running off the bottom edge with no platform, and the score/pause and song panels clipped at the left/right edges. Driver: `phone-proof-driver/qwn7w/capture.cjs` + `run.sh`.
+
+Dec 27, 4:22 PM ET: cand5 `CPtfZRt2` (Assembly 81c33632a, UI 12e7e01) Chip slot 1 PASS. Portrait shows the platform at the lane end and an inset, raised HUD; landscape/desktop camera identical and pixel differences are animation noise (0.09–0.83 % vs same-session base; base-vs-base 1.9–2.7 %). Reviewer 186cb95d GO WITH FOLLOW-UPS. Evidence `phone-proof-driver/qwn7w/report.md`. Requested bb75 GO.
