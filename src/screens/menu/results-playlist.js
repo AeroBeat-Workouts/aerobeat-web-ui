@@ -226,7 +226,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     const accuracyPart = plate('results-accuracy', ringTop + ring * .76 - accuracySize * .35, ring * .6, accuracyH,
       (g, W, H) => T(g, percent(progress().accuracy), W / 2, H / 2 + accuracySize * .35, { size: accuracySize, align: 'center', color: palette.text }));
     const pointsPart = plate('results-points', ringTop + ring + pointsH / 2, ring, pointsH,
-      (g, W) => fitText(g, fmt(progress().score), W / 2, pointsH * .72, { size: m.H1 * 1.4, align: 'center', color: palette.text, max: W }));
+      (g, W) => fitText(g, fmt(progress().score), W / 2, pointsH * .72, { size: m.H1 * 1.4, align: 'center', color: palette.text, max: W, score: true }));
     let letter = progress().grade, fevered = false;
     function paintRing() {
       const now = progress();
@@ -340,7 +340,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       const hits = [song.bombs > 0 && plural(song.bombs, 'bomb'), song.walls > 0 && plural(song.walls, 'wall')].filter(Boolean).join(', ');
       if (hits) tag(g, `Hit ${hits}`, tx, ty, small, palette.error, 'rgba(255,155,145,0.16)', warnGlyph);
       smallRing(g, badgeX, rowH / 2, badge, song, m);
-      fitText(g, fmt(song.score), W - pad, rowH / 2 - m.BODY * .05, { size: m.BODY, align: 'right', color: palette.text, max: scoreW });
+      fitText(g, fmt(song.score), W - pad, rowH / 2 - m.BODY * .05, { size: m.BODY, align: 'right', color: palette.text, max: scoreW, score: true });
       T(g, percent(song.accuracy), W - pad, rowH / 2 + m.TEXT_MIN * 1.25, { size: m.TEXT_MIN, align: 'right', color: palette.highlight, max: scoreW });
       strip(g, pad, rowH, W - 2 * pad, statsH, cells, m);
     }

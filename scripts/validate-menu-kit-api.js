@@ -1,6 +1,8 @@
 // @ts-check
 // Package API regression tests only; not an engine, screenshot or calibration proof.
 import assert from 'node:assert/strict';
+import { compactScore } from '../src/menu-kit/score-format.js';
+assert.deepEqual([999, 12500, 2244567, 1200000000].map(compactScore), ['999', '12.5k', '2.24M', '1.2B']);
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -2465,7 +2467,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         progressHome.update({ ...homeModel, progress: { ...homeModel.progress, level: 1, points: 1400000,
           lifetimeEstimatedCalories: 5123.75, lifetimeWorkoutMinutes: 269.2 } });
         assert.deepEqual(labels(level), ['LEVEL', '1']);
-        assert.deepEqual(labels(points), ['POINTS', '1.4m']);
+        assert.deepEqual(labels(points), ['POINTS', '1,400,000']);
         assert.deepEqual(labels(calories), ['CALORIES', '5,124']);
         assert.deepEqual(labels(time), ['TIME', '4h:29m']);
         assert.ok(level.x === time.x && points.x === calories.x && level.x < points.x && level.y < time.y);
@@ -3021,8 +3023,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(boardInk().includes('214,600'), `${profile}: the period stays across tabs`);
         press(live('preview-results-weekly'));
         assert.ok(boardInk().includes('33,120') && !boardInk().includes('214,600'), `${profile}: Global Weekly`);
-        // Before the first full song, then with no stats at all.
+        // The same Personal points retain every digit when there is room.
         press(live('preview-results-personal'));
+        preview.update({ ...model, station: { ...model.station, stats: { ...station.stats, points: 2244567 } } });
+        openTab('results');
+        const measureScore = draw.measureText;
+        try {
+          const room = live('preview-results-board').w * .46 - 8;
+          for (const [columns, expected] of [[6, '2.24M'], [10, '2,244,567']]) {
+            draw.measureText = function (v) { return { ...measureScore.call(this, v), width: String(v).length * room / columns }; };
+            assert.ok(boardInk().includes(expected), `${profile}: Personal shows ${expected} without ellipsis`);
+          }
+        } finally { draw.measureText = measureScore; }
+        // Before the first full song, then with no stats at all.
         preview.update(stationPreviewModel(radioStations[1], { ...host, proRequired: false }));
         openTab('results');
         assert.ok(boardInk().includes('1,320') && boardInk().filter(v => v === '—').length === 2, `${profile}: no accuracy or grade yet`);

@@ -501,7 +501,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             const completed = hasScore || done;
             center('Personal Best', completed ? .49 : .45, BODY, palette.text);
             if (completed) {
-              center(progress.best?.value ?? 'Completed', .685, m.H1, palette.highlight);
+              text(g, progress.best?.value ?? 'Completed', W / 2, .685 * h, { size: m.H1, color: palette.highlight, align: 'center', max: W - 24, score: true });
               const playlistDate = done && (!titled || progress.playlistBoard) ? view.playlist.completedOn : null;
               center(progress.best?.detail ?? playlistDate ?? '', .79, TEXT_MIN, palette.mutedText);
               center(progress.completions ?? '', .92, BODY, palette.text);
@@ -530,7 +530,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           } else {
             text(g, `${position}   ${name}`, 16, y, { size: TEXT_MIN, color, max: labelWidth });
           }
-          text(g, score, W - 16, y, { size: TEXT_MIN, align: 'right', color, max: W / 2 - 16 });
+          text(g, score, W - 16, y, { size: TEXT_MIN, align: 'right', color, max: W / 2 - 16, score: true });
           g.restore();
         });
       }, actions.signIn ? (p, input) => invoke(actions.signIn, p, input) : undefined,
@@ -554,7 +554,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         for (const [label, value, x] of [['Accuracy', graded ? `${Math.round(stats.accuracy)}%` : '—', W * .27],
           ['Points', formatPoints(stats.points), W * .73]]) {
           at(label, x, .49 * h, BODY, palette.text, W * .46 - 8);
-          at(value, x, .685 * h, m.H1, palette.highlight, W * .46 - 8);
+          text(g, value, x, .685 * h, { size: m.H1, color: palette.highlight, align: 'center', max: W * .46 - 8, score: label === 'Points' });
         }
       }
       if (view.station) for (const [i, [key, label]] of PERIODS.entries()) {
