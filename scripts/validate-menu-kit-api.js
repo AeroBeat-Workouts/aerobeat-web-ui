@@ -5847,7 +5847,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                         assert.ok(!tip.hidden);
                         assert.equal(painted(tip).text.map(t => t.value).join(' '), expected);
                         assert.equal(calls.length, count, 'Hover never selects a chart');
+                        const outlined = () => painted(option).shapes.some(s => s.op === 'stroke' && s.color === '#7EF4F4');
+                        if (!name.startsWith('provider-')) assert.ok(outlined(), 'Playlist chart focus has a cyan outline');
                         option.target.hover = false; api.updateV2Common(scoped, .1);
+                        assert.ok(!outlined(), 'Leaving clears the focus outline');
                       }
                     } else for (const level of [2, 3, 4, 5]) {
                       const option = find(`beatsaver-${level}`), count = calls.length;

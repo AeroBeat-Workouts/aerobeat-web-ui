@@ -343,7 +343,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const blocked = (provider, level) => view.busy || typeof (track ? actions.setSongChoice : actions.setChoice) !== 'function'
         || (track && provider === 'beatsaver' && (settings().beatsaverAvailable !== true
           || (settings().beatsaverDifficulties !== undefined && !settings().beatsaverDifficulties.includes(level))));
-      panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
+      const picker = panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
       const W=w-48, gap=TARGET_GAP, h=TARGET_MIN;
       const specs=[];
       // Station charts are always AeroBeat: BeatSaver is not offered there.
@@ -364,16 +364,29 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         for(let row=0;row<levels.length;row+=per) specs.push({height:h,make:(x,y)=>levels.slice(row,row+per).map((level,j)=>{
           const value=level||'auto';
           const selected=()=>settings().charts===provider&&settings().difficulty===value;
-          const option = plate(`${provider}-${level}`,x+(j-(per-1)/2)*(cw+gap),y,cw,h,(g,W,H)=>{
-            rowBackground(g,W,H);text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider, level)?palette.disabled:selected()?palette.highlight:palette.text});
+          const option = plate(`${provider}-${level}`,x+(j-(per-1)/2)*(cw+gap),y,cw,h,(g,W,H,it)=>{
+            rowBackground(g,W,H);
+            if (it.tipFocused) {
+              const line = strokeWidth(3, m);
+              rr(g, line/2, line/2, W-line, H-line, 13);
+              g.strokeStyle = palette.name === 'light' ? palette.highlight : '#7EF4F4';
+              g.lineWidth = line; g.stroke();
+            }
+            text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider, level)?palette.disabled:selected()?palette.highlight:palette.text});
           },(p,input)=>{
             if (p.disabled || blocked(provider, level)) return;
             selectPresentation({ overlay: null }, p, input);
             if (track) invoke(actions.setSongChoice, track.id, value, provider, p, input);
             else invoke(actions.setChoice, value, provider, p, input);
           }, () => [blocked(provider, level),selected()], () => blocked(provider, level));
-          if (!track && !view.station) hoverTip(kit, option, playlistDifficultyTip(provider, level),
-            { width: narrow ? Math.min(520, W) : 680 });
+          if (!track && !view.station) {
+            // VR clears the whole panel. The last desktop row has a 72px slot before Back.
+            const placement = m.id === 'vr' ? { anchor: picker, width: 1000, gap: 8 }
+              : narrow ? { width: Math.min(520, W) }
+              : provider === 'beatsaver' && level >= 4 ? { width: 716, side: 'below', gap: 6, paddingY: 5 }
+              : { width: 680 };
+            hoverTip(kit, option, playlistDifficultyTip(provider, level), { ...placement, focusOutline: true });
+          }
           return option;
         })});
       }
