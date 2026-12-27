@@ -2734,13 +2734,18 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         // Resize one Home across the compact threshold, including identical aspect ratios.
         menu.xr.active = false; globalThis.innerWidth = 568; globalThis.innerHeight = 320;
         const responsive = api.createKit(menu, pc);
+        const previousMedia = globalThis.matchMedia;
         try {
-          let opened;
+          let opened, coarse = true;
+          globalThis.matchMedia = query => ({ matches: query === '(pointer: coarse)' && coarse });
           const s = createHomeScreen({ kit: responsive, menu }, { model: nine, actions: { openPlaylist(id) { opened = id; } } });
           s.reveal({ delay: 0 });
-          for (const [w, h, compact] of [[568,320,true], [850,390,true], [915,412,true], [810,412,true],
-            [900,405,true], [1800,730,true], [1280,720,false], [1366,768,false], [1440,900,false],
-            [1600,1000,false], [1920,1080,false], [640,360,true]]) {
+          for (const [w, h, pointer, compact, xr = false] of [
+            [568,320,'coarse',true], [850,390,'coarse',true], [915,412,'coarse',true], [810,412,'coarse',true],
+            [900,405,'coarse',true], [909,409,'coarse',true], [909,409,'fine',false], [909,409,'coarse',false,true],
+            [1800,730,'fine',false], [1280,720,'fine',false], [1366,768,'fine',false], [1440,900,'fine',false],
+            [1600,1000,'fine',false], [1920,1080,'fine',false], [1920,1080,'coarse',false], [640,360,'coarse',true]]) {
+            coarse = pointer === 'coarse'; menu.xr.active = xr;
             globalThis.innerWidth = w; globalThis.innerHeight = h; s.update(nine);
             for (const name of ['v2-hero', 'v2-carousel-prev', 'v2-carousel-next'])
               assert.equal(s.parts.some(p => p.name === name), !compact, `${w}x${h}: ${name}`);
@@ -2752,7 +2757,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             }
           }
           s.remove();
-        } finally { responsive.dispose(); }
+        } finally {
+          if (previousMedia === undefined) delete globalThis.matchMedia;
+          else globalThis.matchMedia = previousMedia;
+          responsive.dispose();
+        }
         // Automatic portrait layout uses the phone stack, unlike the explicit mobile profile.
         menu.xr.active = false; globalThis.innerWidth = 390; globalThis.innerHeight = 844;
         const phone = api.createKit(menu, pc);
