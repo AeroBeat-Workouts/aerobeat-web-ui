@@ -49,6 +49,17 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## k0lc8 Welcome restack — Dec 26, 7:31 PM ET
+
+- 81cf asked for a port of `df21a3d` onto ym1m6 UI `47ea04d`, which also has g3w1d. Done as `review/k0lc8-on-ym1m6` `5f454faf`. I kept both sides of the two `setup.js` conflicts: the fitPanel reset with adjustable c/top, plus `const phone`.
+- Worker `2cafe642` ran the staged check in Chip slot 2, welcome26b `CQPTZ6iN` vs panel26 `CBHdCIdC` (`welcome01.md`; released 7:27:33 PM ET).
+  - The fitted panel holds at +24, including after Show all, with no arrows.
+  - Landscape is desktop, within 0.3% of baseline.
+  - Rotation passes, the VR gate passes 8/8, zero page errors.
+- One finding: the phone title's first letter sits faded at the panel edge, caused by k0lc8's inset 24. It was already present before the port. Filed `3wh97`.
+- bb75 chose to fix it before install. One-line fix `b7825459`: header inset 40 everywhere. Validator passes, UI tests 7/7. Fresh reviewer `66f5d0a0-5d50-4ca7-a745-7637926f851b` is running.
+- Next: 81cf restages, I rerun the Welcome check, bb75 GO, close `3wh97`.
+
 ## Freeze — Dec 26, 3:30 PM ET
 
 bb75: `aerobeat-web-ui` main is frozen until 81cf's install queue clears. Nothing goes to main, not even plans or docs. Branches only; this plan lives on `phone/home-dec24`.
