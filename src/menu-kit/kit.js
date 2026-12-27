@@ -23,6 +23,7 @@ export function textFont({ size, weight = 700, font = FONT, role } = {}) {
 export { C, FONT, SOFT };
 /** The part whose canvas is being drawn (for the text-overflow check). */
 export const TEXT_BOX = DRAW_CONTEXT;
+const CANVAS_PIXELS = 600_000, POOL_PIXELS = 4_000_000; // Per pooled canvas, and all of them.
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const approach = (cur, to, dt, rate = 10) => cur + (to - cur) * Math.min(1, dt * rate);
 const easeOutBack = (x) => { x = clamp01(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
@@ -394,17 +395,27 @@ void main() {
   let onPremiumNotice;
   let frameTime = 0;
   // 806ya: allocating a canvas backing is the cost, so `pooled` parts hand theirs on.
+  // A canvas gets here only after its texture is destroyed. Chrome may hold GPU
+  // memory for every canvas kept alive, so only tile and row sizes stay, within a
+  // pixel budget (4 Mpx = 16 MB, about one screen of results); others are freed.
   const canvasPool = [];
-  const giveCanvas = c => {
-    if (!c || disposed || canvasPool.includes(c)) return;
+  let pooledPixels = 0;
+  const freeCanvas = c => { c.width = c.height = 0; };
+  const giveCanvas = (c, closing = false) => {
+    if (!c || canvasPool.includes(c)) return;
+    const pixels = c.width * c.height;
+    if (disposed || closing || pixels > CANVAS_PIXELS) { freeCanvas(c); return; }
+    canvasPool.push(c); pooledPixels += pixels;
     // Oldest first, so sizes from an earlier layout cannot clog the pool.
-    if (canvasPool.push(c) > 32) { const old = canvasPool.shift(); old.width = old.height = 0; }
+    while (pooledPixels > POOL_PIXELS) { const old = canvasPool.shift(); pooledPixels -= old.width * old.height; freeCanvas(old); }
   };
   const takeCanvas = (width, height) => {
     const i = canvasPool.findIndex(c => c.width === width && c.height === height);
-    return i < 0 ? null : canvasPool.splice(i, 1)[0];
+    if (i < 0) return null;
+    pooledPixels -= width * height;
+    return canvasPool.splice(i, 1)[0];
   };
-  const dropCanvases = () => { for (const c of canvasPool) c.width = c.height = 0; canvasPool.length = 0; };
+  const dropCanvases = () => { for (const c of canvasPool) freeCanvas(c); canvasPool.length = pooledPixels = 0; };
   let drawnProfile = metrics().id;
   const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reducedMotion = () => isReducedMotion?.() ?? motionQuery?.matches ?? false;
@@ -741,15 +752,15 @@ void main() {
               g.stroke(); g.restore();
             }
           } finally { if (cropped) g.restore(); }
-        }, scale, o.live ? it.canvas : it.pooled ? takeCanvas(sized(pw), sized(ph)) : null);
+        }, scale, o.live ? it.canvas : it.pooled && !it.closing ? takeCanvas(sized(pw), sized(ph)) : null);
       } finally {
         it.toggleSlots.length = drawBox.toggleIndex;
         TEXT_BOX.current = previousBox;
       }
       if (drawBox.inkBands && !it.framed && !it.locked && !(it.holdProgress > 0)) {
         const full = c;
-        c = packCoverInk(c, drawBox.cover, drawBox.inkBands, it.pooled ? takeCanvas : undefined);
-        if (c !== full && it.pooled) giveCanvas(full);
+        c = packCoverInk(c, drawBox.cover, drawBox.inkBands, it.pooled && !it.closing ? takeCanvas : undefined);
+        if (c !== full && it.pooled) giveCanvas(full, it.closing);
       }
       const old = it.tex, spare = it.canvas;
       it.canvas = c;
@@ -779,7 +790,7 @@ void main() {
       it.framedPlateMat?.setParameter('uTex', it.tex);
       it.frameMat?.setParameter('uFace', it.tex);
       if (old && old !== it.tex) old.destroy();
-      if (it.pooled && spare !== c) giveCanvas(spare);
+      if (it.pooled && spare !== c) giveCanvas(spare, it.closing);
       if (frames.size) dropFrames();
     };
     // Logical eligibility and temporary modal ownership share this native handle.
@@ -937,13 +948,8 @@ void main() {
     }
   }
 
-  // The GPU holds an uploaded copy, so a part on its way out no longer needs its canvas.
-  function recycle(parts = []) {
-    for (const it of parts) if (it.pooled && it.canvas && it.tex?._needsUpload !== true) { giveCanvas(it.canvas); it.canvas = null; }
-  }
   function remove(it) {
     it.want = 0; it.removing = true; it.syncTargetDisabled();
-    recycle([it]);
     if (it.revealPanel === it) for (const member of items) {
       if (member !== it && member.revealPanel === it) remove(member);
     }
@@ -953,7 +959,8 @@ void main() {
     it.alive = false; items.delete(it);
     it.toggleSlots.length = 0;
     it.root.destroy(); it.dropFrames(); it.tex?.destroy();
-    if (it.pooled) { giveCanvas(it.canvas); it.canvas = null; }
+    // After the texture: nothing reads this canvas any more. A disposed kit frees every canvas.
+    if (it.pooled || disposed) { giveCanvas(it.canvas, it.closing); it.canvas = null; }
     for (const m of it.mats) m.destroy();
     if (it.target) {
       if (menu.removeTarget) menu.removeTarget(it.id);
@@ -1084,9 +1091,9 @@ void main() {
   globalThis.__mlTextBounds = textBounds;
 
   return {
-    ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, recycle, items, textBounds,
-    /** A screen leaving: its parts stop pooling and the spare canvases are freed. */
-    releaseCanvases(parts = []) { for (const it of parts) it.pooled = false; dropCanvases(); },
+    ctx, pc, menu, uiLayer, add, batch, deferInitialPaint, remove, items, textBounds,
+    /** A screen leaving: free the spare canvases, and those of its parts as they are destroyed. */
+    releaseCanvases() { for (const it of items) if (it.removing) it.closing = true; dropCanvases(); },
     limitInputTo(parts) {
       inputParts = parts ? new Set(parts) : null;
       for (const it of items) setRendered(it, it.show > 0.001 && !it.removing);

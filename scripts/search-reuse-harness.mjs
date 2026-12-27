@@ -15,18 +15,18 @@ export async function createHarness(root = fileURLToPath(new URL('..', import.me
   const { bindMenuTheme } = await load('src/menu-kit/theme-bindings.js');
   const { createKit } = await load('src/menu-kit/kit.js');
   const { createSearchScreen } = await load('src/screens/menu/search.js');
-  const counts = { canvases: 0, parts: 0, textures: 0, paints: 0 };
-  const made = [];
+  const counts = { canvases: 0, parts: 0, textures: 0, paints: 0, liveRepaints: 0 };
+  const made = [], live = new Set();
   const context = new Proxy({ canvas: null, measureText: v => ({ width: String(v).length * 8 }),
     createLinearGradient: () => ({ addColorStop() {} }) },
   { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => (t[k] = v, true) });
   globalThis.document = /** @type {any} */ ({ createElement() {
     counts.canvases++;
-    const c = { width: 0, height: 0, getContext: () => ({ ...context, scale() { counts.paints++; }, reset() {},
+    const c = { width: 0, height: 0, getContext: () => ((counts.liveRepaints += [...live].some(t => t.source === c)), { ...context, scale() { counts.paints++; }, reset() {},
       measureText: context.measureText, createLinearGradient: context.createLinearGradient, drawImage() {},
       ...Object.fromEntries(['save', 'restore', 'beginPath', 'roundRect', 'fill', 'stroke', 'arc', 'moveTo', 'lineTo', 'closePath', 'rect', 'clip',
         'translate', 'rotate', 'transform', 'ellipse', 'quadraticCurveTo', 'bezierCurveTo', 'setLineDash', 'fillRect', 'clearRect', 'strokeRect', 'fillText'].map(n => [n, () => {}])) }) };
-    made.push(c); return c;
+    made.push(new WeakRef(c)); return c;
   } });
   class Entity {
     constructor() { this.node = new GraphNode(); }
@@ -49,7 +49,7 @@ export async function createHarness(root = fileURLToPath(new URL('..', import.me
     SORTMODE_MANUAL: 1, CULLFACE_NONE: 0, CULLFACE_BACK: 1, BLEND_PREMULTIPLIED: 2 };
   bindMenuTheme({ C: { ink: '#000000', cloud: '#ffffff', lagoon: '#000000', sun: '#000000' }, FONT: 'Test',
     VS: 'v', FS_TEX: 'f', FS_GLASS_TINT: 'g', sphereMesh: mesh, torusMesh: mesh, roundedBox: () => ({ mesh: mesh() }) });
-  const listeners = new Set(), live = new Set(), worldLayer = new Layer({ name: 'World' });
+  const listeners = new Set(), worldLayer = new Layer({ name: 'World' });
   const scene = new Entity(); scene.findByName = () => ({ render: { meshInstances: [{ material: { getParameter: () => ({ data: null }) } }] } });
   const camera = new Entity(); camera.camera = { layers: [worldLayer.id], fov: 40, worldToScreen: v => v };
   const k = .001;
@@ -57,7 +57,13 @@ export async function createHarness(root = fileURLToPath(new URL('..', import.me
     quad: mesh(), mesh, camera, worldLayer, cameraRotation: new Quat(), pxAt: d => d * k,
     worldAt: (x, y, d) => new Vec3((x - 800) * d * k, (500 - y) * d * k, -d),
     addRender(e, m, material, drawOrder) { e.render = { meshInstances: [{ mesh: m, material, drawOrder }] }; },
-    texture(source) { counts.textures++; const t = { source, destroyed: false, destroy() { t.destroyed = true; live.delete(t); } }; live.add(t); return t; },
+    texture(source, { mips = true } = {}) {
+      counts.textures++;
+      // Like PlayCanvas, destroy() drops the texture's hold on its source canvas.
+      const t = { source, bytes: source.width * source.height * 4 * (mips ? 4 / 3 : 1), destroyed: false,
+        destroy() { t.destroyed = true; t.source = null; live.delete(t); } };
+      live.add(t); return t;
+    },
   }, app: { root: scene, scene: { layers: { layerList: [worldLayer], insert(l, i) { this.layerList.splice(i, 0, l); }, remove() {} } },
     on(type, fn) { if (type === 'update') listeners.add(fn); }, off(type, fn) { if (type === 'update') listeners.delete(fn); } },
     addTarget(name, entity, handlers) { const t = { name, entity, ...handlers, live: true }; this.hands.targets.push(t); return t; },
@@ -72,7 +78,10 @@ export async function createHarness(root = fileURLToPath(new URL('..', import.me
     results: Array.from({ length: rows }, (_, i) => ({ id: `${set}-${i}`, name: `${set} song ${i}`, duration: '3:00' })),
     feed: { status }, paging: { id: set, canNext: false, canPrevious: false } });
   const actions = { openResult() {}, requestQuery() {}, selectFilter() {}, loadMore() {} };
-  return { kit, menu, counts, made, live, tick, model,
+  // Canvases still holding pixels that no live texture was made from: spares (or garbage, after gc()).
+  const spares = () => { const used = new Set([...live].map(t => t.source));
+    return made.map(ref => ref.deref()).filter(c => c && c.width && !used.has(c)); };
+  return { kit, menu, counts, spares, live, tick, model,
     screen: (first, budget = { ms: 1000, parts: 4, pixels: 1.5e6 }) => {
       kit.paintBudget = budget; const s = createSearchScreen({ kit }, { model: first, actions });
       s.reveal(); tick(40); return s;

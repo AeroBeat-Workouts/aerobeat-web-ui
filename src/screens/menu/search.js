@@ -79,7 +79,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       const listTop = top + pad + (library ? 1 : 2) * pitch;
       const owner = phone ? page() : part(kit, 'search-filters', x, (top + bottom) / 2, w, bottom - top, (g, W) => {
         g.fillStyle = palette.divider; g.fillRect(pad, listTop - top - gap / 2 - 0.75, W - pad * 2, 1.5);
-      });
+      }, undefined, { pooled: true }); // Too big to pool: its canvas is freed with the part.
       if (workspace) {
         part(kit, 'create-heading', x, first, width, hit, (g, W, H) => {
           text(g, 'Create', 0, H / 2 + H3 * .35, { size: H3, weight: 700, max: W });
@@ -295,6 +295,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       refresh();
     } catch (error) { dispose?.(); for (const it of collect()) kit.remove(it); throw error; }
     owned = collect();
+    // The new parts' closures keep this scope: holding the old parts here would keep every replaced canvas alive.
+    before.clear();
     return { parts: owned, refresh, ownerPanel, prefix, grid, placeBindings, rebuildOptions, remove() {
       dead = true; dispose?.();
       for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
@@ -311,8 +313,6 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       if (revealed) kit.reveal(added, reveal);
       return;
     }
-    // Before building: parts that paint during the build can already take these.
-    kit.recycle?.(old?.parts);
     const next = kit.batch(() => build(area));
     next.key = key;
     sections.set(area, next); old?.remove();
@@ -328,7 +328,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
   }
   function remove() {
     if (removed) return; removed = true;
-    try { stopInput(); } finally { const all = parts(); for (const section of sections.values()) section.remove(); sections.clear(); kit.releaseCanvases?.(all); }
+    try { stopInput(); } finally { for (const section of sections.values()) section.remove(); sections.clear(); kit.releaseCanvases?.(); }
   }
   try { install(); } catch (error) { remove(); throw error; }
   return { get parts() { return parts(); },
