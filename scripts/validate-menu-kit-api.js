@@ -5326,7 +5326,18 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const metadata = () => { for (const p of s.parts.filter(p => p.scrollViewports)) { const v = p.scrollViewports[0], rects = [], rect = draw.rect; draw.rect = (...args) => { rects.push(args); return rect.apply(draw, args); }; try { p.redraw(); } finally { draw.rect = rect; } const expected = [v.x - (p.x - p.w / 2), v.y - (p.y - p.h / 2), v.w, v.h]; assert.ok(rects.some(r => r.every((n, i) => Math.abs(n - expected[i]) < .001)), `${p.name}: exposed viewport is the real native clip rectangle`); } };
             // Approved25 design migration: mode detail is hover-only; internal workout key is unchanged.
             assert.ok(!s.parts.some(p => p.name === 'preview-mode-detail'), 'Settings has no visible mode-detail row'); assert.ok(painted(find('preview-workout')).text.some(t => t.value === 'Settings')); if (profile === 'mobile') assert.deepEqual(painted(find('preview-tab-workout')).text.map(t => t.value), ['Settings']);
-            for (const choice of model.modes.slice(0, 2)) { const mode = seek(`preview-mode-${choice.id}`); for (const t of menu.hands.targets) t.hover = false; mode.show = mode.want = 1; mode.target.hover = mode.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.ok(tip); assert.equal(painted(tip).text.map(t => t.value).join(' '), choice.detail, 'Actual mode hover retains supplied detail'); mode.target.hover = false; api.updateV2Common(scoped, .1); } metadata();
+            const skipped = 'Skipped for BeatSaver song charts';
+            for (const choice of model.modes) {
+              const mode = seek(`preview-mode-${choice.id}`);
+              for (const t of menu.hands.targets) t.hover = false;
+              mode.show = mode.want = 1; mode.target.hover = mode.target.live = true; api.updateV2Common(scoped, .1);
+              const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.ok(tip);
+              const lines = painted(tip).text.map(t => t.value);
+              const description = choice.detail ?? choice.label;
+              assert.equal(lines.join(' '), choice.label === 'Flow' ? description : `${description} ${skipped}`);
+              if (choice.label !== 'Flow') assert.ok(lines.some(line => line.startsWith('Skipped')), 'Warning starts on its own line');
+              mode.target.hover = false; api.updateV2Common(scoped, .1);
+            } metadata();
             // wv8t: scorer-owned copy remains a separate final line, and updates live.
             {
               const hoverLines = p => {
@@ -5699,7 +5710,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     assert.ok(knob); assert.equal(knob.path[0].p[0], controlX + 12, 'Boolean ON knob shares centered compact control column');
                   }
                   assert.ok(text.map(t => t.value).join(' ').includes(title), `${profile}/${kind}: exact approved title`); assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.equal(text.filter(t => t.font.startsWith('400 ')).map(t => t.value).join(' '), '', 'No modifier has visible subtext');
-                  for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), tip); p.target.hover = false; api.updateV2Common(scoped, .1);
+                  for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), ['lane-changes', 'knee-strikes'].includes(kind) ? `${tip} ${skipped}` : tip); p.target.hover = false; api.updateV2Common(scoped, .1);
                   if (kind === 'lane-changes') {
                     // xqm.31: source regression for the callback captured at registration,
                     // not actual browser/runtime proof or the returned record's mutable method.
@@ -5713,7 +5724,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                       for (const t of menu.hands.targets) t.hover = false;
                       p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1);
                       const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
-                      assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), tip, 'Disabled lane retains exact approved VR Only hover');
+                      assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), `${tip} ${skipped}`, 'Disabled lane retains exact approved VR Only hover');
                       p.flash = 0; // Isolate each disabled press from prior enabled selection feedback.
                       const n = calls.length, uploaded = uploads.length, flash = p.flash, snapshot = JSON.stringify(disabledFacts);
                       const premium = premiumNotices.length;
@@ -5750,7 +5761,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     const old = edge.parts.slice(), targets = old.map(q => q.target); valueFacts = freezeHome({ ...valueFacts, modifiers: valueFacts.modifiers.map(c => c.id === id ? { ...c, [field]: values[i], locked: field === 'lane' && values[i] === '360' } : c) }); edge.update(valueFacts); assert.ok(old.every((q, j) => edge.parts[j] === q && q.target === targets[j]), 'Current-value publication retains every native target'); const art = edge.parts.find(q => q.name === `${p.name}-copy`) ?? p, text = painted(art).text;
                     const currentValue = text.find(t => field === 'rate' ? t.value.endsWith('×') : (field === 'hand' ? ['Off', 'Left', 'Right'] : ['Off', '90°', '360°']).includes(t.value));
                     assert.ok(currentValue); assert.equal(currentValue.align, 'center'); assert.equal(currentValue.x, art.w / 2, 'All current values, including locked360, retain permanent control center');
-                    if (field === 'hand' || field === 'lane') { const labels = field === 'hand' ? ['Off', 'Left', 'Right'] : ['Off', '90°', '360°'], states = text.filter(t => labels.includes(t.value)); assert.deepEqual(states.map(t => t.value), [labels[i]], 'One cycling row paints only the current host value'); for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), tips[i]); p.target.hover = false; api.updateV2Common(scoped, .1); } else assert.deepEqual(text.filter(t => t.value.endsWith('×')).map(t => t.value), [`${values[i]}×`]);
+                    if (field === 'hand' || field === 'lane') { const labels = field === 'hand' ? ['Off', 'Left', 'Right'] : ['Off', '90°', '360°'], states = text.filter(t => labels.includes(t.value)); assert.deepEqual(states.map(t => t.value), [labels[i]], 'One cycling row paints only the current host value'); for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), field === 'lane' ? `${tips[i]} ${skipped}` : tips[i]); p.target.hover = false; api.updateV2Common(scoped, .1); } else assert.deepEqual(text.filter(t => t.value.endsWith('×')).map(t => t.value), [`${values[i]}×`]);
                     let start = uploads.length; edge.update(freezeHome({ ...valueFacts, modifiers: valueFacts.modifiers.map(c => ({ ...c })) })); assert.equal(uploads.length, start, 'Identical value snapshot uploads ZERO'); const n = calls.length, before = JSON.stringify(valueFacts); start = uploads.length; tap(p); assert.deepEqual(calls.at(-1), [key, id, values[(i + 1) % values.length], p, 'ray']); assert.equal(calls.length, n + 1); assert.equal(uploads.length, start); assert.equal(JSON.stringify(valueFacts), before);
                     for (const [flag, value] of [['show', .95], ['want', 0], ['hidden', true], ['disabled', true], ['removing', true], ['alive', false]]) { const previous = p[flag], n = calls.length; p[flag] = value; p.target.onSelect('ray'); p[flag] = previous; assert.equal(calls.length, n, 'Native value intent guard'); } const disabled = p.target.disabled, nGuard = calls.length; p.target.disabled = true; p.target.onSelect('ray'); p.target.disabled = disabled; assert.equal(calls.length, nGuard);
                   }
@@ -5819,7 +5830,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     assert.deepEqual(providerInk.map(t => t.value), ['BeatSaver'], 'BeatSaver has no Coming label even without capability');
                     assert.ok(providerInk.every(t => { const left = t.x - (t.align === 'right' ? t.width : 0); return left >= 0 && left + t.width <= providerLabel.w + .01; }), 'Provider ink stays inside the native header');
                     assert.ok(!chartScreen.parts.some(p => /^beatsaver-[01]$/.test(p.name)), 'Auto and Easy remain AeroBeat-only');
-                    for (const level of [2, 3, 4, 5]) {
+                    if (!editor) {
+                      const count = calls.length;
+                      for (const [name, expected] of [
+                        ['provider-aerobeat', "Generated charts for all difficulties. Choose 'Auto' to balance to your skill level"],
+                        ['aerobeat-0', 'Match songs to your skill level using generated AeroBeat charts.'],
+                        ['aerobeat-3', 'Set every song in this playlist to an AeroBeat Hard generated chart'],
+                        ['provider-beatsaver', 'Charts hand curated by the BeatSaver community'],
+                        ['beatsaver-5', 'Set every song to BeatSaver Expert+ if available, otherwise use AeroBeat Expert+. Incompatible settings skipped for BeatSaver songs.'],
+                      ]) {
+                        const option = seek(name, 'preview-difficulty-options');
+                        for (const t of menu.hands.targets) t.hover = false;
+                        option.target.hover = option.target.live = true;
+                        api.updateV2Common(scoped, .1);
+                        const tip = [...scoped.items].find(p => p.name === 'v2-tooltip');
+                        assert.ok(!tip.hidden);
+                        assert.equal(painted(tip).text.map(t => t.value).join(' '), expected);
+                        assert.equal(calls.length, count, 'Hover never selects a chart');
+                        option.target.hover = false; api.updateV2Common(scoped, .1);
+                      }
+                    } else for (const level of [2, 3, 4, 5]) {
                       const option = find(`beatsaver-${level}`), count = calls.length;
                       assert.ok(option.disabled && option.target.disabled, 'Unavailable BeatSaver is native-disabled before feedback');
                       option.show = option.want = 1; option.flash = 0;
@@ -5841,12 +5871,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     const opposite = { ...plain, beatsaverAvailable: true };
                     facts = freezeHome({ ...facts, settings: editor ? opposite : plain, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(song => ({ ...song, settings: editor ? plain : opposite })) } });
                     chartScreen.update(facts);
-                    assert.ok(find('beatsaver-3').disabled, 'Picker uses its own playlist or song capability, not the other settings');
+                    assert.equal(find('beatsaver-3').disabled, editor, 'Only the editor checks song capability');
                     publish(plain);
-                    assert.ok(find('beatsaver-3').disabled && find('beatsaver-3').target.disabled, 'Capability revocation disables an open picker');
+                    assert.equal(find('beatsaver-3').disabled, editor);
+                    assert.equal(find('beatsaver-3').target.disabled, editor, 'Capability revocation disables only the song picker');
                     tap(find('difficulty-back'));
                   }
-                  // Host-only per-level masks apply independently to playlist and song pickers.
+                  // Only the individual-song editor observes the per-level mask.
                   for (const mask of [undefined, [], [4]]) for (const available of [true, false]) {
                     const own = { ...plain, beatsaverAvailable: available, ...(mask === undefined ? {} : { beatsaverDifficulties: mask }) };
                     const other = { ...plain, beatsaverAvailable: true, beatsaverDifficulties: mask?.length ? [] : [4] };
@@ -5855,7 +5886,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     assert.deepEqual(painted(find('provider-beatsaver')).text.map(t => t.value), ['BeatSaver'], 'Capability and mask never add a Coming label');
                     for (const level of [2, 3, 4, 5]) {
                       const option = seek(`beatsaver-${level}`, 'preview-difficulty-options', true);
-                      const disabled = !available || (mask !== undefined && !mask.includes(level));
+                      const disabled = editor && (!available || (mask !== undefined && !mask.includes(level)));
                       assert.equal(option.disabled, disabled, `${profile}/${editor ? 'song' : 'playlist'}/${level}: supplied mask controls native part`);
                       assert.equal(option.target.disabled, disabled, 'Native hit-test/hover eligibility follows the same mask');
                       assert.ok(painted(option).text.some(t => t.value === ['Medium', 'Hard', 'Expert', 'Expert+'][level - 2]), 'Missing levels remain painted');
@@ -5869,7 +5900,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     }
                     seek('aerobeat-0', 'preview-difficulty-options');
                     assert.ok(!find('aerobeat-0').target.disabled && !find('aerobeat-1').target.disabled, 'Mask never changes AeroBeat Auto/Easy');
-                    if (available && mask?.length) {
+                    if (!editor || (available && mask?.length)) {
                       const option = seek('beatsaver-4', 'preview-difficulty-options'), count = calls.length, snapshot = JSON.stringify(facts);
                       tap(option);
                       assert.deepEqual(calls.at(-1), [...(editor ? ['setSongChoice', facts.playlist.songs[0].id] : ['setChoice']), 4, 'beatsaver', option, 'ray']);

@@ -55,16 +55,16 @@
  * main button with the locked Pro control.
  *
  * The free playlist and song pickers send difficulty and provider together.
- * Auto and Easy use AeroBeat. BeatSaver has no Coming label; it is native-disabled unless
- * the relevant playlist/song settings explicitly set beatsaverAvailable:true.
- * That capability enables Medium(2) through Expert+(5) for host-owned pre-baked maps.
+ * Auto and Easy use AeroBeat. The playlist always offers BeatSaver Medium(2)
+ * through Expert+(5), regardless of settings or inventory. Only the individual
+ * song picker requires beatsaverAvailable:true to enable BeatSaver.
  * Optional beatsaverDifficulties limits those levels to the supplied numbers:
  * omitted preserves all four, [] disables all, [4] enables only Expert.
  * Missing levels remain visible and native-disabled. The mask never overrides
  * beatsaverAvailable:false or affects AeroBeat, Auto or Easy. It is a host fact,
- * never inferred here, and never starts conversion or network work. The host resolves each
- * song to that provider only when its map supports exact difficulty/game mode,
- * otherwise AeroBeat (including Boxing/Mixed); mode alone does not lock Charts.
+ * never inferred here, and never starts conversion or network work. The host resolves
+ * a playlist BeatSaver preference per song at the exact level, using Flow with
+ * incompatible settings skipped for matches and AeroBeat at that level otherwise.
  * No provider eligibility, chart fallback or preference persistence lives here.
  * `playEnabled` and `unavailableReason` are authoritative; the host supplies the
  * effective skipped state, including unavailable defaults, not the presenter.
