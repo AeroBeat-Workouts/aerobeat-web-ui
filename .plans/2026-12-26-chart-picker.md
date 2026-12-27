@@ -1,6 +1,12 @@
 # Playlist difficulty — one choice, resolved per song
 
-**Dec 27, 1:45 AM ET — private retest complete; compare and review next.** Owner 1916. 81cf authorized D0mE-WRG (UI 7494ab3 + Assembly 2f0b6e9). Verified SHA-256 e459ac572e48acf34e9ab85d9d8557be768a23640c645bf870cdf885c4138c50. Spark B2 load 5.84, silent offline serial checks exited 0. Guard clean, scope inactive, scratch removed and slot returned.
+**Dec 27, 1:59 AM ET — fresh reviewer GO with follow-ups.** bb75 sent GO to publisher 81cf. Owner 1916 verifies Latest on an assigned slot after installation, including a real mixed playlist if Guest permits. No installed claim.
+
+Reviewer dd775620 checked both source diffs, screenshots, traces and comparison sets. All six private checks passed. Lead inspected both composites and reports under `.ui-fidelity/evidence/D0mE-WRG/{desktop,vr}`. Gold Auto, cyan focus, grids and approved level tips are visible. Desktop tip clears the last row and Back by 7 and 8 px. Desktop 12.6096% above RGB threshold 12; VR 26.8610% unequal pixels. Different advisory metrics, not pixel parity. Original capture environment parity unknown.
+
+Nonblocking UI follow-ups: `btwx` covers heading explanations temporarily hiding nearby labels and below-tier placement, color and VR size differences. Consider level anchors later at the cost of distance from headings. `77kz` checks Results after animation on the next authorized mixed run. Entry shows 0/E versus 1700/D submitted; no settled mismatch established.
+
+**History · Dec 27, 1:45 AM ET — private retest complete.** Owner 1916. 81cf authorized D0mE-WRG (UI 7494ab3 + Assembly 2f0b6e9). Verified SHA-256 e459ac572e48acf34e9ab85d9d8557be768a23640c645bf870cdf885c4138c50. Spark B2 load 5.84, silent offline serial checks exited 0. Guard clean, scope inactive, scratch removed and slot returned.
 
 Pico `.review/picker1916/D0mE-WRG/`: `desktop-aerobeat-3.png` shows cyan Hard and visible gold Auto with the full tip above Back. All ten desktop levels and both headings retained Auto. IWER retained Auto through five hovers. Both reached four warning targets and retained Expert+ after Boxing. Phone selected Expert+ then AeroBeat Hard. Mixed playback reached Results: Flow without authored turns at 6.17s, then a live 30° turn at 6.05s on the generated chart. Boxing and knees restoration remain source-only. QA producers cc53911b and e1a59799 assigned updated desktop and VR comparisons. Next: inspect both reports, fresh reviewer → bb75 → 81cf → installed check. No release yet.
 
