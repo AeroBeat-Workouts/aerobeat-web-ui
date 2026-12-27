@@ -113,9 +113,9 @@ export function createAgeNoticeScreen({ kit, menu = kit.menu }, { model }) {
       }, reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   install(geometry(model));
-  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  const phoneWindow = menu.xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
   function resize() {
-    if (removed || !kit.metrics.phonePortrait) return;
+    if (removed) return;
     const geo = geometry(model);
     if (!current.matches(geo)) { offset = 0; install(geo); }
   }

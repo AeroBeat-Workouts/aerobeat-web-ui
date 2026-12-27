@@ -4159,6 +4159,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             for (const [w, h] of [[412, 810], [810, 412], [320, 568], [568, 320], [412, 810]]) {
               globalThis.innerWidth = w; globalThis.innerHeight = h; window.dispatchEvent(new Event('resize')); show();
               const L = kit.layout, panel = get(panelName);
+              if (w > h) {
+                // g3w1d: a rotated phone remounts in the unchanged desktop layout (its own columns and paging).
+                assert.equal(L.profile, 'desktop', `${panelName} desktop at ${w}x${h}`);
+                assert.ok(panel.y - panel.h / 2 >= L.centre.top - .01 && panel.y + panel.h / 2 <= L.centre.bottom + .01, `${panelName} desktop centre at ${w}x${h}`);
+                continue;
+              }
               assert.ok(Math.abs(panel.y + panel.h / 2 - L.bottom + L.inset) < .01, `${panelName} bottom at ${w}x${h}`);
               assert.ok(panel.y - panel.h / 2 >= L.centre.top - .01);
               assert.ok(!screen.parts.some(p => /-(up|down|page)$/.test(p.name)));
@@ -4359,6 +4365,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 for (const [width, height] of [[w,h], [h,w], [w,h]]) {
                   globalThis.innerWidth = width; globalThis.innerHeight = height; window.dispatchEvent(new Event('resize'));
                   for (const p of view.parts) p.show = p.want = 1;
+                  if (width > height) {
+                    // g3w1d: the rotated phone shows the desktop Friends/social layout.
+                    assert.equal(kit.layout.profile, 'desktop');
+                    assert.ok(get(prefix + 'f0'), `${prefix} rows remain at ${width}x${height}`);
+                    continue;
+                  }
                   assert.ok(!view.parts.some(p => /-(up|down)$|friends-sec-/.test(p.name)));
                   const page = api.getScrollRegions(menu).find(r => view.parts.includes(r.owner));
                   if (model === list && width === h) assert.ok(get('friend-f0').hidden, 'Home Friends retains scroll on rotation');
@@ -7152,6 +7164,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               for (const [w, h] of [[412, 810], [810, 412], [320, 568], [568, 320], [412, 810]]) {
                 globalThis.innerWidth = w; globalThis.innerHeight = h; window.dispatchEvent(new Event('resize'));
                 const L = kit.layout, panel = get('ob-panel') || get('heading'), tail = get(last);
+                if (w > h) {
+                  // g3w1d: the rotated phone remounts the desktop signup body inside the desktop centre.
+                  assert.equal(L.profile, 'desktop', `${last} desktop at ${w}x${h}`);
+                  assert.equal(panel.h, L.centre.h, `${last} desktop panel at ${w}x${h}`);
+                  continue;
+                }
                 assert.equal(panel.h, model.mode === 'edit' ? L.height - 2 * L.inset : L.centre.h);
                 assert.ok(!screen.parts.some(p => /-(up|down|page|menu)$/.test(p.name)));
                 for (const p of screen.parts) p.show = p.want = 1;
@@ -7442,6 +7460,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   globalThis.innerWidth = width; globalThis.innerHeight = height;
                   window.dispatchEvent(new Event('resize'));
                   const L = kit.layout, parts = screen.parts, panel = parts.find(p => p.name === panelName);
+                  if (width > height) {
+                    // g3w1d: landscape is the unchanged desktop layout, including a phone rotated into it.
+                    assert.equal(L.profile, 'desktop', `${panelName} desktop ${width}x${height}`);
+                    assert.ok(panel && !panel.hidden && panel.y + panel.h / 2 <= L.centre.bottom + .01, `${panelName} desktop centre ${width}x${height}`);
+                    for (const p of parts) if (alias(p) && p.target) assert.equal(p.name, alias(p), 'Host target alias survives resize');
+                    continue;
+                  }
                   assert.ok(panel && !panel.hidden && Math.abs(panel.y - panel.h / 2 - L.homeCentre.top) < .01, `${panelName} header ${width}x${height}`);
                   assert.equal(panel.y + panel.h / 2, L.bottom - L.inset);
                   assert.ok(!parts.some(p => /-(up|down)$/.test(p.name)));

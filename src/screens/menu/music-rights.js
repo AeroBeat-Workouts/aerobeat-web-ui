@@ -160,13 +160,13 @@ export function createMusicRightsScreen({ kit, menu = kit.menu }, { model, actio
       }, reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   function resize() {
-    if (!removed && kit.metrics.phonePortrait) {
+    if (!removed) {
       const geo = geometry(model);
       if (!current.matches(geo)) install(model, geo);
     }
   }
   install(model, geometry(model));
-  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  const phoneWindow = menu.xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
   phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },

@@ -177,8 +177,8 @@ export function createBirthdayScreen({ kit, menu = kit.menu }, { model, actions 
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
   }
   install(model);
-  const phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
-  function resize() { if (!removed && kit.metrics.phonePortrait && !current.matches(model)) install(model); }
+  const phoneWindow = menu.xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
+  function resize() { if (!removed && !current.matches(model)) install(model); }
   phoneWindow?.addEventListener('resize', resize);
   return { get parts() { return current.parts; },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },

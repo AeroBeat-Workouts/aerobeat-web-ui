@@ -42,7 +42,7 @@ export function multiplayerOptionItems({ kit, menu = kit.menu }, { read, setPref
 
 /** Controlled Settings body. Hosts persist each change and update with the resulting snapshot. */
 export function createMultiplayerScreen({ kit, menu = kit.menu }, { model, actions = {} }) {
-  const ctx = { kit, menu }, phoneWindow = kit.metrics.phonePortrait ? globalThis.window : null;
+  const ctx = { kit, menu }, phoneWindow = menu.xr?.active ? null : globalThis.window;
   let parts = [], rows = [], offset = 0, stop, removed = false, revealed = false, revealOptions;
   const allowed = s => s.signedIn === true && ['adult', 'teen'].includes(s.ageBand);
   const read = key => typeof model.preferences?.[key] === 'boolean' ? model.preferences[key] : model.ageBand === 'adult';
