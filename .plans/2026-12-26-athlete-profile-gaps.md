@@ -34,7 +34,7 @@ The referral month stays. Sharing is the missing piece (item 32):
 - The price is live and active: "AeroBeat Premium", $5.00 USD per month, no trial on the price.
 - The payment webhook is enabled, live, and points at `api.aerobeat-workouts.com`.
 - There is already **1 completed live checkout and 1 active live subscription**. Who it belongs to was not checked.
-- **Not verified:** whether payouts go to the Gambit bank account. The server key is restricted and cannot read account or payout details, which is correct for a server key. Only Derrick can confirm this in the Stripe dashboard (item 29).
+- **Payouts confirmed:** Derrick checked the Stripe dashboard and confirmed the payout bank account (8:32 PM ET Dec 26, verbatim: "Yep. That bank account is correct, thanks."). Item 29 is closed. The server key cannot read payout details, which is correct.
 
 ### Stripe product rename (Derrick approved, 8:30 PM ET Dec 26)
 
@@ -45,7 +45,7 @@ Verbatim: "I'm not seeing where stripe sets the bank account used, I do see Aero
 - **New description:** "Every AeroBeat workout: Boxing, Mixed and all workout modifiers, plus fixed difficulty. Add your own music, share playlists, race friend ghosts, and track your full stats, rating history and trends."
 - **Safe to rename:** no code matches the product name or product ID. Checkout and cancel match the price ID only, which a rename does not change.
 - **Who does it:** Derrick, in the dashboard (Product catalog → AeroBeat Premium → Edit product). The server key is restricted; it can read the product, but write access cannot be checked without writing, and the server should not need it.
-- **Bank account:** dashboard Settings → Business → Bank accounts and currencies (item 29).
+- **Bank account:** dashboard Settings → Business → Bank accounts and currencies. Derrick confirmed it is correct (item 29, closed).
 - The in-app "Premium" text (server lock messages, lock tips, tier label) is separate and stays in item 28.
 
 ### Weight and calories (Derrick: add weight, stored on the account)
