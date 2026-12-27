@@ -1,0 +1,40 @@
+# Playlist difficulty — one choice, resolved per song
+
+**Design for Derrick’s approval only · aerobeat-web-ui-1zyr · Dec 26, 10:15 PM ET via bb75.** Owner: session-1916e207-b959-47b5-9d19-a0b68fb43901. Maximum safe integer rounds. No UI implementation, build or release. Next: review copy and annotated desktop and emulated VR views with Derrick.
+
+## What the current source does
+
+Assembly `menu-integration` at `c480f087b` requires every included song to support the BeatSaver level and requires Flow, turns off and knees off (`src/integration/preview-screen-model.js:17–25`, `app.js:2532–2538`). The UI disables unsupported choices. A playlist selection leaves per-song overrides in place, and those take priority at playback (`app.js:2596–2606,179–184`). Changing to incompatible settings can reset the provider and remove overrides (`app.js:1846–1857`). An incompatible stored BeatSaver choice can fail instead of falling back. This is source inspection, not installed proof. The proposed temporary settings below would change #2233; do not replace its current behavior before approval.
+
+Preview’s centre Settings panel opens Difficulty. It is not a second picker under global Settings. UI `aa1a2dc`, `src/screens/menu/preview.js:319–371,714,797`: only **provider headings** have tips, not individual levels:
+
+- AeroBeat: “Generated charts for all difficulties. Choose 'Auto' to balance to your skill level”
+- BeatSaver: “Charts hand curated by the BeatSaver community”
+
+Keep those explanations on the headings. Give each button its own action tip on mouse hover or VR pointer focus. Hover never changes the selection.
+
+## Proposed copy
+
+- **AeroBeat · Auto:** “Automatically match this playlist’s AeroBeat difficulty to your skill.”
+- **AeroBeat · Hard:** “Set every song in this playlist to AeroBeat Hard.”
+- **BeatSaver · Expert+:** “Each song: BeatSaver Expert+ if available, otherwise AeroBeat Expert+.<br>
+  Incompatible settings pause only on BeatSaver songs.”
+
+Substitute the chosen level, including the plus sign, in both places. Use the existing shared tooltip, not a new permanent panel. Keep the selected level highlighted while another is hovered.
+
+## Behavior for approval
+
+- Keep the existing order and grid. Always offer AeroBeat Auto, Easy, Medium, Hard, Expert, Expert+ and BeatSaver Medium, Hard, Expert, Expert+. No disabled levels based on the playlist, mode or current chart inventory. Do not invent BeatSaver Auto or Easy. Preserve ordinary busy/input safety and account permissions.
+- Selecting a level clears earlier per-song chart and difficulty overrides. Preserve skips and unrelated edits. Auto uses the athlete’s AeroBeat difficulty. For BeatSaver, resolve each song independently at the exact requested level. If missing, use AeroBeat at that level, never a nearby BeatSaver chart. Keep the playlist preference even if no songs match. Preview’s song rows show what will play. Do not treat a transport failure as confirmed absence.
+- Keep the athlete’s original settings. Only a song actually using BeatSaver runs Flow without lane changes, knees or incompatible modifiers. On each AeroBeat song, including fallback, use the saved mode, turns, knees and modifiers subject to normal song support. Never overwrite saved settings with the temporary values.
+- Scope: playlist centre picker, not Radio (station) or the separate single-song edit. The latter shares the view but targets only one song. Keep that distinction; do not apply playlist wording there.
+
+## Mockups for discussion
+
+[Desktop · BeatSaver Expert+](chart-picker/desktop.png) and [VR · BeatSaver Expert+](chart-picker/vr.png) annotate existing Preview captures from `.review/grid81/icons-proof` (`settled/fixed-flat-difficulty.png` and `search/evidence/fixed-iwer-difficulty.png`). These are not new renders, goldens or evidence of installed behavior. The mouse and ray show focus; gold Auto remains selected until activation.
+
+## Review and next check
+
+After approval only: exercise a playlist with BeatSaver Expert+ present → missing → present. Verify actual provider, level and effective settings across both boundaries, then exit and check preferences. Repeat for zero matches, Auto and a fixed AeroBeat level. Check desktop and emulated Quest pointer tips for two lines or fewer without clipping or covering the target. Update the UI contract and athlete docs with implementation, not before.
+
+Research `765d695c-b9c6-4915-b2c5-24d68e50edbb` finished its read-only playback trace on older main. The Lead checked the integration branch above. Reviewer `1a4be076-9203-46ac-97be-88857f711152` checked both grids and copy. Revised both annotations to say “Each song”, show the longest BeatSaver tip in VR and move the reticle clear of the label. Fresh QA `f7f0d54d-4f54-49ca-9c47-d01cf1112d48` verified running, then finished with no actionable defects: both show 6 + 4 options, gold Auto, clear Expert+ focus and unobstructed two-line copy. Static review only; actual hover, stereo legibility and playback remain untested.
