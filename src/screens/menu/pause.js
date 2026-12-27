@@ -33,10 +33,11 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
     const small = Math.max(30, m.TEXT_MIN);
     const audioSize = s.channels.every(channel => widthOf(channel.label, small) <= audioLabelRoom) ? small : m.TEXT_MIN;
     const audioH = stackedAudio ? 32 + audioSize * 1.3 + m.TARGET_MIN : m.TARGET_MIN;
-    // Share the remaining height across four full-width actions and Exit.
+    // Share the remaining height across four full-width actions and Exit (the same button size when Next song is left out).
+    const actions = s.controls.nextSong ? 4 : 3;
     const controlH = phone ? Math.floor((h - firstRow - audioH - INNER - 6 * m.TARGET_GAP) / 5) : m.TARGET_MIN;
     const rowPitch = phone ? controlH + m.TARGET_GAP : Math.max(100, m.TARGET_MIN + m.TARGET_GAP);
-    const audioTop = firstRow + rowPitch * (phone ? 4 : 2);
+    const audioTop = firstRow + rowPitch * (phone ? actions : 2);
     const exitTop = phone ? h - INNER - controlH : Math.min(550, h - INNER - m.TARGET_MIN), divider = exitTop - m.TARGET_GAP;
     const start = 25, contentEnd = audioTop + audioH;
     const scroll = contentEnd > divider, viewportH = Math.max(m.TARGET_MIN, divider - start - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0));
@@ -186,7 +187,9 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
         // A button left alone in its row (Next song omitted) is centred, not left beside a gap.
         const alone = BUTTONS.filter(([other], j) => Math.floor(j / 2) === Math.floor(i / 2) && snapshot.controls[other]).length === 1;
         const x = m.phonePortrait || alone ? geo.x : geo.x + (i % 2 ? 1 : -1) * (geo.cellW + INNER) / 2;
-        control(action, name, icon, x, geo.firstRow + (m.phonePortrait ? i : Math.floor(i / 2)) * geo.rowPitch, actionW);
+        // Phone stacks the shown actions with no empty row.
+        const row = m.phonePortrait ? BUTTONS.slice(0, i).filter(([other]) => snapshot.controls[other]).length : Math.floor(i / 2);
+        control(action, name, icon, x, geo.firstRow + row * geo.rowPitch, actionW);
       });
       snapshot.channels.forEach((_, i) => {
         const x = geo.x + (i ? 1 : -1) * (geo.cellW + INNER) / 2;
