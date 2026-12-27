@@ -6373,28 +6373,35 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 for (const [phase, count] of [['loading', 1], ['ready', 1], ['queued', 2], ['error', 3]]) {
                   view.update({ ...betweenModel, phase });
                   const panel = get('between-panel'), progress = get('between-progress');
-                  assert.equal(panel.h, L.height - 2 * L.inset);
-                  assert.equal(panel.y - panel.h / 2, L.top + L.inset);
-                  assert.equal(panel.w, L.centre.w);
-                  assert.ok(!get('between-body-up') && !get('between-body-down'));
                   assert.ok(painted(progress).text.some(t => t.value === '73%'));
-                  const targets = view.parts.filter(p => p.target);
+                  const controls = () => view.parts.filter(p => p.target && !p.name.startsWith('between-body-'));
+                  const targets = controls();
                   assert.equal(targets.length, count);
-                  const v = progress.scrollViewports[0];
-                  let bottom = v.y + v.h;
-                  for (const p of targets) {
-                    assert.ok(!p.disabled && !p.hidden && p.h >= m.TARGET_MIN && p.w === v.w);
-                    assert.ok(p.y - p.h / 2 >= bottom + m.TARGET_GAP - .01);
-                    bottom = p.y + p.h / 2;
+                  if (w > h) {
+                    assert.equal(L.profile, 'desktop');
+                    assert.equal(panel.h, Math.min(650, L.centre.h));
+                    assert.equal(panel.w, Math.min(900, L.width - 2 * L.inset));
+                  } else {
+                    assert.equal(panel.h, L.height - 2 * L.inset);
+                    assert.equal(panel.y - panel.h / 2, L.top + L.inset);
+                    assert.equal(panel.w, L.centre.w);
+                    assert.ok(!get('between-body-up') && !get('between-body-down'));
+                    const v = progress.scrollViewports[0];
+                    let bottom = v.y + v.h;
+                    for (const p of targets) {
+                      assert.ok(!p.disabled && !p.hidden && p.h >= m.TARGET_MIN && p.w === v.w);
+                      assert.ok(p.y - p.h / 2 >= bottom + m.TARGET_GAP - .01);
+                      bottom = p.y + p.h / 2;
+                    }
+                    assert.ok(bottom <= L.bottom - L.inset);
                   }
-                  assert.ok(bottom <= L.bottom - L.inset);
                   // Rotate the mounted screen without another host snapshot, then restore it.
                   for (const [width, height] of [[h, w], [w, h]]) {
                     globalThis.innerWidth = width; globalThis.innerHeight = height;
                     window.dispatchEvent(new Event('resize'));
                     const frame = phone.layout, header = get('between-header');
                     assert.ok(!header.hidden && header.y - header.h / 2 >= frame.top + frame.inset, `${phase} header at ${width}x${height}`);
-                    const buttons = view.parts.filter(p => p.target);
+                    const buttons = controls();
                     assert.equal(buttons.length, count);
                     for (const p of buttons) {
                       assert.ok(!p.disabled && !p.hidden && p.y - p.h / 2 >= frame.top + frame.inset && p.y + p.h / 2 <= frame.bottom - frame.inset, `${p.name} at ${width}x${height}`);
