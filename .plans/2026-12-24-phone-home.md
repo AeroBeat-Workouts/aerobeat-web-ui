@@ -49,6 +49,11 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 11:55 AM ET update
+
+- signed27k `integration-CkWnUKbb.js` (Assembly f7b57d06f on b0716f9a0, UI b9398f4 = 9715929 restacked on escape27i): staged QA PASS on Chip slot 2, 11:37–11:51 AM ET (`phone-proof-driver/signed27k-qa.md`). Rotation 8/8 portrait start, 6/6 selectable landscape start incl. Uploads both ways (61rrp). Exact parity vs signed27j DKwLVpjO: desktop 17/17 and IWER 6/6 at 0 differing pixels. Fresh reviewer 769798ca GO. bb75 GO 11:54 AM ET.
+- Next: 81cf installs after its Guest/workout scoring. Then Chip `SERVED_PIN=CkWnUKbb bash /mnt/dsh-volume/p1yzv-35d5/signed-latest.sh /mnt/dsh-volume/aerobeat-chip-browser-2.lock` (Guest, silent, 4 sizes, Home/Search/Preview/Settings/Create + 412 rotation). Then tracker eubcd/imfk2/jyk26/ron54-latest and close eubcd, imfk2, jyk26, ron54, irbkq, 61rrp.
+
 ## Dec 27, 11:14 AM ET update
 
 - i1b00 + 15rmc installed: Latest `integration-ButtjGd2.js` (Assembly 552875a10 = 802c4bd92, UI 7332d18). Installed Guest Webcam check PASS on Chip slot 2, 11:08–11:11 AM ET, 0 page errors (`phone-proof-driver/installed-ButtjGd2-webcam/report.md`). Beads i1b00 and 15rmc closed; tracker escape-latest pass (rev 438324, 127/135 ever-proven).
