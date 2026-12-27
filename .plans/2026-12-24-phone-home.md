@@ -49,6 +49,10 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 12:19 AM ET update
+
+- o6sjr staged Results PASS (`phone-proof-driver/results08.md`, released 12:14:59 AM ET). The earlier zero-score result was a fixture issue. The still T-pose frame paused the song, and resume then ignores misses until the first hit. The canvas camera now lowers the arms after setup. Scored review 0/1, both phones swipe/rotate/Home pass, landscape uses desktop, desktop/IWER 0% vs base. The 320 review card scrolls inside its panel by design, with nothing cut. Sent to 81cf.
+
 ## Dec 26, 11:39 PM ET update
 
 - Installed Pause amcc4 (Latest BdGkNsI0) PASS on Chip: three sizes, controls, rotation, Resume, Exit → Results. Released 11:26:35 PM ET (`phone-proof-driver/installed-BdGkNsI0-pause/report.md`). Tracker 122/132.
