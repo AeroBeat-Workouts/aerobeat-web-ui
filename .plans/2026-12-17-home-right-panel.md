@@ -1,6 +1,35 @@
 # Home: refresh only Friends and Activity
 
-Ready for integration; Latest not authorized or tested · aerobeat-web-ui-mhny / #425 · session-1916e207-b959-47b5-9d19-a0b68fb43901 · Maximum safe integer rounds.
+In progress · aerobeat-web-ui-mhny / #425 · session-1916e207-b959-47b5-9d19-a0b68fb43901 · Maximum safe integer rounds · tracker `right`.
+
+Dec 27, 4:05 AM ET: bb75 assigned the isolated portrait correction on cbcabd2. Mobile owner notified. Next: reproduce in the menu validator, fix, compare the candidate with the existing phone video and desktop baseline on a named start, get fresh review and send to bb75. Keep desktop and VR identical. Record results here; no new controls or instructions. Latest UI Demo remains held.
+
+## Portrait diagnosis
+
+- **Exact observed failure:** Installed Game BAdnzpFk Guest: `activity: retained parts lost`, `friends: retained parts lost`. Progress faded and doubled twice. Workouts was offscreen. Desktop retained nine items over 346 frames and both non-social interiors stayed stable across 216 video frames.
+- **Expected behavior:** Only Community changes. Retain the page, scroll and workout targets.
+- **Execution path:** Selecting a new tab sets ui.community, invokes selectCommunity and calls install(current.model, true). Portrait forces buildBody(false), where phoneHome builds all sections. Reveal starts again and install removes the old body.
+- **Most likely root cause:** The single scrolling page also became one replacement unit. Stats IDs 37 → 59 → 81, show reset to zero within 32 ms in both directions. See Pico `.review/home1916/BAdnzpFk/phone-restart/` retention data and peak0/peak100 stills.
+- **Alternative hypotheses:** Host feed updates could also rebuild, but the tab handler alone requests it. Scroll drift is less likely: settled coordinates matched. Video compression cannot replace item identities.
+- **Why previous fixes failed:** The earlier mobile switcher did not share a page. Settled comparisons miss the half-second reveal.
+- **Unknowns:** Check changing feed heights and scroll bounds in the validator; confirm actual clipping in candidate video.
+- **Minimal reproduction:** Guest phone 412×810 DPR2, scroll to Community, tap Activity then Friends and watch Progress throughout.
+- **Proposed verification:** Assert retained identity immediately after selection without a host update, then after update. Inspect both transitions in video and check desktop parity.
+- **Recommended fix:** Keep one phone scroll owner and replace only its Community children, updating bounds without replaying other reveals.
+
+```text
+Problem: #425 portrait regression
+Observed symptom: Progress fades and doubles
+Root cause: portrait forces full replacement on tab selection
+Evidence: BAdnzpFk video and 381 phone samples
+Failed approaches: settled screens alone
+Corrective action: isolate Community ownership
+Verification test: no-host tab selection and real transition captures
+Related files/components: home.js, validate-menu-kit-api.js
+Remaining uncertainty: candidate clipping and parity
+```
+
+## Previous layout history
 
 1. Claimed and linked. Both neighboring Leads report no overlap. Base 90147e3.
 2. Done: e39f776 isolates Community ownership. The new identity check failed on the old desktop Home. The full validate-menu-kit-api.js suite now passes. No route or design changes.
