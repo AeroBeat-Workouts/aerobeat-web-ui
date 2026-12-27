@@ -49,6 +49,12 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 12:39 PM ET update
+
+- Four-row installed Guest pass on CkWnUKbb (Chip slot 2, 12:24–12:28 PM ET, 0 page errors): qa2xc and 8a2qr PASS at 412/320/850, beads closed. jm4r9 stopped on my driver (live catalog has no 30–45 min workouts; product sent a fresh query and showed "No workouts found"); driver fixed to 5–15 min and to accept the empty state. 6zlu0 Radio Stations is Pro-locked for Guest. Tracker rev 449542: 133/135.
+- bb75 (12:30 PM ET): rerun jm4r9, and run 6zlu0 signed in as Pro test account 3 (fallback 4) per Derrick's Dec 26 approval apr-e63991903b21: stdin only, never saved, signed out after; never admin/derrickbarra/accounts 1, 5, 6. Window after 81cf gijye/R3, then hand to 4e22.
+- Runner `phone-proof-driver/station-pro/window.py` (holds `.standing-pro-N.lock`, pipes the pair over ssh stdin) + `station-pro.mjs` (reuses 4a82's journey.mjs signInPro/signOutPro; blocks media and all non-GET except hosted login/token/revoke; verified sign-out in finally). Two read-only reviews; fixes applied for exit codes, auth-safe errors/screenshots, cleanup after paid-check failure, 429/503 checkpoints and real Preview control assertions.
+
 ## Dec 27, 12:15 PM ET update
 
 - Signed batch installed: Latest `integration-CkWnUKbb.js` (12:01 PM ET). Installed Guest check PASS on Chip slot 2, 12:09–12:12 PM ET, 4 sizes, 0 page errors (`phone-proof-driver/installed-CkWnUKbb-signed/report.md`). Two earlier tries failed only because my driver blocked api.beatsaver.com. Closed eubcd, imfk2, jyk26, ron54, irbkq, 61rrp. Tracker rev 446036: 131/135 ever-proven.
