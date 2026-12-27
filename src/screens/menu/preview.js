@@ -672,7 +672,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           // VR (gtj6w.3): every tip sits directly above its own control, so Seated does not anchor to the panel.
           hoverTip(kit, target, () => {
             const c = read();
-            if (c.kind === 'lane-changes' && !menu.xr?.active && menu.hands.tracking === true) return 'Available only in VR and AR';
+            if (c.kind === 'lane-changes' && !menu.xr?.active) return 'Available only in VR and AR';
             return [modifierTip(c), !view.station && ['lane-changes', 'knee-strikes'].includes(c.kind) && skippedTip,
               c.scoreLine].filter(Boolean).join('\n');
           }, isSeated(read()) && m.id !== 'vr'

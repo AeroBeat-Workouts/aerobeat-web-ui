@@ -5874,6 +5874,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               let valueFacts = freezeHome({ ...model, initialPanel: 'workout', modifiers: choices.map(([kind, id]) => ({ id, kind, label: id === 'opaque:seated/G?' ? 'Seated Mode' : kind ? 'HOST ignored title' : 'Opaque ordinary row', selected: true, disabled: false, locked: false, detail: kind === 'one-handed' ? 'Host hand detail' : 'MUST NOT PAINT SUBTEXT', reason: 'Host generic hover', hand: 'off', lane: 'off', options: ['off', '90', '360'].map(value => ({ value, disabled: false })), rate: 1 })) });
               try {
                 edge.update(valueFacts); if (profile === 'mobile') tap(get('preview-tab-workout'));
+                const laneHover = tip => profile === 'vr' ? `${tip} ${skipped}` : 'Available only in VR and AR';
                 for (const [kind, id, title, tip] of choices) {
                   let steps = 0, up = edge.parts.find(p => p.name === 'preview-workout-up'); while (up && !up.disabled) { assert.ok(steps++ < 160); tap(up); settle(); } const p = get(`preview-mod-${id}`); steps = 0; while (!wholeTarget(p)) { const down = get('preview-workout-down'); assert.ok(!down.disabled && steps++ < 160); tap(down); settle(); }
                   const art = edge.parts.find(q => q.name === `${p.name}-copy`) ?? p, painting = painted(art), text = painting.text;
@@ -5885,7 +5886,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     assert.ok(knob); assert.equal(knob.path[0].p[0], controlX + 12, 'Boolean ON knob shares centered compact control column');
                   }
                   assert.ok(text.map(t => t.value).join(' ').includes(title), `${profile}/${kind}: exact approved title`); assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.equal(text.filter(t => t.font.startsWith('400 ')).map(t => t.value).join(' '), '', 'No modifier has visible subtext');
-                  for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), ['lane-changes', 'knee-strikes'].includes(kind) ? `${tip} ${skipped}` : tip); p.target.hover = false; api.updateV2Common(scoped, .1);
+                  for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), kind === 'lane-changes' ? laneHover(tip) : kind === 'knee-strikes' ? `${tip} ${skipped}` : tip); p.target.hover = false; api.updateV2Common(scoped, .1);
                   if (kind === 'lane-changes') {
                     // xqm.31: source regression for the callback captured at registration,
                     // not actual browser/runtime proof or the returned record's mutable method.
@@ -5899,14 +5900,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                       for (const t of menu.hands.targets) t.hover = false;
                       p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1);
                       const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
-                      assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), `${tip} ${skipped}`, 'Disabled lane retains exact approved VR Only hover');
                       const wasTracking = menu.hands.tracking;
                       try {
-                        menu.hands.tracking = true;
-                        api.updateV2Common(scoped, .1);
-                        assert.equal(painted(hover).text.map(t => t.value).join(' '),
-                          menu.xr.active ? `${tip} ${skipped}` : 'Available only in VR and AR',
-                          'Webcam lane hover replaces all lines; active XR retains the option description');
+                        for (const tracked of [false, true]) {
+                          menu.hands.tracking = tracked;
+                          api.updateV2Common(scoped, .1);
+                          assert.ok(hover && !hover.hidden);
+                          assert.equal(painted(hover).text.map(t => t.value).join(' '), laneHover(tip),
+                            `${profile}/tracking=${tracked}: disabled lane hover depends only on presentation`);
+                        }
                       } finally { menu.hands.tracking = wasTracking; }
                       p.flash = 0; // Isolate each disabled press from prior enabled selection feedback.
                       const n = calls.length, uploaded = uploads.length, flash = p.flash, snapshot = JSON.stringify(disabledFacts);
@@ -5944,7 +5946,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     const old = edge.parts.slice(), targets = old.map(q => q.target); valueFacts = freezeHome({ ...valueFacts, modifiers: valueFacts.modifiers.map(c => c.id === id ? { ...c, [field]: values[i], locked: field === 'lane' && values[i] === '360' } : c) }); edge.update(valueFacts); assert.ok(old.every((q, j) => edge.parts[j] === q && q.target === targets[j]), 'Current-value publication retains every native target'); const art = edge.parts.find(q => q.name === `${p.name}-copy`) ?? p, text = painted(art).text;
                     const currentValue = text.find(t => field === 'rate' ? t.value.endsWith('×') : (field === 'hand' ? ['Off', 'Left', 'Right'] : ['Off', '90°', '360°']).includes(t.value));
                     assert.ok(currentValue); assert.equal(currentValue.align, 'center'); assert.equal(currentValue.x, art.w / 2, 'All current values, including locked360, retain permanent control center');
-                    if (field === 'hand' || field === 'lane') { const labels = field === 'hand' ? ['Off', 'Left', 'Right'] : ['Off', '90°', '360°'], states = text.filter(t => labels.includes(t.value)); assert.deepEqual(states.map(t => t.value), [labels[i]], 'One cycling row paints only the current host value'); for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), field === 'lane' ? `${tips[i]} ${skipped}` : tips[i]); p.target.hover = false; api.updateV2Common(scoped, .1); } else assert.deepEqual(text.filter(t => t.value.endsWith('×')).map(t => t.value), [`${values[i]}×`]);
+                    if (field === 'hand' || field === 'lane') { const labels = field === 'hand' ? ['Off', 'Left', 'Right'] : ['Off', '90°', '360°'], states = text.filter(t => labels.includes(t.value)); assert.deepEqual(states.map(t => t.value), [labels[i]], 'One cycling row paints only the current host value'); for (const t of menu.hands.targets) t.hover = false; p.show = p.want = 1; p.target.hover = p.target.live = true; api.updateV2Common(scoped, .1); const hover = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); assert.ok(hover && !hover.hidden); assert.equal(painted(hover).text.map(t => t.value).join(' '), field === 'lane' ? laneHover(tips[i]) : tips[i]); p.target.hover = false; api.updateV2Common(scoped, .1); } else assert.deepEqual(text.filter(t => t.value.endsWith('×')).map(t => t.value), [`${values[i]}×`]);
                     let start = uploads.length; edge.update(freezeHome({ ...valueFacts, modifiers: valueFacts.modifiers.map(c => ({ ...c })) })); assert.equal(uploads.length, start, 'Identical value snapshot uploads ZERO'); const n = calls.length, before = JSON.stringify(valueFacts); start = uploads.length; tap(p); assert.deepEqual(calls.at(-1), [key, id, values[(i + 1) % values.length], p, 'ray']); assert.equal(calls.length, n + 1); assert.equal(uploads.length, start); assert.equal(JSON.stringify(valueFacts), before);
                     for (const [flag, value] of [['show', .95], ['want', 0], ['hidden', true], ['disabled', true], ['removing', true], ['alive', false]]) { const previous = p[flag], n = calls.length; p[flag] = value; p.target.onSelect('ray'); p[flag] = previous; assert.equal(calls.length, n, 'Native value intent guard'); } const disabled = p.target.disabled, nGuard = calls.length; p.target.disabled = true; p.target.onSelect('ray'); p.target.disabled = disabled; assert.equal(calls.length, nGuard);
                   }
