@@ -51,6 +51,8 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 
 ## Dec 27, 1:14 AM ET update
 
+- 1:41 AM ET: final-base recheck between09 BqhjFLvq vs DIytTyfU (game 50a4d08fe) PASS. 28/28 phone images fully painted, 5/5 per build per phone and desktop, IWER 4/4 first try, desktop diff up to 0.072%, XR 0%. Cleared to 81cf for install (`phone-proof-driver/between09.md`).
+
 - uvabp staged Between oENrkqDl (UI 034e03d via d46bb5d) vs BVPO-alN: PASS (`phone-proof-driver/between08.md`). All 14 phone images fully painted after rotate/restore. Phones and desktop 5/5. Desktop diffs 0/0/0.045%. IWER 4/4 and 0% after three intermittent setup-vr stalls; base and candidate passed back to back, and the setup code is byte-identical. Sent to 81cf. Next: escape26 restage with 6ef322cd2.
 
 ## Dec 27, 12:19 AM ET update
