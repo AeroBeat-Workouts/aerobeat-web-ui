@@ -49,9 +49,9 @@ function buildPlaying(kit, menu, model, actions) {
   const before = new Set(kit.items), parts = [];
   const blocked = () => state.busy !== false || state.disabled !== false || state.pause.enabled !== true || state.pause.disabled !== false || !actions.pause
     || typeof state.playlistId !== 'string' || !state.playlistId || typeof state.songId !== 'string' || !state.songId;
-  function text(g, line, x, y, size, width, color = secondary, weight = 700) {
+  function text(g, line, x, y, size, width, color = secondary, weight = 700, score = false) {
     if (line == null) return;
-    fitText(g, line, x, y, { size, max: width, weight, align: 'center', color });
+    fitText(g, line, x, y, { size, max: width, weight, align: 'center', color, score });
   }
   // Quantize the pulse so duplicate display updates don't upload the plate again.
   function pulse(snapshot) {
@@ -67,16 +67,16 @@ function buildPlaying(kit, menu, model, actions) {
       .forEach((color, i) => ink.addColorStop(i / 6, color));
     return ink;
   }
-  function feverText(g, line, x, y, size, width, color, intensity, span, weight = 700) {
-    if (intensity < 1) text(g, line, x, y, size, width, color, weight);
+  function feverText(g, line, x, y, size, width, color, intensity, span, weight = 700, score = false) {
+    if (intensity < 1) text(g, line, x, y, size, width, color, weight, score);
     if (!intensity) return;
     g.save(); g.globalAlpha = intensity;
-    text(g, line, x, y, size, width, rainbow(g, x, Math.min(width, span)), weight);
+    text(g, line, x, y, size, width, rainbow(g, x, Math.min(width, span)), weight, score);
     g.restore();
   }
   function drawScore(g, W) {
     text(g, state.scoreLabel, W / 2, 57, meta, W - 48);
-    feverText(g, state.score, W / 2, 157, 96 + pulse(state), W - 48, palette.text, fever(state), (state.score?.length ?? 1) * 54);
+    feverText(g, state.score, W / 2, 157, 96 + pulse(state), W - 48, palette.text, fever(state), (state.score?.length ?? 1) * 54, 700, true);
     const stat = (x, label, value) => {
       text(g, label, x, 212, meta, W / 2 - 26);
       text(g, value, x, 282, 60, W / 2 - 26, palette.highlight);

@@ -138,7 +138,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
           rr(g, bx, 15, badgeW, 42, 21); g.fillStyle = palette.cta; g.fill();
           T(g, snapshot.pausedLabel, bx + badgeW / 2, 45, { size: min, align: 'center', color: palette.ctaText, max: badgeW - 24 });
         }
-        if (snapshot.score != null) text(g, snapshot.score, W - left, 47, { size: m.H3, align: 'right', max: scoreW });
+        if (snapshot.score != null) text(g, snapshot.score, W - left, 47, { size: m.H3, align: 'right', max: scoreW, score: true });
       }, () => [snapshot.playlist.name, snapshot.pausedLabel, snapshot.score]);
       plate('pause-song', geo.x, 95, geo.w - INNER * 2, geo.songH, (g, W, H) => {
         const s = snapshot.song, rightW = geo.stackedSong ? 0 : 230;

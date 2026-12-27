@@ -116,7 +116,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       tx(g, known(a.handle), 124, 52, { size: BODY, max: W - 148 });
       tx(g, known(a.tierLabel), 124, 88, { weight: 400, color: palette.mutedText, max: W - 148 });
       tx(g, `Friend code ${known(a.friendCode)}`, PAD, 128, { weight: 400, max: W - PAD * 2 });
-      tx(g, `Athlete score ${known(a.scoreLabel)}`, PAD, 158, { max: W - PAD * 2 });
+      tx(g, `Athlete score ${known(a.scoreLabel)}`, PAD, 158, { max: W - PAD * 2, score: true });
     }, undefined, snapshot.account.icon ? null : 'cardFill'), () => { const a = snapshot.account; return [a.handle, a.initial, a.tierLabel, a.friendCode, a.scoreLabel, a.avatar, a.icon]; }) };
     const progress = { h: () => 330, make(x, y, w, h) {
       const it = card('account-progress', x, y, w, h, (g, W) => {

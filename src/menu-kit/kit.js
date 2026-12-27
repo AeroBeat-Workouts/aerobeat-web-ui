@@ -2,6 +2,7 @@
 // Canvas/PlayCanvas menu primitives. Coordinates are design px on the 1600x1000
 // frame; depth is metres from the eye. Theme shaders and meshes remain host-owned.
 import { FS_GLASS_TINT, FS_TEX, VS, sphereMesh, torusMesh, roundedBox, C, FONT, assertMenuThemeBound } from './theme-bindings.js';
+import { fitScore } from './score-format.js';
 import { SOFT, palette, fillPanel } from './palette.js';
 import { VIDEO_PANEL, VIDEO_PANEL_FS, bindVideoPanel } from './video-panel.js';
 import { COVER_FACE, coverLayer, packCoverInk } from './cover-texture.js';
@@ -39,13 +40,13 @@ export function makeCanvas(w, h, draw, S = 2, previous = null) {
 }
 export const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); };
 /** Text in the bound font; returns its width. Ellipsises past max. */
-export function T(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, weight = 700, color = C.ink, align = 'left', max = 9999, font = FONT, role, inkCenter = false, onBounds } = {}) {
+export function T(g, s, x, y, { size = TEXT_BOX.current?.metrics?.BODY ?? BODY, weight = 700, color = C.ink, align = 'left', max = 9999, font = FONT, role, inkCenter = false, score = false, onBounds } = {}) {
   g.save();
   g.font = textFont({ size, weight, font, role });
   const shear = role ? Math.tan(BRAND_TYPOGRAPHY[role].skewDegrees * Math.PI / 180) : 0;
   const inkPad = Math.abs(shear) * size;
   const limit = Math.max(0, max - inkPad);
-  let t = String(s);
+  let t = score ? fitScore(g, String(s), limit) : String(s);
   const full = g.measureText(t).width + inkPad;
   if (full > max) { while (t.length > 1 && g.measureText(t + '…').width > limit) t = t.slice(0, -1); t += '…'; }
   g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = color;

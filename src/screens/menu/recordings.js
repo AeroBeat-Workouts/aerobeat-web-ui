@@ -1,5 +1,6 @@
 // @ts-check
 // Saved/Playback BODY only. The host supplies all facts, frames and outcomes.
+import { fitScore } from '../../menu-kit/score-format.js';
 import { part, T, FONT, rr, palette, strokeWidth, disableTarget, movingPart,
   scrollMotion, attachScrollTicker, homeV2Chevron, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 const PAD = 24, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -14,6 +15,11 @@ export function createRecordingsScreen({ kit, menu = kit.menu }, { model, action
   const panes = { library: model.initialLibraryPanel ?? 'summary', playback: model.initialPlaybackPanel ?? 'watch' };
   const groups = { library: [['slots', 'Slots'], ['summary', 'Summary'], ['manage', 'Manage']], playback: [['info', 'Info'], ['watch', 'Watch'], ['moments', 'Moments']] };
   const globallyBlocked = s => s.capability !== 'available' || s.disabled || s.status !== 'ready';
+  function scoreLabel(value, width, size) {
+    if (value == null) return value;
+    measure.font = `400 ${size}px ${FONT}`;
+    return fitScore(measure, value, width);
+  }
   function wrap(value, width, size, weight) {
     if (value == null || value === '') return [];
     measure.font = `${weight} ${size}px ${FONT}`;
@@ -76,7 +82,7 @@ export function createRecordingsScreen({ kit, menu = kit.menu }, { model, action
           const stage = !narrow && inner >= 650, left = stage ? 288 : 0, room = inner - left;
           const lines = [], start = y; let end = 0;
           const append = (v, size, color = palette.text) => { const laid = copy(v, room, size, 400, color, left, end); lines.push(...laid.lines); end = laid.h + 16; };
-          append(selected.scoreLabel, m.BODY, palette.highlight);
+          append(scoreLabel(selected.scoreLabel, room, m.BODY), m.BODY, palette.highlight);
           selected.feedback.forEach(f => { append(f.label, m.BODY); append(f.ratingLabel, m.TEXT_MIN, palette.mutedText); });
           nodes.push({ key: 'feedback', kind: 'text', top: start, h: Math.max(1, end, stage ? 240 : 0), lines, frame: stage, frameW: 260, frameH: 240 }); y += Math.max(end, stage ? 240 : 0) + gap;
           buttons('watch', [detailAction('openPlayback', 'Watch recording', selected.watchDisabled, [], true)], true);
@@ -94,7 +100,7 @@ export function createRecordingsScreen({ kit, menu = kit.menu }, { model, action
         text('title', selected?.title ?? s.emptyTitle, m.BODY, 700);
         text('detail', selected?.detail ?? s.emptyDetail, m.TEXT_MIN, 400, palette.mutedText);
         text('views', selected?.viewsLabel, m.TEXT_MIN, 400, palette.mutedText);
-        text('score', selected?.scoreLabel, m.BODY, 400, palette.highlight);
+        text('score', scoreLabel(selected?.scoreLabel, inner, m.BODY), m.BODY, 400, palette.highlight);
         buttons('saved', [read('changeTab', ['library'], 'All saved')], true);
       } else if (col.key === 'watch') {
         text('heading', selected?.title ?? 'Nothing to play', m.H2, 700);
