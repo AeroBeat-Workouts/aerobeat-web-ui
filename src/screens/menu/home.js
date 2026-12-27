@@ -264,11 +264,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             const value = read(), max = w - 12;
             const display = Number.isFinite(value) && value >= 0 ? format(value) : '—';
             text(g, label, w / 2, h * .32, { size: TEXT_MIN, color: palette.mutedText, align: 'center', max });
-            text(g, display, w / 2, h * .78, { size: fitSize(display, max, H2), align: 'center', max, score: field === 'points' });
+            text(g, display, w / 2, h * .78, { size: fitSize(display, max, H2), align: 'center', max });
           } }), () => [read()]);
       }
       stat('LEVEL', 'level', 0, 0);
-      stat('POINTS', 'points', 1, 0, n => n.toLocaleString('en-US'));
+      stat('POINTS', 'points', 1, 0);
       stat('TIME', 'lifetimeWorkoutMinutes', 0, 1, workoutTime);
       stat('CALORIES', 'lifetimeEstimatedCalories', 1, 1, n => Math.round(n).toLocaleString('en-US'));
       statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress, undefined, phone ? { ...plate, depth: 1.75 } : {}),

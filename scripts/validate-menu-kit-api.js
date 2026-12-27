@@ -2467,7 +2467,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         progressHome.update({ ...homeModel, progress: { ...homeModel.progress, level: 1, points: 1400000,
           lifetimeEstimatedCalories: 5123.75, lifetimeWorkoutMinutes: 269.2 } });
         assert.deepEqual(labels(level), ['LEVEL', '1']);
-        assert.deepEqual(labels(points), ['POINTS', '1,400,000']);
+        assert.deepEqual(labels(points), ['POINTS', '1.4m']);
         assert.deepEqual(labels(calories), ['CALORIES', '5,124']);
         assert.deepEqual(labels(time), ['TIME', '4h:29m']);
         assert.ok(level.x === time.x && points.x === calories.x && level.x < points.x && level.y < time.y);
