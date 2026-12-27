@@ -4,6 +4,12 @@
 
 Offline fixture coder 52c93527-c36c-46bb-949e-94dcb0076c56 verified running then completed fixture.cjs and silent.gz in /tmp/preview1916/mixed495. The worker exercised client import. Owner checked the Expert+ package responses: First Light [5] returned 200, Second Wind [4] returned 404. Owner prepared check.cjs for the named start. Use Flow, 90° lanes and no knees. Verify native lane restoration and both song completions, not just package requests. Fixture checks alone are not playback proof. The lane control requires active XR (Assembly app.js:1890), so run mixed playback in IWER, not Mouse. The driver now samples the live gameplay session between 6 and 11 seconds on each song. Expect Flow facing forward on First Light and Flow turned 30° on Second Wind. Keep both native records and completion results. Dec 27, 12:39 AM ET: 81cf cleared Spark B slot 2. Started the private BVQxED3W run at load 9.60 with one browser inside an 8 GiB scope and D-Bus unset. Desktop reached Preview with the expected UI and Assembly revisions. Finish desktop, IWER, phone and mixed playback before reusing the slot for #2244. These are local-build checks, not installed evidence.
 
+## Current check — Dec 27, 12:43 AM ET
+
+Private BVQxED3W: phone taps selected BeatSaver Expert+ then AeroBeat Hard. Both desktop and IWER reached the two headings and three sampled levels. Expert+ showed its tip but no cyan focus. Desktop comparison by cc53911b: 0 of 15,903 button pixels changed; the tip covered Medium and Hard. UI owner c6db17d3 is correcting focus and placement. Repeat fidelity on the corrected build.
+
+The driver timed out on desktop lanes and IWER knees. Scroll to fully visible controls on retry. First Light played with selectedVariant.mode = flow at 6.08 seconds, no authored turns. The driver incorrectly asserted session.mode and stopped before Second Wind. Corrected the assertion. The scope exited cleanly. Retry stopped before launch at load 21.68 (limit 14). Asked 81cf for clearance to retry mixed playback then #2244. Neither restoration nor release is proven.
+
 ## UI Fidelity
 
 ```yaml
