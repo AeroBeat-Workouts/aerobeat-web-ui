@@ -1,12 +1,12 @@
 # Home: refresh only Friends and Activity
 
-In progress · aerobeat-web-ui-mhny / #425 · session-1916e207-b959-47b5-9d19-a0b68fb43901 · Maximum safe integer rounds · tracker `right`.
+Closed Dec 27, 4:58 AM ET by coordinator decision · aerobeat-web-ui-mhny / #425 · session-1916e207-b959-47b5-9d19-a0b68fb43901 · Maximum safe integer rounds · tracker `right`.
 
 Dec 27, 4:05 AM ET: bb75 assigned the isolated portrait correction on cbcabd2. Mobile owner notified. Source fix eae6815 pushed. The new portrait case failed before any host update on cbcabd2. The full menu validator now passes both switches at a shared valid offset. If the new feed is shorter than the current scroll position, the page still clamps to its bottom. At 4:24 AM ET bb75 approved integration. Publisher 81cf assigned the staged center comparison to 1916 at 4:35 AM ET. PASS: staged DzUbiRsC, served from an isolated local copy with real Guest daily data, matched Grand Prix Sprint on installed BAdnzpFk. All three desktop states had zero differing RGB channels out of 1,059,480 in the 654×540 center at (396,170). Nine items retained through 185 + 183 samples, both destinations reached. Evidence: Pico `.review/home1916/DzUbiRsC/{metrics.log,desktop-run/desktop}`. B2 returned and result sent to publisher. Staged settled comparisons also matched all 15 regions across the three states.
 
 ## Installed Latest Game · Dec 27, 4:51 AM ET
 
-PASS on DzUbiRsC. Guest switched Friends → Activity → Friends. Phone retained three items over 194 + 194 samples. Progress had zero pixels above the change threshold at peak in the last 207 video frames, down from 9,356 and 9,351. Desktop retained nine items over 172 + 175 samples. Goal and daily interiors stayed stable while Community changed. No invalid samples on either viewport. See Pico `.review/home1916/installed-DzUbiRsC/{comparison.log,phone-run/phone,desktop-run/desktop}`. B2 returned. No new controls or instructions. Next: 1916 checks Latest UI Demo only after Derrick lifts the hold and a slot is assigned. No VR rerun.
+PASS on DzUbiRsC. Guest switched Friends → Activity → Friends. Phone retained three items over 194 + 194 samples. Progress had zero pixels above the change threshold at peak in the last 207 video frames, down from 9,356 and 9,351. Desktop retained nine items over 172 + 175 samples. Goal and daily interiors stayed stable while Community changed. No invalid samples on either viewport. See Pico `.review/home1916/installed-DzUbiRsC/{comparison.log,phone-run/phone,desktop-run/desktop}`. B2 returned. No new controls or instructions. Coordinator accepted Game evidence. Latest UI Demo remains held and was not rerun. No VR rerun.
 
 ## Private candidate, Dec 27, 4:22 AM ET
 
