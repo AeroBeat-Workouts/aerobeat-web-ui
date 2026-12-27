@@ -49,6 +49,10 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 1:14 AM ET update
+
+- uvabp staged Between oENrkqDl (UI 034e03d via d46bb5d) vs BVPO-alN: PASS (`phone-proof-driver/between08.md`). All 14 phone images fully painted after rotate/restore. Phones and desktop 5/5. Desktop diffs 0/0/0.045%. IWER 4/4 and 0% after three intermittent setup-vr stalls; base and candidate passed back to back, and the setup code is byte-identical. Sent to 81cf. Next: escape26 restage with 6ef322cd2.
+
 ## Dec 27, 12:19 AM ET update
 
 - o6sjr staged Results PASS (`phone-proof-driver/results08.md`, released 12:14:59 AM ET). The earlier zero-score result was a fixture issue. The still T-pose frame paused the song, and resume then ignores misses until the first hit. The canvas camera now lowers the arms after setup. Scored review 0/1, both phones swipe/rotate/Home pass, landscape uses desktop, desktop/IWER 0% vs base. The 320 review card scrolls inside its panel by design, with nothing cut. Sent to 81cf.
