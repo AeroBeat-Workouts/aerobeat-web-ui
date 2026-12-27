@@ -51,6 +51,8 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 
 ## Dec 27, 2:05 AM ET update
 
+- 2:15 AM ET: installed Results o6sjr on Latest BwCRAppR PASS 22/22 (`phone-proof-driver/installed-BwCRAppR-results/report.md`, released 2:14:11 AM ET). o6sjr closed. Tracker 124/132. Next: staged escape27c RC-z4z9_ vs picker27 yjjnIT8R (i1b00 + 15rmc), worker 45b05fa8, report escape02.md. Then visuals go to bb75.
+
 - Installed Between uvabp on Latest BqhjFLvq PASS: 3/3 viewports, 15/15 assertions, ocean clear, Retry/Skip/Cancel work (`phone-proof-driver/installed-BqhjFLvq-between/report.md`, released 2:03:39 AM ET). uvabp closed. Tracker 123/132.
 - Staged Results o6sjr results09 BwCRAppR vs BqhjFLvq PASS: 8/8 runs, 36/36 assertions (`results09.md`). Awaiting install.
 
