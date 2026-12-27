@@ -49,6 +49,10 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 8:42 AM ET update
+
+- irbkq02 exact-RGB PASS on Spark B, 8:33–8:41 AM ET (`phone-proof-driver/irbkq02.md`). 0 differing product pixels in 17/17 desktop and 6/6 IWER pairs. The only exclusion is the version pill; Handle suggestions were pinned. Late XR frames were retaken in-window. Filed `aerobeat-web-assembly-61rrp` (P3): Uploads list not restored in portrait after landscape. signed27j ready for bb75 GO and install.
+
 ## Dec 27, 8:08 AM ET update
 
 - irbkq01 staged on Spark B, 7:34–8:05 AM ET: DKwLVpjO (008b502aa + 6f88791) kept 14/14 selections across rotation, vs 2/14 on base v7Xe7s0u. 96/96 layout probes passed. Desktop drift is only the build label (0.0757%), plus generated Handle names (0.568%). IWER panels are 0% except Handle suggestions (0.972%); 3 were captured after the window. `phone-proof-driver/irbkq01.md`. Sent to 81cf.
