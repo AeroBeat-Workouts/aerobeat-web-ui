@@ -49,6 +49,10 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 27, 4:43 AM ET update
+
+- signed05 PARTIAL on Chip slot 2, released 4:41:26 AM ET (`phone-proof-driver/signed05.md`). Candidate signed27i v7Xe7s0u: layout follows rotation in both directions for every screen, including landscape mount → full-height phone. Privacy, SMS, download, delete, birthday, handle, rights, age notice, friends list and multiplayer keep their state. Requests, popup, Achievements Earned, Icon pane, Uploads/Upload and Home-friends scroll reset on rotation. Likely cause, unproven: the host remounts the route via showRound5 on flat reframe; only Friends updates in place. Base counterfactual and desktop/IWER parity not run. Asked 81cf for a ~10 min base-only slot.
+
 ## Dec 27, 3:51 AM ET update
 
 - 3:59 AM ET: upload test fix, Assembly `phone/upload-landscape-desktop` `9c63b4fe8` on 81cf's 3e4caaf01, test-only. Landscape upload is desktop. Added coverage for mounting in landscape then rotating to portrait, and for keyboard plus rotation. 8/8 against UI 22efc44; the original gives 81cf's failures. upload-v2 already reflows on any resize. Sent to 81cf.
