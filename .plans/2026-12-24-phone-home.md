@@ -49,6 +49,17 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - 6:42 PM ET: reviewer `765ba440` gave GO (`review-g3w1d.md`), then bb75 GO. Handed to 81cf as its own Latest step ahead of the signed batch. 81cf restacks it on `02c38c5` and adds a banner-only CSS tweak at 568×320. Next: my Guest landscape check on Latest, close `g3w1d`, then Derrick checks readability on his phone.
 - 7:06 PM ET: on Latest `integration-IGMY8Qe5.js` (`c6a9c0a5` + `59615bc1`). My Guest check passed 4/4 with 0 page errors. 850×390 and 568×320 show desktop, portrait shows phone, rotation switches, and 81cf's banner is clear of Home. Chip slot 2 released 7:06:18 PM ET. `g3w1d` closed. Waiting for Derrick's verdict on his phone.
 
+## Dec 26, 8:13 PM ET update
+
+- `osmru` code is `5fa96d05` (tree `8c44cc7c`) on `b7825459`.
+  - Compact applies when the center panel's aspect ratio is ≥1.4 and it's under 300 CSS px tall, or ≥2 between 300 and 480 px. That is compact at 568×320–1800×730 and normal at 1280×720 and up.
+  - Validator passes; tests 7/7.
+  - Worker `869c6040-2124-46da-9585-f8eaf0892e18` is building, then waits for a slot (`osmru01.md`). I asked 81cf to put the browser run after the Account release.
+- `h5phi` offline A/B: 6/6, including the gijye check that bottom controls are reachable (`account03.md`; slot released 8:11:04 PM ET). Holding for 81cf's installed Account check.
+- New `8yi8t` (Derrick 8:12 PM ET): show compact score values (12.5k/2.24M/1.2B) only when the full number would not fit.
+  - One shared helper. Blocked by `osmru` for GO and slot order.
+  - Coder `f67896eb-815d-490a-95b7-2120baf18641` on `phone/8yi8t-compact-scores` off `b7825459`.
+
 ## osmru Home compact roulette — Dec 26, 8:07 PM ET
 
 Derrick at 8:05 PM ET, via bb75: sideways phone is largely acceptable. But on a phone in landscape, Home's center panel is wide and short, so the featured cover plus the roulette don't work visually. He wants a pure roulette of large covers with no chevrons when the center panel is wide and short.
