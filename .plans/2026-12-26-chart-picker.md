@@ -1,6 +1,8 @@
 # Playlist difficulty — one choice, resolved per song
 
-**Dec 27, 1:59 AM ET — fresh reviewer GO with follow-ups.** bb75 sent GO to publisher 81cf. Owner 1916 verifies Latest on an assigned slot after installation, including a real mixed playlist if Guest permits. No installed claim.
+**Dec 27, 2:09 AM ET — staged replay awaiting a new start.** Owner 1916. Publisher 81cf staged yjjnIT8R (2254074ea + cc61e9c), SHA-256 902fc5fa9a6b3eb0143a444d3fb72742e711662ca04239557000c90825fdbbb5. Spark B load 15.17 exceeded the <14 start limit. No browser started. Scope inactive, scratch removed and B2 returned. Evidence: Pico `.review/picker1916/yjjnIT8R/run.log`. Requested new start 1a427ddd. Repeat offline mixed playback with Results after seven seconds (#497 / 77kz), desktop Hard, IWER and phone. Return slot before separate installed Guest verification. Steward mirrored heading polish as #498 / btwx.
+
+**History · Dec 27, 1:59 AM ET — fresh reviewer GO with follow-ups.** bb75 sent GO to publisher 81cf. Owner 1916 verifies Latest on an assigned slot after installation, including a real mixed playlist if Guest permits. No installed claim.
 
 Reviewer dd775620 checked both source diffs, screenshots, traces and comparison sets. All six private checks passed. Lead inspected both composites and reports under `.ui-fidelity/evidence/D0mE-WRG/{desktop,vr}`. Gold Auto, cyan focus, grids and approved level tips are visible. Desktop tip clears the last row and Back by 7 and 8 px. Desktop 12.6096% above RGB threshold 12; VR 26.8610% unequal pixels. Different advisory metrics, not pixel parity. Original capture environment parity unknown.
 
