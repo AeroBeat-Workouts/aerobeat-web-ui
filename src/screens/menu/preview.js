@@ -383,16 +383,15 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             // VR clears the whole panel. The last desktop row has a 72px slot before Back.
             const placement = m.id === 'vr' ? { anchor: picker, width: 1000, gap: 8 }
               : narrow ? { width: Math.min(520, W) }
-              : provider === 'beatsaver' && level >= 4 ? { width: 716, side: 'below', gap: 6, paddingY: 5 }
-              : { width: 680 };
+              : { anchor: back, width: 716, side: 'above', gap: 8, paddingY: 5 };
             hoverTip(kit, option, playlistDifficultyTip(provider, level), { ...placement, focusOutline: true });
           }
           return option;
         })});
       }
       // Native floors and gaps take priority over squeezing all rows into a short panel.
+      const back = plate('difficulty-back',x,bottom-24-h/2,W,h,(g,W,H)=>{rowBackground(g,W,H);text(g,'Back',W/2,H/2+BODY*.36,{size:BODY,align:'center'});},(p,input)=>selectPresentation({overlay:null},p,input));
       list('preview-difficulty-options',x,w,top+78,specs,h,'difficulty',{bottom:bottom-h-gap});
-      plate('difficulty-back',x,bottom-24-h/2,W,h,(g,W,H)=>{rowBackground(g,W,H);text(g,'Back',W/2,H/2+BODY*.36,{size:BODY,align:'center'});},(p,input)=>selectPresentation({overlay:null},p,input));
     }
     function theme(x, y, W, H) {
       const it = plate('preview-theme', x, y, W, H, (g, W, H) => {
