@@ -59,6 +59,9 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 - One finding: the phone title's first letter sits faded at the panel edge, caused by k0lc8's inset 24. It was already present before the port. Filed `3wh97`.
 - bb75 chose to fix it before install. One-line fix `b7825459`: header inset 40 everywhere. Validator passes, UI tests 7/7. Fresh reviewer `66f5d0a0-5d50-4ca7-a745-7637926f851b` is running.
 - Next: 81cf restages, I rerun the Welcome check, bb75 GO, close `3wh97`.
+- 7:47 PM ET: fresh reviewer `66f5d0a0` GO (`review-3wh97.md`). 81cf staged welcome26c `DBT6XUhu`; worker `2cafe642` checked it against panel26 (`welcome03.md`; slot released 7:44:58 PM ET). The title paints at panel+40, the first-letter crops match the baseline, and the other checks are as before.
+  - bb75 gave GO, and 81cf is installing. The Latest Guest runner is ready on Chip: `SERVED_PIN=<id> bash welcome-latest.sh <slot lock>`.
+  - Then close `k0lc8` and `3wh97`.
 
 ## Freeze — Dec 26, 3:30 PM ET
 
