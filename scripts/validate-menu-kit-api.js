@@ -7291,6 +7291,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.ok(header.filter(t => t.font.startsWith('400 ')).every(t => t.color === (profile === 'vr' ? api.palette.text : api.palette.mutedText)), 'F2 Setup VR subtitle uses readable primary ink; non-VR muted ink unchanged');
                 assert.equal(header[0].y, 62 + (titleSize - m.H3) * .95, 'F2 header baseline keeps enlarged title ink inside native viewport');
                 copy(find('setup-header'), source.title + (source.subtitle ?? ''));
+                if (source.view === 'input' && source.choices.length) {
+                  const heading = find('setup-header'), first = copyPart(`setup-${source.choices[0].id}`);
+                  const gap = first.y - first.h / 2 - (heading.y + heading.h / 2);
+                  assert.ok(Math.abs(gap - m.TARGET_GAP) < .01, `${profile}: first input row follows the wrapped heading by one gap`);
+                }
                 for (const [name, value] of source.view === 'input' ? source.choices.map(choice => [`setup-${choice.id}`, choice]) : source.view === 'vr' ? [['enter-vr', source.entry]] : []) {
                   const p = copyPart(name), text = paint(p).text; copy(p, value.label + (value.detail ?? ''));
                   assert.ok(text.filter(t => t.font.startsWith('700 ')).every(t => t.size === labelSize), 'Setup choice/entry H2 labels across profiles');
