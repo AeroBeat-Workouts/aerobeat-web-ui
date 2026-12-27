@@ -6337,11 +6337,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     assert.equal(L.profile, 'desktop');
                     assert.equal(panel.h, Math.min(650, L.centre.h));
                     assert.equal(panel.w, Math.min(900, L.width - 2 * L.inset));
+                    assert.equal(panel.depth, 1.8);
                   } else {
                     assert.equal(panel.h, L.height - 2 * L.inset);
                     assert.equal(panel.y - panel.h / 2, L.top + L.inset);
                     assert.equal(panel.w, L.centre.w);
                     assert.ok(!get('between-body-up') && !get('between-body-down'));
+                    // Like Pause: at menu depth the ocean crossed the full-height backing and footer.
+                    assert.ok(view.parts.every(p => p.depth > 0 && p.depth * 810 < 1.8 * 666), `${phase} depth at ${w}x${h}`);
+                    assert.ok(get('between-exit').depth < panel.depth);
                     const v = progress.scrollViewports[0];
                     let bottom = v.y + v.h;
                     for (const p of targets) {
@@ -6362,6 +6366,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     for (const p of buttons) {
                       assert.ok(!p.disabled && !p.hidden && p.y - p.h / 2 >= frame.top + frame.inset && p.y + p.h / 2 <= frame.bottom - frame.inset, `${p.name} at ${width}x${height}`);
                     }
+                    // Remounted at the new profile: forward only while portrait.
+                    assert.equal(get('between-panel').depth, width < height ? 1.8 * .75 : 1.8, `${phase} panel depth at ${width}x${height}`);
                   }
                 }
                 view.remove();
