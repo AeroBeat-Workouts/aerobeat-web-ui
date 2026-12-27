@@ -51,6 +51,8 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 
 ## Dec 27, 3:51 AM ET update
 
+- 3:59 AM ET: upload test fix, Assembly `phone/upload-landscape-desktop` `9c63b4fe8` on 81cf's 3e4caaf01, test-only. Landscape upload is desktop. Added coverage for mounting in landscape then rotating to portrait, and for keyboard plus rotation. 8/8 against UI 22efc44; the original gives 81cf's failures. upload-v2 already reflows on any resize. Sent to 81cf.
+
 - 81cf asked me to fix the signed UI validator failure on d19695e ("settings-achievements bottom at 810x412"). The assertions still expected the phone body in landscape, which is now desktop. There was also a real gap: 13 signed screens rebuilt on resize only when mounted in portrait (same bug as uvabp 3927969). Fix: UI `phone/signed-rotation-desktop` `22efc44` (ungate resize unless XR, icon-selector refreshes its metrics). The validator now checks landscape as desktop and keeps the portrait checks. It passes, and fails without the source fix. Sent to 81cf to replay; not deployed.
 
 ## Dec 27, 3:03 AM ET update
