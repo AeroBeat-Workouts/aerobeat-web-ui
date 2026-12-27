@@ -51,7 +51,7 @@ ETA sent to bb75: code about 6:30 PM ET, checks and review about 7:30 PM ET.
 
 ## Dec 27, 3:03 AM ET update
 
-- i1b00 + 15rmc escape04 PASS 8/8, DHakU-h0 (game 52fb38339 = 3b12c2242 replay, UI 9e6a293) vs DhjxYE-5. The one-line timeout fits all four sizes and rotations. Back, retry and late feed pass. 15rmc inset is 40. Desktop up to 0.56%, IWER up to 0.29% (`phone-proof-driver/escape04.md`, visuals in `escape04-visuals/`, released 3:01:52 AM ET). Desktop/VR visuals sent to bb75 with a GO request for 81cf to install.
+- i1b00 + 15rmc escape04 PASS 8/8, DHakU-h0 (game 52fb38339 = 3b12c2242 replay, UI 9e6a293) vs DhjxYE-5. The one-line timeout fits all four sizes and rotations. Back, retry and late feed pass. 15rmc inset is 40. Desktop up to 0.56%, IWER up to 0.29% (`phone-proof-driver/escape04.md`, visuals in `escape04-visuals/`, released 3:01:52 AM ET). Desktop/VR visuals sent to bb75. bb75: evidence passes, install held until Derrick OKs `escape04-visuals/1600x1000-25s.png` in the morning. Keep the staged build. bb75 sends GO to 81cf.
 
 ## Dec 27, 2:45 AM ET update
 
