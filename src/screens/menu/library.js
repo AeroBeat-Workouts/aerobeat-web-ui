@@ -2,9 +2,15 @@
 import { createSearchScreen } from './search.js';
 import { stationResults } from './station.js';
 
-const feeds = [['recent', 'Recent'], ['bookmarks', 'Bookmarks'], ['daily', 'Daily'],
-  ['popular', 'Popular'], ['for-you', 'For You'],
-  ['radio-stations', 'Radio Stations'], ['your-workouts', 'Your Workouts']];
+const feeds = [
+  ['recent', 'Recent', 'Songs, playlists and stations you played recently.'],
+  ['bookmarks', 'Bookmarks', 'Songs and playlists you saved for later.'],
+  ['daily', 'Daily', 'Today’s playlist and past daily playlists.'],
+  ['popular', 'Popular', 'Playlists popular with other athletes.'],
+  ['for-you', 'For You', 'Workout mixes made for you.'],
+  ['radio-stations', 'Radio Stations', 'Stations for continuous music workouts.'],
+  ['your-workouts', 'Your Workouts', 'Playlists you created in My Music.'],
+];
 const proFeeds = new Set(['for-you', 'radio-stations']);
 
 /** Library uses Search's field, single-choice list, grid and scrolling phone page. */
@@ -19,7 +25,7 @@ export function createLibraryScreen(context, { model, actions }) {
     proRequired: locked(),
     feed: current.loading ? { status: 'loading' } : current.error ? { status: 'error', detail: current.error } : { status: 'ready' },
     filters: { library: { options: feeds.filter(([id]) => id !== 'radio-stations' || current.stations)
-      .map(([id, label]) => ({ id, label, selected: id === current.filter,
+      .map(([id, label, tip]) => ({ id, label, tip, selected: id === current.filter,
         locked: current.proLocked === true && proFeeds.has(id) })) } },
   });
   function requestQuery(value, part, input) {
