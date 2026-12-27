@@ -4368,7 +4368,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   if (width > height) {
                     // g3w1d: the rotated phone shows the desktop Friends/social layout.
                     assert.equal(kit.layout.profile, 'desktop');
-                    assert.ok(get(prefix + 'f0'), `${prefix} rows remain at ${width}x${height}`);
+                    const rows = view.parts.filter(p => p.name.startsWith(prefix) && /-f\d+$/.test(p.name) && !p.hidden);
+                    assert.ok(rows.length, `${prefix} rows remain at ${width}x${height}`);
+                    // Remounted in the desktop frame, not the stale phone column.
+                    if (model === social) assert.ok(new Set(rows.map(p => p.x)).size > 1 && get('social-down'), `social desktop grid at ${width}x${height}`);
                     continue;
                   }
                   assert.ok(!view.parts.some(p => /-(up|down)$|friends-sec-/.test(p.name)));
