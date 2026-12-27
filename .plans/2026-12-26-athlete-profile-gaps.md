@@ -36,6 +36,18 @@ The referral month stays. Sharing is the missing piece (item 32):
 - There is already **1 completed live checkout and 1 active live subscription**. Who it belongs to was not checked.
 - **Not verified:** whether payouts go to the Gambit bank account. The server key is restricted and cannot read account or payout details, which is correct for a server key. Only Derrick can confirm this in the Stripe dashboard (item 29).
 
+### Stripe product rename (Derrick approved, 8:30 PM ET Dec 26)
+
+Verbatim: "I'm not seeing where stripe sets the bank account used, I do see AeroBeat premium setup on stripe, we should update it to AeroBeat Pro and the description to our latest since it's from earlier in production."
+
+- **Product today:** `prod_Vizjbpr7kpomcs`, name "AeroBeat Premium", old description about songs on demand and YouTube songs. Statement descriptor "AEROBEAT" (unchanged by the rename).
+- **New name:** AeroBeat Pro.
+- **New description:** "Every AeroBeat workout: Boxing, Mixed and all workout modifiers, plus fixed difficulty. Add your own music, share playlists, race friend ghosts, and track your full stats, rating history and trends."
+- **Safe to rename:** no code matches the product name or product ID. Checkout and cancel match the price ID only, which a rename does not change.
+- **Who does it:** Derrick, in the dashboard (Product catalog → AeroBeat Premium → Edit product). The server key is restricted; it can read the product, but write access cannot be checked without writing, and the server should not need it.
+- **Bank account:** dashboard Settings → Business → Bank accounts and currencies (item 29).
+- The in-app "Premium" text (server lock messages, lock tips, tier label) is separate and stays in item 28.
+
 ### Weight and calories (Derrick: add weight, stored on the account)
 
 Today calories are a rough estimate that assumes everyone weighs 70 kg and works at 5 METs (metabolic equivalent: how hard an activity is compared with sitting still), scaled by how many moves you hit (`phone-signed-host/src/activity-calories.js`). Calories are directly proportional to weight, so the 70 kg default is off by the ratio 70 ÷ your weight. For a 55 kg athlete the number is about 27% too high; for a 95 kg athlete it is about 26% too low. The fixed 5 METs is an even bigger source of error, so calories stay labelled as an estimate even with weight.
