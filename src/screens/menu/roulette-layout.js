@@ -1,8 +1,9 @@
 // Flat Home fits the design frame to the CSS viewport. Short phones can be
 // as narrow as 1.43:1 inside the rails; taller panels need extra width to
 // justify replacing the hero (2:1 separates wide phones from 720p desktop).
-export function compactHomeTitle(layout, panelWidth, xr, height = globalThis.innerHeight ?? layout.height) {
-  if (xr || layout.profile !== 'desktop') return 0;
+export function compactHomeTitle(layout, panelWidth, xr, height = globalThis.innerHeight ?? layout.height,
+  coarse = globalThis.matchMedia?.('(pointer: coarse)')?.matches === true) {
+  if (!coarse || xr || layout.profile !== 'desktop') return 0;
   const scale = height / layout.height;
   const panelHeight = layout.centre.bottom - layout.centre.top;
   const h = panelHeight * scale;
