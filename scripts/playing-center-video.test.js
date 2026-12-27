@@ -4,7 +4,7 @@ import { createPlayingScreen } from '../src/screens/menu/playing.js';
 
 function playing(id = 'vr') {
   const kit = {
-    metrics: { id, TEXT_MIN: 32, TARGET_MIN: 88, TARGET_GAP: 28 },
+    metrics: { id, phonePortrait: id === 'mobile', TEXT_MIN: 32, TARGET_MIN: 88, TARGET_GAP: 28 },
     layout: { top: 0, inset: 20, bottom: 900 }, items: [],
     ctx: { rayAt: () => ({ z: -1 }), worldAt() {} },
     add(spec) {
@@ -17,6 +17,15 @@ function playing(id = 'vr') {
   const screen = createPlayingScreen({ kit }, { model, actions: {} });
   return { screen, model, ctx: kit.ctx, find: name => screen.parts.find(it => it.name === name) };
 }
+
+test('portrait moves both cards and pause higher and toward centre', () => {
+  const flat = playing('desktop'), phone = playing('mobile');
+  for (const name of ['hud-score', 'hud-song', 'hud-pause']) {
+    const before = flat.find(name), after = phone.find(name);
+    assert.ok(after.y < before.y);
+    assert.ok(Math.abs(after.x - 800) < Math.abs(before.x - 800));
+  }
+});
 
 test('VR ignores video updates while the native cards follow HUD yaw', () => {
   const { screen, model, ctx, find } = playing();

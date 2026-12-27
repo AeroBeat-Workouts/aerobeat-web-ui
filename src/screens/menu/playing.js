@@ -38,13 +38,14 @@ function buildPlaying(kit, menu, model, actions) {
   const defaultField = { left: 400, right: 1200 };
   let field = model.playfield ?? defaultField;
   const w = vr ? 480 : Math.min(480, field.left - 60, 1540 - field.right);
-  const gap = Math.max(28, m.TARGET_GAP), top = L.top + L.inset + 40;
+  const portrait = !vr && m.phonePortrait;
+  const gap = Math.max(28, m.TARGET_GAP), top = L.top + L.inset + 40 - (portrait ? 440 : 0);
   const scoreH = 312, pauseH = Math.max(88, m.TARGET_MIN);
   const hasMedia = Boolean(songMedia(model, vr));
   const artH = hasMedia ? Math.min(w - 48, Math.max(180, L.bottom - L.inset - top - 130 - 5 * meta)) : 0;
   const songH = artH + 130 + 5 * meta;
-  const left = () => field.left - gap - w / 2;
-  const right = () => field.right + gap + w / 2;
+  const left = () => field.left - gap - w / 2 + (portrait ? 120 : 0);
+  const right = () => field.right + gap + w / 2 - (portrait ? 120 : 0);
   const depth = (x, y, z = 20) => -z / kit.ctx.rayAt(x, y).z;
   const before = new Set(kit.items), parts = [];
   const blocked = () => state.busy !== false || state.disabled !== false || state.pause.enabled !== true || state.pause.disabled !== false || !actions.pause
