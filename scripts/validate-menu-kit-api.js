@@ -2733,6 +2733,44 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             } if (width === 1600) assert.ok(fittedMiddle, 'The1600 middle row/column exercises three-detail-row adjacent fit'); s.remove(); s.remove(); assert.equal(updates.size, before.size);
           } finally { scoped.dispose(); } assert.ok(menu.hands.targets.length === 1 && menu.hands.targets[0] === hostTarget); assert.equal(updates.size, 0);
         }
+        // An offline snapshot supersedes even a populated Daily and archive. Reuse the
+        // same screen so stale covers and Retry targets cannot survive reconnection.
+        for (const [width, height, xr] of [[1600, 1000, false], [390, 844, false], [1600, 1000, true]]) {
+          globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = xr;
+          const scoped = api.createKit(menu, pc), opened = [];
+          let retries = 0;
+          try {
+            const s = createHomeScreen({ kit: scoped, menu }, { model: nine, actions: {
+              openPlaylist: id => opened.push(id), retry: () => retries++,
+            } });
+            s.reveal({ delay: 0 });
+            const snapshot = () => JSON.stringify(s.parts.map(p => [p.name, p.x, p.y, p.w, p.h, paint(p)]));
+            const words = name => paint(find(s, name)).ink.map(t => t.value).join(' ');
+            const online = snapshot();
+            const items = cards.slice(0, 2);
+            s.update(freezeHome({ ...nine, offline: { kind: 'downloads', items } }));
+            assert.equal(words('v2-offline-heading'), 'Recent downloads');
+            assert.deepEqual(s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name)).map(p => p.readPlaylist().id), items.map(c => c.id));
+            const hero = find(s, 'v2-hero');
+            assert.equal(hero.readPlaylist().id, items[0].id);
+            assert.ok(!hero.disabled && !s.parts.some(p => p.name === 'v2-retry'));
+            select(hero); assert.deepEqual(opened, [items[0].id]);
+
+            s.update(freezeHome({ ...nine, offline: { kind: 'unavailable' } }));
+            assert.ok(!s.parts.some(p => /^v2-(hero|card-)/.test(p.name)));
+            assert.ok(hero.target.disabled, 'Outgoing hero cannot open during fade-out');
+            assert.match(words('v2-feed-state'), /offline.*No downloads/i);
+            assert.equal(words('v2-retry'), 'Retry');
+            const retry = find(s, 'v2-retry');
+            assert.ok(!retry.disabled); select(retry); assert.equal(retries, 1);
+
+            s.update(nine);
+            assert.ok(retry.target.disabled, 'Outgoing Retry cannot fire during fade-out');
+            assert.equal(find(s, 'v2-hero').readPlaylist().id, nine.today.id);
+            assert.equal(snapshot(), online, `Reconnected Home drawing and layout: ${width}x${height}, XR=${xr}`);
+            s.remove();
+          } finally { scoped.dispose(); }
+        }
         // Resize one Home across the compact threshold, including identical aspect ratios.
         menu.xr.active = false; globalThis.innerWidth = 568; globalThis.innerHeight = 320;
         const responsive = api.createKit(menu, pc);

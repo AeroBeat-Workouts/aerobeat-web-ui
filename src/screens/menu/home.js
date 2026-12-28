@@ -35,9 +35,6 @@ function reactionIcon(g, label, x, y, color) {
  * @returns {{readonly parts:object[],reveal:Function,update:Function,remove:Function}}
  */
 export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
-  // Design mock only: the capture driver supplies already-decoded Recent artwork.
-  const mock = new URLSearchParams(globalThis.location?.search).get('offlineMock');
-  if (mock === 'none') actions = { ...actions, retry: () => location.reload() };
   let removed = false, revealed = false, revealOptions, current;
   const ui = { panel: model.initialPanel ?? 'workouts', community: model.initialCommunity ?? 'friends',
     heroId: model.initialPlaylistId ?? null, carouselIndex: null, homeOffset: 0, friendsOffset: 0, activityOffset: 0 };
@@ -291,14 +288,16 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         wrapped(g, sub, W / 2, 110 + H2 * 1.25 * Math.min(2, wrapLines(g, title, W - 80, { size: H2, weight: 700 }).length) + BODY * 0.6, W - 80, BODY, { color: palette.text, weight: 400 });
       }, undefined, { ...plate, depth: 1.75 }), () => [read().title, read().detail]);
       if (retry) {
-        const it = button(kit, 'v2-retry', x, bandMid() + 90 + TARGET_MIN / 2, 320, TARGET_MIN, mock === 'none' ? 'Retry' : 'Try again',
-          (part, input) => invoke(actions.retry, part, input), false, false, { labelSize: fitSize('Try again', 272, BODY) });
+        const label = snapshot.offline?.kind === 'unavailable' ? 'Retry' : 'Try again';
+        const it = button(kit, 'v2-retry', x, bandMid() + 90 + TARGET_MIN / 2, 320, TARGET_MIN, label,
+          (part, input) => invoke(actions.retry, part, input), false, false, { labelSize: fitSize(label, 272, BODY) });
+        it.label = label;
         disableTarget(menu, it, !actions.retry);
       }
     }
     function workouts(width) {
       const panel = pagePanel ?? part(kit, 'v2-workouts', 800, bandMid(), width, BAND_H);
-      const heading = mock === 'downloads' ? 'Recent downloads' : mock === 'none' ? 'Today’s workout' : '';
+      const heading = snapshot.offline?.kind === 'downloads' ? 'Recent downloads' : snapshot.offline?.kind === 'unavailable' ? 'Today’s workout' : '';
       const baseline = phone || BAND_H >= 620 ? 54 : 36;
       const inset = heading ? baseline : 0;
       if (heading) part(kit, 'v2-offline-heading', 800, BAND_TOP + (baseline + INNER) / 2, width, baseline + INNER,
@@ -613,7 +612,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     let lastHoverAt = null;
     // Structural comparison uses only layout/content identities, never image serialization.
     function structure(s) {
-      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status,
+      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status, s.offline?.kind,
         ...s.rows.flatMap(r => [r.id, r.cards.length, ...r.cards.map(p => p.id)]), s.friends.status,
         ...s.friends.items.flatMap(p => [p.id, p.online]), s.activity.status,
         ...s.activity.items.flatMap(a => [a.id, a.playlist?.id, a.achievementId, a.achievementId ? a.event : null, a.achievementId ? a.name : null])];
@@ -680,9 +679,13 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   }
   // Some hosts supply today's daily separately from the archive.
   function withToday(next) {
-    if (mock === 'none') return { ...next, rows: [], feed: { status: 'error', title: 'You’re offline', detail: 'No downloads yet. Check your connection.' } };
-    if (mock === 'downloads' && globalThis.offlineRecent?.length) return { ...next,
-      rows: [{ id: 'recent', label: 'Downloaded', cards: globalThis.offlineRecent }], feed: { status: 'ready' } };
+    if (next.offline) {
+      const { offline } = next;
+      if (offline.kind === 'downloads' && offline.items.length) return { ...next,
+        rows: [{ id: 'recent', label: 'Recent downloads', cards: offline.items }], feed: { status: 'ready' } };
+      return { ...next, offline: { kind: 'unavailable' }, rows: [],
+        feed: { status: 'error', title: 'You’re offline', detail: 'No downloads yet. Check your connection.' } };
+    }
     const { today, rows } = next;
     if (!today || rows.some(row => row.cards.some(card => card.id === today.id))) return next;
     const [first, ...rest] = rows;

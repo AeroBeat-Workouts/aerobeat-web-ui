@@ -21,7 +21,11 @@
  * @typedef {Readonly<{id:string,name:string,profileIconId?:string|null,event:string,playlist:HomePlaylist|null,achievementId:string|null,reactions:Readonly<{heart:HomeReactionState,applause:HomeReactionState,fire:HomeReactionState}>}>} HomeActivityEvent
  * @typedef {Readonly<{status:HomeFeedStatus|'unavailable',title:string,detail:string,items:ReadonlyArray<HomeActivityEvent>}>} HomeActivity
  * @typedef {Readonly<{status:HomeFeedStatus,title?:string,detail?:string}>} HomeFeed
- * @typedef {Readonly<{progress:HomeProgress,rows:ReadonlyArray<HomeWorkoutRow>,feed:HomeFeed,friends:HomeFriends,activity:HomeActivity,view?:'three-rows'|'two-rows',initialPanel?:HomePanel,initialCommunity?:HomeCommunity,initialPlaylistId?:string|null}>} HomeModel
+ * Optional offline replaces only the workout feed. The host supplies playable cards in Recent order
+ * and handles openPlaylist by stable ID. Unavailable or empty items use HomeActions.retry.
+ * Omit offline on recovery to resume Daily.
+ * @typedef {Readonly<{kind:'downloads',items:ReadonlyArray<HomePlaylist>}>|Readonly<{kind:'unavailable'}>} HomeOffline
+ * @typedef {Readonly<{progress:HomeProgress,offline?:HomeOffline,rows:ReadonlyArray<HomeWorkoutRow>,feed:HomeFeed,friends:HomeFriends,activity:HomeActivity,view?:'three-rows'|'two-rows',initialPanel?:HomePanel,initialCommunity?:HomeCommunity,initialPlaylistId?:string|null}>} HomeModel
  *
  * Rows/cards retain host order in one strip; `view` is compatibility-only.
  * Supply three cards per category (Recommended, Popular, New to you). Each
