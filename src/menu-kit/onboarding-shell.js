@@ -328,9 +328,9 @@ export function celebrationBurst(kit, name, x, y, label) {
  * onLock runs immediately; onCelebrated runs after that burst finishes, if still locked.
  * @param {CalibrationContext} ctx
  * caption:false omits in-ring status and the lock-burst text pill when the host presents its own status.
- * @param {{ name?: string, title?: string, subtitle?: string, caption?: boolean, onLock?: () => void, onCelebrated?: () => void }} [options]
+ * @param {{ name?: string, title?: string, subtitle?: string, caption?: boolean, activeHand?: 'left'|'right'|null, onLock?: () => void, onCelebrated?: () => void }} [options]
  */
-export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, caption = true, onLock, onCelebrated } = {}) {
+export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, caption = true, activeHand = null, onLock, onCelebrated } = {}) {
   const { kit, state: st } = ctx;
   const metrics = kitMetrics(kit), { TEXT_MIN } = metrics;
   subtitle ??= st.input === 'vr' ? 'Arms out to the sides. You only need to do this once.' : 'Upper body only. Head, both shoulders and playing arms in view.';
@@ -351,8 +351,8 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
     const disc = W * 0.7, cr = disc / 2;
     g.beginPath(); g.arc(r, r, cr - 1.5, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
     g.save(); g.translate((W - disc) / 2, (H - disc) / 2);
-    drawCalibrationArt(g, cr - 78, caption ? 5 : cr - 78, 156, palette.text);
-    if (caption) T(g, it.done ? 'Calibrated' : 'Hold a T-pose', cr, disc - 40, { size: TEXT_MIN, align: 'center', color: palette.text, max: disc * 0.8 });
+    drawCalibrationArt(g, cr - 78, caption ? 5 : cr - 78, 156, palette.text, activeHand);
+    if (caption) T(g, it.done ? 'Calibrated' : activeHand ? `Hold ${activeHand} arm out` : 'Hold a T-pose', cr, disc - 40, { size: TEXT_MIN, align: 'center', color: palette.text, max: disc * 0.8 });
     g.restore();
   } });
   ring.accent = false;
@@ -383,8 +383,14 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
       ring.flash = 0;
     }
   }
+  /** @param {'left'|'right'|null} value */
+  function setActiveHand(value) {
+    const next = value === 'left' || value === 'right' ? value : null;
+    if (activeHand === next || !ring.alive || ring.removing) return;
+    activeHand = next; ring.redraw();
+  }
   setProgress(0);
-  return { parts: [panel, ring, burst], panel, ring, burst, setProgress, setLocked };
+  return { parts: [panel, ring, burst], panel, ring, burst, setProgress, setLocked, setActiveHand };
 }
 
 /** Finish panel, celebration and Continue action.

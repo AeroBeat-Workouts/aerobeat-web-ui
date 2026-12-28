@@ -20,7 +20,7 @@
  * view:'calibration'|'notice'|'tracking',title:string|null,subtitle:string|null,status:string|null,
  * notice:string|null,progress:number|null,locked:boolean|null,
  * noticeAction:CalibrationNoticeAction|null,busy:boolean|null,disabled:boolean|null,
- * tracking?:CalibrationTracking|null
+ * tracking?:CalibrationTracking|null,activeHand?:'left'|'right'|null
  * }>} CalibrationModel
  *
  * Tracking is a distinct flat/webcam/mobile view AFTER host camera permission.
@@ -66,7 +66,15 @@
  * bodies cannot notify. Hosts own all progress/lock truth, input selection,
  * grips/tracking, native readiness, one-time policy, storage, real stepIDs,
  * Next/return timing/routes and chrome. No onLock business callback is invoked.
+ * Optional activeHand selects anatomical left/right half T-pose; omitted/null
+ * preserves two-handed art. Host supplies matching subtitle, owns sampling,
+ * remembered choice and skipping the corner check. Supplying selectHand exposes
+ * one native bottom-nav current-value control cycling null → left → right → null.
+ * The host reserves the centre footer slot without overlap, hiding Back/Next as needed.
+ * Selection stays host-confirmed, never optimistic. Busy/disabled/locked guards
+ * and native visibility/lifetime guards apply. No choice appears in tracking/notice.
  * @typedef {Readonly<{
+ * selectHand?:(value:'left'|'right'|null,part:object,input:unknown)=>void,
  * inputSettings?:(part:object,input:unknown)=>void,
  * enterVr?:(part:object,input:unknown)=>void,
  * retry?:(part:object,input:unknown)=>void,

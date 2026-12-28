@@ -7011,6 +7011,35 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.deepEqual(legacy.shapes.filter(shape => shape.svg).map(shape => shape.svg), CALIBRATION_PATHS); assert.ok(legacy.text.some(t => t.value.startsWith('Hold a T') && t.size === m.TEXT_MIN && t.y === captioned.ring.w * .7 - 40), 'Legacy helper caption:true retains its original caption role/baseline and native fitting');
                 } finally { for (const part of captioned.parts) scoped.remove(part); }
                 assert.equal(updates.size, captionTicks); assert.equal(calls.length, captionCalls); assert.equal(animations.size, 0);
+                // One-handed calibration: actual native presenter, no service/storage simulation.
+                const handCalls = [], hands = createCalibrationScreen({ kit: scoped, menu }, {
+                  model: { ...model, activeHand: null }, actions: { selectHand: (...args) => handCalls.push(args) } });
+                hands.reveal({ delay: 0 });
+                const choice = hands.parts.find(p => p.name === 'calibration-hand'), handRing = hands.parts.find(p => p.name === 'tpose-ring');
+                assert.ok(choice && handRing); assert.equal(choice.y, scoped.layout.footerY);
+                assert.ok(choice.w >= m.TARGET_MIN && choice.h >= m.TARGET_MIN);
+                const identity = hands.parts.slice();
+                for (const [activeHand, label, requested, clipX] of [[null, 'Two-handed', 'left', null], ['left', 'One-handed Left', 'right', 297], ['right', 'One-handed Right', null, 20]]) {
+                  hands.update({ ...model, activeHand });
+                  assert.ok(identity.every((p, i) => hands.parts[i] === p));
+                  assert.equal(choice.label, label); assert.equal(painted(choice).text[0].value, label);
+                  assert.ok(painted(choice).text.every(t => t.size >= m.BODY && t.width <= choice.w));
+                  const rects = [], rect = draw.rect; draw.rect = (...args) => { rects.push(args); return rect.apply(draw, args); };
+                  try { handRing.redraw(); } finally { draw.rect = rect; }
+                  assert.equal(rects.some(r => r[0] === clipX && r[1] === 250 && r[2] === 503 && r[3] === 700), clipX !== null, 'Only opposite horizontal arm is clipped; anatomical left/right are distinct');
+                  assert.equal(handRing.progress, model.progress); assert.notEqual(handRing.done, true);
+                  choice.show = choice.want = 1; const count = handCalls.length; choice.target.onSelect('hand-ray');
+                  assert.deepEqual(handCalls[count], [requested, choice, 'hand-ray']);
+                  assert.equal(choice.label, label, 'Intent does not optimistically change host choice');
+                  const start = uploads.length; hands.update({ ...model, activeHand }); assert.equal(uploads.length, start);
+                }
+                for (const patch of [{ busy: true }, { busy: null }, { disabled: true }, { disabled: null }, { locked: true }]) {
+                  hands.update({ ...model, ...patch }); const count = handCalls.length;
+                  assert.ok(choice.disabled && choice.target.disabled); choice.target.onSelect('hand-ray'); assert.equal(handCalls.length, count);
+                }
+                hands.update(model); const staleChoice = choice.target.onSelect; hands.remove(); hands.remove();
+                const count = handCalls.length; staleChoice('hand-ray'); assert.equal(handCalls.length, count);
+                step(800); assert.equal(animations.size, 0);
                 live = { ...live, title: 'Host other' }; targeted(live, ['calibration-header']); live = { ...live, status: 'Host state!' }; targeted(live, ['calibration-status']); live = { ...live, progress: .65 }; targeted(live, ['tpose-ring']); depthState(); assert.ok(painted(status).text.some(t => t.value === 'Host state!'), 'Status remains supplied, not derived from progress');
                 live = { ...live, locked: true }; targeted(live, ['tpose-ring', 'ob-celebrate']); assert.equal(animations.size, 1); const start = calls.length; assert.equal(ring.done, true); identical({ ...live }); step(799); assert.equal(calls.length, start); step(1); assert.equal(calls.length, start + 1); intent(['celebrationComplete', ring]); assert.equal(burst.hidden, true); assert.equal(animations.size, 0); identical({ ...live }, burst); identical({ ...live }); step(1000); assert.equal(calls.length, start + 1);
                 s.update({ ...live, locked: false }); s.update({ ...live, locked: true }); step(300); s.update({ ...live, locked: false, status: 'Host state!' }); const clear = calls.length; step(500); assert.equal(calls.length, clear, 'Cleared lock cannot publish stale visual completion'); assert.equal(ring.done, false); assert.equal(animations.size, 0);
