@@ -4462,6 +4462,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         screen.update({ ...model, rows: model.rows.map(r => r.id === 'weight' ? { ...r, value: '72 kg ›' } : r) });
         assert.ok(names().includes('account-weight'), `${profile}: selection survives host updates`);
         screen.remove();
+        // A host-recreated screen restores the reported category.
+        const picked = [];
+        const again = createAccountScreen({ kit: twoKit, menu }, { model: { ...model, category: 'personal' }, actions: { selectAccountItem() {}, selectCategory: id => picked.push(id) } });
+        assert.ok(again.parts.some(p => p.name === 'account-weight') && !again.parts.some(p => p.name === 'account-card'), `${profile}: model.category restores the selection`);
+        if (profile !== 'mobile') { const it = again.parts.find(p => p.name === 'account-category-account'); it.show = it.want = 1; it.target.onSelect('ray'); assert.deepEqual(picked, ['account'], `${profile}: selectCategory reports changes`); }
+        again.remove();
         { const left = [...twoKit.items].filter(p => /^account-/.test(p.name) && p.alive && !p.removing).map(p => p.name); assert.deepEqual(left, [], `${profile}: removal leaves no Account parts or open dropdown`); }
       } finally { menu.xr.active = xr; twoKit.dispose(); }
     }

@@ -16,8 +16,9 @@ const GUEST_NOTE = 'Signing in keeps your athlete score, streak and progress, an
  */
 export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }) {
   let current, removed = false, revealed = false, revealOptions, offset = 0;
-  // bfbg.34: two-panel selection survives model updates and resizes.
-  let category = null, categoryOffset = 0;
+  // bfbg.34: the chosen category survives updates and in-screen rebuilds. Hosts that recreate the
+  // screen pass model.category and record actions.selectCategory to restore it.
+  let category = model?.category ?? null, categoryOffset = 0;
   function install(next) {
     const saved = offset;
     let candidate;
@@ -190,7 +191,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
         const id = owner?.name === 'account-categories' ? 'account-categories' : 'account-list';
         motion.arrows = [chevron(ctx, `${id}-up`, frame.x - 55, y, 'up', false, () => motion.move(-1)),
           chevron(ctx, `${id}-down`, frame.x + 55, y, 'down', false, () => motion.move(1))];
-        for (const arrow of motion.arrows) arrow.panel = owner;
+        if (twoPanel) for (const arrow of motion.arrows) arrow.panel = owner;
         motion.arrows.forEach(it => scrollParts.add(it));
       }
       motion.reset(Math.min(limit, memory.get()));
@@ -202,7 +203,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function chooseCategory(id) {
       if (dead || removed || id === active.id) return;
-      offset = 0; category = id; install(snapshot);
+      offset = 0; category = id; actions.selectCategory?.(id); install(snapshot);
     }
     function buildTwoPanel() {
       const vr = m.id === 'vr';
