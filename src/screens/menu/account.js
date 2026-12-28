@@ -2,7 +2,7 @@
 // Canonical Account body. Only the host owns identity, services and shared bars.
 import { paintProfileCard } from './profile-card.js';
 import { part, text, rr, glyph, crown, coverRect, palette, FONT, wrapLines,
-  strokeWidth, chevron, disableTarget, movingPart, scrollMotion, attachScrollTicker, panelSwitcher, NARROW } from '../../menu-kit/index.js';
+  strokeWidth, chevron, disableTarget, movingPart, scrollMotion, attachScrollTicker, modalPopup } from '../../menu-kit/index.js';
 
 const known = value => value == null ? '—' : String(value);
 const GUEST_NOTE = 'Signing in keeps your athlete score, streak and progress, and lets you add friends.';
@@ -15,7 +15,7 @@ const GUEST_NOTE = 'Signing in keeps your athlete score, streak and progress, an
 export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }) {
   let current, removed = false, revealed = false, revealOptions, offset = 0;
   // bfbg.34: two-panel selection survives model updates and resizes.
-  let category = null, tab = 'rows', categoryOffset = 0;
+  let category = null, categoryOffset = 0;
   function install(next) {
     const saved = offset;
     let candidate;
@@ -37,7 +37,9 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
     // Two-panel geometry follows Settings > Achievements: Categories left, wide panel right.
     const c2 = phone ? { ...L.centre, bottom: L.bottom - L.inset } : L.centre;
     const [leftCol, wideCol] = !twoPanel ? [centre, centre] : mobile ? [c2, c2] : L.columns([400, 1120]);
-    const colTop = twoPanel && mobile ? c2.top + NARROW.sectionH + c2.top - L.headerY - L.headerH / 2 : twoPanel ? c2.top : centre.top;
+    const colTop = twoPanel ? c2.top : centre.top;
+    // Phone: one combined centre view with a category dropdown above the selected settings.
+    let picker = null;
     let frame = twoPanel ? wideCol : centre;
     let width = frame.w, inner = width - PAD * 2, left = frame.x - inner / 2;
     let measureCanvas;
@@ -192,24 +194,20 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       motion.reset(Math.min(limit, memory.get()));
     }
     function remove() {
-      if (dead) return; dead = true; stopTick?.();
+      if (dead) return; dead = true; stopTick?.(); picker?.close();
       for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
       motions.clear(); scrollParts.clear(); bindings.length = 0; gates.length = 0;
     }
     function chooseCategory(id) {
-      if (dead || removed || (!mobile && id === active.id)) return;
-      if (id !== active.id) offset = 0;
-      category = id; tab = 'rows'; install(snapshot);
+      if (dead || removed || id === active.id) return;
+      offset = 0; category = id; install(snapshot);
     }
     function buildTwoPanel() {
       const vr = m.id === 'vr';
       const titled = (name, col, title) => part(kit, name, col.x, (colTop + c2.bottom) / 2, col.w, c2.bottom - colTop, g => {
         tx(g, title, PAD, 66, { size: textWidth(title, H2) <= col.w - PAD * 2 ? H2 : H3, color: palette.text, max: col.w - PAD * 2 });
       }, undefined, { v2Centre: true, frontFacing: vr && col === wideCol });
-      if (mobile) panelSwitcher(ctx, { id: 'account', selected: tab,
-        tabs: [{ key: 'categories', label: 'Categories' }, { key: 'rows', label: 'Settings' }],
-        onSelect(key) { if (!dead && !removed && tab !== key) { tab = key; install(snapshot); } } });
-      if (!mobile || tab === 'categories') {
+      if (!mobile) {
         frame = leftCol; width = frame.w; inner = width - PAD * 2; left = frame.x - inner / 2;
         const owner = titled('account-categories', leftCol, 'Account');
         const items = categories.map(entry => ({ h: () => TARGET_MIN, make(x, y, w, h) {
@@ -220,9 +218,27 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
         } }));
         groupList(items, { get: () => categoryOffset, set: n => { categoryOffset = n; } }, owner);
       }
-      if (!mobile || tab === 'rows') {
+      {
         frame = wideCol; width = frame.w; inner = width - PAD * 2; left = frame.x - inner / 2;
-        panel = titled('account-panel', wideCol, active.label);
+        panel = titled('account-panel', wideCol, mobile ? 'Account' : active.label);
+        if (mobile) {
+          // Category dropdown: the shared native popup lists categories; only the chosen one shows below.
+          const y = top + TARGET_MIN / 2;
+          const select = card('account-category-select', frame.x, y, inner, TARGET_MIN, (g, W, H) => {
+            tx(g, active.label, PAD, H / 2 + BODY * 0.36, { size: BODY, max: W - PAD * 3 - 24, color: palette.highlight });
+            const u = TEXT_MIN * 0.45; g.save(); g.translate(W - PAD - u, H / 2); g.rotate(Math.PI / 2);
+            glyph(g, 'next', 0, 0, u, palette.text); g.restore();
+          }, (p, input) => {
+            if (dead || removed) return;
+            if (picker?.isOpen()) { picker.close(); return; }
+            const h = 24 * 2 + categories.length * TARGET_MIN + (categories.length - 1) * TARGET_GAP;
+            picker = modalPopup(ctx, { name: 'account-categories', x: frame.x, y: y + TARGET_MIN / 2 + TARGET_GAP + h / 2, w: inner,
+              rows: categories.map(entry => ({ key: entry.id, label: entry.label })), selected: active.id, labelSize: BODY,
+              keepTargets: [p.id], onSelect: key => chooseCategory(key), onClose: () => { picker = null; } });
+          });
+          select.panel = panel;
+          top += TARGET_MIN + TARGET_GAP;
+        }
         groupList([...(active.id === 'profile' ? [accountCard] : []), ...rows, ...(active.id === 'profile' ? [progress] : [])], undefined, panel);
       }
     }
