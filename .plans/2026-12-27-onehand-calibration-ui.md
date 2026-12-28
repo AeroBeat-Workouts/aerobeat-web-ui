@@ -11,8 +11,8 @@ Add native bottom navigation hand choice and selected-arm illustration. Two-hand
 
 ## Tasks
 1. Complete: inspect README, current base and native contracts; claim UI Bead.
-2. Complete: expose acknowledged activeHand and selectHand intent; render selected-arm half T-pose and native bottom-nav selection.
-3. Complete: focused existing Node tests sequentially under MemoryMax=256M; README contract updated.
+2. Complete: expose acknowledged activeHand, selected-arm half T-pose and native bottom-nav selection. Parent follow-up moves selector ownership entirely to buildOnboarding; the body only draws art.
+3. Complete: revised chrome/body fixtures pass in desktop/mobile/VR in the diagnostic existing-suite run (exit 0), sequentially under MemoryMax=256M; README contract updated. Independent source review repeated for the ownership move found no demonstrated in-scope defects.
    - Independent source review by worker f4472f05 found no demonstrated in-scope defects. No visual/build acceptance claimed.
    - Default/left/right selection, anatomical clip distinction, retained progress/parts, no optimistic state, native guards and disposal checks passed in desktop/mobile/VR recorder profiles in the diagnostic run.
    - Single cycling control is the proposed compact interaction. Integration owner must confirm it and reserve nonoverlapping native footer space.
@@ -31,7 +31,7 @@ Add native bottom navigation hand choice and selected-arm illustration. Two-hand
 - Passed: changed JavaScript `node --check`, `git diff --check`, public-import and component-rule checks.
 - Existing JSDoc gate fails on missing `// @ts-check` headers in unrelated files (athlete-card, icons-r3, score-format, and other existing menu sources); no changed file named by the failure. Later checks in that initial `set -e` batch did not run, so they were invoked separately.
 - Product contract check cannot load `@aerobeat/web-contracts` in this dependency-free supplier worktree. Source contract and real assembled build checks remain parent responsibilities; no dependency install was added here.
-- Integration: publish `model.activeHand`, supply `actions.selectHand(value,part,input)`, and update `subtitle` with the selected-arm prompt. The host owns resetting/restarting calibration when choice changes, persistence, single-arm sampling, corner-check bypass, feed/download behavior and routing.
+- Integration: publish `model.activeHand` for art and update `subtitle` with the selected-arm prompt. For chrome pass `buildOnboarding(ctx, { activeHand, selectHand(value,part,input), handEnabled, hideBack:true, nextLabel:null })`. Callable selectHand enables the seam; explicit null activeHand means enabled Two-handed. Return includes handChoice, setActiveHand(value), setHandEnabled(boolean). Omitted callback adds no selector. Body adds none even if the host forwards an extra selectHand action. Host computes handEnabled from busy/disabled/locked state; default is true. Choice remains acknowledged-only. The host owns resetting/restarting calibration when choice changes, persistence, single-arm sampling, corner-check bypass, feed/download behavior and routing.
 - Resume at parent integration: accept or revise the compact cycling interaction, reserve the footer centre without overlapping navigation, exercise webcam/VR selection and retained progress/feed in the real assembly, and review desktop/stereo screenshots before Latest.
 
 ## Evidence boundary
