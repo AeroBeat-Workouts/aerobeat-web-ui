@@ -9,17 +9,13 @@ import { errorPanel } from '../../menu-kit/error-panel.js';
 import { drawGoalRing, goalMet } from './goal-ring.js';
 import { createPlaylistHover } from './playlist-hover.js';
 import { compactHomeTitle, rouletteArrowY } from './roulette-layout.js';
+import { paintStatTile, compactStat, workoutTime, wholeNumber } from './stat-tiles.js';
 function communityAvatar(g, person, x, y, radius) {
   if (person.profileIconId) profileIcon(person.profileIconId, true).draw(g, x, y, radius);
   else avatar(g, person.name, x, y, radius);
 }
 const unknown = n => n == null ? '—' : String(n);
 const KUDOS = { heart: { glyph: '♥', tip: 'Love this!' }, applause: { glyph: '👏', tip: 'Bravo!' }, fire: { glyph: '🔥', tip: "That's Fire!" } };
-const statNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-function workoutTime(value) {
-  const minutes = Math.round(value);
-  return `${Math.floor(minutes / 60)}h:${String(minutes % 60).padStart(2, '0')}m`;
-}
 function reactionIcon(g, label, x, y, color) {
   g.save(); g.font = '32px sans-serif'; g.textBaseline = 'alphabetic';
   const m = g.measureText(label), w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
@@ -277,22 +273,17 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         });
       }
 
-      function stat(label, field, column, row, format = n => statNumber.format(n).toLowerCase()) {
+      function stat(label, field, column, row, format = compactStat) {
         const read = () => snapshot.progress[field];
         bind(kit.add({ name: `v2-${label.toLowerCase()}`, ...plate, depth: 1.7,
           x: x + (column - .5) * (tileW + gap), y: BAND_TOP + gridTop + tileH / 2 + row * (tileH + gap),
           w: tileW, h: tileH,
-          draw(g, w, h) {
-            const value = read(), max = w - 12;
-            const display = Number.isFinite(value) && value >= 0 ? format(value) : '—';
-            text(g, label, w / 2, h * .32, { size: TEXT_MIN, color: palette.mutedText, align: 'center', max });
-            text(g, display, w / 2, h * .78, { size: fitSize(display, max, H2), align: 'center', max });
-          } }), () => [read()]);
+          draw: (g, w, h) => paintStatTile(g, w, h, m, label, read(), { format, widthOf: labelWidth }) }), () => [read()]);
       }
       stat('LEVEL', 'level', 0, 0);
       stat('POINTS', 'points', 1, 0);
       stat('TIME', 'lifetimeWorkoutMinutes', 0, 1, workoutTime);
-      stat('CALORIES', 'lifetimeEstimatedCalories', 1, 1, n => Math.round(n).toLocaleString('en-US'));
+      stat('CALORIES', 'lifetimeEstimatedCalories', 1, 1, wholeNumber);
       statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress, undefined, phone ? { ...plate, depth: 1.75 } : {}),
         () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }
