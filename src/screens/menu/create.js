@@ -22,8 +22,6 @@ export function createCreateScreen({ kit, menu = kit.menu }, { model, actions })
   const inactive = s => s.capable !== true || s.enabled !== true;
   function stopInput() { inputEpoch++; const cleanup = inputCleanup; inputCleanup = null; inputKind = null; cleanup?.(); }
   function startInput(kind, s, nativePart, input) {
-    // A press on the open field only moves its caret.
-    if (inputCleanup && inputKind === kind && s.typing) return;
     const epoch = inputEpoch + 1;
     stopInput(); if (removed || inputEpoch !== epoch) return;
     inputKind = kind;
