@@ -68,13 +68,15 @@
  * Next/return timing/routes and chrome. No onLock business callback is invoked.
  * Optional activeHand selects anatomical left/right half T-pose; omitted/null
  * preserves two-handed art. Host supplies matching subtitle, owns sampling,
- * remembered choice and skipping the corner check. The presenter never adds a
- * selector. Hosts pass activeHand/selectHand to buildOnboarding for the single
- * native bottom-nav choice and update its acknowledged value with setActiveHand.
- * Chrome handEnabled must reflect host busy/disabled/locked state. Selection is
- * never optimistic. Hosts omit selectHand outside calibration and reserve the
- * centre footer with hideBack:true,nextLabel:null to avoid navigation overlap.
+ * remembered choice and skipping the corner check. Supplying actions.selectHand
+ * adds the presenter's single cycling current-value control in the native footer,
+ * independent of chrome. Its width reserves the existing Back/Continue slots and
+ * TARGET_GAP on both sides. Narrow portrait labels use TEXT_MIN and three short
+ * lines rather than shrinking existing navigation or any profile floor.
+ * Busy/disabled/locked and native visibility/lifetime guards apply. Selection is
+ * acknowledged-only. No choice is added to tracking/notice or buildOnboarding.
  * @typedef {Readonly<{
+ * selectHand?:(value:'left'|'right'|null,part:object,input:unknown)=>void,
  * inputSettings?:(part:object,input:unknown)=>void,
  * enterVr?:(part:object,input:unknown)=>void,
  * retry?:(part:object,input:unknown)=>void,
