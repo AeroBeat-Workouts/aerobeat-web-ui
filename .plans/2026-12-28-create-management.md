@@ -1,6 +1,10 @@
 # Manage playlists and uploads in Create
 
-In progress · aerobeat-web-ui-9n43 · pico/session-c5fe8402-4064-4112-8ebd-ea22b18862a6 · Maximum safe integer
+Complete · aerobeat-web-ui-9n43 (#513) · pico/session-c5fe8402-4064-4112-8ebd-ea22b18862a6
+
+3:20 PM ET: Latest 572e297f4 / a1b7375 (De-NOeF5) passed all five installed checks. Account 3 kept the original playlist ID and track after rename. The one upload took longer than the four-minute test window. On the next sign-in the same file was ready, and the updated title and artist persisted. Both named confirmations allowed cancel without a write. Confirming removed only the two test items. Sign-out verified after each run. Captures: .review/create9/out-live. 35d5 verified all six phone categories and rotation on Latest (1xlc). No further upload needed. e9xe remains optional polish.
+
+## Earlier checkpoints
 
 2:56 PM ET: Fresh review elxj (#526) gave GO with existing e9xe follow-ups. All four runs passed. The runner and the staged browser emulator competed for controller positions. Using only the runner’s emulated controllers restored native calibration and the full Create flow. No product edits. Evidence: .review/create9/staged-572e297f. Optional taskLabel simplification can wait for related work. 81cf has the result. Await installation before notifying 35d5 or using account 3.
 
