@@ -2,6 +2,10 @@
 
 In progress · aerobeat-web-ui-9n43 · pico/session-c5fe8402-4064-4112-8ebd-ea22b18862a6 · Maximum safe integer
 
+2:56 PM ET: Fresh review elxj (#526) gave GO with existing e9xe follow-ups. All four runs passed. The runner and the staged browser emulator competed for controller positions. Using only the runner’s emulated controllers restored native calibration and the full Create flow. No product edits. Evidence: .review/create9/staged-572e297f. Optional taskLabel simplification can wait for related work. 81cf has the result. Await installation before notifying 35d5 or using account 3.
+
+2:51 PM ET: 81cf staged Game 572e297f / UI a1b7375 (De-NOeF5). Both patches match the approved changes apart from the UI pin. 81cf confirmed 37 music tests, 12 draft and selection tests, and menu-kit validation passed. Phone, desktop and missing-capability flows passed locally. First emulated VR run timed out during calibration before Create; observe released inputs in active XR before posing. Fresh QA child 91ea6883-aa76-41c9-9a45-e86accad4c34 verified running on elxj to review staged captures and request records for both edits and confirmed deletes. Next: give the verdict to 81cf for installation, then run the account 3 checks. Server release 2 is live.
+
 Decision: reuse the builder and six existing panels on Latest fef4afd. No mockups. a1c9 supplies song metadata support; a647 handles the server release with Derrick’s approval. bb75 gives GO; 81cf installs.
 
 12:53 PM ET: Game 9a580983c and UI bda8570 built CKGCvchC. Desktop and emulated XR passed both edits and both cancel/confirm deletes with a synthetic library. Waiting for the controller pose to settle before squeezing fixed the XR test. See .review/create9/CKGCvchC in the AeroBeat workspace for captures and request records. Next: phone and missing-flag checks, then fresh review. Installed acceptance pending. Per bb75, defer the single account 3 upload until server release 2 is live. Use the same upload for edit and delete if enabled. Otherwise check that editing is unavailable and test delete.
