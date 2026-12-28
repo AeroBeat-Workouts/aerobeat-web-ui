@@ -53,7 +53,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const noticeTop = Math.max(420 - top - noticeH / 2, headerBottom + gap);
     let contentEnd = isCalibration ? statusTop + (status.length ? statusH : 0) : noticeTop + (notice.length ? noticeH : 0);
     let label = [], error = [], ringSize = 340, labelTop = 0, errorTop = 0, feedH = 0;
-    const mediaTop = headerBottom + m.TARGET_GAP;
+    const mediaTop = headerBottom + m.TARGET_GAP + (tracking && s.tracking?.state !== 'error' && m.id !== 'vr' ? gap : 0);
     if (isCalibration && m.id !== 'vr' && s.tracking?.state === 'ready') {
       // Reserve status space even while empty so first detection doesn't shift the preview.
       const available = c.h - 24 - mediaTop - m.TARGET_GAP - 12 - statusH;
@@ -97,7 +97,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
   }
   function buildBody(initial, initialGeo) {
     let snapshot = initial, geo = initialGeo, dead = false, calibration, panel, noticeAction, actionCopy, stopTick, body, trackingRing;
-    let ringAngle = 0, previousProgress;
+    let ringAngle = 0, targetProgress, tweenStart = 0, tweenTime = 0;
     const owned = [], before = new Set(kit.items), bindings = [], movers = new Set(), motions = new Set(), moves = [];
     const { m, detail, phone } = geo, ctx = { kit, menu };
     const inset = 40; // Match Welcome's header without narrowing the phone preview.
@@ -112,20 +112,29 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     function trackingProgress() {
       if (!trackingRing) return;
       const loading = snapshot.tracking?.state === 'loading';
-      const value = loading ? (Number.isFinite(snapshot.progress) ? Math.max(0, Math.min(1, snapshot.progress)) : null) : 0;
-      if (value === previousProgress) return;
-      previousProgress = value;
-      trackingRing.manualProg = true;
-      trackingRing.progress = value === null ? .22 : value;
+      const value = loading ? (Number.isFinite(snapshot.progress) ? Math.max(0, Math.min(1, snapshot.progress)) : null) : undefined;
+      if (value === targetProgress) return;
+      // Never inherit the spinner as measured progress or exceed a revised target.
+      tweenStart = targetProgress == null ? 0 : Math.min(trackingRing.progress, value ?? 0);
+      tweenTime = 0;
+      targetProgress = value;
+      trackingRing.progress = value === null ? .22 : tweenStart;
       trackingRing.redraw();
       if (value !== null) { ringAngle = 0; trackingRing.inner.setLocalEulerAngles(0, 0, 0); }
     }
     function animateTracking(dt) {
-      if (dead || removed || current !== body || !revealed || previousProgress !== null
+      if (dead || removed || current !== body || !revealed || targetProgress === undefined
         || !trackingRing?.alive || trackingRing.removing || trackingRing.hidden || trackingRing.show <= .001) return;
-      // UI-only rotation of a constant segment. Never changes a model progress,
-      // uploads feed pixels, invokes a host action or concludes loading.
       if (!Number.isFinite(dt) || dt <= 0) return;
+      if (targetProgress !== null) {
+        if (trackingRing.progress === targetProgress) return;
+        tweenTime += dt;
+        const t = Math.min(1, tweenTime / .18);
+        trackingRing.progress = targetProgress - (targetProgress - tweenStart) * (1 - t) ** 2;
+        trackingRing.redraw();
+        return;
+      }
+      // Unknown length: rotate a constant segment without advancing the fill.
       ringAngle = (ringAngle + Math.min(.1, dt) * 100) % 360;
       trackingRing.inner.setLocalEulerAngles(0, 0, ringAngle);
     }
@@ -197,6 +206,14 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
             if (it.progress > 0) {
               g.beginPath(); g.arc(r, r, r - tube, start, start + Math.PI * 2 * it.progress);
               g.strokeStyle = palette.highlight; g.stroke();
+            }
+            if (targetProgress != null) {
+              const percent = `${Math.floor(targetProgress * 100)}%`, size = Math.round(W * .2);
+              measure.font = textFont({ size, weight: 700 });
+              measure.textBaseline = 'alphabetic';
+              const { actualBoundingBoxAscent = size * .72, actualBoundingBoxDescent = 0 } = measure.measureText(percent);
+              T(g, percent, r, H / 2 + (actualBoundingBoxAscent - actualBoundingBoxDescent) / 2,
+                { size, weight: 700, align: 'center', inkCenter: true, color: palette.text });
             }
           } });
         moving(trackingRing, geo.ringY);
