@@ -18,4 +18,8 @@ Dec 28: 35d5 owns the single-panel phone dropdown in 1xlc. Integrate that branch
 
 12:31 PM ET: Local Game bf3357d3f and UI 929eb4f passed desktop and phone owner edit, cancel and confirmed delete flows with synthetic data. IWER timed out in calibration before Create. Retry with the integration runner’s settling delay before squeezing. a1c9 confirms deployed baseline already supports visibility. Server branch 4f216dd advertises canEditSongDetails; show coming soon without it and keep deletes available. Next: rebuild, verify both API states, review and request GO. No real login or upload yet.
 
+12:57 PM ET: Phone passed all four local actions with the single-panel category selector. With the flag omitted, desktop showed coming soon, hid song editing controls and still allowed both confirmed deletes. Fresh QA crlf, child 61e85d79-a82a-4c4c-b319-ad97053cbc42 verified running, is inspecting the four capture sets and request records for these behaviors. bb75 confirmed Derrick approved song editing for server release 2. Wait for that deployment and Latest before uploading. Verify both edit and delete on the same upload.
+
+12:59 PM ET: crlf confirmed the functional flows. At 412×810 the single-line song removal warning clipped at “playli…”. The presenter clips each line independently, so split the warning across two lines on portrait phones. Save captures also caught transitions; wait for the list to return before capturing. Next: rebuild, recapture and get fresh review.
+
 Session tracker keys: edit-playlist, delete-playlist, edit-song, delete-song, upload. Reference: Dec 28 ticket and Dec 17 Create plan. No new release gates.

@@ -87,7 +87,8 @@ export function createAuthoringScreen(context, { model, actions }) {
           line('save', 'Save changes', title.trim() ? actions.save : null);
           line('cancel', 'Cancel', actions.cancel);
         } else {
-          line('question', s.task === 2 ? 'Delete this playlist?' : 'Delete song from library and playlists?', null);
+          const warning = m.phonePortrait ? 'Delete song from\nlibrary and playlists?' : 'Delete song from library and playlists?';
+          line('question', s.task === 2 ? 'Delete this playlist?' : warning, null);
           line('selected', artist ? `${title}\n${artist}` : title, null);
           line('cancel', 'Cancel', actions.cancel);
           line('confirm-delete', s.task === 2 ? 'Delete playlist' : 'Delete song', actions.confirmDelete);
