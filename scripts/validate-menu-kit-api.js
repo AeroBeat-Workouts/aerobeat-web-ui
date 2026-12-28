@@ -4521,7 +4521,6 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const v = sixCard.scrollViewports?.[0], top = () => sixCard.y - sixCard.h / 2, bottom = () => sixCard.y + sixCard.h / 2;
             const up = six.parts.find(part => part.name === 'account-list-up'), down = six.parts.find(part => part.name === 'account-list-down');
             assert.ok(v && up && down, `${profile}: six-tile Profile scrolls with arrows`);
-            for (const part of six.parts) { part.show = part.want = 1; }
             if (sixCard.h > v.h + 0.5) {
               // Arrow and stick steps move one stop; settle each on a fake clock (the motion eases on performance.now()).
               const region = api.getScrollRegions(menu).find(r => r.owner === six.parts.find(part => part.name === 'account-panel'));
