@@ -268,7 +268,7 @@ export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext =
       } });
     edge += w + gap;
     syncOnboardingEnabled(kit, part, handEnabled === true);
-    hoverTip(kit, part, hoverText, { pointerHelp: true });
+    hoverTip(kit, part, hoverText, { pointerHelp: true, side: 'above' });
     return part;
   });
   return {
