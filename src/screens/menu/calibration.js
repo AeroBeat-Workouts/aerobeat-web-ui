@@ -3,6 +3,48 @@
 import { calibrationPanel, onboardingPanel, T, textFont, rr, palette, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
+// Use video pixels before mirroring so body segments and the image share one transform.
+function drawPose(g, landmarks, hand, w, h) {
+  const joints = new Map();
+  for (const p of landmarks) {
+    if (p.confidence >= .5 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)
+      joints.set(p.name, { x: p.x * w, y: p.y * h });
+  }
+  const unit = w / 330;
+  g.beginPath(); g.rect(0, 0, w, h); g.clip();
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  function stroke(color, width) {
+    g.strokeStyle = '#061629'; g.lineWidth = (width + 1.6) * unit; g.stroke();
+    g.strokeStyle = color; g.lineWidth = width * unit; g.stroke();
+  }
+  function bone(a, b) {
+    if (a && b) { g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
+  }
+  const left = joints.get('left_shoulder'), right = joints.get('right_shoulder');
+  g.beginPath();
+  bone(left, right); bone(joints.get('left_hip'), joints.get('right_hip'));
+  for (const side of ['left', 'right']) {
+    const chain = ['wrist', 'elbow', 'shoulder', 'hip', 'knee', 'ankle'].map(part => joints.get(`${side}_${part}`));
+    for (let i = 1; i < chain.length; i++) bone(chain[i - 1], chain[i]);
+  }
+  stroke('#40faff', 1.8);
+  for (const p of joints.values()) {
+    g.beginPath(); g.arc(p.x, p.y, 2.3 * unit, 0, Math.PI * 2);
+    g.fillStyle = '#40faff'; g.fill(); g.strokeStyle = '#061629'; g.lineWidth = unit; g.stroke();
+  }
+  if (!left || !right || left.x === right.x) return;
+  // Straighten the two visible arm segments. Estimate from shoulder span if either is hidden.
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  for (const [side, shoulder, opposite] of [['left', left, right], ['right', right, left]]) {
+    if (hand && hand !== side) continue;
+    const elbow = joints.get(`${side}_elbow`), wrist = joints.get(`${side}_wrist`);
+    const reach = elbow && wrist ? distance(shoulder, elbow) + distance(elbow, wrist) : distance(left, right) * 1.4;
+    const target = { x: shoulder.x + Math.sign(shoulder.x - opposite.x) * reach, y: shoulder.y };
+    g.beginPath(); g.setLineDash([4 * unit, 5 * unit]); bone(shoulder, target); stroke('#ffdb47', 2);
+    g.setLineDash([]); g.beginPath(); g.arc(target.x, target.y, 5 * unit, 0, Math.PI * 2); stroke('#ffdb47', 2);
+  }
+}
+
 const same = (a, b) => a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
 
 /**
@@ -43,7 +85,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const isCalibration = s.view === 'calibration', tracking = s.view === 'tracking';
     let ringY = Math.max(c.h / 2 + 25, headerBottom + 10 + 200);
     const status = wrap(isCalibration ? s.status : null, inner, m.H1, 700), statusH = Math.max(m.H1 * 1.5, status.length * m.H1 * 1.25 + m.H1 * .25);
-    const statusTop = ringY + 170 + 12;
+    let statusTop = ringY + 170 + 12;
     const action = tracking ? (s.tracking?.state === 'error' ? s.tracking.retry : null) : !isCalibration ? s.noticeAction : null;
     const actionW = phone ? inner : Math.min(inner, 420), actionLines = wrap(action?.label, actionW - 48, m.BODY, 700);
     const actionH = Math.max(m.TARGET_MIN, actionLines.length * m.BODY * 1.25 + 24);
@@ -52,26 +94,35 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const notice = wrap(!isCalibration && !tracking ? s.notice : null, inner, m.BODY, 700), noticeH = Math.max(140, notice.length * m.BODY * 1.3 + 24);
     const noticeTop = Math.max(420 - top - noticeH / 2, headerBottom + gap);
     let contentEnd = isCalibration ? statusTop + (status.length ? statusH : 0) : noticeTop + (notice.length ? noticeH : 0);
-    let guidance = [], label = [], error = [], framing = [], guidanceTop = 0, ringSize = 340, labelTop = 0, errorTop = 0, framingTop = 0;
-    // Tracking has no old mock. Fit decorative media, not fonts/targets; very long
-    // supplied copy uses the same native scroll path as the existing two views.
-    if (tracking) {
-      guidance = wrap(s.tracking?.guidance, inner, m.BODY);
-      label = wrap(s.tracking?.label, inner, m.BODY, 700);
+    let label = [], error = [], ringSize = 340, labelTop = 0, errorTop = 0, feedH = 0;
+    const mediaTop = headerBottom + m.TARGET_GAP + (tracking && s.tracking?.state !== 'error' && m.id !== 'vr' ? gap : 0);
+    const labelSize = s.tracking?.state === 'loading' ? m.H2 : m.BODY;
+    if (isCalibration && m.id === 'vr' && !subtitle.length) {
+      // Fit the pose and the enlarged controller directions together under the title.
+      ringSize = Math.max(160, Math.min(ringSize, c.h - 24 - mediaTop - 12 - statusH));
+      ringY = Math.max(mediaTop + ringSize / 2, Math.min(ringY, c.h - 24 - statusH - 12 - ringSize / 2));
+      statusTop = ringY + ringSize / 2 + 12;
+      contentEnd = statusTop + statusH;
+    } else if (isCalibration && m.id !== 'vr' && s.tracking?.state === 'ready') {
+      // Reserve status space even while empty so first detection doesn't shift the preview.
+      const available = c.h - 24 - mediaTop - m.TARGET_GAP - 12 - statusH;
+      ringSize = Math.max(128, Math.min(260, available * .35));
+      feedH = Math.max(160, available - ringSize);
+      ringY = mediaTop + feedH + m.TARGET_GAP + ringSize / 2;
+      statusTop = ringY + ringSize / 2 + 12;
+      contentEnd = statusTop + statusH;
+    } else if (tracking) {
+      label = wrap(s.tracking?.label, inner, labelSize, 700);
       error = wrap(s.tracking?.state === 'error' ? s.tracking.error : null, inner, detail);
-      framing = wrap(s.tracking?.state === 'ready' ? s.tracking.framing?.label : null, inner, detail);
-      guidanceTop = headerBottom + m.TARGET_GAP;
-      const mediaTop = guidanceTop + guidance.length * m.BODY * 1.3 + m.TARGET_GAP;
-      // Reserve one absent informational line too: loading -> ready, unknown ->
-      // known and short framing updates retain the native feed/ring/parts.
-      const copyH = label.length * m.BODY * 1.3 + (error.length + Math.max(1, framing.length)) * detail * 1.3 + 3 * m.TARGET_GAP;
+      const labelH = label.length * labelSize * 1.3;
+      const copyH = labelH + error.length * detail * 1.3 + 2 * m.TARGET_GAP;
       const bottom = action && !inlineAction ? c.h - 24 - actionH - gap : c.h - 24;
       ringSize = Math.max(160, Math.min(phone ? inner : 340, inner, bottom - mediaTop - copyH));
       ringY = mediaTop + ringSize / 2;
-      labelTop = mediaTop + ringSize + m.TARGET_GAP;
-      errorTop = labelTop + label.length * m.BODY * 1.3 + (error.length ? m.TARGET_GAP : 0);
-      framingTop = errorTop + error.length * detail * 1.3 + m.TARGET_GAP;
-      contentEnd = framingTop + Math.max(1, framing.length) * detail * 1.3;
+      if (s.tracking?.state === 'loading') ringY = Math.max(ringY, Math.min(c.h / 2, bottom - copyH - ringSize / 2));
+      labelTop = ringY + ringSize / 2 + m.TARGET_GAP;
+      errorTop = labelTop + labelH + (error.length ? m.TARGET_GAP : 0);
+      contentEnd = errorTop + error.length * detail * 1.3;
     }
     const footerY = inlineAction ? contentEnd + m.TARGET_GAP + actionH / 2
       : tracking && action ? c.h - 24 - actionH / 2 : actionY;
@@ -83,10 +134,10 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     if (limit) stops.push(limit);
     const shape = [s.view, tracking ? Boolean(action) : action?.kind, ...Object.values(m), c.x, c.y, c.w, c.h, c.top, c.bottom,
       headerBottom, ringY, statusTop, statusH, noticeTop, noticeH, footerY, actionH, viewH, contentEnd,
-      ringSize, guidance.length, label.length, error.length, Math.max(1, framing.length)];
+      ringSize, feedH, label.length, error.length];
     return { m, c, top, inner, gap, detail, phone, title, titleSize, titleY, subtitle, subtitleSize, subFirst, headerBottom, ringY, status, statusTop, statusH,
       notice, noticeTop, noticeH, action, actionW, actionLines, actionY: footerY, actionH, scroll, viewH, stops, shape,
-      tracking, guidance, guidanceTop, ringSize, label, labelTop, error, errorTop, framing, framingTop, inlineAction };
+      tracking, mediaTop, feedH, ringSize, labelSize, label, labelTop, error, errorTop, inlineAction };
   }
   function install(next, geo = geometry(next)) {
     const saved = offset, turn = ++installation; let candidate;
@@ -97,7 +148,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
   }
   function buildBody(initial, initialGeo) {
     let snapshot = initial, geo = initialGeo, dead = false, calibration, panel, noticeAction, actionCopy, stopTick, body, trackingRing;
-    let ringAngle = 0, previousProgress;
+    let ringAngle = 0, targetProgress, tweenStart = 0, tweenTime = 0;
     const owned = [], before = new Set(kit.items), bindings = [], movers = new Set(), motions = new Set(), moves = [];
     const { m, detail, phone } = geo, ctx = { kit, menu };
     const inset = 40; // Match Welcome's header without narrowing the phone preview.
@@ -112,20 +163,29 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     function trackingProgress() {
       if (!trackingRing) return;
       const loading = snapshot.tracking?.state === 'loading';
-      const value = loading ? (Number.isFinite(snapshot.progress) ? Math.max(0, Math.min(1, snapshot.progress)) : null) : 0;
-      if (value === previousProgress) return;
-      previousProgress = value;
-      trackingRing.manualProg = true;
-      trackingRing.progress = value === null ? .22 : value;
+      const value = loading ? (Number.isFinite(snapshot.progress) ? Math.max(0, Math.min(1, snapshot.progress)) : null) : undefined;
+      if (value === targetProgress) return;
+      // Never inherit the spinner as measured progress or exceed a revised target.
+      tweenStart = targetProgress == null ? 0 : Math.min(trackingRing.progress, value ?? 0);
+      tweenTime = 0;
+      targetProgress = value;
+      trackingRing.progress = value === null ? .22 : tweenStart;
       trackingRing.redraw();
       if (value !== null) { ringAngle = 0; trackingRing.inner.setLocalEulerAngles(0, 0, 0); }
     }
     function animateTracking(dt) {
-      if (dead || removed || current !== body || !revealed || previousProgress !== null
+      if (dead || removed || current !== body || !revealed || targetProgress === undefined
         || !trackingRing?.alive || trackingRing.removing || trackingRing.hidden || trackingRing.show <= .001) return;
-      // UI-only rotation of a constant segment. Never changes a model progress,
-      // uploads feed pixels, invokes a host action or concludes loading.
       if (!Number.isFinite(dt) || dt <= 0) return;
+      if (targetProgress !== null) {
+        if (trackingRing.progress === targetProgress) return;
+        tweenTime += dt;
+        const t = Math.min(1, tweenTime / .18);
+        trackingRing.progress = targetProgress - (targetProgress - tweenStart) * (1 - t) ** 2;
+        trackingRing.redraw();
+        return;
+      }
+      // Unknown length: rotate a constant segment without advancing the fill.
       ringAngle = (ringAngle + Math.min(.1, dt) * 100) % 360;
       trackingRing.inner.setLocalEulerAngles(0, 0, ringAngle);
     }
@@ -137,7 +197,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     }
     try {
       if (snapshot.view === 'calibration') {
-        calibration = calibrationPanel({ kit, state: { input: '' } }, { name: 'calibration-panel', title: '', subtitle: '', caption: false,
+        calibration = calibrationPanel({ kit, state: { input: '' } }, { name: 'calibration-panel', title: '', subtitle: '', caption: false, ringSize: geo.ringSize, activeHand: snapshot.activeHand,
           onCelebrated: () => {
             if (!dead && !removed && current === body && snapshot.locked === true && calibration.ring.alive && !calibration.ring.removing)
               actions.celebrationComplete?.(calibration.ring);
@@ -146,7 +206,8 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       } else panel = onboardingPanel(kit, 'calibration-panel', null, { title: '', subtitle: '' });
       const header = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-header', x: geo.c.x, y: geo.top + geo.headerBottom / 2,
         w: geo.c.w, h: geo.headerBottom, depth: 1.7, draw: g => {
-          textLines(g, geo.title, inset, geo.titleY, geo.titleSize, 700);
+          const centered = geo.tracking || snapshot.view === 'calibration';
+          textLines(g, geo.title, centered ? geo.c.w / 2 : inset, geo.titleY, geo.titleSize, 700, centered ? 'center' : 'left');
           textLines(g, geo.subtitle, inset, geo.subFirst, geo.subtitleSize, 400, 'left', !phone && m.id !== 'vr', geo.subtitleSize * 1.28, 'subtitle');
         } }), () => [snapshot.title, snapshot.subtitle]);
       const viewport = { x: geo.c.x - geo.c.w / 2 + 24, y: geo.top + 24, w: geo.c.w - 48, h: geo.viewH };
@@ -155,6 +216,28 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
         const move = movingPart(ctx, it, viewport, movers); moves.push({ it, y, move, burst, action });
       }
       moving(header, geo.headerBottom / 2);
+      if (geo.feedH) {
+        const feedY = geo.mediaTop + geo.feedH / 2;
+        const feed = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-tracking-feed', x: geo.c.x,
+          y: geo.top + feedY, w: geo.inner, h: geo.feedH, depth: 1.75, order: 162,
+          draw: (g, W, H) => {
+            const frame = snapshot.tracking?.feed;
+            if (!frame?.source || !Number.isFinite(frame.frameVersion) || frame.frameVersion < 0
+              || !Number.isFinite(frame.width) || !Number.isFinite(frame.height) || frame.width <= 0 || frame.height <= 0) return;
+            const k = Math.min(W / frame.width, H / frame.height);
+            const w = frame.width * k, h = frame.height * k;
+            g.save(); g.translate(W, 0); g.scale(-1, 1);
+            g.drawImage(frame.source, (W - w) / 2, (H - h) / 2, w, h);
+            if (frame.landmarks?.length) {
+              g.translate((W - w) / 2, (H - h) / 2);
+              drawPose(g, frame.landmarks, snapshot.activeHand, w, h);
+            }
+            g.restore();
+          } }), () => [snapshot.tracking?.feed?.source, snapshot.tracking?.feed?.frameVersion,
+          snapshot.tracking?.feed?.width, snapshot.tracking?.feed?.height,
+          snapshot.tracking?.feed?.poseVersion, snapshot.activeHand]);
+        moving(feed, feedY);
+      }
       if (calibration) {
         moving(calibration.ring, geo.ringY); moving(calibration.burst, geo.ringY, true);
         const status = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-status', x: geo.c.x,
@@ -163,18 +246,13 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
             m.H1, 700, 'center') }), () => [snapshot.status]);
         moving(status, geo.statusTop + geo.statusH / 2);
       } else if (geo.tracking) {
-        function trackingCopy(name, lines, y, size, weight, read, muted = false) {
-          const h = Math.max(name === 'framing' ? size * 1.3 : 1, lines.length * size * 1.3);
+        function trackingCopy(name, lines, y, size, weight, read) {
+          const h = Math.max(1, lines.length * size * 1.3);
           const it = bind(kit.add({ kind: 'plate', noMat: true, name: `calibration-tracking-${name}`, x: geo.c.x, y: geo.top + y + h / 2,
             w: geo.inner, h, depth: 1.7,
-            draw: (g, W) => {
-              if (name !== 'framing') textLines(g, geo[name], W / 2, size, size, weight, 'center', muted, size * 1.3);
-              else geo.framing.forEach((line, i) => T(g, line, W / 2, size + i * size * 1.3,
-                { size, weight, align: 'center', color: phone || snapshot.tracking?.framing?.inFrame === true ? palette.text : palette.mutedText }));
-            } }), read);
+            draw: (g, W) => textLines(g, geo[name], W / 2, size, size, weight, 'center', false, size * 1.3) }), read);
           moving(it, y + h / 2);
         }
-        trackingCopy('guidance', geo.guidance, geo.guidanceTop, m.BODY, 400, () => [snapshot.tracking?.guidance]);
         trackingRing = kit.add({ kind: 'plate', noMat: true, name: 'calibration-tracking-ring', x: geo.c.x, y: geo.top + geo.ringY,
           w: geo.ringSize, h: geo.ringSize, depth: 1.75, order: 160, canvasScale: 3, manualProg: true, progress: 0,
           draw(g, W, H, it) {
@@ -186,30 +264,19 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
               g.beginPath(); g.arc(r, r, r - tube, start, start + Math.PI * 2 * it.progress);
               g.strokeStyle = palette.highlight; g.stroke();
             }
+            if (targetProgress != null) {
+              const percent = `${Math.floor(targetProgress * 100)}%`, size = Math.round(W * .2);
+              measure.font = textFont({ size, weight: 700 });
+              measure.textBaseline = 'alphabetic';
+              const { actualBoundingBoxAscent = size * .72, actualBoundingBoxDescent = 0 } = measure.measureText(percent);
+              T(g, percent, r, H / 2 + (actualBoundingBoxAscent - actualBoundingBoxDescent) / 2,
+                { size, weight: 700, align: 'center', inkCenter: true, color: palette.text });
+            }
           } });
         moving(trackingRing, geo.ringY);
-        const feedSize = geo.ringSize * .7;
-        const feed = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-tracking-feed', x: geo.c.x,
-          y: geo.top + geo.ringY, w: feedSize, h: feedSize, depth: 1.75, order: 162,
-          draw: (g, W, H) => {
-            const frame = snapshot.tracking?.feed;
-            if (!frame?.source || !Number.isFinite(frame.frameVersion) || frame.frameVersion < 0
-              || !Number.isFinite(frame.width) || !Number.isFinite(frame.height) || frame.width <= 0 || frame.height <= 0) return;
-            // Entire frame fits INSIDE the native circular centre. Its diagonal,
-            // not a cover crop, determines scale; portrait/full-body stays whole.
-            const k = Math.max(0, Math.min(W, H) - 8) / Math.hypot(frame.width, frame.height);
-            const w = frame.width * k, h = frame.height * k;
-            g.drawImage(frame.source, (W - w) / 2, (H - h) / 2, w, h);
-          } }), () => [snapshot.tracking?.feed?.source, snapshot.tracking?.feed?.frameVersion,
-          snapshot.tracking?.feed?.width, snapshot.tracking?.feed?.height]);
-        moving(feed, geo.ringY);
-        trackingCopy('label', geo.label, geo.labelTop, m.BODY, 700, () => [snapshot.tracking?.label]);
+        trackingCopy('label', geo.label, geo.labelTop, geo.labelSize, 700, () => [snapshot.tracking?.label]);
         trackingCopy('error', geo.error, geo.errorTop, detail, 400,
           () => [snapshot.tracking?.state === 'error' ? snapshot.tracking.error : undefined]);
-        // Supplied soft information ONLY. No overlay, readiness inference,
-        // new target/Continue, or coupling to any capability/navigation guard.
-        trackingCopy('framing', geo.framing, geo.framingTop, detail, 400,
-          () => snapshot.tracking?.state === 'ready' ? [snapshot.tracking.framing?.label, snapshot.tracking.framing?.inFrame] : [undefined, undefined]);
         trackingProgress();
         menu.app.on('update', animateTracking);
       } else {
@@ -275,6 +342,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       update(next, nextGeo) {
         snapshot = next; geo = nextGeo;
         calibration?.setProgress(snapshot.progress); calibration?.setLocked(snapshot.locked === true);
+        calibration?.setActiveHand(snapshot.activeHand);
         trackingProgress();
         if (noticeAction) { disableTarget(menu, noticeAction, Boolean(blocked())); noticeAction.label = capability()?.label; }
         if (actionCopy) disableTarget(menu, actionCopy, Boolean(blocked()));

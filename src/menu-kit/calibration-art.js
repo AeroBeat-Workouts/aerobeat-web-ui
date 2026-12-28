@@ -74,8 +74,9 @@ let icon;
  * @param {CanvasRenderingContext2D} g
  * @param {number} x @param {number} y @param {number} size
  * @param {string} [color]
+ * @param {'left'|'right'|null} [activeHand] Athlete's anatomical hand; front-facing art.
  */
-export function drawCalibrationArt(g, x, y, size, color = 'currentColor') {
+export function drawCalibrationArt(g, x, y, size, color = 'currentColor', activeHand = null) {
   pose ??= new Path2D(CALIBRATION_PATHS[0]);
   const scale = size / 902;
   g.save();
@@ -83,7 +84,15 @@ export function drawCalibrationArt(g, x, y, size, color = 'currentColor') {
   g.translate(-20, -15);
   if (color !== 'currentColor') g.fillStyle = color;
   g.beginPath(); g.arc(410, 128, 113, 0, Math.PI * 2); g.fill();
-  g.fill(pose);
+  if (activeHand === 'left' || activeHand === 'right') {
+    // Keep the supplied torso/legs and selected extended arm. The other arm
+    // rests down. Front-facing athlete left is the viewer's right, not a mirror.
+    const left = activeHand === 'left';
+    g.save(); g.beginPath(); g.rect(left ? 297 : 20, 250, 503, 700); g.clip();
+    g.fill(pose); g.restore();
+    g.strokeStyle = g.fillStyle; g.lineWidth = 104; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(left ? 309 : 511, 313); g.lineTo(left ? 270 : 550, 520); g.stroke();
+  } else g.fill(pose);
   g.restore();
 }
 /** Paint the distinct supplied bracketed calibration icon synchronously.

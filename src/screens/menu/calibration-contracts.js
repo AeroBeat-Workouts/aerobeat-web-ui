@@ -7,8 +7,9 @@
  * The presenter contains the ENTIRE image (letterboxing allowed), never crops it.
  * No source/stream/texture ownership transfers: host starts, decodes and stops it.
  * Frame cadence is host publication cadence; no video readiness or time polling.
- * Equal source/version/dimensions produce zero feed uploads, even for live video.
- * @typedef {Readonly<{source:CanvasImageSource,frameVersion:number,width:number,height:number}>} CalibrationTrackingFeed
+ * Only changes to the frame, dimensions, source, pose version or guide side repaint the feed.
+ * @typedef {Readonly<{source:CanvasImageSource,frameVersion:number,width:number,height:number,
+ * poseVersion?:number,landmarks?:ReadonlyArray<{name:string,x:number,y:number,confidence:number}>}>} CalibrationTrackingFeed
  * @typedef {Readonly<{label:string,available:boolean|null,disabled:boolean|null}>} CalibrationTrackingRetry
  * @typedef {Readonly<{inFrame:boolean|null,label:string|null}>} CalibrationTrackingFraming
  * @typedef {Readonly<{
@@ -20,22 +21,16 @@
  * view:'calibration'|'notice'|'tracking',title:string|null,subtitle:string|null,status:string|null,
  * notice:string|null,progress:number|null,locked:boolean|null,
  * noticeAction:CalibrationNoticeAction|null,busy:boolean|null,disabled:boolean|null,
- * tracking?:CalibrationTracking|null
+ * tracking?:CalibrationTracking|null,activeHand?:'left'|'right'|null
  * }>} CalibrationModel
  *
- * Tracking is a distinct flat/webcam/mobile view AFTER host camera permission.
- * Adapter supplies guidance 'Step back so your whole body is in frame' and label
- * 'Getting body tracking ready…'; null copy paints nothing. Host owns MediaPipe
- * lazy loading after choosing Camera, actual progress/error/retry/readiness and
- * switching view to calibration. State ready is EXPLICIT HOST truth, never
- * derived from progress1, locked, elapsed time or animation. The optional framing
- * label is soft NONBLOCKING information shown only in ready; inFrame may only
- * style that supplied label. Unknown remains unknown/absent. It never gates ANY
- * target, Next, navigation, readiness or success. Continue stays the EXISTING
- * HOST chrome bottom-right Next; no body button or continue action exists here.
- * Before ready, guidance is text only with the approved live feed/progress ring:
- * no pose/tracking overlay. A host already ready on entry may skip this view by
- * its own routing; the SDK never auto-skips. While loading, top-level progress
+ * Tracking is download-only. Supply a MediaPipe label, not a camera preview.
+ * The host skips this view if ready and switches automatically to calibration
+ * when loading completes. No Next, guidance or framing information is painted.
+ * For Webcam calibration, supply tracking.state='ready' and the raw, unmirrored
+ * feed. The presenter mirrors the entire frame above the native pose ring.
+ * VR omits tracking. The host owns readiness, capture and routing.
+ * While loading, top-level progress
  * finite0..1 paints actual progress; null/nonfinite rotates a constant segment
  * as an indeterminate UI animation, never fake accumulating loading progress.
  * Ready/error stops this loading animation and leaves a neutral ring; no native
@@ -66,6 +61,14 @@
  * bodies cannot notify. Hosts own all progress/lock truth, input selection,
  * grips/tracking, native readiness, one-time policy, storage, real stepIDs,
  * Next/return timing/routes and chrome. No onLock business callback is invoked.
+ * Optional activeHand selects anatomical left/right half T-pose; omitted/null
+ * preserves two-handed art. Host supplies matching subtitle, owns sampling,
+ * remembered choice and skipping the corner check. The presenter never adds a
+ * selector. Hosts pass activeHand/selectHand to buildOnboarding for the single
+ * native bottom-nav choice and update its acknowledged value with setActiveHand.
+ * Chrome handEnabled must reflect host busy/disabled/locked state. Selection is
+ * never optimistic. Hosts omit selectHand outside calibration and reserve the
+ * centre footer with hideBack:true,nextLabel:null to avoid navigation overlap.
  * @typedef {Readonly<{
  * inputSettings?:(part:object,input:unknown)=>void,
  * enterVr?:(part:object,input:unknown)=>void,

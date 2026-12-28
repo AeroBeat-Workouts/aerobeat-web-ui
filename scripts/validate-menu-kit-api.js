@@ -4216,11 +4216,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(setupPart('camera-status').h, Math.round(phone.metrics.BODY * 1.8));
         welcome.remove();
         const tracking = createCalibrationScreen({ kit: phone, menu }, { model: { ...webcam, view: 'tracking',
-          tracking: { state: 'ready', guidance: 'Step back', framing: { label: 'In frame', inFrame: true } } }, actions: {} });
+          tracking: { state: 'loading', label: 'Downloading', guidance: 'Step back', framing: { label: 'In frame', inFrame: true } } }, actions: {} });
         const ring = tracking.parts.find(p => p.name === 'calibration-tracking-ring');
-        const tip = tracking.parts.find(p => p.name === 'calibration-tracking-framing');
         assert.ok(ring.w > 340 && ring.w <= width && ring.h === ring.w);
-        assert.ok(tip.h >= phone.metrics.BODY && tip.y + tip.h / 2 <= tip.scrollViewports[0].y + tip.scrollViewports[0].h + .01);
+        assert.ok(!tracking.parts.some(p => /calibration-tracking-(guidance|feed|framing)$/.test(p.name)));
         tracking.remove();
         const actions = Object.fromEntries(settingsIds.map(id => [id, (...args) => calls.push([id, ...args])]));
         const screen = createSettingsScreen({ kit: phone, menu }, { model: settingsModel, actions });
@@ -7157,6 +7156,52 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.deepEqual(legacy.shapes.filter(shape => shape.svg).map(shape => shape.svg), CALIBRATION_PATHS); assert.ok(legacy.text.some(t => t.value.startsWith('Hold a T') && t.size === m.TEXT_MIN && t.y === captioned.ring.w * .7 - 40), 'Legacy helper caption:true retains its original caption role/baseline and native fitting');
                 } finally { for (const part of captioned.parts) scoped.remove(part); }
                 assert.equal(updates.size, captionTicks); assert.equal(calls.length, captionCalls); assert.equal(animations.size, 0);
+                // One-handed calibration: actual native presenter, no service/storage simulation.
+                const handCalls = [], hands = createCalibrationScreen({ kit: scoped, menu }, {
+                  model: { ...model, activeHand: null }, actions: { selectHand: (...args) => handCalls.push(args) } });
+                hands.reveal({ delay: 0 });
+                assert.ok(!hands.parts.some(p => p.name === 'calibration-hand' || p.name === 'ob-hand'), 'Body never duplicates the chrome selector, even with a forwarded action');
+                const handChrome = api.buildOnboarding({ kit: scoped, menu }, { activeHand: null,
+                  selectHand: (...args) => handCalls.push(args), hideBack: true, nextLabel: null });
+                scoped.reveal(handChrome.parts, { delay: 0 });
+                const choices = handChrome.handChoices, handRing = hands.parts.find(p => p.name === 'tpose-ring');
+                assert.deepEqual(choices.map(p => p.obLabel), ['Two Handed', 'Left', 'Right']);
+                assert.equal(handChrome.back, null); assert.equal(handChrome.next, null);
+                for (const part of choices) {
+                  assert.equal(part.y, scoped.layout.footerY); assert.equal(part.disabled, false);
+                  assert.ok(part.w >= m.TARGET_MIN && part.h >= m.TARGET_MIN);
+                  assert.equal(painted(part).text[0].value, part.obLabel);
+                  assert.ok(painted(part).text.every(t => t.size >= m.BODY && t.width <= part.w));
+                  assert.match(part.hoverText, /^Calibrate with /);
+                }
+                const identity = hands.parts.slice();
+                for (const [activeHand, label, requested, clipX] of [[null, 'Two Handed', 'right', null], ['right', 'Right', 'left', 20], ['left', 'Left', null, 297]]) {
+                  hands.update({ ...model, activeHand }); handChrome.setActiveHand(activeHand);
+                  assert.ok(identity.every((p, i) => hands.parts[i] === p));
+                  assert.deepEqual(choices.filter(p => p.obSelected).map(p => p.obLabel), [label]);
+                  const choice = choices.find(p => p.name === `ob-hand-${requested ?? 'two'}`);
+                  const rects = [], rect = draw.rect; draw.rect = (...args) => { rects.push(args); return rect.apply(draw, args); };
+                  try { handRing.redraw(); } finally { draw.rect = rect; }
+                  assert.equal(rects.some(r => r[0] === clipX && r[1] === 250 && r[2] === 503 && r[3] === 700), clipX !== null, 'Only opposite horizontal arm is clipped; anatomical left/right are distinct');
+                  assert.equal(handRing.progress, model.progress); assert.notEqual(handRing.done, true);
+                  choice.show = choice.want = 1; const count = handCalls.length; choice.target.onSelect('hand-ray');
+                  assert.deepEqual(handCalls[count], [requested, choice, 'hand-ray']);
+                  assert.deepEqual(choices.filter(p => p.obSelected).map(p => p.obLabel), [label], 'Intent waits for host acknowledgement');
+                  const start = uploads.length; hands.update({ ...model, activeHand }); handChrome.setActiveHand(activeHand); handChrome.setHandEnabled(true); assert.equal(uploads.length, start);
+                }
+                for (const enabled of [false, null, undefined]) {
+                  handChrome.setHandEnabled(enabled); const count = handCalls.length;
+                  for (const part of choices) { assert.ok(part.disabled && part.target.disabled); part.target.onSelect('hand-ray'); }
+                  assert.equal(handCalls.length, count);
+                }
+                handChrome.setHandEnabled(true); assert.ok(choices.every(p => !p.disabled && !p.target.disabled));
+                const staleChoice = choices[2].target.onSelect; hands.remove(); hands.remove();
+                for (const part of handChrome.parts) scoped.remove(part);
+                const count = handCalls.length; staleChoice('hand-ray'); handChrome.setActiveHand(null); handChrome.setHandEnabled(true); assert.equal(handCalls.length, count);
+                const noChoice = api.buildOnboarding({ kit: scoped, menu }, { activeHand: null, hideBack: true, nextLabel: null });
+                assert.equal(noChoice.handChoices.length, 0, 'Missing callback adds no chrome selector');
+                for (const part of noChoice.parts) scoped.remove(part);
+                step(800); assert.equal(animations.size, 0);
                 live = { ...live, title: 'Host other' }; targeted(live, ['calibration-header']); live = { ...live, status: 'Host state!' }; targeted(live, ['calibration-status']); live = { ...live, progress: .65 }; targeted(live, ['tpose-ring']); depthState(); assert.ok(painted(status).text.some(t => t.value === 'Host state!'), 'Status remains supplied, not derived from progress');
                 live = { ...live, locked: true }; targeted(live, ['tpose-ring', 'ob-celebrate']); assert.equal(animations.size, 1); const start = calls.length; assert.equal(ring.done, true); identical({ ...live }); step(799); assert.equal(calls.length, start); step(1); assert.equal(calls.length, start + 1); intent(['celebrationComplete', ring]); assert.equal(burst.hidden, true); assert.equal(animations.size, 0); identical({ ...live }, burst); identical({ ...live }); step(1000); assert.equal(calls.length, start + 1);
                 s.update({ ...live, locked: false }); s.update({ ...live, locked: true }); step(300); s.update({ ...live, locked: false, status: 'Host state!' }); const clear = calls.length; step(500); assert.equal(calls.length, clear, 'Cleared lock cannot publish stale visual completion'); assert.equal(ring.done, false); assert.equal(animations.size, 0);
@@ -7204,26 +7249,87 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 let facts = freezeHome({ ...calibrationModel, view: 'tracking', progress: null, locked: true, status: 'IGNORED status', notice: 'IGNORED notice', noticeAction: noticeModel.noticeAction, tracking: { state: 'loading', guidance: 'Step back so your whole body is in frame', label: 'Getting body tracking ready…', error: 'IGNORED error', feed: { source, frameVersion: 0, width: 640, height: 360 }, retry: { label: 'Host Retry', available: true, disabled: false }, framing: { inFrame: false, label: 'HOST framing' } } });
                 const trackingActions = { ...actions, retry: (...args) => calls.push(['retry', ...args]) }, track = createCalibrationScreen({ kit: scoped, menu }, { model: facts, actions: trackingActions }); track.reveal({ delay: 0 }); const lookup = name => { const p = track.parts.find(p => p.name === name); assert.ok(p, `tracking/${profile}: ${name}`); return p; }; for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
                 try {
-                let ring = lookup('calibration-tracking-ring'), feed = lookup('calibration-tracking-feed'); assert.equal(ring.depth, 1.75); assert.equal(feed.depth, 1.75); assert.ok(!track.parts.some(p => ['tpose-ring', 'ob-celebrate', 'calibration-status', 'calibration-notice', 'calibration-retry'].includes(p.name))); assert.ok(track.parts.filter(p => p.target).every(p => /calibration-(up|down)$/.test(p.name)), 'Loading creates no action, pose overlay or body Continue'); assert.equal(painted(lookup('calibration-tracking-guidance')).text.map(t => t.value).join(' '), facts.tracking.guidance); assert.equal(painted(lookup('calibration-tracking-label')).text.map(t => t.value).join(' '), facts.tracking.label); assert.equal(painted(lookup('calibration-tracking-error')).text.length, 0); assert.equal(painted(lookup('calibration-tracking-framing')).text.length, 0, 'Loading framing remains absent even when supplied');
-                const images = [], drawImage = draw.drawImage, imageStart = uploads.length; draw.drawImage = (...args) => { images.push(args); return drawImage.apply(draw, args); }; try { feed.redraw(); } finally { draw.drawImage = drawImage; } assert.equal(images.length, 1); assert.equal(images[0].length, 5, 'Whole source draw, never a source-crop overload'); assert.equal(images[0][0], source); const [, ix, iy, iw, ih] = images[0]; assert.ok(Math.abs(iw / ih - 640 / 360) < .001 && ix >= 0 && iy >= 0 && Math.abs(ix * 2 + iw - feed.w) < .001 && Math.abs(iy * 2 + ih - feed.h) < .001 && Math.hypot(iw, ih) <= Math.min(feed.w, feed.h) - 8 + .001, `tracking/${profile}: entire host frame contained in circular centre ${JSON.stringify({ ix, iy, iw, ih, w: feed.w, h: feed.h })}`); assert.ok(uploads.slice(imageStart).includes(feed.tex) && feed.nativePlateMat.params.get('uTex') === feed.tex);
+                const downloadOnly = () => {
+                  assert.ok(!track.parts.some(p => /calibration-tracking-(guidance|feed|framing)$|next/i.test(p.name)), 'Download never shows webcam, framing guidance or Next');
+                  assert.ok(track.parts.filter(p => p.target).every(p => /^calibration-(up|down|retry)$/.test(p.name)));
+                };
+                const ring = lookup('calibration-tracking-ring'); assert.equal(ring.depth, 1.75); downloadOnly();
+                assert.ok(!track.parts.some(p => ['tpose-ring', 'ob-celebrate', 'calibration-status', 'calibration-notice', 'calibration-retry'].includes(p.name)));
+                assert.equal(painted(lookup('calibration-tracking-label')).text.map(t => t.value).join(' '), facts.tracking.label);
+                assert.equal(painted(lookup('calibration-tracking-error')).text.length, 0);
                 let count = calls.length, start = uploads.length, z = ring.inner.node.getLocalEulerAngles().z; for (let frame = 0; frame < 30; frame++) { step(16); for (const fn of updates) if (!before.has(fn)) fn(.016); } assert.ok(Math.abs(ring.inner.node.getLocalEulerAngles().z - z) > .01, 'Unknown progress rotates UI segment'); assert.equal(uploads.length, start);
-                assert.equal(ring.kind, 'plate'); assert.equal(ring.noMat, true); assert.equal(ring.glassMats.length, 0); assert.ok(ring.nativePlateMat && ring.mats.includes(ring.nativePlateMat) && ring.nativePlateMat.params.get('uTex') === ring.tex, 'Actual canvas texture is bound to the flat native plate, not legacy glass'); assert.ok(ring.w >= 160 && ring.w <= 340); assert.deepEqual([ring.x, ring.h, ring.canvasScale, ring.order, ring.manualProg], [c.x, ring.w, 3, 160, true]); assert.ok(Math.abs(feed.x - ring.x) < .001 && Math.abs(feed.y - ring.y) < .001 && Math.abs(feed.w - ring.w * .7) < .001 && Math.abs(feed.h - ring.h * .7) < .001); assert.equal(ring.progress, .22, 'Unknown remains a CONSTANT segment, not fabricated accumulating progress');
+                assert.equal(ring.kind, 'plate'); assert.equal(ring.noMat, true); assert.equal(ring.glassMats.length, 0); assert.ok(ring.nativePlateMat && ring.mats.includes(ring.nativePlateMat) && ring.nativePlateMat.params.get('uTex') === ring.tex, 'Actual canvas texture is bound to the flat native plate, not legacy glass'); assert.ok(ring.w >= 160 && ring.w <= 340); assert.deepEqual([ring.x, ring.h, ring.canvasScale, ring.order, ring.manualProg], [c.x, ring.w, 3, 160, true]); assert.equal(ring.progress, .22, 'Unknown remains a CONSTANT segment, not fabricated accumulating progress');
                 { const flatDraw = ring.draw, arcs = []; let art; ring.draw = function (g, W, H, it) { const arc = g.arc; g.arc = function (...args) { arcs.push({ args, cap: this.lineCap }); return arc.apply(this, args); }; try { return flatDraw.call(this, g, W, H, it); } finally { g.arc = arc; } }; try { art = painted(ring); } finally { ring.draw = flatDraw; } const r = ring.w / 2, tube = ring.w * .068, a = -Math.PI / 2; assert.equal(art.text.length, 0); assert.deepEqual(art.shapes.map(s => [s.op, s.color, s.stroke]), [['stroke', api.palette.progressTrack, tube * 2], ['stroke', api.palette.highlight, tube * 2]]); assert.deepEqual(arcs.map(s => s.args), [[r, r, r - tube, 0, Math.PI * 2], [r, r, r - tube, a, a + Math.PI * 2 * .22]]); assert.ok(arcs.length === 2 && arcs.every(s => s.cap === 'butt')); }
                 assert.equal(calls.length, count); assert.equal(animations.size, 0); assert.ok(next.disabled && next.target.disabled && next.target === nextTarget);
-                for (const progress of [-.5, 0, .37, 1, 1.5, null, NaN]) {
+                const header = lookup('calibration-header');
+                if (m.id !== 'vr') assert.ok(ring.y - ring.h / 2 >= header.y + header.h / 2 + m.TARGET_GAP + 24.99);
+                const advanceRing = dt => { for (const fn of updates) if (!before.has(fn)) fn(dt); };
+                for (const progress of [-.5, 0, .37, 1, 1.5, null, NaN, .08, .02, null]) {
                   const previous = Number.isFinite(facts.progress) ? Math.max(0, Math.min(1, facts.progress)) : null, value = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : null, ui = value === null ? .22 : value, old = track.parts.slice(), textures = old.map(p => p.tex), material = ring.nativePlateMat; start = uploads.length; facts = freezeHome({ ...facts, progress }); track.update(facts);
-                  assert.ok(old.every((p, i) => track.parts[i] === p)); assert.equal(ring.progress, ui); assert.equal(ring.glassMats.length, 0); assert.equal(ring.nativePlateMat, material); assert.equal(material.params.get('uTex'), ring.tex); assert.deepEqual(uploads.slice(start), value !== previous ? [ring.tex] : [], 'Changed normalized progress uploads EXACTLY one native ring canvas; identical known/unknown progress uploads ZERO'); assert.deepEqual(old.filter((p, i) => p.tex !== textures[i]).map(p => p.name), value !== previous ? ['calibration-tracking-ring'] : [], 'Known progress never repaints borrowed feed or independent copy');
+                  assert.ok(old.every((p, i) => track.parts[i] === p)); assert.equal(ring.progress, value === null ? .22 : Math.min(previous ?? 0, value)); assert.equal(ring.glassMats.length, 0); assert.equal(ring.nativePlateMat, material); assert.equal(material.params.get('uTex'), ring.tex); assert.deepEqual(uploads.slice(start), value !== previous ? [ring.tex] : [], 'Changed normalized progress uploads EXACTLY one native ring canvas; identical known/unknown progress uploads ZERO'); assert.deepEqual(old.filter((p, i) => p.tex !== textures[i]).map(p => p.name), value !== previous ? ['calibration-tracking-ring'] : [], 'Known progress never repaints borrowed feed or independent copy');
+                  const percent = painted(ring).text;
+                  assert.deepEqual(percent.map(t => t.value), value === null ? [] : [`${Math.floor(value * 100)}%`]);
+                  if (percent.length) {
+                    const [t] = percent;
+                    assert.equal(t.align, 'center');
+                    assert.equal(t.x + 1, ring.w / 2, 'Mock ink bounds extend 10 left and 12 right');
+                    assert.equal(t.y - (nativeTextAscent ?? t.size * .72) / 2, ring.h / 2);
+                  }
+                  const from = ring.progress;
+                  advanceRing(.05);
+                  if (value !== null && from < value) assert.ok(ring.progress > from && ring.progress < value);
+                  advanceRing(.15);
+                  assert.equal(ring.progress, ui);
+                  const settled = uploads.length; advanceRing(.1); assert.equal(uploads.length, settled);
                   { const flatDraw = ring.draw, arcs = []; let art; ring.draw = function (g, W, H, it) { const arc = g.arc; g.arc = function (...args) { arcs.push({ args, cap: this.lineCap }); return arc.apply(this, args); }; try { return flatDraw.call(this, g, W, H, it); } finally { g.arc = arc; } }; try { art = painted(ring); } finally { ring.draw = flatDraw; } const r = ring.w / 2, tube = ring.w * .068, a = -Math.PI / 2; assert.deepEqual(art.shapes.map(s => [s.op, s.color, s.stroke]), [['stroke', api.palette.progressTrack, tube * 2], ...(ui > 0 ? [['stroke', api.palette.highlight, tube * 2]] : [])]); assert.deepEqual(arcs.map(s => s.args), [[r, r, r - tube, 0, Math.PI * 2], ...(ui > 0 ? [[r, r, r - tube, a, a + Math.PI * 2 * ui]] : [])]); assert.ok(arcs.length >= 1 && arcs.every(s => s.cap === 'butt')); }
                   count = calls.length; const clockUploads = uploads.length; step(800); assert.equal(uploads.length, clockUploads, 'UI clock/unknown rotation never uploads canvas or borrowed feed'); assert.equal(calls.length, count, 'Tracking progress1/locked/time never celebrates or grants readiness'); assert.equal(animations.size, 0); assert.ok(!track.parts.some(p => p.name === 'tpose-ring' || p.name === 'ob-celebrate')); assert.ok(next.disabled && next.target.disabled);
                 }
-                let held = track.parts.slice(); start = uploads.length; track.update(freezeHome({ ...facts, tracking: { ...facts.tracking, feed: { ...facts.tracking.feed } } })); assert.equal(uploads.length, start); assert.ok(held.every((p, i) => track.parts[i] === p)); for (const patch of [{ frameVersion: 1 }, { width: 360, height: 640 }]) { const textures = held.map(p => p.tex); facts = freezeHome({ ...facts, tracking: { ...facts.tracking, feed: { ...facts.tracking.feed, ...patch } } }); track.update(facts); assert.ok(held.every((p, i) => track.parts[i] === p)); assert.deepEqual(held.filter((p, i) => p.tex !== textures[i]).map(p => p.name), ['calibration-tracking-feed'], 'New frame/version/dimensions repaint ONLY feed'); start = uploads.length; track.update(facts); assert.equal(uploads.length, start); }
-                const readyTextures = held.map(p => p.tex); start = uploads.length; facts = freezeHome({ ...facts, tracking: { ...facts.tracking, state: 'ready' } }); track.update(facts); assert.ok(held.every((p, i) => track.parts[i] === p), 'Ordinary loading-to-ready retains media/ring/targets'); assert.equal(ring.progress, 0); assert.equal(ring.glassMats.length, 0); assert.deepEqual(uploads.slice(start), [ring.tex, lookup('calibration-tracking-framing').tex], 'Ready repaints the changed flat ring plus newly visible framing copy, never borrowed feed'); assert.deepEqual(held.filter((p, i) => p.tex !== readyTextures[i]).map(p => p.name), ['calibration-tracking-ring', 'calibration-tracking-framing']);
+                let held = track.parts.slice(); start = uploads.length;
+                facts = freezeHome({ ...facts, tracking: { ...facts.tracking, state: 'ready' } }); track.update(facts); downloadOnly();
+                assert.ok(held.every((p, i) => track.parts[i] === p)); assert.equal(ring.progress, 0); assert.equal(ring.glassMats.length, 0);
+                assert.deepEqual(uploads.slice(start), [ring.tex], 'Ready repaints only the download ring');
                 { const flatDraw = ring.draw, arcs = []; let art; ring.draw = function (g, W, H, it) { const arc = g.arc; g.arc = function (...args) { arcs.push({ args, cap: this.lineCap }); return arc.apply(this, args); }; try { return flatDraw.call(this, g, W, H, it); } finally { g.arc = arc; } }; try { art = painted(ring); } finally { ring.draw = flatDraw; } const r = ring.w / 2, tube = ring.w * .068; assert.deepEqual(art.shapes.map(s => [s.op, s.color, s.stroke]), [['stroke', api.palette.progressTrack, tube * 2]]); assert.deepEqual(arcs.map(s => s.args), [[r, r, r - tube, 0, Math.PI * 2]]); assert.equal(arcs[0].cap, 'butt'); }
                 const neutral = ring.inner.node.getLocalEulerAngles().z; for (const fn of updates) if (!before.has(fn)) fn(.1); assert.equal(ring.inner.node.getLocalEulerAngles().z, neutral); api.disableTarget(menu, next, false);
-                for (const inFrame of [false, null, true]) { const textures = track.parts.map(p => p.tex); facts = freezeHome({ ...facts, tracking: { ...facts.tracking, framing: { inFrame, label: 'HOST framing' } } }); const previous = track.parts.slice(); track.update(facts); assert.ok(previous.every((p, i) => track.parts[i] === p)); const changed = previous.filter((p, i) => p.tex !== textures[i]).map(p => p.name); assert.deepEqual(changed, inFrame === false ? [] : ['calibration-tracking-framing']); const info = lookup('calibration-tracking-framing'), ink = painted(info).text; assert.deepEqual(ink.map(t => t.value), ['HOST framing']); assert.equal(ink[0].size, m.TEXT_MIN); assert.ok(!info.target && next.target === nextTarget && !next.disabled && !next.target.disabled && !next.removing); assert.ok(track.parts.filter(p => p.target).every(p => /calibration-(up|down)$/.test(p.name)), 'Ready false/null soft framing NEVER creates Continue/Next/action'); count = nextCalls.length; select(next); assert.equal(nextCalls.length, count + 1); start = uploads.length; track.update(facts); assert.equal(uploads.length, start); }
-                facts = freezeHome({ ...facts, tracking: { ...facts.tracking, framing: null } }); track.update(facts); assert.equal(painted(lookup('calibration-tracking-framing')).text.length, 0); assert.ok(!next.disabled && !next.target.disabled);
-                const ready = createCalibrationScreen({ kit: scoped, menu }, { model: facts, actions: trackingActions }); ready.reveal({ delay: 0 }); assert.ok(ready.parts.some(p => p.name === 'calibration-tracking-feed') && !ready.parts.some(p => p.name === 'tpose-ring'), 'Explicit ready-on-entry is displayed, never SDK auto-skipped'); ready.remove();
-                const old = track.parts.slice(), reveal = scoped.reveal, remove = scoped.remove; let staged = false, retired = 0; scoped.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; scoped.remove = p => { if (old.includes(p)) { assert.ok(staged); retired++; } return remove(p); }; facts = freezeHome({ ...facts, progress: 1, tracking: { ...facts.tracking, state: 'error', error: 'HOST failure', retry: { label: 'Host Retry', available: true, disabled: false } } }); try { track.update(facts); } finally { scoped.reveal = reveal; scoped.remove = remove; } assert.ok(staged && retired === old.length); let retry = lookup('calibration-retry'); assert.equal(painted(lookup('calibration-tracking-error')).text.map(t => t.value).join(' '), 'HOST failure'); assert.equal(painted(lookup('calibration-tracking-framing')).text.length, 0); count = calls.length; retry.target.onSelect('ray'); assert.equal(calls.length, count, 'Unrevealed current Retry remains inert'); for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
+                start = uploads.length;
+                track.update({ ...facts, tracking: { ...facts.tracking, framing: null, feed: { ...facts.tracking.feed, frameVersion: 1 } } });
+                downloadOnly(); assert.equal(uploads.length, start); assert.ok(next.target === nextTarget && !next.disabled && !next.target.disabled && !next.removing);
+                count = nextCalls.length; select(next); assert.equal(nextCalls.length, count + 1);
+                if (profile !== 'vr') {
+                  let live = freezeHome({ ...calibrationModel, tracking: { state: 'ready', feed: facts.tracking.feed } });
+                  track.update(live);
+                  const feed = lookup('calibration-tracking-feed'), pose = lookup('tpose-ring');
+                  assert.equal(feed.depth, 1.75); assert.equal(pose.progress, live.progress);
+                  assert.ok(feed.y + feed.h / 2 <= pose.y - pose.h / 2, `${profile}: webcam above T-pose`);
+                  for (const p of [feed, pose]) {
+                    const v = p.scrollViewports[0];
+                    assert.ok(p.x - p.w / 2 >= v.x - .01 && p.x + p.w / 2 <= v.x + v.w + .01 && p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01, `${profile}: whole ${p.name} visible at rest`);
+                  }
+                  const checkFrame = () => {
+                    const ops = [], original = feed.draw, imageStart = uploads.length;
+                    feed.draw = (g, w, h, it) => original(new Proxy(g, { get(ctx, key) {
+                      if (['translate', 'scale', 'drawImage'].includes(key)) return (...args) => { ops.push([key, ...args]); return ctx[key](...args); };
+                      return typeof ctx[key] === 'function' ? ctx[key].bind(ctx) : ctx[key];
+                    } }), w, h, it);
+                    try { feed.redraw(); } finally { feed.draw = original; }
+                    assert.deepEqual(ops.slice(0, 2), [['translate', feed.w, 0], ['scale', -1, 1]], 'Mirror the raw frame once');
+                    assert.equal(ops.length, 3); assert.equal(ops[2].length, 6, 'Draw the whole source without cropping');
+                    const [op, image, x, y, w, h] = ops[2], { width, height } = live.tracking.feed;
+                    assert.equal(op, 'drawImage'); assert.equal(image, source);
+                    const fit = Math.min(feed.w / width, feed.h / height);
+                    assert.ok(Math.abs(w - width * fit) < .001 && Math.abs(h - height * fit) < .001 && Math.abs(2 * x + w - feed.w) < .001 && Math.abs(2 * y + h - feed.h) < .001, `${profile}: full frame centered and contained`);
+                    assert.ok(uploads.slice(imageStart).includes(feed.tex) && feed.nativePlateMat.params.get('uTex') === feed.tex);
+                  };
+                  checkFrame(); held = track.parts.slice();
+                  for (const patch of [{}, { frameVersion: 1 }, { width: 360, height: 640 }]) {
+                    start = uploads.length;
+                    live = freezeHome({ ...live, tracking: { ...live.tracking, feed: { ...live.tracking.feed, ...patch } } }); track.update(live);
+                    assert.ok(held.every((p, i) => track.parts[i] === p));
+                    assert.deepEqual(uploads.slice(start), Object.keys(patch).length ? [feed.tex] : [], 'Only changed frames repaint the feed');
+                    start = uploads.length; track.update(live); assert.equal(uploads.length, start);
+                  }
+                  checkFrame();
+                }
+                const old = track.parts.slice(), reveal = scoped.reveal, remove = scoped.remove; let staged = false, retired = 0; scoped.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; scoped.remove = p => { if (old.includes(p)) { assert.ok(staged); retired++; } return remove(p); }; facts = freezeHome({ ...facts, progress: 1, tracking: { ...facts.tracking, state: 'error', error: 'HOST failure', retry: { label: 'Host Retry', available: true, disabled: false } } }); try { track.update(facts); } finally { scoped.reveal = reveal; scoped.remove = remove; } assert.ok(staged && retired === old.length); let retry = lookup('calibration-retry'); assert.equal(painted(lookup('calibration-tracking-error')).text.map(t => t.value).join(' '), 'HOST failure'); downloadOnly(); count = calls.length; retry.target.onSelect('ray'); assert.equal(calls.length, count, 'Unrevealed current Retry remains inert'); for (let frame = 0; frame < 8; frame++) for (const fn of before) fn(.1);
                 assert.ok(retry.w >= m.TARGET_MIN && retry.h >= m.TARGET_MIN && retry.y - retry.h / 2 >= c.top - .001 && retry.y + retry.h / 2 <= c.bottom + .001 && retry.x - retry.w / 2 >= c.left - .001 && retry.x + retry.w / 2 <= c.right + .001, `tracking/${profile}/error: actual Retry safe rect ${JSON.stringify({ x: retry.x, y: retry.y, w: retry.w, h: retry.h, top: c.top, bottom: c.bottom })}`); const frozen = JSON.stringify(facts); native(retry, 'retry'); assert.equal(JSON.stringify(facts), frozen); assert.equal(animations.size, 0);
                 for (const patch of [{ busy: true }, { busy: null }, { busy: undefined }, { disabled: true }, { disabled: null }, { disabled: undefined }, ...[{ available: false }, { available: null }, { available: undefined }, { disabled: true }, { disabled: null }, { disabled: undefined }].map(p => ({ tracking: { ...facts.tracking, retry: { ...facts.tracking.retry, ...p } } }))]) { track.update({ ...facts, ...patch }); const p = lookup('calibration-retry'); assert.ok(p.disabled && p.target.disabled); count = calls.length; select(p); assert.equal(calls.length, count); } track.update(facts); retry = lookup('calibration-retry'); const hidden = retry.hidden, disabled = retry.disabled, targetDisabled = retry.target.disabled; count = calls.length; retry.hidden = true; select(retry); assert.equal(calls.length, count); retry.hidden = hidden; retry.disabled = true; select(retry); assert.equal(calls.length, count); retry.disabled = disabled; retry.target.disabled = true; select(retry); assert.equal(calls.length, count); retry.target.disabled = targetDisabled;
                 held = track.parts.slice(); const ticks = updates.size, allocated = new Set(scoped.items); scoped.reveal = (parts, options) => { reveal(parts, options); throw new Error('Tracking reveal sentinel'); }; try { assert.throws(() => track.update({ ...calibrationModel, locked: true }), /Tracking reveal sentinel/); } finally { scoped.reveal = reveal; } assert.ok(held.every((p, i) => track.parts[i] === p && p.alive && !p.removing)); assert.ok([...scoped.items].filter(p => !allocated.has(p)).every(p => !p.alive || p.removing)); assert.equal(updates.size, ticks); count = calls.length; step(800); assert.equal(calls.length, count); assert.equal(animations.size, 0);
@@ -7234,20 +7340,20 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 let trackingTestModel = shortError;
                 try {
                   track.update(shortError); for (let i = 0; i < 8; i++) for (const fn of before) fn(.1);
-                  const action = lookup('calibration-retry'), guidance = lookup('calibration-tracking-guidance'), error = lookup('calibration-tracking-error');
+                  const action = lookup('calibration-retry'), label = lookup('calibration-tracking-label'), error = lookup('calibration-tracking-error'); downloadOnly();
                   assert.ok(action.target && !action.disabled && !action.target.disabled && action.w >= m.TARGET_MIN && action.h >= m.TARGET_MIN && action.y - action.h / 2 >= c.top && action.y + action.h / 2 <= c.bottom);
-                  for (const [p, value] of [[guidance, shortError.tracking.guidance], [lookup('calibration-tracking-label'), shortError.tracking.label], [error, shortError.tracking.error], [action, 'Retry']]) assert.equal(painted(p).text.map(t => t.value).join('').replace(/\s+/g, ''), value.replace(/\s+/g, ''));
+                  for (const [p, value] of [[label, shortError.tracking.label], [error, shortError.tracking.error], [action, 'Retry']]) assert.equal(painted(p).text.map(t => t.value).join('').replace(/\s+/g, ''), value.replace(/\s+/g, ''));
                   if (profile === 'desktop') {
                     assert.ok(!track.parts.some(p => /^calibration-(up|down)$/.test(p.name)), 'Canonical1600x1000 short tracking error needs NO pager at initial rest');
-                    for (const p of [guidance, error]) { const v = p.scrollViewports[0]; assert.ok(p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01, `${p.name}: whole native copy rectangle visible AT REST`); for (const t of painted(p).text) { const y = p.y - p.h / 2 + t.y; assert.ok(y - t.size * .95 >= v.y - .01 && y + t.size * .3 <= v.y + v.h + .01, `${p.name}: full conservative ink visible AT REST`); } }
+                    for (const p of [label, error]) { const v = p.scrollViewports[0]; assert.ok(p.y - p.h / 2 >= v.y - .01 && p.y + p.h / 2 <= v.y + v.h + .01, `${p.name}: whole native copy rectangle visible AT REST`); for (const t of painted(p).text) { const y = p.y - p.h / 2 + t.y; assert.ok(y - t.size * .95 >= v.y - .01 && y + t.size * .3 <= v.y + v.h + .01, `${p.name}: full conservative ink visible AT REST`); } }
                     const v = error.scrollViewports[0]; assert.ok(action.y - action.h / 2 - (v.y + v.h) >= Math.max(25, m.TARGET_GAP) - .01, 'Actual full Retry target keeps the same footer gap as viewport budget');
                   }
                   native(action, 'retry'); assert.ok(next.target === nextTarget && !next.disabled && !next.target.disabled); api.disableTarget(menu, next, true); track.update(shortError); assert.ok(next.disabled && next.target.disabled, 'Canonical error and Retry do NOT infer host Next'); api.disableTarget(menu, next, false);
                   trackingTestModel = freezeHome({ ...shortError, tracking: { ...shortError.tracking, guidance: 'HOSTFULLGUIDANCETOKEN'.repeat(32), label: 'Host complete tracking label '.repeat(24), error: 'HOSTCOMPLETEERRORTOKEN'.repeat(36) } }); track.update(trackingTestModel); for (let i = 0; i < 8; i++) for (const fn of before) fn(.1);
-                  const longRows = track.parts.filter(p => /calibration-tracking-(guidance|label|error)$/.test(p.name)); for (const p of longRows) { const field = p.name.split('-').at(-1), text = painted(p).text; assert.equal(text.map(t => t.value).join('').replace(/\s+/g, ''), trackingTestModel.tracking[field].replace(/\s+/g, '')); assert.ok(text.every(t => t.size === (field === 'error' ? m.TEXT_MIN : m.BODY) && t.width <= p.w + .01)); }
+                  downloadOnly(); const longRows = [lookup('calibration-tracking-label'), lookup('calibration-tracking-error')]; for (const p of longRows) { const field = p.name.split('-').at(-1), text = painted(p).text; assert.equal(text.map(t => t.value).join('').replace(/\s+/g, ''), trackingTestModel.tracking[field].replace(/\s+/g, '')); assert.ok(text.every(t => t.size === (field === 'error' ? m.TEXT_MIN : m.BODY) && t.width <= p.w + .01)); }
                   const lines = longRows.flatMap(p => painted(p).text.map((t, i) => ({ p, t, key: `${p.id}/${i}` }))), seen = new Set(); let pages = 0, done = false; assert.ok(track.parts.some(p => p.name === 'calibration-down'), 'Whole long tracking/error copy still uses native pagination');
                   while (!done) { for (let frame = 0; frame < 24; frame++) { for (const { p, t, key } of lines) { const v = p.scrollViewports[0], y = p.y - p.h / 2 + t.y; if (y - t.size * .95 >= v.y - .5 && y + t.size * .2 <= v.y + v.h + .5) seen.add(key); } if (frame === 0) { const down = lookup('calibration-down'), action = lookup('calibration-retry'); assert.ok(!action.hidden && !action.disabled && !action.target.disabled && action.h >= m.TARGET_MIN && action.y - action.h / 2 >= c.top - .01 && action.y + action.h / 2 <= c.bottom + .01, 'Whole native Retry remains available while long body pages'); if (down.disabled) { done = true; break; } assert.ok(pages++ < 180); const n = calls.length; select(down); assert.equal(calls.length, n, 'Tracking pagination never infers a host action'); } step(16); } }
-                  assert.equal(seen.size, lines.length, `tracking/${profile}: every full long guidance/label/error line reachable by native tween/paging`); native(lookup('calibration-retry'), 'retry'); assert.ok(next.target === nextTarget && !next.disabled && !next.target.disabled);
+                  assert.equal(seen.size, lines.length, `tracking/${profile}: every full long label/error line reachable by native tween/paging`); native(lookup('calibration-retry'), 'retry'); assert.ok(next.target === nextTarget && !next.disabled && !next.target.disabled);
                 } catch (error) { console.error('Tracking18 native first failure', JSON.stringify({ profile, model: trackingTestModel, centre: c, parts: track.parts.map(p => ({ name: p.name, rect: [p.x - p.w / 2, p.y - p.h / 2, p.w, p.h], viewport: p.scrollViewports, disabled: p.disabled, hidden: p.hidden, show: p.show, want: p.want, targetDisabled: p.target?.disabled })) })); throw error; }
                 track.update(facts); retry = lookup('calibration-retry');
                 const removed = retry.target.onSelect; track.remove(); track.remove(); count = calls.length; start = uploads.length; removed('ray'); track.update(facts); for (const fn of updates) if (!before.has(fn)) fn(.1); step(800); assert.equal(calls.length, count); assert.equal(uploads.length, start); assert.equal(animations.size, 0); assert.equal(updates.size, baseline); assert.ok(next.alive && !next.removing && next.target === nextTarget && !next.disabled && !next.target.disabled); assert.ok(chrome.alive && !chrome.removing);

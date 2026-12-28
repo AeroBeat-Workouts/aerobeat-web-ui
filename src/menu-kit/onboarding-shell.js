@@ -2,7 +2,7 @@
 // Onboarding uses the same Home v2 frames and live palette as the shared menu kit.
 import { C, FONT, T, rr, glyph, sunPill, wrapLines } from './kit.js';
 import { palette, fillPanel } from './palette.js';
-import { isNarrow } from './v2-common.js';
+import { hoverTip, isNarrow } from './v2-common.js';
 import { headerToast, showMenuToast } from './bars.js';
 import { menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 import { drawCalibrationArt } from './calibration-art.js';
@@ -30,15 +30,17 @@ import { drawCalibrationArt } from './calibration-art.js';
  * @property {boolean} [v2Centre]
  * @property {string} [stepState]
  * @property {string} [obLabel]
+ * @property {boolean} [obSelected]
+ * @property {string} [hoverText]
  * @property {number} [burst]
  * @property {Draw} [draw]
- * @property {() => void} [onSelect]
+ * @property {(item: Part, input: unknown) => void} [onSelect]
  * @typedef {PartOptions & {
  *   id: string, alive: boolean, removing?: boolean, disabled?: boolean,
  *   target?: HitTarget, enabledAt?: number, redraw: () => void, syncTargetDisabled: (explicit?: boolean) => void,
  *   glassMats: Array<{ setParameter: (name: string, value: number) => void }>,
  *   accent?: boolean, manualProg?: boolean, armSm?: number, done?: boolean,
- *   flash?: number, calibrationPanel?: boolean, celebratedAt?: number, fade?: number
+ *   flash?: number, calibrationPanel?: boolean, celebratedAt?: number, fade?: number, show: number, want: number
  * }} Part
  * @typedef {{ menu: Menu, profile?: string, metrics?: ReturnType<typeof menuMetrics>, layout?: ReturnType<typeof menuLayout>, add: (options: PartOptions) => Part }} Kit
  * @typedef {{ kit: Kit, menu: Menu }} ShellContext
@@ -223,20 +225,72 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
  * Caller-provided steps supply ordered IDs and labels; omitted steps retain the default flow.
  * @param {ShellContext} ctx
  * @param {{ step?: string|null, steps?: ReadonlyArray<{ id: string, label: string }>, canNext?: boolean, onBack?: (() => void)|null,
- * onNext?: (() => void)|null, nextLabel?: string|null, backLabel?: string, hideBack?: boolean }} [options]
+ * onNext?: (() => void)|null, nextLabel?: string|null, backLabel?: string, hideBack?: boolean,
+ * activeHand?: 'left'|'right'|null, selectHand?: ((value:'left'|'right'|null,part:Part,input:unknown)=>void)|null,
+ * handEnabled?: boolean }} [options]
+ * Callable selectHand adds the acknowledged hand selector; null activeHand means Two-handed.
+ * Uses the centre footer slot without Back, or the vacant right action slot beside Back.
  */
-export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext = false, onBack = null, onNext = null, nextLabel = 'Next', backLabel = 'Back', hideBack = false } = {}) {
+export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext = false, onBack = null, onNext = null, nextLabel = 'Next', backLabel = 'Back', hideBack = false, activeHand = null, selectHand = null, handEnabled = true } = {}) {
   const { kit } = ctx, geo = kitGeometry(kit), metrics = kitMetrics(kit);
   const top = step ? stepTracker(kit, geo, step, steps) : [];
-  const vr = metrics.id === 'vr', bw = vr ? 340 : geo.narrow ? 200 : 220;
+  const compact = geo.narrow && !hideBack && typeof selectHand === 'function';
+  const vr = metrics.id === 'vr', bw = vr ? 340 : compact ? 112 : geo.narrow ? 200 : 220;
   const bh = vr ? 150 : metrics.TARGET_MIN, labelSize = vr ? metrics.H2 : metrics.BODY;
   const dx = geo.w / 2 - INNER - bw / 2;
   const bar = surface(kit, 'ob-nav', 800, geo.navY, geo.w, geo.footerH, null, { pitchDegrees: -45 });
   const back = hideBack ? null : onboardingButton(kit, 'ob-back', 800 - dx, geo.navY, bw, bh, backLabel, () => onBack?.(), { labelSize, outline: true, icon: 'back', iconSide: 'left', enabled: Boolean(onBack) });
   const next = nextLabel === null ? null
     : onboardingButton(kit, 'ob-next', 800 + dx, geo.navY, bw, bh, nextLabel, () => onNext?.(), { labelSize, icon: 'next', iconSide: 'right', primary: true, enabled: Boolean(canNext) });
+  let hand = activeHand === 'left' || activeHand === 'right' ? activeHand : null;
+  const modes = /** @type {const} */ ([
+    [null, 'Two Handed', 'Calibrate with both arms out'],
+    ['left', 'Left', 'Calibrate with only your left arm'],
+    ['right', 'Right', 'Calibrate with only your right arm'],
+  ]);
+  const gap = metrics.TARGET_GAP, reserved = back ? bw + gap : 0;
+  const width = Math.min(vr ? 980 : 552, geo.w - 2 * INNER - reserved - (next ? bw + gap : 0));
+  let edge = back ? 800 + geo.w / 2 - INNER - width : 800 - width / 2;
+  const handChoices = typeof selectHand !== 'function' ? [] : modes.map(([value, label, hoverText]) => {
+    const w = (width - 2 * gap) * (value === null ? .48 : .26);
+    const part = kit.add({ kind: 'plate', noMat: true, name: `ob-hand-${value ?? 'two'}`,
+      x: edge + w / 2, y: geo.navY, w, h: vr ? bh : metrics.TARGET_MIN,
+      depth: 1.69, obLabel: label, obSelected: hand === value, hoverText, disabled: handEnabled !== true,
+      draw: (g, W, H, it) => {
+        rr(g, 0, 0, W, H, 18); g.fillStyle = it.obSelected ? palette.cta : palette.rowFill; g.fill();
+        const size = compact ? metrics.TEXT_MIN : metrics.BODY;
+        T(g, label, W / 2, H / 2 + size * .36,
+          { size, max: W - 10, weight: 700, align: 'center', color: it.obSelected ? palette.ctaText : palette.text });
+      }, onSelect: (it, input) => {
+        if (!it.alive || it.removing || it.hidden || it.disabled || it.target?.disabled
+          || it.show < .9 || it.want < 1 || handEnabled !== true || hand === value) return;
+        selectHand(value, it, input);
+      } });
+    edge += w + gap;
+    syncOnboardingEnabled(kit, part, handEnabled === true);
+    hoverTip(kit, part, hoverText, { pointerHelp: true, side: 'above' });
+    return part;
+  });
   return {
-    parts: [...top, bar, ...(back ? [back] : []), ...(next ? [next] : [])], tracker: top[0] ?? null, back, next, geometry: geo,
+    parts: [...top, bar, ...(back ? [back] : []), ...(next ? [next] : []), ...handChoices], tracker: top[0] ?? null, back, next, handChoices, geometry: geo,
+    /** @param {'left'|'right'|null} value */
+    setActiveHand(value) {
+      const normalized = value === 'left' || value === 'right' ? value : null;
+      if (hand === normalized) return;
+      hand = normalized;
+      handChoices.forEach((part, i) => {
+        const selected = modes[i][0] === hand;
+        if (!part.alive || part.removing || part.obSelected === selected) return;
+        part.obSelected = selected; part.redraw();
+      });
+    },
+    /** @param {boolean} enabled */
+    setHandEnabled(enabled) {
+      handEnabled = enabled === true;
+      for (const part of handChoices) {
+        if (part.alive && !part.removing && part.disabled === handEnabled) setOnboardingEnabled(kit, part, handEnabled);
+      }
+    },
     /** @param {string} message */
     toast(message) { if (top.length) showMenuToast(kit, message); },
     /** @param {boolean} enabled */
@@ -328,16 +382,16 @@ export function celebrationBurst(kit, name, x, y, label) {
  * onLock runs immediately; onCelebrated runs after that burst finishes, if still locked.
  * @param {CalibrationContext} ctx
  * caption:false omits in-ring status and the lock-burst text pill when the host presents its own status.
- * @param {{ name?: string, title?: string, subtitle?: string, caption?: boolean, onLock?: () => void, onCelebrated?: () => void }} [options]
+ * @param {{ name?: string, title?: string, subtitle?: string, caption?: boolean, ringSize?: number, activeHand?: 'left'|'right'|null, onLock?: () => void, onCelebrated?: () => void }} [options]
  */
-export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, caption = true, onLock, onCelebrated } = {}) {
+export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, caption = true, ringSize = 340, activeHand = null, onLock, onCelebrated } = {}) {
   const { kit, state: st } = ctx;
   const metrics = kitMetrics(kit), { TEXT_MIN } = metrics;
   subtitle ??= st.input === 'vr' ? 'Arms out to the sides. You only need to do this once.' : 'Upper body only. Head, both shoulders and playing arms in view.';
   const panel = onboardingPanel(kit, name, null, { title, subtitle });
   panel.calibrationPanel = true;
   const ringY = kitGeometry(kit).panelY + 25;
-  const ring = kit.add({ kind: 'plate', noMat: true, x: 800, y: ringY, w: 340, h: 340,
+  const ring = kit.add({ kind: 'plate', noMat: true, x: 800, y: ringY, w: ringSize, h: ringSize,
     order: 160, canvasScale: 3, name: 'tpose-ring', progress: 0, draw: (g, W, H, it) => {
     const r = W / 2, tube = W * 0.068, start = -Math.PI / 2;
     g.lineWidth = tube * 2; g.lineCap = 'butt';
@@ -351,8 +405,9 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
     const disc = W * 0.7, cr = disc / 2;
     g.beginPath(); g.arc(r, r, cr - 1.5, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
     g.save(); g.translate((W - disc) / 2, (H - disc) / 2);
-    drawCalibrationArt(g, cr - 78, caption ? 5 : cr - 78, 156, palette.text);
-    if (caption) T(g, it.done ? 'Calibrated' : 'Hold a T-pose', cr, disc - 40, { size: TEXT_MIN, align: 'center', color: palette.text, max: disc * 0.8 });
+    const icon = 156 * W / 340;
+    drawCalibrationArt(g, cr - icon / 2, caption ? 5 : cr - icon / 2, icon, palette.text, activeHand);
+    if (caption) T(g, it.done ? 'Calibrated' : activeHand ? `Hold ${activeHand} arm out` : 'Hold a T-pose', cr, disc - 40, { size: TEXT_MIN, align: 'center', color: palette.text, max: disc * 0.8 });
     g.restore();
   } });
   ring.accent = false;
@@ -383,8 +438,14 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
       ring.flash = 0;
     }
   }
+  /** @param {'left'|'right'|null} value */
+  function setActiveHand(value) {
+    const next = value === 'left' || value === 'right' ? value : null;
+    if (activeHand === next || !ring.alive || ring.removing) return;
+    activeHand = next; ring.redraw();
+  }
   setProgress(0);
-  return { parts: [panel, ring, burst], panel, ring, burst, setProgress, setLocked };
+  return { parts: [panel, ring, burst], panel, ring, burst, setProgress, setLocked, setActiveHand };
 }
 
 /** Finish panel, celebration and Continue action.
