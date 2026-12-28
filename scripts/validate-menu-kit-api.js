@@ -3274,6 +3274,59 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       modifiers: [{ id: 'host-modifier', label: 'Host option', selected: false, locked: false, disabled: false }],
       settings: { difficulty: 'auto', charts: 'aerobeat', chartsLocked: true, beatsaverAvailable: true }, theme: { enabled: true, locked: false, name: 'Host theme', artwork: null, disabled: false },
       progress: { label: 'Host progress', detail: 'Unknown score' }, start: { label: 'Start', enabled: true, reason: null }, busy: false, message: null, initialPanel: 'workout' });
+    // Exercise the scrolling phone layout, not the explicit mobile (tablet) profile.
+    for (const [profile, w, h] of [['desktop', 1600, 1000], ['phone', 390, 844], ['vr', 1280, 800]]) {
+      const width = globalThis.innerWidth, height = globalThis.innerHeight, xr = menu.xr.active;
+      globalThis.innerWidth = w; globalThis.innerHeight = h; menu.xr.active = profile === 'vr';
+      const kit = api.createKit(menu, pc);
+      try {
+        assert.equal(kit.metrics.phonePortrait ? 'phone' : kit.metrics.id, profile);
+        for (const [name, create, populated] of [
+          ['Search', createSearchScreen, searchModel],
+          ['Popular', createLibraryScreen, { ...libraryModel, filter: 'popular' }],
+          ['Radio Stations', createLibraryScreen, { ...libraryModel, filter: 'radio-stations', results: [], stations: radioStations }],
+        ]) {
+          const label = `${profile}: ${name}`, empty = { ...populated, results: [], stations: [] };
+          let retries = 0, queries = 0, entry;
+          const screen = create({ kit, menu }, { model: { ...empty, failed: true }, actions: {
+            retry() { retries++; }, requestQuery(options) { queries++; entry = options; return () => {}; },
+            setQuery() {}, setFilter() {}, selectFilter() {}, openResult() {}, previousPage() {}, nextPage() {},
+          } });
+          const find = key => screen.parts.find(p => p.name === key);
+          const press = p => { p.show = p.want = 1; p.target.onSelect('ray'); };
+          const paint = p => { ink.length = 0; p.redraw(); return ink.map(row => row.value); };
+          screen.reveal({ delay: 0 });
+          for (const busy of [false, true]) {
+            if (busy) screen.update({ ...empty, retrying: true });
+            for (const p of screen.parts) p.show = p.want = 1;
+            assert.deepEqual(paint(find('v2-offline-message')), ['No Internet Connection'], label);
+            assert.ok(!screen.parts.some(p => /^search-(results-(empty|up|down)|page-(prev|next))$/.test(p.name)), `${label}: no empty art or pager`);
+            const retry = find('v2-retry');
+            assert.equal(retry.label, busy ? 'Retrying…' : 'Retry', label);
+            assert.equal(Boolean(retry.disabled), busy, label);
+            assert.equal(Boolean(retry.target.disabled), busy, label);
+            press(retry);
+            assert.equal(retries, 1, `${label}: Retry fires once, never while busy`);
+            const filter = find(name === 'Search' ? 'search-tab-source' : 'search-radio-0');
+            assert.ok(filter?.target && !filter.disabled && !filter.target.disabled, `${label}: filters remain enabled`);
+            press(find('search-field'));
+            assert.equal(queries, busy ? 2 : 1, `${label}: field still opens`);
+            if (name !== 'Search') entry.onCancel(entry.value);
+          }
+          for (const state of [{ failed: true }, { retrying: true }]) {
+            screen.update({ ...populated, ...state });
+            assert.ok(find('search-result-0')?.target && !find('v2-offline-message') && !find('v2-retry'), `${label}: usable results win`);
+          }
+          screen.update(empty);
+          assert.ok(!find('v2-offline-message') && !find('v2-retry'), `${label}: successful empty is not offline`);
+          assert.ok(paint(find('search-results-empty')).includes('No workouts found'), label);
+          screen.remove();
+        }
+      } finally {
+        kit.dispose(); globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = xr;
+      }
+    }
+    console.log('Search, Popular and Radio Stations connection checks passed on desktop, phone and VR (source-only).');
     // Use automatic sizing: explicit mobile still exercises the tabbed layout below.
     {
       const width = globalThis.innerWidth, height = globalThis.innerHeight, xr = menu.xr.active;

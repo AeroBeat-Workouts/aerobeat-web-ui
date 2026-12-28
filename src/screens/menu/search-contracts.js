@@ -2,6 +2,8 @@
 /**
  * The host owns query, filter, page and Preview routing. Supply immutable display
  * facts, not provider records. Omit unknown completion, duration and song data.
+ * failed = load failed (offline, timeout, 429, 5xx); retrying = the replay is running;
+ * usable results win over the panel; genuine empty keeps the empty message.
  * @typedef {'genre'|'artist'|'creator'|'tag'|'time'|'source'} SearchFilterKey
  * @typedef {'filters'|'results'} SearchPanel
  * @typedef {'ready'|'loading'|'empty'|'error'|'unavailable'} SearchStatus

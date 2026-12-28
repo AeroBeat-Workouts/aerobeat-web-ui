@@ -232,7 +232,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         get prefix() { return sections.get('filters').prefix; },
         get offset() { return pageOffset; },
         set offset(value) { pageOffset = value; },
-        viewport: window, emptyHeight: empty.h, footer: snapshot.paging && !actions.loadMore ? pitch : 0,
+        viewport: window, emptyHeight: empty.h, footer: !failure && snapshot.paging && !actions.loadMore ? pitch : 0,
         place(position, muted, height) {
           back.hidden = position < window.h;
           if (disableTarget(menu, back, back.hidden || muted || Boolean(snapshot.disabled))) back.redraw();
@@ -260,6 +260,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         if (!empty.hidden) empty.redraw();
         if (!phone) grid.refresh();
       };
+      if (failure) return; // Keep the phone scroller, but never page behind Retry.
       if (!snapshot.paging || actions.loadMore) {
         const checkEnd = () => {
           const page = snapshot.paging, count = snapshot.results.length;

@@ -1,0 +1,1026 @@
+{
+  "build": "integration-DRxNG3fW",
+  "metric": "Whole frame, max RGB channel difference >0 and >25; projected canvas glyph bounds in device pixels",
+  "states": [
+    {
+      "state": "library-1600x1000",
+      "reference": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/v3/library-1600x1000.png",
+      "actual": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/library-1600x1000.png",
+      "diff": "library-1600x1000-diff.png",
+      "composite": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/library-1600x1000-composite.png",
+      "tokens": [
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-x",
+          "mockup": 894,
+          "real": 894,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-y",
+          "mockup": 437,
+          "real": 437,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-width",
+          "mockup": 349,
+          "real": 349,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-height",
+          "mockup": 24,
+          "real": 24,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-x",
+          "mockup": 1040,
+          "real": 1040,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-y",
+          "mockup": 512,
+          "real": 512,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-width",
+          "mockup": 59,
+          "real": 59,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-height",
+          "mockup": 23,
+          "real": 23,
+          "tolerance": "1px",
+          "passed": true
+        }
+      ],
+      "rawPercent": 14.45469,
+      "over25Percent": 2.4605,
+      "region": [
+        0,
+        0,
+        1600,
+        1000
+      ],
+      "panelBands": [
+        [
+          800,
+          400,
+          1350,
+          480
+        ],
+        [
+          900,
+          485,
+          1230,
+          565
+        ]
+      ],
+      "panelOver25": [
+        0.0,
+        0.0
+      ],
+      "residuals": [
+        "Animated world / translucent surfaces: frame timing"
+      ]
+    },
+    {
+      "state": "library-412x810",
+      "reference": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/v3/library-412x810.png",
+      "actual": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/library-412x810.png",
+      "diff": "library-412x810-diff.png",
+      "composite": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/library-412x810-composite.png",
+      "tokens": [
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-x",
+          "mockup": 176,
+          "real": 176,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-y",
+          "mockup": 1199,
+          "real": 1199,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-width",
+          "mockup": 472,
+          "real": 472,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-height",
+          "mockup": 32,
+          "real": 32,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-x",
+          "mockup": 369,
+          "real": 369,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-y",
+          "mockup": 1306,
+          "real": 1306,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-width",
+          "mockup": 87,
+          "real": 87,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-height",
+          "mockup": 33,
+          "real": 33,
+          "tolerance": "1px",
+          "passed": true
+        }
+      ],
+      "rawPercent": 4.53044,
+      "over25Percent": 0.07754,
+      "region": [
+        0,
+        824,
+        824,
+        1620
+      ],
+      "panelBands": [
+        [
+          100,
+          1170,
+          725,
+          1250
+        ],
+        [
+          200,
+          1260,
+          625,
+          1390
+        ]
+      ],
+      "panelOver25": [
+        0.0,
+        0.0
+      ],
+      "residuals": [
+        "Animated world / translucent surfaces: frame timing"
+      ]
+    },
+    {
+      "state": "library-vr",
+      "reference": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/v3/library-vr.png",
+      "actual": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/library-vr.png",
+      "diff": "library-vr-diff.png",
+      "composite": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/library-vr-composite.png",
+      "tokens": [
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-x",
+          "mockup": 869,
+          "real": 869,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-y",
+          "mockup": 484,
+          "real": 484,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-width",
+          "mockup": 178,
+          "real": 178,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-height",
+          "mockup": 12,
+          "real": 12,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-x",
+          "mockup": 942,
+          "real": 942,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-y",
+          "mockup": 517,
+          "real": 517,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-width",
+          "mockup": 34,
+          "real": 34,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-height",
+          "mockup": 12,
+          "real": 12,
+          "tolerance": "1px",
+          "passed": true
+        }
+      ],
+      "rawPercent": 33.33,
+      "over25Percent": 8.86363,
+      "region": [
+        0,
+        313,
+        1600,
+        1000
+      ],
+      "panelBands": [
+        [
+          800,
+          470,
+          1110,
+          503
+        ],
+        [
+          877,
+          505,
+          1030,
+          542
+        ]
+      ],
+      "panelOver25": [
+        0.0,
+        0.0
+      ],
+      "residuals": [
+        "Animated world / translucent surfaces: frame timing"
+      ]
+    },
+    {
+      "state": "search-1600x1000",
+      "reference": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/v3/search-1600x1000.png",
+      "actual": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/search-1600x1000.png",
+      "diff": "search-1600x1000-diff.png",
+      "composite": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/search-1600x1000-composite.png",
+      "tokens": [
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-x",
+          "mockup": 894,
+          "real": 894,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-y",
+          "mockup": 437,
+          "real": 437,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-width",
+          "mockup": 349,
+          "real": 349,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-height",
+          "mockup": 24,
+          "real": 24,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-x",
+          "mockup": 1040,
+          "real": 1040,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-y",
+          "mockup": 512,
+          "real": 512,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-width",
+          "mockup": 59,
+          "real": 59,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-height",
+          "mockup": 23,
+          "real": 23,
+          "tolerance": "1px",
+          "passed": true
+        }
+      ],
+      "rawPercent": 13.37956,
+      "over25Percent": 1.68331,
+      "region": [
+        0,
+        0,
+        1600,
+        1000
+      ],
+      "panelBands": [
+        [
+          800,
+          400,
+          1350,
+          480
+        ],
+        [
+          900,
+          485,
+          1230,
+          565
+        ]
+      ],
+      "panelOver25": [
+        0.0,
+        0.0
+      ],
+      "residuals": [
+        "Animated world / translucent surfaces: frame timing"
+      ]
+    },
+    {
+      "state": "search-412x810",
+      "reference": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/v3/search-412x810.png",
+      "actual": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/search-412x810.png",
+      "diff": "search-412x810-diff.png",
+      "composite": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/search-412x810-composite.png",
+      "tokens": [
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-x",
+          "mockup": 176,
+          "real": 176,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-y",
+          "mockup": 505,
+          "real": 505,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-width",
+          "mockup": 472,
+          "real": 472,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-height",
+          "mockup": 31,
+          "real": 31,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-x",
+          "mockup": 369,
+          "real": 369,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-y",
+          "mockup": 611,
+          "real": 611,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-width",
+          "mockup": 87,
+          "real": 87,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-height",
+          "mockup": 33,
+          "real": 33,
+          "tolerance": "1px",
+          "passed": true
+        }
+      ],
+      "rawPercent": 4.53576,
+      "over25Percent": 0.0627,
+      "region": [
+        0,
+        818,
+        824,
+        1620
+      ],
+      "panelBands": [
+        [
+          100,
+          480,
+          725,
+          555
+        ],
+        [
+          200,
+          570,
+          625,
+          680
+        ]
+      ],
+      "panelOver25": [
+        0.0,
+        0.0
+      ],
+      "residuals": [
+        "Animated world / translucent surfaces: frame timing"
+      ]
+    },
+    {
+      "state": "search-retrying-1600x1000",
+      "reference": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/v3/search-retrying-1600x1000.png",
+      "actual": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/search-retrying-1600x1000.png",
+      "diff": "search-retrying-1600x1000-diff.png",
+      "composite": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/search-retrying-1600x1000-composite.png",
+      "tokens": [
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-x",
+          "mockup": 894,
+          "real": 894,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-y",
+          "mockup": 437,
+          "real": 437,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-width",
+          "mockup": 349,
+          "real": 349,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-height",
+          "mockup": 24,
+          "real": 24,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-x",
+          "mockup": 1010,
+          "real": 1010,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-y",
+          "mockup": 512,
+          "real": 512,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-width",
+          "mockup": 117,
+          "real": 117,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-height",
+          "mockup": 23,
+          "real": 23,
+          "tolerance": "1px",
+          "passed": true
+        }
+      ],
+      "rawPercent": 14.85781,
+      "over25Percent": 2.21244,
+      "region": [
+        0,
+        0,
+        1600,
+        1000
+      ],
+      "panelBands": [
+        [
+          800,
+          400,
+          1350,
+          480
+        ],
+        [
+          900,
+          485,
+          1230,
+          565
+        ]
+      ],
+      "panelOver25": [
+        0.0,
+        0.0
+      ],
+      "residuals": [
+        "Animated world / translucent surfaces: frame timing"
+      ]
+    },
+    {
+      "state": "search-vr",
+      "reference": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/v3/search-vr.png",
+      "actual": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/search-vr.png",
+      "diff": "search-vr-diff.png",
+      "composite": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/search-vr-composite.png",
+      "tokens": [
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-x",
+          "mockup": 869,
+          "real": 869,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-y",
+          "mockup": 484,
+          "real": 484,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-width",
+          "mockup": 178,
+          "real": 178,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-height",
+          "mockup": 12,
+          "real": 12,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-x",
+          "mockup": 942,
+          "real": 942,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-y",
+          "mockup": 517,
+          "real": 517,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-width",
+          "mockup": 34,
+          "real": 34,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-height",
+          "mockup": 12,
+          "real": 12,
+          "tolerance": "1px",
+          "passed": true
+        }
+      ],
+      "rawPercent": 34.12131,
+      "over25Percent": 9.65381,
+      "region": [
+        0,
+        305,
+        1600,
+        1000
+      ],
+      "panelBands": [
+        [
+          800,
+          470,
+          1110,
+          503
+        ],
+        [
+          877,
+          505,
+          1030,
+          542
+        ]
+      ],
+      "panelOver25": [
+        0.0,
+        0.0
+      ],
+      "residuals": [
+        "Animated world / translucent surfaces: frame timing"
+      ]
+    },
+    {
+      "state": "stations-1600x1000",
+      "reference": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/v3/stations-1600x1000.png",
+      "actual": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/stations-1600x1000.png",
+      "diff": "stations-1600x1000-diff.png",
+      "composite": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/stations-1600x1000-composite.png",
+      "tokens": [
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-x",
+          "mockup": 894,
+          "real": 894,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-y",
+          "mockup": 437,
+          "real": 437,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-width",
+          "mockup": 349,
+          "real": 349,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-height",
+          "mockup": 24,
+          "real": 24,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-x",
+          "mockup": 1040,
+          "real": 1040,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-y",
+          "mockup": 512,
+          "real": 512,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-width",
+          "mockup": 59,
+          "real": 59,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-height",
+          "mockup": 23,
+          "real": 23,
+          "tolerance": "1px",
+          "passed": true
+        }
+      ],
+      "rawPercent": 14.51719,
+      "over25Percent": 1.85181,
+      "region": [
+        0,
+        0,
+        1600,
+        1000
+      ],
+      "panelBands": [
+        [
+          800,
+          400,
+          1350,
+          480
+        ],
+        [
+          900,
+          485,
+          1230,
+          565
+        ]
+      ],
+      "panelOver25": [
+        0.0,
+        0.0
+      ],
+      "residuals": [
+        "Animated world / translucent surfaces: frame timing"
+      ]
+    },
+    {
+      "state": "stations-412x810",
+      "reference": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/v3/stations-412x810.png",
+      "actual": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/stations-412x810.png",
+      "diff": "stations-412x810-diff.png",
+      "composite": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/stations-412x810-composite.png",
+      "tokens": [
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-x",
+          "mockup": 176,
+          "real": 176,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-y",
+          "mockup": 1199,
+          "real": 1199,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-width",
+          "mockup": 472,
+          "real": 472,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-height",
+          "mockup": 32,
+          "real": 32,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-x",
+          "mockup": 369,
+          "real": 369,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-y",
+          "mockup": 1306,
+          "real": 1306,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-width",
+          "mockup": 87,
+          "real": 87,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-height",
+          "mockup": 33,
+          "real": 33,
+          "tolerance": "1px",
+          "passed": true
+        }
+      ],
+      "rawPercent": 4.27289,
+      "over25Percent": 0.0654,
+      "region": [
+        0,
+        810,
+        824,
+        1620
+      ],
+      "panelBands": [
+        [
+          100,
+          1170,
+          725,
+          1250
+        ],
+        [
+          200,
+          1260,
+          625,
+          1390
+        ]
+      ],
+      "panelOver25": [
+        0.0,
+        0.0
+      ],
+      "residuals": [
+        "Animated world / translucent surfaces: frame timing"
+      ]
+    },
+    {
+      "state": "stations-vr",
+      "reference": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/v3/stations-vr.png",
+      "actual": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/stations-vr.png",
+      "diff": "stations-vr-diff.png",
+      "composite": "/home/derrick/.dsh/projects/aerobeat/phone-proof-driver/0g89n/prod/stations-vr-composite.png",
+      "tokens": [
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-x",
+          "mockup": 869,
+          "real": 869,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-y",
+          "mockup": 484,
+          "real": 484,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-width",
+          "mockup": 178,
+          "real": 178,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-offline-message",
+          "property": "glyph-height",
+          "mockup": 12,
+          "real": 12,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-x",
+          "mockup": 942,
+          "real": 942,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-y",
+          "mockup": 517,
+          "real": 517,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-width",
+          "mockup": 34,
+          "real": 34,
+          "tolerance": "1px",
+          "passed": true
+        },
+        {
+          "selector": "v2-retry",
+          "property": "glyph-height",
+          "mockup": 12,
+          "real": 12,
+          "tolerance": "1px",
+          "passed": true
+        }
+      ],
+      "rawPercent": 33.72625,
+      "over25Percent": 9.20738,
+      "region": [
+        0,
+        302,
+        1600,
+        1000
+      ],
+      "panelBands": [
+        [
+          800,
+          470,
+          1110,
+          503
+        ],
+        [
+          877,
+          505,
+          1030,
+          542
+        ]
+      ],
+      "panelOver25": [
+        0.0,
+        0.0
+      ],
+      "residuals": [
+        "Animated world / translucent surfaces: frame timing"
+      ]
+    }
+  ]
+}
