@@ -741,3 +741,8 @@ Dec 27, 9:28 PM ET: Derrick approved offline Home v2 with one change: "Drop the 
 Dec 27, 9:33 PM ET: new mock `aerobeat-web-assembly-0g89n` (from 9d8e's offline audit nva54): one shared "Can't connect" panel with Retry on Search, Library and Radio Stations; desktop, phone, VR plus a Retrying state. Mock only, worker 561c5fa5, UI branch `phone/0g89n-cant-connect-mock` on the offline Home branch, built in the shared suite. 9d8e's game side for offline Home is at `offline-home` 3742cddb4; it toggles `offline` on browser connectivity and auto-retries every 60 s and on `online`.
 
 Dec 27, 9:45 PM ET: bb75 GO for zppjs (03021cae8) as its own Latest install; handed to 81cf. 1916 (`pico/session-1916e207-…`) asked to publish `phone-proof-driver/zppjs/cv-edge.html` as /review/cv-edge/ once the build is live; then link to bb75 for Derrick. Cleanup: zppjs-35d5 deleted, final build at qwn7w-35d5/zppjs-final. 3k0qk UI: 1825708 still had downloads Retry; sent back to drop it per Derrick 9:28 PM ET. 0g89n mock capturing on Chip.
+
+Dec 27, 9:55 PM ET:
+- zppjs live on Latest DtDfoOVU (81cf, 9:52 PM ET). Installed Chip check PASS: cvEdge=128 → 128×72, calibration ready, ~13–14 poses/s; default canvas-480, no readout (`phone-proof-driver/zppjs/installed-DtDfoOVU/`). 1916 asked to publish /review/cv-edge/.
+- Derrick 9:54 PM ET: the error panel is a single large "No Internet Connection" line with Retry below, no heading or subtext, everywhere (0g89n panel and Home unavailable). Both UI workers updating.
+- Offline Home contract question to 9d8e: the gap special case collides with real Home errors; proposed 9d8e sends feed status 'loading' during the device check instead.
