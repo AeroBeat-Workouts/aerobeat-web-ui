@@ -4516,6 +4516,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const order = ['TIME', 'WORKOUTS', 'EST. CALORIES', 'ATHLETE SCORE', 'CURRENT STREAK', 'BEST STREAK'].map(label => sixInk.indexOf(at(label)));
           assert.ok(order.every((v, i) => !i || v > order[i - 1]), `${profile}: tiles in order, streak pair last (adjacent in every 6/3/2-column grid)`);
           assert.ok(sixCard.h >= progressCard.h, `${profile}: six tiles never take less room than four`);
+          { // The whole progress card is reachable by scrolling (its bottom meets the viewport bottom at the last stop).
+            const region = api.getScrollRegions(menu).find(r => r.owner === six.parts.find(part => part.name === 'account-panel'));
+            if (region) { assert.ok(region.beginDrag(0) && region.dragBy(10000, 100) && region.endDrag(200));
+              const v = sixCard.scrollViewports[0]; assert.ok(Math.abs((sixCard.y + sixCard.h / 2) - (v.y + v.h)) < 1, `${profile}: bottom of progress reachable`); } }
           six.update({ ...accountModel, progress: { ...known, currentStreakDays: 1, bestStreakDays: 9, weeklyMinutes: Array(12).fill(5) } });
           ink.length = 0; six.parts.find(part => part.name === 'account-progress').redraw();
           assert.ok(ink.some(item => item.value === '1 day') && ink.some(item => item.value === '9 days'), `${profile}: streak day units`);
