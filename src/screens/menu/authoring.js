@@ -151,8 +151,16 @@ export function createAuthoringScreen(context, { model, actions }) {
       }
     });
   }
+  function renderCategory({ plate, x, first, width, snapshot, folded, toggle }) {
+    const m = context.kit.metrics, draft = snapshot.draft;
+    plate('create-category', x, first, width, (g, W, H) => {
+      rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();
+      text(g, taskLabel(draft, draft.task), 24, H / 2 + m.BODY * .35, { size: m.BODY, weight: 700, max: W - 96 });
+      text(g, folded ? '▼' : '▲', W - 48, H / 2 + m.TEXT_MIN * .35, { size: m.TEXT_MIN, align: 'center' });
+    }, toggle, () => false, () => []);
+  }
   screen = createDualPanelScreen(context, { model: adapt(model), actions: { selectFilter: (_, id) => actions.task(id) } },
-    { tabs: [{ key: 'filters', label: 'Create' }, { key: 'results', label: 'Workspace' }], render });
+    { tabs: [{ key: 'filters', label: 'Create' }, { key: 'results', label: 'Workspace' }], render, renderCategory });
   const phoneWindow = (context.menu ?? context.kit.menu).xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
   const resize = () => screen.update(adapt(model));
   phoneWindow?.addEventListener('resize', resize);
