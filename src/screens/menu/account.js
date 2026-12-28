@@ -207,7 +207,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
         tx(g, title, PAD, 66, { size: textWidth(title, H2) <= col.w - PAD * 2 ? H2 : H3, color: palette.text, max: col.w - PAD * 2 });
       }, undefined, { v2Centre: true, frontFacing: vr && col === wideCol });
       if (mobile) panelSwitcher(ctx, { id: 'account', selected: tab,
-        tabs: [{ key: 'categories', label: 'Categories' }, { key: 'rows', label: active.label }],
+        tabs: [{ key: 'categories', label: 'Categories' }, { key: 'rows', label: 'Settings' }],
         onSelect(key) { if (!dead && !removed && tab !== key) { tab = key; install(snapshot); } } });
       if (!mobile || tab === 'categories') {
         frame = leftCol; width = frame.w; inner = width - PAD * 2; left = frame.x - inner / 2;
