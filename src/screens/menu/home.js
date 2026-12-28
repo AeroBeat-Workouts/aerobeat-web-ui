@@ -297,8 +297,10 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }
     function offlinePanel(x, top, bottom, width) {
-      errorPanel({ kit, menu, x, top, bottom, width, onRetry: (p, i) => invoke(actions.retry, p, i),
+      const { retry } = errorPanel({ kit, menu, x, top, bottom, width, onRetry: (p, i) => invoke(actions.retry, p, i),
         busy: Boolean(snapshot.offline?.retrying), scrolling: false });
+      // The phone scroller cancels disabled dimming for temporarily blocked targets.
+      if (phone && retry.disabled) retry.baseFade = 0.45;
     }
     function feedState(name, x, width, read, retry = false) {
       bind(part(kit, name, x, bandMid() - 60, width, 300, (g, W) => {

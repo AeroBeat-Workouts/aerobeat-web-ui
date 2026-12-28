@@ -2776,6 +2776,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const busy = find(s, 'v2-retry');
               assert.equal(words('v2-retry'), 'Retrying…');
               assert.ok(busy.disabled && busy.target.disabled);
+              assert.ok((busy.fade ?? 1) <= 1, 'Scrolling must not cancel disabled Retry dimming');
               select(busy); assert.equal(retries, before + 1);
               showOffline(offline);
               assert.equal(words('v2-retry'), 'Retry');
