@@ -64,7 +64,7 @@ export function createAuthoringScreen(context, { model, actions }) {
       return;
     }
     if (s.live && s.task !== 0 && !editingPlaylist) {
-      line('title', taskLabel(s, s.task), null, { heading: true, align: 'left' });
+      if (!m.phonePortrait) line('title', taskLabel(s, s.task), null, { heading: true, align: 'left' });
       if (s.task === 3) line('upload', 'Upload Songs', actions.upload);
       if (s.live.status) line('status', s.live.status, null, { align: 'left' });
       if (s.task === 3) paged(s.live.uploads, 'uploads', 1, (item, n) => {
@@ -100,7 +100,7 @@ export function createAuthoringScreen(context, { model, actions }) {
       cell('title', s.live.status || s.name, null, { align: 'left', span: width - span - gap });
       line('cancel', 'Cancel', actions.cancel, { left: width - span, span });
     } else if (s.live?.status) line('status', s.live.status, null, { align: 'left' });
-    else line('title', tasks[s.task], null, { heading: true, align: 'left' });
+    else if (!m.phonePortrait) line('title', tasks[s.task], null, { heading: true, align: 'left' });
     if (s.task !== 0 && !editingPlaylist) {
       const hints = ['', 'Choose a playlist to edit', 'Choose a playlist to delete', 'Audio, cover art and song details', 'Choose a song to edit', 'Choose a song to delete'];
       line('hint', hints[s.task], null, { align: 'left' });
