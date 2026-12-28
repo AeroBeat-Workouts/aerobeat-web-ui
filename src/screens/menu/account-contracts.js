@@ -8,10 +8,16 @@
  * @typedef {Readonly<{handle:string|null,initial:string|null,tierLabel:string|null,friendCode:string|null,scoreLabel:string|null,avatar:object|null,icon?:{draw:Function}}>} AccountDisplay
  * avatar is an already-decoded CanvasImageSource, never a URL; initial is the
  * truthful no-avatar fallback. scoreLabel includes any host age restriction copy.
- * @typedef {Readonly<{dayStreak:number|null,weekStreak:number|null,totalHours:number|null,totalCalories?:number|null,weekMinutes:number|null,trendPoints:ReadonlyArray<number|null>|null,trendsLocked:boolean,disabled:boolean}>} AccountProgress
- * totalCalories is the estimated total in whole kcal on this browser. Omit or pass null to hide it; zero is known.
- * trendPoints are ordered normalized 0..1 display heights, with null gaps. Null
- * facts stay unknown (em dash); no fixture curve, default zeros or fake progress.
+ * @typedef {Readonly<{lifetimeWorkoutMinutes:number|null,completedWorkouts:number|null,estimatedCalories:number|null,athleteScore:number|null,weeklyMinutes:ReadonlyArray<number|null>|null,trendsLocked:boolean,trendsUnavailable?:boolean,disabled:boolean}>} AccountProgress
+ * bfbg.36 "Your progress": four Home-style stat tiles and a weekly workout-time bar chart.
+ * lifetimeWorkoutMinutes: lifetime workout minutes (GET /v1/me progress.lifetimeWorkoutMinutes), shown as TIME "4h:29m".
+ * completedWorkouts: completed workouts (GET /v1/me/achievements completedWorkouts), shown as WORKOUTS.
+ * estimatedCalories: estimated lifetime kcal, shown as EST. CALORIES; the server total when known, else the host's best estimate.
+ * athleteScore: blended athlete score 0–100 (GET /v1/rating score), shown as ATHLETE SCORE.
+ * weeklyMinutes: workout minutes per week, oldest first, ending with the current week (Pro: GET /v1/me/trends,
+ * zero-filled for weeks without workouts). Null means not loaded or unavailable. An array of only zeros shows the
+ * honest empty state. trendsLocked shows the Pro crown instead (free athletes); trendsUnavailable says the read failed.
+ * Null, negative or non-finite facts stay unknown (em dash); no fixture curve, default zeros or fake progress.
  * @typedef {Readonly<{signedIn:boolean,account:AccountDisplay,progress:AccountProgress,rows:ReadonlyArray<AccountRow>,categories?:ReadonlyArray<AccountCategory>|null,signInDisabled:boolean,showBack?:boolean,backDisabled?:boolean}>} AccountModel
  * Rows are host-ordered semantic IDs, not route names to execute here. The solo
  * panel shows the account card, every supplied row, then progress at every width.

@@ -3,6 +3,7 @@
 // bfbg.34: with model.categories the body is two-panel (Categories left, wide settings right; phone uses
 // one combined centre view with a category dropdown). Without categories it is the original single panel.
 import { paintProfileCard } from './profile-card.js';
+import { paintStatTile, compactStat, workoutTime, wholeNumber } from './stat-tiles.js';
 import { part, text, rr, glyph, crown, coverRect, palette, FONT, wrapLines,
   strokeWidth, chevron, disableTarget, movingPart, scrollMotion, attachScrollTicker, modalPopup } from '../../menu-kit/index.js';
 
@@ -133,29 +134,50 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       tx(g, `Friend code ${known(a.friendCode)}`, PAD, 128, { weight: 400, max: W - PAD * 2 });
       tx(g, `Athlete score ${known(a.scoreLabel)}`, PAD, 158, { max: W - PAD * 2, score: true });
     }, undefined, snapshot.account.icon ? null : 'cardFill'), () => { const a = snapshot.account; return [a.handle, a.initial, a.tierLabel, a.friendCode, a.scoreLabel, a.avatar, a.icon]; }) };
-    const progress = { h: () => 330, make(x, y, w, h) {
+    // bfbg.36 Your progress: four Home-style stat tiles, then weekly workout time (Pro) for the last weeks.
+    const TILES = [['TIME', 'lifetimeWorkoutMinutes', workoutTime], ['WORKOUTS', 'completedWorkouts', compactStat],
+      ['EST. CALORIES', 'estimatedCalories', wholeNumber], ['ATHLETE SCORE', 'athleteScore', compactStat]];
+    const TILE_GAP = 12, TILE_H = m.id === 'vr' ? 130 : 111, CHART_H = m.id === 'vr' ? 170 : 130;
+    const tileCols = W => (W - PAD * 2 - TILE_GAP * 3) / 4 >= Math.max(...TILES.map(([label]) => textWidth(label, TEXT_MIN))) + 24 ? 4 : 2;
+    const progressLayout = W => {
+      const cols = tileCols(W), tilesTop = 68, tilesH = (TILES.length / cols) * (TILE_H + TILE_GAP) - TILE_GAP;
+      const chartLabel = tilesTop + tilesH + 24 + TEXT_MIN, chartTop = chartLabel + 14;
+      return { cols, tilesTop, chartLabel, chartTop, h: chartTop + CHART_H + 12 + TEXT_MIN + PAD };
+    };
+    const progress = { h: w => progressLayout(w).h, make(x, y, w, h) {
       const it = card('account-progress', x, y, w, h, (g, W) => {
-        const p = snapshot.progress;
+        const p = snapshot.progress, L2 = progressLayout(W), tileW = (W - PAD * 2 - TILE_GAP * (L2.cols - 1)) / L2.cols;
         tx(g, 'Your progress', PAD, 46, { size: BODY, max: W - PAD * 2 });
-        const lines = [`${known(p.dayStreak)}-day streak · ${known(p.weekStreak)}-week streak`, `${known(p.totalHours)} total hours`, `${known(p.weekMinutes)} min this week`];
-        const calories = p.totalCalories;
-        if (calories != null) lines.push(`${Math.round(calories).toLocaleString('en-US')} kcal estimated on this browser`);
-        lines.forEach((line, i) => tx(g, line, PAD, calories == null ? 88 + i * 34 : 80 + i * 32, { weight: 400, max: W - PAD * 2 }));
-        tx(g, 'Athlete score trend', PAD, 210, { max: W - PAD * 2 });
-        rr(g, PAD, 226, W - PAD * 2, 84, 12); g.fillStyle = palette.cardFill; g.fill();
-        if (p.trendsLocked) { crown(g, PAD + 34, 268, 14); tx(g, 'Pro trends', PAD + 62, 277, { max: W - PAD * 2 - 62 }); }
-        else if (p.trendPoints?.some(n => n != null && Number.isFinite(n))) {
-          g.beginPath(); let connected = false;
-          p.trendPoints.forEach((n, i) => {
-            if (n == null || !Number.isFinite(n)) { connected = false; return; }
-            const xx = PAD + 12 + i * (W - PAD * 2 - 24) / Math.max(1, p.trendPoints.length - 1), yy = 300 - Math.max(0, Math.min(1, n)) * 60;
-            if (connected) g.lineTo(xx, yy); else g.moveTo(xx, yy); connected = true;
+        TILES.forEach(([label, field, format], i) => {
+          g.save(); g.translate(PAD + (i % L2.cols) * (tileW + TILE_GAP), L2.tilesTop + Math.floor(i / L2.cols) * (TILE_H + TILE_GAP));
+          paintStatTile(g, tileW, TILE_H, m, label, p[field], { format, widthOf: (s, size) => textWidth(s, size) });
+          g.restore();
+        });
+        const weeks = Array.isArray(p.weeklyMinutes) ? p.weeklyMinutes : null;
+        const valid = weeks?.filter(n => typeof n === 'number' && Number.isFinite(n) && n >= 0) ?? [];
+        const best = valid.length ? Math.max(...valid) : 0;
+        const box = { x: PAD, y: L2.chartTop, w: W - PAD * 2, h: CHART_H }, cy = box.y + box.h / 2 + TEXT_MIN * 0.36;
+        tx(g, 'Weekly workout time', PAD, L2.chartLabel, { max: (W - PAD * 2) * 0.6 });
+        if (!p.trendsLocked && best > 0) tx(g, `Best week ${workoutTime(best)}`, W - PAD, L2.chartLabel, { weight: 400, color: palette.mutedText, align: 'right', max: (W - PAD * 2) * 0.38 });
+        rr(g, box.x, box.y, box.w, box.h, 12); g.fillStyle = palette.cardFill; g.fill();
+        if (p.trendsLocked) { crown(g, PAD + 34, box.y + box.h / 2, 14); tx(g, 'Pro trends', PAD + 62, cy, { max: box.w - 62 }); }
+        else if (weeks?.length && best > 0) {
+          const slot = (box.w - 24) / weeks.length, barW = Math.max(4, slot * 0.6), base = box.y + box.h - 12, room = box.h - 24, stub = strokeWidth(2, m);
+          weeks.forEach((n, i) => {
+            if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return;
+            const bx = box.x + 12 + i * slot + (slot - barW) / 2, bh = n > 0 ? Math.max(stub * 2, room * n / best) : stub;
+            rr(g, bx, base - bh, barW, bh, Math.min(4, barW / 2)); g.fillStyle = n > 0 ? palette.highlight : palette.disabled; g.fill();
           });
-          g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, m); g.stroke();
-        } else tx(g, '—', W / 2, 277, { align: 'center', color: palette.mutedText });
+          const axis = box.y + box.h + 8 + TEXT_MIN;
+          tx(g, `${weeks.length - 1} weeks ago`, PAD, axis, { weight: 400, color: palette.mutedText, max: box.w / 2 - 8 });
+          tx(g, 'This week', W - PAD, axis, { weight: 400, color: palette.mutedText, align: 'right', max: box.w / 2 - 8 });
+        } else {
+          const note = weeks ? 'No workout time in these weeks yet' : p.trendsUnavailable ? 'Weekly time is unavailable right now' : '—';
+          tx(g, note, W / 2, cy, { weight: 400, align: 'center', color: palette.mutedText, max: box.w - PAD * 2 });
+        }
       }, (p, input) => { if (!snapshot.progress.disabled) invoke(actions.openProgress, p, input); });
       gate(it, () => snapshot.progress.disabled || !actions.openProgress);
-      return bind(it, () => { const p = snapshot.progress; return [p.dayStreak, p.weekStreak, p.totalHours, p.weekMinutes, p.totalCalories, p.disabled, p.trendsLocked, ...(p.trendPoints ?? [])]; });
+      return bind(it, () => { const p = snapshot.progress; return [...TILES.map(([, field]) => p[field]), p.disabled, p.trendsLocked, p.trendsUnavailable, ...(p.weeklyMinutes ?? ['none'])]; });
     } };
     const rows = snapshot.rows.map((_, i) => rowItem(i)).filter((_, i) => !twoPanel || (snapshot.rows[i].category ?? 'profile') === active.id);
     const shape = s => [s.signedIn, Boolean(s.showBack), Boolean(s.account?.icon), (s.categories ?? []).map(c => c.id + ':' + c.label).join('|'),

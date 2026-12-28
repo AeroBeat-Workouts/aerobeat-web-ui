@@ -2476,6 +2476,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.deepEqual(labels(calories), ['CALORIES', '5,124']);
         assert.deepEqual(labels(time), ['TIME', '4h:29m']);
         assert.ok(level.x === time.x && points.x === calories.x && level.x < points.x && level.y < time.y);
+        { // bfbg.36: Home stat tiles are pixel-identical after extracting the shared painter (pre-extraction draw calls).
+          const baseline = JSON.parse(readFileSync(new URL('../fixtures/home-stat-tiles-baseline.json', import.meta.url), 'utf8'))[profile];
+          const snap = [level, points, time, calories].map(p => { ink.length = 0; p.redraw(); return { name: p.name, x: p.x, y: p.y, w: p.w, h: p.h, ink: ink.map(t => [t.value, t.x, t.y, t.font, t.color]) }; });
+          assert.deepEqual(snap, baseline, `${profile}: Home stat tiles draw exactly as before`); }
         assert.ok(time.y + time.h / 2 <= stats.y + stats.h / 2);
         labels(stats);
         const week = ink.filter(t => ['M', 'MON', 'T', 'TUE', 'W', 'WED', 'THU', 'F', 'FRI', 'S', 'SAT', 'SUN'].includes(t.value));
@@ -4399,7 +4403,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         if (saved[2] === undefined) delete globalThis.window;
       }
     }
-    const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { dayStreak: null, weekStreak: null, totalHours: null, weekMinutes: null, trendPoints: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
+    const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { lifetimeWorkoutMinutes: null, completedWorkouts: null, estimatedCalories: null, athleteScore: null, weeklyMinutes: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
     {
       const { innerWidth, innerHeight } = globalThis, xr = menu.xr.active;
       globalThis.innerWidth = 320; globalThis.innerHeight = 568; menu.xr.active = false;
@@ -4477,14 +4481,28 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite Account geometry`);
         assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)));
         assert.equal(screen.parts.find(part => part.name === 'account-panel').w, accountKit.layout.homeCentre.w, 'Account matches Goal width');
-        assert.ok(!ink.some(item => /NaN|0-day streak|0 total hours|0 min this week/.test(item.value)), 'Unknown Account facts are not fabricated zero values');
-        assert.ok(!ink.some(item => /kcal/.test(item.value)), 'Missing calories are hidden');
-        for (const totalCalories of [0, 12479.5, 12480, null]) {
-          ink.length = 0;
-          screen.update({ ...accountModel, progress: { ...accountModel.progress, totalCalories } });
-          const estimates = ink.filter(item => /kcal/.test(item.value)).map(item => item.value);
-          assert.deepEqual(estimates, totalCalories == null ? [] : [`${totalCalories === 0 ? '0' : '12,480'} kcal estimated on this browser`]);
-        }
+        // bfbg.36: Your progress is four Home-style stat tiles plus a weekly workout-time chart. No fake streak lines.
+        const progressCard = screen.parts.find(part => part.name === 'account-progress');
+        const paintProgress = model => { screen.update(model); ink.length = 0; progressCard.redraw(); return ink.map(item => item.value); };
+        let drawn = paintProgress(accountModel);
+        assert.ok(!drawn.some(v => /NaN|streak|total hours|min this week|kcal/.test(v)), `${profile}: no fabricated or retired progress lines`);
+        for (const label of ['TIME', 'WORKOUTS', 'EST. CALORIES', 'ATHLETE SCORE']) assert.ok(drawn.includes(label), `${profile}: ${label} tile`);
+        assert.equal(drawn.filter(v => v === '—').length, 5, `${profile}: four unknown tiles and an unknown chart show em dashes`);
+        const known = { ...accountModel.progress, lifetimeWorkoutMinutes: 269.2, completedWorkouts: 42, estimatedCalories: 5123.75, athleteScore: 57 };
+        drawn = paintProgress({ ...accountModel, progress: { ...known, weeklyMinutes: [0, 0, 30, 0, 0, 0, 0, 0, 45, 0, 60, 12] } });
+        for (const value of ['4h:29m', '42', '5,124', '57', 'Weekly workout time', 'Best week 1h:00m', '11 weeks ago', 'This week']) assert.ok(drawn.includes(value), `${profile}: ${value}`);
+        // Home tile look: same label/value placement and fonts as the Home left panel (shared painter).
+        { const at = label => ink.find(item => item.value === label), value = at('4h:29m'), label = at('TIME');
+          assert.ok(label.font.includes(`${accountKit.metrics.TEXT_MIN}px`) && label.color === api.palette.mutedText && value.y > label.y, `${profile}: Home tile typography`); }
+        drawn = paintProgress({ ...accountModel, progress: { ...known, completedWorkouts: 0, weeklyMinutes: Array(12).fill(0) } });
+        assert.ok(drawn.includes('0') && drawn.includes('No workout time in these weeks yet'), `${profile}: zero is known; empty weeks are an honest empty state`);
+        drawn = paintProgress({ ...accountModel, progress: { ...known, weeklyMinutes: null, trendsUnavailable: true } });
+        assert.ok(drawn.includes('Weekly time is unavailable right now'), `${profile}: failed trends read is honest`);
+        drawn = paintProgress({ ...accountModel, progress: { ...known, weeklyMinutes: null, trendsLocked: true } });
+        assert.ok(drawn.includes('Pro trends') && !drawn.some(v => /Best week/.test(v)), `${profile}: free athletes keep the locked Pro crown`);
+        drawn = paintProgress({ ...accountModel, progress: { ...known, lifetimeWorkoutMinutes: -1, athleteScore: Number.NaN } });
+        assert.equal(drawn.filter(v => v === '—').length, 3, `${profile}: negative/NaN facts stay unknown`);
+        screen.update(accountModel);
         const row = screen.parts.find(part => part.name === 'account-host-item-0');
         assert.ok(row?.target); row.show = row.want = 1; row.target.onSelect('ray');
         assert.deepEqual(calls.at(-1), ['item', 'host-item-0', row, 'ray']);
