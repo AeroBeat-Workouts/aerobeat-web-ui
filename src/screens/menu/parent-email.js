@@ -99,6 +99,8 @@ export function createParentEmailScreen({ kit, menu = kit.menu }, { model, actio
     function invoke(kind, it, input) {
       if (!live(it) || blocked(kind)) return;
       if (kind === 'field') {
+        // A press on the open field only moves its caret.
+        if (inputCleanup && snapshot.typing) return;
         // Cleanup may synchronously publish a model, replace this body or open
         // another request. Ownership is screen-scoped, not tied to this body.
         const epoch = ++inputEpoch, prior = inputCleanup; inputCleanup = null; prior?.();

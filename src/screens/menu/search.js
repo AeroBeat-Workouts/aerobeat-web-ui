@@ -32,6 +32,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
   function stopInput() { epoch++; const end = cleanup; cleanup = null; end?.(); }
   function startInput(p, input) {
     if (snapshot.queryDisabled || (menu.xr.active && snapshot.typing)) return;
+    // A press on the open field only moves its caret; reopening would drop Library's draft.
+    if (cleanup && snapshot.typing) return;
     stopInput(); const start = epoch;
     const end = actions.requestQuery?.(snapshot.query, p, input);
     if (typeof end === 'function') { if (removed || epoch !== start) end(); else cleanup = end; }

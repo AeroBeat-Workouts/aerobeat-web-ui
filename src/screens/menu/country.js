@@ -78,6 +78,8 @@ export function createCountryScreen({ kit, menu = kit.menu }, { model, actions }
     function scroll(delta) { if (!dead && !removed && !snapshot.disabled && snapshot.status === 'ready') motion?.move(delta); }
     function startInput(nativePart, input) {
       if (dead || removed || nativePart.disabled || fieldBlocked()) return;
+      // A press on the open field only moves its caret.
+      if (inputCleanup && snapshot.typing) return;
       stopInput(); const epoch = inputEpoch;
       const cleanup = actions.requestQuery?.(snapshot.query, nativePart, input);
       // A synchronous host publication may replace this body; that is not exit.

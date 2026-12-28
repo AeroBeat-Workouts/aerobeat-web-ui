@@ -1,7 +1,7 @@
 // @ts-check
 // Handle BODY only. Host supplies names, rules, services and all outcomes.
 import { onboardingPanel, T, fitText, FONT, rr, glyph, wrapLines, palette, disableTarget, strokeWidth,
-  drawTextSelection, textCaret } from '../../menu-kit/index.js';
+  drawTextSelection, textCaret, textEntryOpen } from '../../menu-kit/index.js';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
@@ -53,6 +53,8 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
     const suggestionBlocked = value => Boolean(snapshot.disabled || !value || value.disabled || !actions.chooseSuggestion);
     function startInput(method, nativePart, input) {
       if (dead || removed || nativePart.disabled || blocked(method)) return;
+      // A press on the open field only moves its caret.
+      if (method === 'text' && inputCleanup && textEntryOpen()) return;
       // Reserve this request before closing the old one: its cleanup may itself
       // publish/remove/open another request synchronously.
       const epoch = ++inputEpoch, previous = inputCleanup; inputCleanup = null; previous?.();
@@ -60,6 +62,8 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
       const cleanup = actions.requestEntry?.(snapshot.name, method, nativePart, input);
       // A synchronous publication can replace this BODY without ending input.
       if (typeof cleanup === 'function') { if (removed || epoch !== inputEpoch) cleanup(); else inputCleanup = cleanup; }
+      // Flat hosts do not republish on open: paint the field's caret now.
+      if (method === 'text' && textEntryOpen()) nativePart.redraw?.();
     }
     function gate(it, disabled) { return disableTarget(menu, it, Boolean(disabled)); }
     function remove() { if (dead) return; dead = true; for (const it of owned) { gate(it, true); kit.remove(it); } }
@@ -99,9 +103,10 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
         // Signup fits its size while painting: paint, mark the selection, repaint over it.
         const fitted = signup ? paintLabel() : { size: snapshot.name ? m.BODY : m.TEXT_MIN };
         const drawn = painted(fitted.size, signup ? fitted.width : W - 72 - tw);
-        const selected = snapshot.typing && drawTextSelection(g, it, drawn);
+        const editing = snapshot.typing || textEntryOpen();
+        const selected = editing && drawTextSelection(g, it, drawn);
         const nw = signup && !selected ? fitted.width : paintLabel().width;
-        if (snapshot.typing && !selected) { g.fillStyle = palette.highlight; g.fillRect(24 + (snapshot.name ? textCaret(g, drawn)?.x ?? nw : 0) + 3, H / 2 - 16, 3, 32); }
+        if (editing && !selected) { g.fillStyle = palette.highlight; g.fillRect(24 + (snapshot.name ? textCaret(g, drawn)?.x ?? nw : 0) + 3, H / 2 - 16, 3, 32); }
       }, (nativePart, input) => startInput('text', nativePart, input));
       if (field) { field.panel = panel; gate(field, blocked('text')); }
       if (!signup) {

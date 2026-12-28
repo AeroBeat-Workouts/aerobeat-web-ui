@@ -69,6 +69,9 @@ function indexAt({ g, value, shown = value, lines, font }, point) {
   return last ? value.length : line.start + index;
 }
 
+/** Whether a native text input is open, for fields whose host marks only XR entry as typing. */
+export function textEntryOpen() { return Boolean(focused); }
+
 /**
  * Paint the focused field's selection behind its text, before drawing the text.
  * value is the typed text, shown the painted copy (maybe clipped), x/width its
@@ -157,8 +160,9 @@ export function createTextEntry(kit, menu) {
       ended = true;
       if (active === cleanup) active = null;
       if (input) {
-        setSelection(null); field = layout = null;
+        // Release before the last repaint, so a field painting by textEntryOpen() drops its caret.
         if (focused === owner) focused = null;
+        setSelection(null); field = layout = null;
         globalThis.window?.removeEventListener('mousedown', keepFocus, true);
         globalThis.document.removeEventListener?.('selectionchange', select);
         input.removeEventListener('keydown', moved);
