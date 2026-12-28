@@ -22,4 +22,8 @@ Dec 28: 35d5 owns the single-panel phone dropdown in 1xlc. Integrate that branch
 
 12:59 PM ET: crlf confirmed the functional flows. At 412×810 the single-line song removal warning clipped at “playli…”. The presenter clips each line independently, so split the warning across two lines on portrait phones. Save captures also caught transitions; wait for the list to return before capturing. Next: rebuild, recapture and get fresh review.
 
+1:09 PM ET: UI 48a632d and Game a7be398dd built MbiwpvFF. Menu validation passed. All four local runs passed again, including the missing-capability case. The phone shows the full removal warning on two lines. Fresh reviewer 61d4d085-fae0-4a05-84f1-ad21e2cf5f58 verified running on ggy2 to inspect the updated screenshots and requests under .review/create9/MbiwpvFF. No installed credit yet.
+
+1:14 PM ET: ggy2 gave local GO; bb75 approved 81cf integrating the reviewed commits after 3vjb2. If restacked, check the staged build and get fresh review. Return any changed diff to bb75. On installation notify 35d5 for phone verification and immediately check a new private playlist with a catalog track on account 3. After release 2 use the one real upload for both song actions. Sign out after each session. Nonblocking e9xe covers singular count copy and checking XR warning contrast.
+
 Session tracker keys: edit-playlist, delete-playlist, edit-song, delete-song, upload. Reference: Dec 28 ticket and Dec 17 Create plan. No new release gates.
