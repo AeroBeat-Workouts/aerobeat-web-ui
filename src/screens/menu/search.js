@@ -83,12 +83,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         g.fillStyle = palette.divider; g.fillRect(pad, listTop - top - gap / 2 - 0.75, W - pad * 2, 1.5);
       });
       if (phoneWorkspace) {
-        const selected = () => snapshot.filters[filter].options.find(item => item.selected)?.label ?? 'Create';
-        plate('create-category', x, first, width, (g, W, H) => {
-          rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();
-          text(g, selected(), 24, H / 2 + BODY * .35, { size: BODY, weight: 700, max: W - 96 });
-          text(g, folded ? '▼' : '▲', W - 48, H / 2 + TEXT_MIN * .35, { size: TEXT_MIN, align: 'center' });
-        }, () => { folded = !folded; pageOffset = 0; replace('results'); }, () => false, () => [selected()]);
+        workspace.renderCategory({ plate, x, first, width, snapshot, folded,
+          toggle() { folded = !folded; pageOffset = 0; replace('results'); } });
       } else if (workspace) {
         part(kit, 'create-heading', x, first, width, hit, (g, W, H) => {
           text(g, 'Create', 0, H / 2 + H3 * .35, { size: H3, weight: 700, max: W });
