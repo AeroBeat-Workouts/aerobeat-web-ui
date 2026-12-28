@@ -344,7 +344,11 @@ function phoneBars(ctx, account, utilities, navigation) {
     // Hit testing takes the first matching target. Register the backdrop last but paint it first.
     dim = part(kit, 'v2-phone-dim', 800, 500, width, layout.height, (g, w, h) => {
       g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, w, h);
-    }, closeMore, { kind: 'plate', panel: false, noMat: true, depth: 1.9, order: 200 });
+    }, (_, input) => {
+      // A resting wrist outside the sheet should not dismiss it. Mouse holds also emit dwell.
+      if (input === 'dwell' && kit.menu.hands.tracking === true) return;
+      closeMore();
+    }, { kind: 'plate', panel: false, noMat: true, depth: 1.9, order: 200 });
     bars.push(dim, panel, ...links, ...icons);
   }
   function unmount() {

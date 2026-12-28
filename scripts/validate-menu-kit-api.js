@@ -4267,8 +4267,32 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       globalThis.innerWidth = 320; globalThis.innerHeight = 568; menu.xr.active = false;
       const phone = api.createKit(menu, pc), calls = [];
       try {
-        const bars = api.buildHomeV2Bars({ kit: phone, menu }, { selected: 'create' });
-        assert.ok(bars.some(p => p.name === 'v2-hamburger'));
+        const choices = [], tracking = menu.hands.tracking;
+        const bars = api.buildHomeV2Bars({ kit: phone, menu }, { selected: 'create', onSelect: key => choices.push(key) });
+        const press = (name, input) => {
+          const part = bars.find(p => p.name === name);
+          part.show = part.want = 1;
+          part.target.onSelect(input);
+        };
+        const beforeOpen = new Set(updates);
+        const animate = () => { for (const fn of [...updates]) if (!beforeOpen.has(fn)) fn(.25); };
+        for (const input of ['click', 'ray', 'dwell', 'nav']) {
+          menu.hands.tracking = input !== 'dwell';
+          press('v2-hamburger', 'click');
+          for (const part of bars) part.show = part.want = 1;
+          animate();
+          assert.equal(bars.isMoreOpen(), true);
+          if (input === 'click') {
+            press('v2-phone-dim', 'dwell');
+            assert.equal(bars.isMoreOpen(), true, 'A tracked wrist outside the phone sheet must not dismiss it');
+          }
+          if (input === 'nav') press('v2-nav-home', 'dwell');
+          else press('v2-phone-dim', input);
+          assert.equal(bars.isMoreOpen(), false, input);
+          animate();
+        }
+        assert.deepEqual(choices, ['home']);
+        menu.hands.tracking = tracking;
         const model = { task: 0, page: 'songs', provider: 'all', songs: [],
           results: Array.from({ length: 12 }, (_, id) => ({ id, title: 'Song', artist: 'Artist', sourceLabel: 'AeroBeat' })) };
         const screen = createAuthoringScreen({ kit: phone, menu }, { model, actions: { task: id => calls.push(id), add: id => calls.push(id), retry: id => calls.push(`retry:${id}`) } });
