@@ -727,3 +727,7 @@ Dec 27, 5:28 PM ET: bv3e8 steps 2+3 ready on `phone/bv3e8-cv-pacing` b645745ce. 
 Dec 27, 5:29 PM ET: bb75 GO for bv3e8 (b645745ce) as its own Latest install after the Fever fix; handed to 81cf. After install: one installed desktop webcam check (calibration, play, no accidental pause in normal stance). Driver and a T-pose → arms-down camera clip are being prepared on Pico (worker 4aad37d9). bb75 will ask Derrick to try it on his phone.
 
 Dec 27, 6:04 PM ET: bv3e8 installed on Latest `CjnKCq4x` (Assembly 77a2f6e4f with restack 004190441). Installed desktop webcam check PASS: calibration, 30 s of play, zero accidental pauses, 14.6 poses/s (`phone-proof-driver/bv3e8/desktop-check/installed-CjnKCq4x/report.md`). bv3e8 closed. Open: 28goc (untested portrait paths), hcg72 (tip idea); bb75 is asking Derrick for a real-phone try.
+
+Dec 27, 8:45 PM ET: new bb75 tasks.
+- `aerobeat-web-assembly-3k0qk` offline Home mock (mock only). Audit: individual songs can be stored (charts and audio), but Recent comes from the server and there is no reliable local playlist mapping; Home with Daily down today shows generic Search/Library guidance with no Retry (`phone-proof-driver/3k0qk/audit.md`). Mock screenshots in progress (worker b5e6a25b).
+- `aerobeat-web-assembly-zppjs` `?cvEdge=` resize parameter with a corner readout, for Derrick to compare 128–640/native on the same build. Coder dbfe0342 on `phone/zppjs-cv-edge`. Review page draft `phone-proof-driver/zppjs/cv-edge.html`, to publish through 1916. Own small Latest install after proof, fresh review and bb75 GO.
