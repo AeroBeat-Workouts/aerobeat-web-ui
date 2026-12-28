@@ -95,8 +95,10 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     const noticeTop = Math.max(420 - top - noticeH / 2, headerBottom + gap);
     let contentEnd = isCalibration ? statusTop + (status.length ? statusH : 0) : noticeTop + (notice.length ? noticeH : 0);
     let label = [], error = [], ringSize = 340, labelTop = 0, errorTop = 0, feedH = 0;
-    const mediaTop = headerBottom + m.TARGET_GAP + (tracking && s.tracking?.state !== 'error' && m.id !== 'vr' ? gap : 0);
-    const labelSize = s.tracking?.state === 'loading' ? m.H2 : m.BODY;
+    // Keep the download layout mounted when loading becomes ready.
+    const download = tracking && s.tracking?.state !== 'error';
+    const mediaTop = headerBottom + m.TARGET_GAP + (download && m.id !== 'vr' ? gap : 0);
+    const labelSize = download ? m.H2 : m.BODY;
     if (isCalibration && m.id === 'vr' && !subtitle.length) {
       // Fit the pose and the enlarged controller directions together under the title.
       ringSize = Math.max(160, Math.min(ringSize, c.h - 24 - mediaTop - 12 - statusH));
@@ -119,7 +121,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       const bottom = action && !inlineAction ? c.h - 24 - actionH - gap : c.h - 24;
       ringSize = Math.max(160, Math.min(phone ? inner : 340, inner, bottom - mediaTop - copyH));
       ringY = mediaTop + ringSize / 2;
-      if (s.tracking?.state === 'loading') ringY = Math.max(ringY, Math.min(c.h / 2, bottom - copyH - ringSize / 2));
+      if (download) ringY = Math.max(ringY, Math.min(c.h / 2, bottom - copyH - ringSize / 2));
       labelTop = ringY + ringSize / 2 + m.TARGET_GAP;
       errorTop = labelTop + labelH + (error.length ? m.TARGET_GAP : 0);
       contentEnd = errorTop + error.length * detail * 1.3;
