@@ -922,11 +922,12 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       selections() {
         return {
           modes: view.modes.map(({ id, selected }) => ({ id, selected })),
-          modifiers: view.modifiers.map(({ id, kind, selected, hand, lane, rate }) => ({
+          modifiers: view.modifiers.map(({ id, kind, selected, hand, lane, rate, spawn }) => ({
             id, kind: kind ?? null, selected,
             ...(hand !== undefined && { hand }),
             ...(lane !== undefined && { lane }),
             ...(rate !== undefined && { rate }),
+            ...(spawn !== undefined && { spawn }),
           })),
           modal: overlayShape[0] || null,
           songId: overlayShape[1] ?? null,

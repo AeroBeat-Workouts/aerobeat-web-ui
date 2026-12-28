@@ -6263,6 +6263,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 spawnPart.target.hover = spawnPart.target.live = true;
                 for (const [spawn, label, score, next] of [['off', 'Off', '×1.00', 'half'], ['half', 'Half', '×0.95', 'full'], ['full', 'Full', '×0.90', 'off']]) {
                   publish(spawn, score);
+                  assert.equal(edge.snapshot().modifiers.find(c => c.id === id).spawn, spawn);
                   assert.equal(get(`preview-mod-${id}`), spawnPart);
                   const ink = painted(spawnPart).text;
                   assert.deepEqual(ink.map(t => t.value), ['Early Spawn', label]);
