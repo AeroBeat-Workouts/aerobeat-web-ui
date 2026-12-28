@@ -227,7 +227,7 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
  * activeHand?: 'left'|'right'|null, selectHand?: ((value:'left'|'right'|null,part:Part,input:unknown)=>void)|null,
  * handEnabled?: boolean }} [options]
  * Callable selectHand adds the acknowledged hand selector; null activeHand means Two-handed.
- * Hosts reserve its centre footer slot (hideBack:true,nextLabel:null during calibration).
+ * Uses the centre footer slot without Back, or the vacant right action slot beside Back.
  */
 export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext = false, onBack = null, onNext = null, nextLabel = 'Next', backLabel = 'Back', hideBack = false, activeHand = null, selectHand = null, handEnabled = true } = {}) {
   const { kit } = ctx, geo = kitGeometry(kit), metrics = kitMetrics(kit);
@@ -242,7 +242,7 @@ export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext =
   let hand = activeHand === 'left' || activeHand === 'right' ? activeHand : null;
   const handLabel = () => hand ? `One-handed ${hand === 'left' ? 'Left' : 'Right'}` : 'Two-handed';
   const handChoice = typeof selectHand !== 'function' ? null : kit.add({ kind: 'plate', noMat: true, name: 'ob-hand',
-    x: 800, y: geo.navY, w: Math.min(geo.w - 48, 440), h: metrics.TARGET_MIN,
+    x: back && !next ? 800 + dx : 800, y: geo.navY, w: back && !next ? bw : Math.min(geo.w - 48, 440), h: metrics.TARGET_MIN,
     depth: 1.69, obLabel: handLabel(), disabled: handEnabled !== true,
     draw: (g, W, H) => {
       rr(g, 0, 0, W, H, 18); g.fillStyle = palette.rowFill; g.fill();
