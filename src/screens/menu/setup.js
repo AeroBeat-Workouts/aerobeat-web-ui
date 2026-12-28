@@ -205,7 +205,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
       end = previewTop + previewH;
     }
     // Fit the chooser to its last control, retaining the usual bottom inset.
-    if (kit.fitPanel && s.view === 'input' && (s.showAll || m.id === 'mobile') && end + 24 < c.h) {
+    if (kit.fitPanel && s.view === 'input' && end + 24 < c.h) {
       kit.fitPanel(end + 24); c = kit.layout.homeCentre; top = c.y - c.h / 2;
     }
     const scroll = end > c.h - 24 + .5, arrows = scroll && !phone;
