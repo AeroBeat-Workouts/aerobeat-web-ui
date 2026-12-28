@@ -12,4 +12,6 @@ Decision: reuse the builder and six existing panels on Latest fef4afd. No mockup
 
 Dec 28: 35d5 owns the single-panel phone dropdown in 1xlc. Integrate that branch before combined captures. Draft coder 92450d2d-d510-47b0-bdfc-d62ca422585b verified running on kl7k (model and tests only). Presenter syntax passed; host and browser checks pending. Include IWER alongside desktop and phone. Chip slot 2 under bb75’s lock, 3G cap, one browser. Account 3 through stdin, sign out afterwards. Server release needs Derrick via a647.
 
+12:06 PM ET: #513 confirmed. kl7k done, phone dropdown merged through 29f3b3f. Assembly aa62d31e1 built with the proposed server contract (37/37 music tests). Local browser files staged on Chip pending the quiet window and 35d5’s checks. Clear stale operation feedback when changing categories and hide pending uploads that have no editable ID. Next: repin UI and run actual browser flows. No hosted writes.
+
 Session tracker keys: edit-playlist, delete-playlist, edit-song, delete-song, upload. Reference: Dec 28 ticket and Dec 17 Create plan. No new release gates.

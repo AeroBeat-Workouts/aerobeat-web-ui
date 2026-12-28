@@ -43,7 +43,7 @@ export function createDraft({ catalog, playlists, textEntry, cover, refresh, liv
   function samples() {
     if (task === 0) return [];
     if (task <= 2) return playlists.map(p => ({ ...(live ? { id: p.id } : {}), title: p.name, subtitle: `${p.songs.length} songs` }));
-    if (live && task >= 4) return live.uploads.map(item => ({ id: item.id, title: item.title, subtitle: item.artist }));
+    if (live && task >= 4) return live.uploads.filter(item => item.id).map(item => ({ id: item.id, title: item.title, subtitle: item.artist }));
     if (task === 3) return live ? [] : [
       { title: 'harbour-run.mp3' },
       { title: 'morning-tide.wav' },
@@ -95,6 +95,7 @@ export function createDraft({ catalog, playlists, textEntry, cover, refresh, liv
     task(index) {
       if (busy || !Number.isInteger(index) || index < 0 || index > 5) return;
       clearSelection();
+      live?.clearStatus?.();
       task = index;
       refresh();
     },
@@ -172,6 +173,7 @@ export function createDraft({ catalog, playlists, textEntry, cover, refresh, liv
       const item = current(id);
       if (busy || !item) return;
       clearSelection();
+      live.clearStatus?.();
       selection = task <= 2 ? { id, title: item.name } : { id, title: item.title, artist: item.artist ?? '' };
       if (task === 1) {
         state = { page: 'details', query: '', provider: 'all', saved: false, dirty: false,

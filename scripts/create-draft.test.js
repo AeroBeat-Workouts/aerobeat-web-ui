@@ -148,6 +148,18 @@ for (const [task, id, method] of [[2, 'p', 'deletePlaylist'], [5, 'abc', 'delete
   });
 }
 
+test('management hides pending uploads without an ID and clears feedback from other tasks', () => {
+  const live = { uploads: [{ id: '', title: 'Fetching' }, { ...song, id: 'abc' }], status: 'Playlist deleted',
+    clearStatus() { this.status = ''; } };
+  const { model, actions } = createDraft({ ...options, live });
+  actions.task(4);
+  assert.equal(model().live.status, '');
+  assert.deepEqual(model().samples.map(s => s.id), ['abc']);
+  live.status = 'Song updated';
+  actions.select('abc');
+  assert.equal(model().live.status, '');
+});
+
 test('edits hide stale and late Saved confirmations until another save', () => {
   const live = { uploads: [], status: '', save() { this.status = 'Saved · My new mix'; } };
   const { model, actions } = createDraft({ ...options, live });
