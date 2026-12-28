@@ -35,6 +35,9 @@ function reactionIcon(g, label, x, y, color) {
  * @returns {{readonly parts:object[],reveal:Function,update:Function,remove:Function}}
  */
 export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
+  // Design mock only: the capture driver supplies already-decoded Recent artwork.
+  const mock = new URLSearchParams(globalThis.location?.search).get('offlineMock');
+  if (mock === 'none') actions = { ...actions, retry: () => location.reload() };
   let removed = false, revealed = false, revealOptions, current;
   const ui = { panel: model.initialPanel ?? 'workouts', community: model.initialCommunity ?? 'friends',
     heroId: model.initialPlaylistId ?? null, carouselIndex: null, homeOffset: 0, friendsOffset: 0, activityOffset: 0 };
@@ -195,6 +198,12 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const radius = Math.min(18, w / 5);
         rr(g, x, y, w, h + strip, radius); g.clip();
         if (art && w > 0) coverRect(g, art, x, y, w, h, radius, { top: y + 44, bottom: strip + y + 6 }, 0, strip);
+        if (mock === 'downloads') {
+          const note = 'Offline · Recent downloads';
+          const font = fitSize(note, w - INNER * 2, BODY);
+          g.fillStyle = sc.strip; g.fillRect(x, y, w, font + INNER * 2);
+          text(g, note, W / 2, y + INNER + font, { size: font, align: 'center', color: sc.text });
+        }
         g.fillStyle = sc.strip; g.fillRect(x, y + h, w, strip);
         g.save(); g.translate(x, y + h); g.scale(scale, scale);
         lines.forEach((line, i) => text(g, line, INNER, INNER + size + i * lineH, { size, color: sc.text }));
@@ -288,7 +297,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         wrapped(g, sub, W / 2, 110 + H2 * 1.25 * Math.min(2, wrapLines(g, title, W - 80, { size: H2, weight: 700 }).length) + BODY * 0.6, W - 80, BODY, { color: palette.text, weight: 400 });
       }, undefined, { ...plate, depth: 1.75 }), () => [read().title, read().detail]);
       if (retry) {
-        const it = button(kit, 'v2-retry', x, bandMid() + 90 + TARGET_MIN / 2, 320, TARGET_MIN, 'Try again',
+        const it = button(kit, 'v2-retry', x, bandMid() + 90 + TARGET_MIN / 2, 320, TARGET_MIN, mock === 'none' ? 'Retry' : 'Try again',
           (part, input) => invoke(actions.retry, part, input), false, false, { labelSize: fitSize('Try again', 272, BODY) });
         disableTarget(menu, it, !actions.retry);
       }
@@ -672,6 +681,9 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   }
   // Some hosts supply today's daily separately from the archive.
   function withToday(next) {
+    if (mock === 'none') return { ...next, rows: [], feed: { status: 'error', title: 'You’re offline', detail: 'No downloads yet. Check your connection.' } };
+    if (mock === 'downloads' && globalThis.offlineRecent?.length) return { ...next,
+      rows: [{ id: 'recent', label: 'Downloaded', cards: globalThis.offlineRecent }], feed: { status: 'ready' } };
     const { today, rows } = next;
     if (!today || rows.some(row => row.cards.some(card => card.id === today.id))) return next;
     const [first, ...rest] = rows;
