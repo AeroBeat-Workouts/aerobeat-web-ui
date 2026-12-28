@@ -2798,7 +2798,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.equal(repainted.readPlaylist().id, items[0].id);
             assert.notEqual(repainted.tex, priorTexture, 'Late artwork refreshes the selected download');
             assert.ok(paint(repainted).images > 0);
-            checkRetry(loaded);
+            assert.ok(!s.parts.some(p => p.name === 'v2-retry'));
+            const recent = snapshot();
+            showOffline({ ...loaded, retrying: true });
+            assert.ok(!s.parts.some(p => p.name === 'v2-retry'));
+            assert.equal(snapshot(), recent, 'Retrying does not change Recent downloads');
 
             const outgoing = find(s, 'v2-hero');
             showOffline(unavailable);

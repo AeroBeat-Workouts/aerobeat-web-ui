@@ -318,14 +318,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const panel = pagePanel ?? part(kit, 'v2-workouts', 800, bandMid(), width, BAND_H);
       const heading = snapshot.offline?.kind === 'downloads' ? 'Recent downloads' : snapshot.offline?.kind === 'unavailable' ? 'Today’s workout' : '';
       const baseline = phone || BAND_H >= 620 ? 54 : 36;
-      let inset = heading ? baseline : 0;
-      if (snapshot.offline?.kind === 'downloads') {
-        const w = Math.max(TARGET_MIN, Math.ceil(labelWidth('Retrying…', TEXT_MIN)) + 32);
-        const inline = labelWidth(heading, H2) + 2 * (w + INNER + TARGET_GAP) <= width;
-        const y = inline ? Math.max(TARGET_MIN / 2 + 4, baseline - H2 / 3) : baseline + TARGET_GAP + TARGET_MIN / 2;
-        retryButton(inline ? 800 + width / 2 - INNER - w / 2 : 800, BAND_TOP + y, w, TEXT_MIN);
-        inset = Math.max(inset, y + TARGET_MIN / 2);
-      }
+      const inset = heading ? baseline : 0;
       if (heading) part(kit, 'v2-offline-heading', 800, BAND_TOP + (baseline + INNER) / 2, width, baseline + INNER,
         (g, W) => text(g, heading, W / 2, baseline, { size: H2, align: 'center' }), undefined, { ...plate, depth: 1.75 });
       const unavailable = snapshot.offline?.kind === 'unavailable';
@@ -643,7 +636,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     let lastHoverAt = null;
     // Structural comparison uses only layout/content identities, never image serialization.
     function structure(s) {
-      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status, s.offline?.kind, Boolean(s.offline?.retrying),
+      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status, s.offline?.kind, Boolean(s.offline?.kind === 'unavailable' && s.offline.retrying),
         ...s.rows.flatMap(r => [r.id, r.cards.length, ...r.cards.map(p => p.id)]), s.friends.status,
         ...s.friends.items.flatMap(p => [p.id, p.online]), s.activity.status,
         ...s.activity.items.flatMap(a => [a.id, a.playlist?.id, a.achievementId, a.achievementId ? a.event : null, a.achievementId ? a.name : null])];
