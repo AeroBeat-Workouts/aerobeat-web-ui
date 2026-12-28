@@ -3313,6 +3313,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.equal(queries, busy ? 2 : 1, `${label}: field still opens`);
             if (name !== 'Search') entry.onCancel(entry.value);
           }
+          if (name !== 'Search') {
+            screen.update({ ...empty, proLocked: true, proRequired: false, failed: true });
+            assert.ok(find('v2-offline-message') && find('v2-retry'), `${label}: proLocked alone does not suppress connection failures`);
+          }
           for (const state of [{ failed: true }, { retrying: true }]) {
             screen.update({ ...populated, ...state });
             assert.ok(find('search-result-0')?.target && !find('v2-offline-message') && !find('v2-retry'), `${label}: usable results win`);

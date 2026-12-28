@@ -15,5 +15,7 @@ export function errorPanel({ kit, menu, x, top, bottom, width, onRetry, busy = f
     { labelSize: BODY, cropInShader: scrolling });
   retry.label = label;
   disableTarget(menu, retry, busy || !onRetry);
+  // The phone scroller cancels dimming for temporarily blocked targets.
+  if (scrolling && retry.disabled) retry.baseFade = 0.45;
   return { message, retry };
 }
