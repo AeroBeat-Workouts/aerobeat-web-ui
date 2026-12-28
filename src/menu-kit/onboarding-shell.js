@@ -234,7 +234,8 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
 export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext = false, onBack = null, onNext = null, nextLabel = 'Next', backLabel = 'Back', hideBack = false, activeHand = null, selectHand = null, handEnabled = true } = {}) {
   const { kit } = ctx, geo = kitGeometry(kit), metrics = kitMetrics(kit);
   const top = step ? stepTracker(kit, geo, step, steps) : [];
-  const vr = metrics.id === 'vr', bw = vr ? 340 : geo.narrow ? 200 : 220;
+  const compact = geo.narrow && !hideBack && typeof selectHand === 'function';
+  const vr = metrics.id === 'vr', bw = vr ? 340 : compact ? 112 : geo.narrow ? 200 : 220;
   const bh = vr ? 150 : metrics.TARGET_MIN, labelSize = vr ? metrics.H2 : metrics.BODY;
   const dx = geo.w / 2 - INNER - bw / 2;
   const bar = surface(kit, 'ob-nav', 800, geo.navY, geo.w, geo.footerH, null, { pitchDegrees: -45 });
@@ -257,8 +258,9 @@ export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext =
       depth: 1.69, obLabel: label, obSelected: hand === value, hoverText, disabled: handEnabled !== true,
       draw: (g, W, H, it) => {
         rr(g, 0, 0, W, H, 18); g.fillStyle = it.obSelected ? palette.cta : palette.rowFill; g.fill();
-        T(g, label, W / 2, H / 2 + metrics.BODY * .36,
-          { size: metrics.BODY, max: W - 10, weight: 700, align: 'center', color: it.obSelected ? palette.ctaText : palette.text });
+        const size = compact ? metrics.TEXT_MIN : metrics.BODY;
+        T(g, label, W / 2, H / 2 + size * .36,
+          { size, max: W - 10, weight: 700, align: 'center', color: it.obSelected ? palette.ctaText : palette.text });
       }, onSelect: (it, input) => {
         if (!it.alive || it.removing || it.hidden || it.disabled || it.target?.disabled
           || it.show < .9 || it.want < 1 || handEnabled !== true || hand === value) return;
