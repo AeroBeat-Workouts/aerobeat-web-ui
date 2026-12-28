@@ -67,6 +67,10 @@ export function createAuthoringScreen(context, { model, actions }) {
       if (!m.phonePortrait) line('title', taskLabel(s, s.task), null, { heading: true, align: 'left' });
       if (s.task === 3) line('upload', 'Upload Songs', actions.upload);
       if (s.live.status) line('status', s.live.status, null, { align: 'left' });
+      if (s.task === 4 && !s.live.canEditSongDetails) {
+        line('unavailable', 'Saving song details is coming soon.', null, { align: 'left' });
+        return;
+      }
       if (s.task === 3) paged(s.live.uploads, 'uploads', 1, (item, n) => {
         const failed = item.state === 'failed', span = Math.max(150, hit);
         const label = `${item.state} · ${item.title}${item.error ? `\n${item.error}` : ''}`;

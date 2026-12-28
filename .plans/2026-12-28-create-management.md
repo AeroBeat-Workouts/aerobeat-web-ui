@@ -14,4 +14,6 @@ Dec 28: 35d5 owns the single-panel phone dropdown in 1xlc. Integrate that branch
 
 12:06 PM ET: #513 confirmed. kl7k done, phone dropdown merged through 29f3b3f. Assembly aa62d31e1 built with the proposed server contract (37/37 music tests). Local browser files staged on Chip pending the quiet window and 35d5’s checks. Clear stale operation feedback when changing categories and hide pending uploads that have no editable ID. Next: repin UI and run actual browser flows. No hosted writes.
 
+12:31 PM ET: Local Game bf3357d3f and UI 929eb4f passed desktop and phone owner edit, cancel and confirmed delete flows with synthetic data. IWER timed out in calibration before Create. Retry with the integration runner’s settling delay before squeezing. a1c9 confirms deployed baseline already supports visibility. Server branch 4f216dd advertises canEditSongDetails; show coming soon without it and keep deletes available. Next: rebuild, verify both API states, review and request GO. No real login or upload yet.
+
 Session tracker keys: edit-playlist, delete-playlist, edit-song, delete-song, upload. Reference: Dec 28 ticket and Dec 17 Create plan. No new release gates.

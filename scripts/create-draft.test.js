@@ -51,7 +51,7 @@ function management() {
     songs: [{ ...song, video: true }] }];
   const calls = [], uploads = [{ ...song, id: 'abc' }];
   let entry, finish;
-  const live = { uploads, preview() {} };
+  const live = { uploads, canEditSongDetails: true };
   for (const key of ['save', 'updatePlaylist', 'updateSong', 'deletePlaylist', 'deleteSong']) {
     live[key] = (...args) => new Promise(resolve => { calls.push([key, ...args]); finish = resolve; });
   }
@@ -155,6 +155,15 @@ test('management hides pending uploads without an ID and clears feedback from ot
   actions.task(4);
   assert.equal(model().live.status, '');
   assert.deepEqual(model().samples.map(s => s.id), ['abc']);
+  assert.equal(model().live.canEditSongDetails, false);
+  actions.select('abc');
+  assert.equal(model().selection, null);
+  actions.task(5);
+  actions.select('abc');
+  assert.equal(model().selection.id, 'abc');
+  actions.task(4);
+  live.canEditSongDetails = true;
+  assert.equal(model().live.canEditSongDetails, true);
   live.status = 'Song updated';
   actions.select('abc');
   assert.equal(model().live.status, '');

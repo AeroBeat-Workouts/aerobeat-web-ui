@@ -9,6 +9,7 @@ export function createDraft({ catalog, playlists, textEntry, cover, refresh, liv
   function current(id) {
     if (!live || id == null || id === '') return;
     if (task === 1 || task === 2) return playlists.find(p => p.id === id);
+    if (task === 4 && !live.canEditSongDetails) return;
     if (task === 4 || task === 5) return live.uploads.find(s => s.id === id);
   }
 
@@ -63,7 +64,7 @@ export function createDraft({ catalog, playlists, textEntry, cover, refresh, liv
       draft.selection = selection && { ...selection };
       draft.busy = busy;
       const status = (selection || (task === 0 && dirty)) && /^saved\b/i.test(live.status) ? '' : live.status;
-      draft.live = { status, uploads: live.uploads.map(item => ({ ...item })) };
+      draft.live = { status, canEditSongDetails: live.canEditSongDetails === true, uploads: live.uploads.map(item => ({ ...item })) };
     }
     return draft;
   }
