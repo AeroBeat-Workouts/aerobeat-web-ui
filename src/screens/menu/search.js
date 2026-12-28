@@ -201,9 +201,11 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       const busy = () => Boolean(snapshot.disabled || hidden() || snapshot.feed.status === 'loading');
       const heading = H3 + 8, detail = Math.max(BODY, TEXT_MIN + 4), art = 2 * hit;
       const failure = !notice && !snapshot.results.length && (snapshot.failed || snapshot.retrying)
-        ? errorPanel({ kit, menu, x, y: (top + bottom) / 2, width,
+        ? errorPanel({ kit, menu, x, top, bottom, width,
           header: snapshot.libraryFilter === 'radio-stations' ? 'Radio Stations' : snapshot.libraryFilter ? 'Library' : 'Search',
           busy: Boolean(snapshot.retrying || snapshot.disabled), onRetry: actions.retry }) : null;
+      // Only portrait needs the scrolling grid to position the message under filters.
+      if (failure && !phone) return;
       const empty = failure?.message ?? notice ?? part(kit, 'search-results-empty', x, (top + arrowY) / 2, width, art + heading + detail + 64, (g, W) => {
         const f = snapshot.feed, noMatches = f.status === 'ready' || f.status === 'empty';
         const title = noMatches ? 'No workouts found' : f.title ?? (f.status === 'loading' ? 'Searching…' : 'Search unavailable');
