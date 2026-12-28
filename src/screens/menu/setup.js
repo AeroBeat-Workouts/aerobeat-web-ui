@@ -115,7 +115,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
       const fit = more ? (bottom - headerH - rows * gap) / rows : Infinity;
       const cards = s.choices.map((value, i) => card(`setup-${value.id}`, 'selectInput', value, w,
         Math.min(fit, narrow ? 230 : s.account ? 300 : 360), i));
-      // Keep spare panel height below the options, not between them and the title.
+      // Keep one gap between the measured heading and the first row.
       let y = headerH + gap;
       for (let i = 0; i < cards.length; i += columns) {
         const group = cards.slice(i, i + columns), h = Math.max(...group.map(n => n.h));
@@ -204,8 +204,8 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
       }
       end = previewTop + previewH;
     }
-    // On phones the panel ends right below the last option instead of filling the screen.
-    if (kit.fitPanel && m.id === 'mobile' && s.view === 'input' && end + 24 < c.h) {
+    // Fit the chooser to its last control, retaining the usual bottom inset.
+    if (kit.fitPanel && s.view === 'input' && end + 24 < c.h) {
       kit.fitPanel(end + 24); c = kit.layout.homeCentre; top = c.y - c.h / 2;
     }
     const scroll = end > c.h - 24 + .5, arrows = scroll && !phone;
@@ -265,7 +265,8 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     }
     function paint(g, W, H, n) {
       if (n.type === 'header') {
-        lines(g, n.title, n.inset, n.titleY, n.titleSize, 700, 'left', palette.text, n.titleSize * 1.25);
+        const center = snapshot.view === 'input';
+        lines(g, n.title, center ? W / 2 : n.inset, n.titleY, n.titleSize, 700, center ? 'center' : 'left', palette.text, n.titleSize * 1.25);
         lines(g, n.subtitle, n.inset, n.subY, n.subtitleSize, 400, 'left', m.id === 'vr' ? palette.text : palette.mutedText, n.subtitleSize * 1.3, 'subtitle');
       } else if (n.type === 'card') {
         const selected = n.action === 'selectInput' && capability(n)?.selected === true;
