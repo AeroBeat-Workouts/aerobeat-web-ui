@@ -134,13 +134,21 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       tx(g, `Friend code ${known(a.friendCode)}`, PAD, 128, { weight: 400, max: W - PAD * 2 });
       tx(g, `Athlete score ${known(a.scoreLabel)}`, PAD, 158, { max: W - PAD * 2, score: true });
     }, undefined, snapshot.account.icon ? null : 'cardFill'), () => { const a = snapshot.account; return [a.handle, a.initial, a.tierLabel, a.friendCode, a.scoreLabel, a.avatar, a.icon]; }) };
-    // bfbg.36 Your progress: four Home-style stat tiles, then weekly workout time (Pro) for the last weeks.
-    const TILES = [['TIME', 'lifetimeWorkoutMinutes', workoutTime], ['WORKOUTS', 'completedWorkouts', compactStat],
+    // bfbg.36 Your progress: four Home-style stat tiles (six with streaks), then weekly workout time.
+    const days = n => `${Math.round(n)} ${Math.round(n) === 1 ? 'day' : 'days'}`;
+    const BASE_TILES = [['TIME', 'lifetimeWorkoutMinutes', workoutTime], ['WORKOUTS', 'completedWorkouts', compactStat],
       ['EST. CALORIES', 'estimatedCalories', wholeNumber], ['ATHLETE SCORE', 'athleteScore', compactStat]];
+    const STREAK_TILES = [['CURRENT STREAK', 'currentStreakDays', days], ['BEST STREAK', 'bestStreakDays', days]];
+    // Streak tiles show only when the host supplies them (null is unknown, '—'); they stay side by side.
+    const withStreaks = p => p.currentStreakDays !== undefined || p.bestStreakDays !== undefined;
+    const TILES = withStreaks(snapshot.progress) ? [...BASE_TILES, ...STREAK_TILES] : BASE_TILES;
     const TILE_GAP = 12, TILE_H = m.id === 'vr' ? 130 : 111, CHART_H = m.id === 'vr' ? 170 : 130;
-    const tileCols = W => (W - PAD * 2 - TILE_GAP * 3) / 4 >= Math.max(...TILES.map(([label]) => textWidth(label, TEXT_MIN))) + 24 ? 4 : 2;
+    const tileCols = W => {
+      const need = Math.max(...TILES.map(([label]) => textWidth(label, TEXT_MIN))) + 24;
+      return (TILES.length === 6 ? [6, 3, 2] : [4, 2]).find(cols => (W - PAD * 2 - TILE_GAP * (cols - 1)) / cols >= need) ?? 2;
+    };
     const progressLayout = W => {
-      const cols = tileCols(W), tilesTop = 68, tilesH = (TILES.length / cols) * (TILE_H + TILE_GAP) - TILE_GAP;
+      const cols = tileCols(W), tilesTop = 68, tilesH = Math.ceil(TILES.length / cols) * (TILE_H + TILE_GAP) - TILE_GAP;
       const chartLabel = tilesTop + tilesH + 24 + TEXT_MIN, chartTop = chartLabel + 14;
       return { cols, tilesTop, chartLabel, chartTop, h: chartTop + CHART_H + 12 + TEXT_MIN + PAD };
     };
@@ -181,7 +189,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       return bind(it, () => { const p = snapshot.progress; return [...TILES.map(([, field]) => p[field]), p.disabled, p.trendsLocked, p.trendsUnavailable, ...(p.weeklyMinutes ?? ['none'])]; });
     } };
     const rows = snapshot.rows.map((_, i) => rowItem(i)).filter((_, i) => !twoPanel || (snapshot.rows[i].category ?? 'profile') === active.id);
-    const shape = s => [s.signedIn, Boolean(s.showBack), Boolean(s.account?.icon), (s.categories ?? []).map(c => c.id + ':' + c.label).join('|'),
+    const shape = s => [s.signedIn, Boolean(s.showBack), Boolean(s.account?.icon), withStreaks(s.progress ?? {}), (s.categories ?? []).map(c => c.id + ':' + c.label).join('|'),
       ...s.rows.flatMap(entry => [entry.id, entry.category ?? '', rowLayout(inner, entry).h])];
     const initialShape = shape(snapshot);
     function groupList(items, memory = { get: () => offset, set: n => { offset = n; } }, owner = panel) {

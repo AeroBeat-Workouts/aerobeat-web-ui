@@ -4507,6 +4507,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         drawn = paintProgress({ ...accountModel, progress: { ...known, lifetimeWorkoutMinutes: -1, athleteScore: Number.NaN } });
         assert.equal(drawn.filter(v => v === '—').length, 3, `${profile}: negative/NaN facts stay unknown`);
         screen.update(accountModel);
+        { // /v1/me/stats streaks: two more tiles (six), only when supplied; null streaks are em dashes.
+          const six = createAccountScreen({ kit: accountKit, menu }, { model: { ...accountModel, progress: { ...known, currentStreakDays: 3, bestStreakDays: null, weeklyMinutes: Array(12).fill(5) } }, actions: {} });
+          const sixCard = six.parts.find(part => part.name === 'account-progress');
+          ink.length = 0; sixCard.redraw(); const sixInk = ink.slice(), at = label => sixInk.find(item => item.value === label);
+          for (const value of ['CURRENT STREAK', 'BEST STREAK', '3 days', 'TIME', 'ATHLETE SCORE']) assert.ok(at(value), `${profile}: six-tile ${value}`);
+          assert.equal(sixInk.filter(item => item.value === '—').length, 1, `${profile}: unknown best streak is an em dash`);
+          const order = ['TIME', 'WORKOUTS', 'EST. CALORIES', 'ATHLETE SCORE', 'CURRENT STREAK', 'BEST STREAK'].map(label => sixInk.indexOf(at(label)));
+          assert.ok(order.every((v, i) => !i || v > order[i - 1]), `${profile}: tiles in order, streak pair last (adjacent in every 6/3/2-column grid)`);
+          assert.ok(sixCard.h >= progressCard.h, `${profile}: six tiles never take less room than four`);
+          six.update({ ...accountModel, progress: { ...known, currentStreakDays: 1, bestStreakDays: 9, weeklyMinutes: Array(12).fill(5) } });
+          ink.length = 0; six.parts.find(part => part.name === 'account-progress').redraw();
+          assert.ok(ink.some(item => item.value === '1 day') && ink.some(item => item.value === '9 days'), `${profile}: streak day units`);
+          six.remove(); }
         const row = screen.parts.find(part => part.name === 'account-host-item-0');
         assert.ok(row?.target); row.show = row.want = 1; row.target.onSelect('ray');
         assert.deepEqual(calls.at(-1), ['item', 'host-item-0', row, 'ray']);
