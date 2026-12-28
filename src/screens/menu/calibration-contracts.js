@@ -7,8 +7,9 @@
  * The presenter contains the ENTIRE image (letterboxing allowed), never crops it.
  * No source/stream/texture ownership transfers: host starts, decodes and stops it.
  * Frame cadence is host publication cadence; no video readiness or time polling.
- * Equal source/version/dimensions produce zero feed uploads, even for live video.
- * @typedef {Readonly<{source:CanvasImageSource,frameVersion:number,width:number,height:number}>} CalibrationTrackingFeed
+ * Only changes to the frame, dimensions, source, pose version or guide side repaint the feed.
+ * @typedef {Readonly<{source:CanvasImageSource,frameVersion:number,width:number,height:number,
+ * poseVersion?:number,landmarks?:ReadonlyArray<{name:string,x:number,y:number,confidence:number}>}>} CalibrationTrackingFeed
  * @typedef {Readonly<{label:string,available:boolean|null,disabled:boolean|null}>} CalibrationTrackingRetry
  * @typedef {Readonly<{inFrame:boolean|null,label:string|null}>} CalibrationTrackingFraming
  * @typedef {Readonly<{

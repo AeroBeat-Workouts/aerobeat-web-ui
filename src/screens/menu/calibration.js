@@ -3,6 +3,46 @@
 import { calibrationPanel, onboardingPanel, T, textFont, rr, palette, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
+// Use video pixels before mirroring so body segments and the image share one transform.
+function drawPose(g, landmarks, hand, w, h) {
+  const joints = new Map();
+  for (const p of landmarks) {
+    if (p.confidence >= .5 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)
+      joints.set(p.name, { x: p.x * w, y: p.y * h });
+  }
+  const unit = w / 330;
+  g.beginPath(); g.rect(0, 0, w, h); g.clip();
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  function stroke(color, width) {
+    g.strokeStyle = '#061629'; g.lineWidth = (width + 1.6) * unit; g.stroke();
+    g.strokeStyle = color; g.lineWidth = width * unit; g.stroke();
+  }
+  function bone(a, b) {
+    if (a && b) { g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
+  }
+  const left = joints.get('left_shoulder'), right = joints.get('right_shoulder');
+  g.beginPath();
+  bone(left, right); bone(joints.get('left_hip'), joints.get('right_hip'));
+  for (const side of ['left', 'right']) {
+    const chain = ['wrist', 'elbow', 'shoulder', 'hip', 'knee', 'ankle'].map(part => joints.get(`${side}_${part}`));
+    for (let i = 1; i < chain.length; i++) bone(chain[i - 1], chain[i]);
+  }
+  stroke('#40faff', 1.8);
+  for (const p of joints.values()) {
+    g.beginPath(); g.arc(p.x, p.y, 2.3 * unit, 0, Math.PI * 2);
+    g.fillStyle = '#40faff'; g.fill(); g.strokeStyle = '#061629'; g.lineWidth = unit; g.stroke();
+  }
+  if (!left || !right || left.x === right.x) return;
+  // Approximate shoulder-to-wrist reach from shoulder span, independent of bent elbows.
+  const reach = (left.x - right.x) * 1.6;
+  for (const [side, shoulder, delta] of [['left', left, reach], ['right', right, -reach]]) {
+    if (hand && hand !== side) continue;
+    const target = { x: shoulder.x + delta, y: shoulder.y };
+    g.beginPath(); g.setLineDash([4 * unit, 5 * unit]); bone(shoulder, target); stroke('#ffdb47', 2);
+    g.setLineDash([]); g.beginPath(); g.arc(target.x, target.y, 5 * unit, 0, Math.PI * 2); stroke('#ffdb47', 2);
+  }
+}
+
 const same = (a, b) => a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
 
 /**
@@ -186,9 +226,14 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
             const w = frame.width * k, h = frame.height * k;
             g.save(); g.translate(W, 0); g.scale(-1, 1);
             g.drawImage(frame.source, (W - w) / 2, (H - h) / 2, w, h);
+            if (frame.landmarks?.length) {
+              g.translate((W - w) / 2, (H - h) / 2);
+              drawPose(g, frame.landmarks, snapshot.activeHand, w, h);
+            }
             g.restore();
           } }), () => [snapshot.tracking?.feed?.source, snapshot.tracking?.feed?.frameVersion,
-          snapshot.tracking?.feed?.width, snapshot.tracking?.feed?.height]);
+          snapshot.tracking?.feed?.width, snapshot.tracking?.feed?.height,
+          snapshot.tracking?.feed?.poseVersion, snapshot.activeHand]);
         moving(feed, feedY);
       }
       if (calibration) {
