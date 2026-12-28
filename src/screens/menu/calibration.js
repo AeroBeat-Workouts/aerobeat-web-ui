@@ -164,7 +164,8 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       } else panel = onboardingPanel(kit, 'calibration-panel', null, { title: '', subtitle: '' });
       const header = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-header', x: geo.c.x, y: geo.top + geo.headerBottom / 2,
         w: geo.c.w, h: geo.headerBottom, depth: 1.7, draw: g => {
-          textLines(g, geo.title, inset, geo.titleY, geo.titleSize, 700);
+          const centered = geo.tracking || snapshot.view === 'calibration';
+          textLines(g, geo.title, centered ? geo.c.w / 2 : inset, geo.titleY, geo.titleSize, 700, centered ? 'center' : 'left');
           textLines(g, geo.subtitle, inset, geo.subFirst, geo.subtitleSize, 400, 'left', !phone && m.id !== 'vr', geo.subtitleSize * 1.28, 'subtitle');
         } }), () => [snapshot.title, snapshot.subtitle]);
       const viewport = { x: geo.c.x - geo.c.w / 2 + 24, y: geo.top + 24, w: geo.c.w - 48, h: geo.viewH };
