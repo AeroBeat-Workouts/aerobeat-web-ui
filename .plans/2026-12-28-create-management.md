@@ -10,4 +10,6 @@ Decision: reuse the builder and six existing panels on Latest fef4afd. No mockup
 4. After GO and installation, check Latest Game and UI. One real upload on Latest, test account 3 only. If full, report to bb75, no account switch. Use only task-created data for mutations.
 5. Check README and host docs, push owned changes, verify upstream and close after acceptance.
 
+Dec 28: 35d5 owns the single-panel phone dropdown in 1xlc. Integrate that branch before combined captures. Draft coder 92450d2d-d510-47b0-bdfc-d62ca422585b verified running on kl7k (model and tests only). Presenter syntax passed; host and browser checks pending. Include IWER alongside desktop and phone. Chip slot 2 under bb75’s lock, 3G cap, one browser. Account 3 through stdin, sign out afterwards. Server release needs Derrick via a647.
+
 Session tracker keys: edit-playlist, delete-playlist, edit-song, delete-song, upload. Reference: Dec 28 ticket and Dec 17 Create plan. No new release gates.
