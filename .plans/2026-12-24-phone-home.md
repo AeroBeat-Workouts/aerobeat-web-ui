@@ -748,3 +748,5 @@ Dec 27, 9:55 PM ET:
 - Offline Home contract question to 9d8e: the gap special case collides with real Home errors; proposed 9d8e sends feed status 'loading' during the device check instead.
 
 Dec 27, 9:57 PM ET: zppjs closed. Review page live at https://www.aerobeat-workouts.com/review/cv-edge/index.html (via 1916), sent to bb75 for Derrick. Offline Home final UI commit in progress: no downloads Retry, "No Internet Connection" + Retry for unavailable (`v2-offline-message`, `v2-retry`), gap special case dropped since 9d8e (`offline-home` 06c6a106a) now sends feed 'loading' during the device check. 3k0qk-35d5 deleted.
+
+Dec 27, 10:40 PM ET: final offline Home UI `a374df42b` (UI branch `phone/3k0qk-offline-home-mock`, includes shared errorPanel `c08828a`) handed to 9d8e to pin and request the 81cf test build. 0g89n "No Internet Connection" panel mock final `c08828a`, screenshots `phone-proof-driver/0g89n/v3/`, with bb75 for Derrick.
