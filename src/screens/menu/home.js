@@ -169,6 +169,16 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       });
       g.restore(); return lines;
     }
+    function offlineCover(g, x, y, w, h) {
+      if (snapshot.offline?.kind !== 'downloads' || w <= 0 || h <= 0) return;
+      coverRect(g, null, x, y, w, h, 0);
+      const size = Math.min(w, h);
+      g.save(); g.translate(x + w / 2, y + h / 2); g.scale(size, size);
+      g.fillStyle = palette.cover.text;
+      g.beginPath(); g.arc(-.075, .12, .09, 0, Math.PI * 2); g.fill();
+      g.fillRect(-.03, -.2, .045, .32); g.fillRect(0, -.2, .16, .075);
+      g.restore();
+    }
     function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
       g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
       const art = hero || focused ? p.heroArtwork ?? p.artwork : p.artwork;
@@ -195,6 +205,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const radius = Math.min(18, w / 5);
         rr(g, x, y, w, h + strip, radius); g.clip();
         if (art && w > 0) coverRect(g, art, x, y, w, h, radius, { top: y + 44, bottom: strip + y + 6 }, 0, strip);
+        else offlineCover(g, x, y, w, h);
         g.fillStyle = sc.strip; g.fillRect(x, y + h, w, strip);
         g.save(); g.translate(x, y + h); g.scale(scale, scale);
         lines.forEach((line, i) => text(g, line, INNER, INNER + size + i * lineH, { size, color: sc.text }));
@@ -204,6 +215,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const strip = thumbnail ? 0 : Math.max(44, TEXT_MIN * 2 + 8);
         if (art) coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14,
           focused ? undefined : { top: 44, bottom: thumbnail ? 22 : strip + 6 }, strip);
+        else offlineCover(g, 0, 0, W, H - strip);
         if (!thumbnail) {
           g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
           text(g, clipped(g, p.name, W - 24, size), 12, H - strip / 2 + size * .36, { size, color: sc.text });
@@ -287,19 +299,29 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         wrapped(g, title, W / 2, 110, W - 80, H2);
         wrapped(g, sub, W / 2, 110 + H2 * 1.25 * Math.min(2, wrapLines(g, title, W - 80, { size: H2, weight: 700 }).length) + BODY * 0.6, W - 80, BODY, { color: palette.text, weight: 400 });
       }, undefined, { ...plate, depth: 1.75 }), () => [read().title, read().detail]);
-      if (retry) {
-        const label = snapshot.offline?.kind === 'unavailable' ? 'Retry' : 'Try again';
-        const it = button(kit, 'v2-retry', x, bandMid() + 90 + TARGET_MIN / 2, 320, TARGET_MIN, label,
-          (part, input) => invoke(actions.retry, part, input), false, false, { labelSize: fitSize(label, 272, BODY) });
-        it.label = label;
-        disableTarget(menu, it, !actions.retry);
-      }
+      if (retry) retryButton(x, bandMid() + 90 + TARGET_MIN / 2, 320);
+    }
+    function retryButton(x, y, width, size = BODY) {
+      const busy = snapshot.offline?.retrying;
+      const label = busy ? 'Retrying…' : snapshot.offline ? 'Retry' : 'Try again';
+      const it = button(kit, 'v2-retry', x, y, width, TARGET_MIN, label,
+        (part, input) => { if (!busy) invoke(actions.retry, part, input); }, false, false,
+        { labelSize: fitSize(label, width - 24, size), cropInShader: phone });
+      it.label = label;
+      disableTarget(menu, it, Boolean(busy) || !actions.retry);
     }
     function workouts(width) {
       const panel = pagePanel ?? part(kit, 'v2-workouts', 800, bandMid(), width, BAND_H);
       const heading = snapshot.offline?.kind === 'downloads' ? 'Recent downloads' : snapshot.offline?.kind === 'unavailable' ? 'Today’s workout' : '';
       const baseline = phone || BAND_H >= 620 ? 54 : 36;
-      const inset = heading ? baseline : 0;
+      let inset = heading ? baseline : 0;
+      if (snapshot.offline?.kind === 'downloads') {
+        const w = Math.max(TARGET_MIN, Math.ceil(labelWidth('Retrying…', TEXT_MIN)) + 32);
+        const inline = labelWidth(heading, H2) + 2 * (w + INNER + TARGET_GAP) <= width;
+        const y = inline ? Math.max(TARGET_MIN / 2 + 4, baseline - H2 / 3) : baseline + TARGET_GAP + TARGET_MIN / 2;
+        retryButton(inline ? 800 + width / 2 - INNER - w / 2 : 800, BAND_TOP + y, w, TEXT_MIN);
+        inset = Math.max(inset, y + TARGET_MIN / 2);
+      }
       if (heading) part(kit, 'v2-offline-heading', 800, BAND_TOP + (baseline + INNER) / 2, width, baseline + INNER,
         (g, W) => text(g, heading, W / 2, baseline, { size: H2, align: 'center' }), undefined, { ...plate, depth: 1.75 });
       if (snapshot.feed.status !== 'ready') { feedState('v2-feed-state', 800, width, () => snapshot.feed, snapshot.feed.status === 'error'); return; }
@@ -612,7 +634,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     let lastHoverAt = null;
     // Structural comparison uses only layout/content identities, never image serialization.
     function structure(s) {
-      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status, s.offline?.kind,
+      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status, s.offline?.kind, Boolean(s.offline?.retrying),
         ...s.rows.flatMap(r => [r.id, r.cards.length, ...r.cards.map(p => p.id)]), s.friends.status,
         ...s.friends.items.flatMap(p => [p.id, p.online]), s.activity.status,
         ...s.activity.items.flatMap(a => [a.id, a.playlist?.id, a.achievementId, a.achievementId ? a.event : null, a.achievementId ? a.name : null])];
@@ -683,7 +705,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const { offline } = next;
       if (offline.kind === 'downloads' && offline.items.length) return { ...next,
         rows: [{ id: 'recent', label: 'Recent downloads', cards: offline.items }], feed: { status: 'ready' } };
-      return { ...next, offline: { kind: 'unavailable' }, rows: [],
+      return { ...next, offline: { kind: 'unavailable', retrying: offline.retrying }, rows: [],
         feed: { status: 'error', title: 'You’re offline', detail: 'No downloads yet. Check your connection.' } };
     }
     const { today, rows } = next;

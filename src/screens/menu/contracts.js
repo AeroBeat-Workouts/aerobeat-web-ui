@@ -24,7 +24,9 @@
  * Optional offline replaces only the workout feed. The host supplies playable cards in Recent order
  * and handles openPlaylist by stable ID. Unavailable or empty items use HomeActions.retry.
  * Omit offline on recovery to resume Daily.
- * @typedef {Readonly<{kind:'downloads',items:ReadonlyArray<HomePlaylist>}>|Readonly<{kind:'unavailable'}>} HomeOffline
+ * Both states use HomeActions.retry(part,input); set retrying until the request settles.
+ * Supply newest first, including one-song playlists. Missing covers use artwork:null.
+ * @typedef {Readonly<{kind:'downloads',items:ReadonlyArray<HomePlaylist>,retrying?:boolean}>|Readonly<{kind:'unavailable',retrying?:boolean}>} HomeOffline
  * @typedef {Readonly<{progress:HomeProgress,offline?:HomeOffline,rows:ReadonlyArray<HomeWorkoutRow>,feed:HomeFeed,friends:HomeFriends,activity:HomeActivity,view?:'three-rows'|'two-rows',initialPanel?:HomePanel,initialCommunity?:HomeCommunity,initialPlaylistId?:string|null}>} HomeModel
  *
  * Rows/cards retain host order in one strip; `view` is compatibility-only.

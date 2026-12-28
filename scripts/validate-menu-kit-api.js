@@ -2747,22 +2747,39 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const snapshot = () => JSON.stringify(s.parts.map(p => [p.name, p.x, p.y, p.w, p.h, paint(p)]));
             const words = name => paint(find(s, name)).ink.map(t => t.value).join(' ');
             const online = snapshot();
-            const items = cards.slice(0, 2);
-            s.update(freezeHome({ ...nine, offline: { kind: 'downloads', items } }));
+            const items = [{ ...cards[0], artwork: null }, cards[1]];
+            const downloads = { kind: 'downloads', items }, unavailable = { kind: 'unavailable' };
+            const showOffline = offline => s.update(freezeHome({ ...nine, offline }));
+            const checkRetry = offline => {
+              const before = retries, retry = find(s, 'v2-retry');
+              assert.equal(words('v2-retry'), 'Retry');
+              assert.ok(!retry.disabled);
+              select(retry); assert.equal(retries, before + 1);
+              showOffline({ ...offline, retrying: true });
+              const busy = find(s, 'v2-retry');
+              assert.equal(words('v2-retry'), 'Retrying…');
+              assert.ok(busy.disabled && busy.target.disabled);
+              select(busy); assert.equal(retries, before + 1);
+              showOffline(offline);
+              assert.equal(words('v2-retry'), 'Retry');
+              assert.ok(!find(s, 'v2-retry').disabled);
+            };
+            showOffline(downloads);
             assert.equal(words('v2-offline-heading'), 'Recent downloads');
             assert.deepEqual(s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name)).map(p => p.readPlaylist().id), items.map(c => c.id));
             const hero = find(s, 'v2-hero');
             assert.equal(hero.readPlaylist().id, items[0].id);
-            assert.ok(!hero.disabled && !s.parts.some(p => p.name === 'v2-retry'));
+            assert.ok(!hero.disabled);
+            assert.equal(paint(hero).images, 0);
             select(hero); assert.deepEqual(opened, [items[0].id]);
+            checkRetry(downloads);
 
-            s.update(freezeHome({ ...nine, offline: { kind: 'unavailable' } }));
+            showOffline(unavailable);
             assert.ok(!s.parts.some(p => /^v2-(hero|card-)/.test(p.name)));
             assert.ok(hero.target.disabled, 'Outgoing hero cannot open during fade-out');
             assert.match(words('v2-feed-state'), /offline.*No downloads/i);
-            assert.equal(words('v2-retry'), 'Retry');
+            checkRetry(unavailable);
             const retry = find(s, 'v2-retry');
-            assert.ok(!retry.disabled); select(retry); assert.equal(retries, 1);
 
             s.update(nine);
             assert.ok(retry.target.disabled, 'Outgoing Retry cannot fire during fade-out');
