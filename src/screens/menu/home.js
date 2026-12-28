@@ -331,7 +331,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const unavailable = snapshot.offline?.kind === 'unavailable';
       const archiveStrip = unavailable && snapshot.rows.some(row => row.cards.length) && !compactHomeTitle(L, width, menu.xr.active);
       if (snapshot.feed.status !== 'ready' && !archiveStrip) {
-        feedState('v2-feed-state', 800, width, () => snapshot.feed, unavailable); return;
+        feedState('v2-feed-state', 800, width, () => snapshot.feed, snapshot.feed.status === 'error'); return;
       }
       // Flatten only the presentation: keep every supplied occurrence and its native ID.
       const cards = snapshot.rows.flatMap((row, r) => row.cards.map((_, i) => ({ r, i })));
@@ -719,7 +719,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         feed: { status: 'error', title: 'You’re offline', detail: 'No downloads yet. Check your connection.' } };
     }
     // Daily failed; the host is still checking local workouts.
-    if (next.feed.status === 'empty' || next.feed.status === 'error') return { ...next, feed: { status: 'loading' } };
+    if (next.feed.status === 'empty' || (next.feed.status === 'error' && !next.feed.retryable)) return { ...next, feed: { status: 'loading' } };
     const { today, rows } = next;
     if (!today || rows.some(row => row.cards.some(card => card.id === today.id))) return next;
     const [first, ...rest] = rows;

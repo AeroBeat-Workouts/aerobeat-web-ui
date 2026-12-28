@@ -2759,6 +2759,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const snapshot = () => JSON.stringify(s.parts.map(p => [p.name, p.x, p.y, p.w, p.h, paint(p)]));
             const words = name => paint(find(s, name)).ink.map(t => t.value).join(' ');
             const online = snapshot();
+            s.update(freezeHome({ ...model, feed: { status: 'error', retryable: true, detail: 'Service unavailable' } }));
+            assert.match(words('v2-feed-state'), /Workouts could not load.*Service unavailable/);
+            assert.equal(words('v2-retry'), 'Try again');
+            select(find(s, 'v2-retry')); assert.equal(retries, 1);
+            s.update(model);
             const items = [{ ...cards[0], artwork: null }, cards[1]];
             const downloads = { kind: 'downloads', items }, unavailable = { kind: 'unavailable' };
             const showOffline = offline => s.update(freezeHome({ ...model, offline }));
