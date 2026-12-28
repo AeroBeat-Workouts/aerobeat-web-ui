@@ -52,6 +52,10 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const previousUI = { ...ui };
     let body, panel;
     try {
+      if (!communityOnly && next.offline?.kind !== current?.model.offline?.kind) {
+        ui.heroId = next.offline?.items?.[0]?.id ?? next.initialPlaylistId ?? null;
+        ui.carouselIndex = 0;
+      }
       if (!communityOnly) body = buildBody(next, false);
       if (kit.metrics.phonePortrait || kit.metrics.id !== 'mobile' || ui.panel === 'community') {
         panel = buildBody(next, true, (body ?? current).phonePage);
@@ -169,6 +173,16 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       });
       g.restore(); return lines;
     }
+    function offlineCover(g, x, y, w, h) {
+      if (snapshot.offline?.kind !== 'downloads' || w <= 0 || h <= 0) return;
+      coverRect(g, null, x, y, w, h, 0);
+      const size = Math.min(w, h);
+      g.save(); g.translate(x + w / 2, y + h / 2); g.scale(size, size);
+      g.fillStyle = palette.cover.text;
+      g.beginPath(); g.arc(-.075, .12, .09, 0, Math.PI * 2); g.fill();
+      g.fillRect(-.03, -.2, .045, .32); g.fillRect(0, -.2, .16, .075);
+      g.restore();
+    }
     function drawPlaylistTile(g, W, H, p, { thumbnail = false, hero = false, focused = false } = {}) {
       g.save(); rr(g, 0, 0, W, H, Math.min(18, W / 5)); g.clip();
       const art = hero || focused ? p.heroArtwork ?? p.artwork : p.artwork;
@@ -195,6 +209,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const radius = Math.min(18, w / 5);
         rr(g, x, y, w, h + strip, radius); g.clip();
         if (art && w > 0) coverRect(g, art, x, y, w, h, radius, { top: y + 44, bottom: strip + y + 6 }, 0, strip);
+        else offlineCover(g, x, y, w, h);
         g.fillStyle = sc.strip; g.fillRect(x, y + h, w, strip);
         g.save(); g.translate(x, y + h); g.scale(scale, scale);
         lines.forEach((line, i) => text(g, line, INNER, INNER + size + i * lineH, { size, color: sc.text }));
@@ -204,6 +219,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const strip = thumbnail ? 0 : Math.max(44, TEXT_MIN * 2 + 8);
         if (art) coverRect(g, art, 0, 0, W, H, art.coverTexture ? Math.min(18, W / 5) : 14,
           focused ? undefined : { top: 44, bottom: thumbnail ? 22 : strip + 6 }, strip);
+        else offlineCover(g, 0, 0, W, H - strip);
         if (!thumbnail) {
           g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip);
           text(g, clipped(g, p.name, W - 24, size), 12, H - strip / 2 + size * .36, { size, color: sc.text });
@@ -279,29 +295,52 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress, undefined, phone ? { ...plate, depth: 1.75 } : {}),
         () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }
-    function feedState(name, x, width, read, retry = false) {
-      bind(part(kit, name, x, bandMid() - 60, width, 300, (g, W) => {
+    function feedState(name, x, width, read, retry = false, mid = bandMid()) {
+      if (retry && snapshot.offline?.kind === 'unavailable') {
+        const title = 'No Internet Connection';
+        const size = fitSize(title, width - 2 * INNER, H2);
+        const gap = TARGET_GAP + size;
+        part(kit, name, x, mid - (TARGET_MIN + TARGET_GAP) / 2, width, size * 2,
+          (g, W) => text(g, title, W / 2, size * 1.35, { size, align: 'center' }), undefined, { ...plate, depth: 1.75 });
+        retryButton(x, mid + gap / 2, 320);
+        return;
+      }
+      bind(part(kit, name, x, mid - 60, width, 300, (g, W) => {
         const f = read();
         const title = f.title || { loading: 'Finding your next workout…', empty: 'Your next workout starts here', error: 'Workouts could not load', unavailable: 'Unavailable' }[f.status];
         const sub = f.detail || (f.status === 'empty' ? 'Explore Search or build your Library.' : f.status === 'loading' ? 'This will only take a moment.' : 'Please try again.');
         wrapped(g, title, W / 2, 110, W - 80, H2);
         wrapped(g, sub, W / 2, 110 + H2 * 1.25 * Math.min(2, wrapLines(g, title, W - 80, { size: H2, weight: 700 }).length) + BODY * 0.6, W - 80, BODY, { color: palette.text, weight: 400 });
       }, undefined, { ...plate, depth: 1.75 }), () => [read().title, read().detail]);
-      if (retry) {
-        const it = button(kit, 'v2-retry', x, bandMid() + 90 + TARGET_MIN / 2, 320, TARGET_MIN, 'Try again',
-          (part, input) => invoke(actions.retry, part, input), false, false, { labelSize: fitSize('Try again', 272, BODY) });
-        disableTarget(menu, it, !actions.retry);
-      }
+      if (retry) retryButton(x, mid + 90 + TARGET_MIN / 2, 320);
+    }
+    function retryButton(x, y, width, size = BODY) {
+      const busy = snapshot.offline?.retrying;
+      const label = busy ? 'Retrying…' : snapshot.offline ? 'Retry' : 'Try again';
+      const it = button(kit, 'v2-retry', x, y, width, TARGET_MIN, label,
+        (part, input) => { if (!busy) invoke(actions.retry, part, input); }, false, false,
+        { labelSize: fitSize(label, width - 24, size), cropInShader: phone });
+      it.label = label;
+      disableTarget(menu, it, Boolean(busy) || !actions.retry);
     }
     function workouts(width) {
       const panel = pagePanel ?? part(kit, 'v2-workouts', 800, bandMid(), width, BAND_H);
-      if (snapshot.feed.status !== 'ready') { feedState('v2-feed-state', 800, width, () => snapshot.feed, snapshot.feed.status === 'error'); return; }
+      const heading = snapshot.offline?.kind === 'downloads' ? 'Recent downloads' : '';
+      const baseline = phone || BAND_H >= 620 ? 54 : 36;
+      const inset = heading ? baseline : 0;
+      if (heading) part(kit, 'v2-offline-heading', 800, BAND_TOP + (baseline + INNER) / 2, width, baseline + INNER,
+        (g, W) => text(g, heading, W / 2, baseline, { size: H2, align: 'center' }), undefined, { ...plate, depth: 1.75 });
+      const unavailable = snapshot.offline?.kind === 'unavailable';
+      const archiveStrip = unavailable && snapshot.rows.some(row => row.cards.length) && !compactHomeTitle(L, width, menu.xr.active);
+      if (snapshot.feed.status !== 'ready' && !archiveStrip) {
+        feedState('v2-feed-state', 800, width, () => snapshot.feed, snapshot.feed.status === 'error'); return;
+      }
       // Flatten only the presentation: keep every supplied occurrence and its native ID.
       const cards = snapshot.rows.flatMap((row, r) => row.cards.map((_, i) => ({ r, i })));
       if (!cards.length) { feedState('v2-feed-state', 800, width, () => ({ ...snapshot.feed, status: 'empty' })); return; }
       const readAt = index => { const { r, i } = cards[index]; return snapshot.rows[r].cards[i]; };
-      const innerW = width - 2 * INNER, innerH = BAND_H - 2 * INNER;
-      const left = 800 - innerW / 2, top = BAND_TOP + INNER, bottom = top + innerH;
+      const innerW = width - 2 * INNER, innerH = BAND_H - 2 * INNER - inset;
+      const left = 800 - innerW / 2, top = BAND_TOP + INNER + inset, bottom = top + innerH;
       const axis = portrait ? 'y' : 'x';
       // Freeze the original nine-slot geometry before spending only the strip's
       // former arrow-row space. The Hero must not move or shrink as tiles grow.
@@ -332,7 +371,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const spare = (available - stripLength) / 2;
       const peek = compact ? (spare > CARD_GAP + side * .15 ? spare : 0)
         : Math.max(0, Math.min(CARD_GAP + side / 2, spare));
-      const center = portrait ? bandMid() : 800;
+      const center = portrait ? bandMid() + inset / 2 : 800;
       const viewport = [{ x: portrait ? stripX - side / 2 : center - stripLength / 2,
         y: portrait ? center - stripLength / 2 : stripTop,
         w: portrait ? side : stripLength, h: portrait ? stripLength : side }];
@@ -352,7 +391,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const title = compact && bind(kit.add({ ...plate, name: 'v2-focus-title', x: center, y: bottom - titleH / 2,
         w: innerW, h: titleH, depth: 1.7, draw: (g, W, H) => text(g, clipped(g, readHero().name, W, titleSize),
           W / 2, H / 2 + titleSize * .36, { size: titleSize, align: 'center', color: palette.cover.text }) }), () => [readHero().name]);
-      const hero = !compact && tile('v2-hero', heroX, heroY, heroW, heroH, readHero, panel, { hero: true });
+      if (archiveStrip) feedState('v2-feed-state', heroX, heroW, () => snapshot.feed, true, heroY);
+      const hero = !archiveStrip && !compact && tile('v2-hero', heroX, heroY, heroW, heroH, readHero, panel, { hero: true });
       const heroPlace = hero && kitMovingPart(ctx, hero, phone ? page : [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
       const placeHero = () => {
         if (!hero) return;
@@ -566,7 +606,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         community(x, w);
       } else {
         pagePanel = part(kit, 'v2-workouts', x, bandMid(), w, page.h);
-        BAND_H = snapshot.feed.status === 'ready' && snapshot.rows.some(r => r.cards.length)
+        BAND_H = (snapshot.feed.status === 'ready' || snapshot.offline) && snapshot.rows.some(r => r.cards.length)
           ? Math.min(page.h, w + 200 + (TARGET_MIN + TARGET_GAP) / 2) : 440;
         workouts(w);
         BAND_TOP += BAND_H + TARGET_GAP;
@@ -605,7 +645,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     let lastHoverAt = null;
     // Structural comparison uses only layout/content identities, never image serialization.
     function structure(s) {
-      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status,
+      return [m.id, isPortrait(), L.width, L.height, L.centre.top, L.centre.bottom, L.centre.w, ui.panel, s.feed.status, s.offline?.kind, Boolean(s.offline?.kind === 'unavailable' && s.offline.retrying),
         ...s.rows.flatMap(r => [r.id, r.cards.length, ...r.cards.map(p => p.id)]), s.friends.status,
         ...s.friends.items.flatMap(p => [p.id, p.online]), s.activity.status,
         ...s.activity.items.flatMap(a => [a.id, a.playlist?.id, a.achievementId, a.achievementId ? a.event : null, a.achievementId ? a.name : null])];
@@ -672,6 +712,16 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   }
   // Some hosts supply today's daily separately from the archive.
   function withToday(next) {
+    if (next.offline) {
+      const { offline } = next;
+      const archive = next.rows.filter(row => row.id !== 'daily');
+      if (offline.kind === 'downloads' && offline.items.length) return { ...next,
+        rows: [{ id: 'recent', label: 'Recent downloads', cards: offline.items }, ...archive], feed: { status: 'ready' } };
+      return { ...next, offline: { kind: 'unavailable', retrying: offline.retrying }, rows: archive,
+        feed: { status: 'error' } };
+    }
+    // Daily failed; the host is still checking local workouts.
+    if (next.feed.status === 'empty' || (next.feed.status === 'error' && !next.feed.retryable)) return { ...next, feed: { status: 'loading' } };
     const { today, rows } = next;
     if (!today || rows.some(row => row.cards.some(card => card.id === today.id))) return next;
     const [first, ...rest] = rows;

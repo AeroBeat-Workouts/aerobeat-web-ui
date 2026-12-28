@@ -33,10 +33,11 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
     const small = Math.max(30, m.TEXT_MIN);
     const audioSize = s.channels.every(channel => widthOf(channel.label, small) <= audioLabelRoom) ? small : m.TEXT_MIN;
     const audioH = stackedAudio ? 32 + audioSize * 1.3 + m.TARGET_MIN : m.TARGET_MIN;
-    // Share the remaining height across four full-width actions and Exit.
+    // Share the remaining height across four full-width actions and Exit (the same button size when Next song is left out).
+    const actions = s.controls.nextSong ? 4 : 3;
     const controlH = phone ? Math.floor((h - firstRow - audioH - INNER - 6 * m.TARGET_GAP) / 5) : m.TARGET_MIN;
     const rowPitch = phone ? controlH + m.TARGET_GAP : Math.max(100, m.TARGET_MIN + m.TARGET_GAP);
-    const audioTop = firstRow + rowPitch * (phone ? 4 : 2);
+    const audioTop = firstRow + rowPitch * (phone ? actions : 2);
     const exitTop = phone ? h - INNER - controlH : Math.min(550, h - INNER - m.TARGET_MIN), divider = exitTop - m.TARGET_GAP;
     const start = 25, contentEnd = audioTop + audioH;
     const scroll = contentEnd > divider, viewportH = Math.max(m.TARGET_MIN, divider - start - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0));
@@ -48,7 +49,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
       }
     }
     if (limit > stops[stops.length - 1]) stops.push(limit);
-    const shape = [s.playlist.id, s.song.id, ...s.channels.map(channel => channel.id), ...Object.values(m),
+    const shape = [s.playlist.id, s.song.id, Boolean(s.controls.nextSong), ...s.channels.map(channel => channel.id), ...Object.values(m),
       L.width, L.height, c.x, c.y, c.w, c.h, c.top, c.bottom, w, h, y, songH, firstRow, rowPitch, audioH, stackedAudio, scroll, viewportH, exitTop];
     return { m, controlH, x: c.x, y, top, w, h, cellW, secondary, stackedSong, songH, firstRow, rowPitch,
       audioTop, audioH, audioSize, audioLabelRoom, stackedAudio, exitTop, divider, start, viewportH, scroll, stops, shape };
@@ -181,8 +182,14 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
       }, () => { const s = snapshot.song; return [s.title, s.artist, s.artwork, s.time, s.position, s.progress]; });
       const actionW = m.phonePortrait ? viewport.w : geo.cellW;
       BUTTONS.forEach(([action, name, icon], i) => {
-        const x = m.phonePortrait ? geo.x : geo.x + (i % 2 ? 1 : -1) * (geo.cellW + INNER) / 2;
-        control(action, name, icon, x, geo.firstRow + (m.phonePortrait ? i : Math.floor(i / 2)) * geo.rowPitch, actionW);
+        // A host leaves Next song out (null) where it would break lock step; the rest keep their places.
+        if (!snapshot.controls[action]) return;
+        // A button left alone in its row (Next song omitted) is centred, not left beside a gap.
+        const alone = BUTTONS.filter(([other], j) => Math.floor(j / 2) === Math.floor(i / 2) && snapshot.controls[other]).length === 1;
+        const x = m.phonePortrait || alone ? geo.x : geo.x + (i % 2 ? 1 : -1) * (geo.cellW + INNER) / 2;
+        // Phone stacks the shown actions with no empty row.
+        const row = m.phonePortrait ? BUTTONS.slice(0, i).filter(([other]) => snapshot.controls[other]).length : Math.floor(i / 2);
+        control(action, name, icon, x, geo.firstRow + row * geo.rowPitch, actionW);
       });
       snapshot.channels.forEach((_, i) => {
         const x = geo.x + (i ? 1 : -1) * (geo.cellW + INNER) / 2;

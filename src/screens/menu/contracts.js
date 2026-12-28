@@ -20,8 +20,13 @@
  * @typedef {Readonly<{count:number|null,selected:boolean,enabled:boolean}>} HomeReactionState
  * @typedef {Readonly<{id:string,name:string,profileIconId?:string|null,event:string,playlist:HomePlaylist|null,achievementId:string|null,reactions:Readonly<{heart:HomeReactionState,applause:HomeReactionState,fire:HomeReactionState}>}>} HomeActivityEvent
  * @typedef {Readonly<{status:HomeFeedStatus|'unavailable',title:string,detail:string,items:ReadonlyArray<HomeActivityEvent>}>} HomeActivity
- * @typedef {Readonly<{status:HomeFeedStatus,title?:string,detail?:string}>} HomeFeed
- * @typedef {Readonly<{progress:HomeProgress,rows:ReadonlyArray<HomeWorkoutRow>,feed:HomeFeed,friends:HomeFriends,activity:HomeActivity,view?:'three-rows'|'two-rows',initialPanel?:HomePanel,initialCommunity?:HomeCommunity,initialPlaylistId?:string|null}>} HomeModel
+ * @typedef {Readonly<{status:HomeFeedStatus,title?:string,detail?:string,retryable?:boolean}>} HomeFeed
+ * Optional offline replaces the daily row, not archived rows. The host opens cards by stable ID.
+ * Omit offline while loading and on recovery. Empty/error without offline means the device check is pending.
+ * Both states use HomeActions.retry(part,input); set retrying until the request settles.
+ * Supply newest first, including one-song playlists. Missing covers use artwork:null.
+ * @typedef {Readonly<{kind:'downloads',items:ReadonlyArray<HomePlaylist>,retrying?:boolean}>|Readonly<{kind:'unavailable',retrying?:boolean}>} HomeOffline
+ * @typedef {Readonly<{progress:HomeProgress,offline?:HomeOffline,rows:ReadonlyArray<HomeWorkoutRow>,feed:HomeFeed,friends:HomeFriends,activity:HomeActivity,view?:'three-rows'|'two-rows',initialPanel?:HomePanel,initialCommunity?:HomeCommunity,initialPlaylistId?:string|null}>} HomeModel
  *
  * Rows/cards retain host order in one strip; `view` is compatibility-only.
  * Supply three cards per category (Recommended, Popular, New to you). Each

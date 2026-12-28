@@ -91,7 +91,9 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
       contentEnd = Math.max(statsTop + statsHeaderH, rowTop - (mobile && s.lastSong.stats.length ? m.TARGET_GAP : 0));
     }
     // A not-yet-converted song offers Skip + Exit; the host keeps polling meanwhile.
-    const keys = error ? ['retry', 'skipSong', 'exitWorkout'] : s.phase === 'queued' ? ['skipSong', 'exitWorkout'] : ['exitWorkout'];
+    // A host leaves Skip out (null) where it would break lock step (Radio, lobbies).
+    const keys = (error ? ['retry', 'skipSong', 'exitWorkout'] : s.phase === 'queued' ? ['skipSong', 'exitWorkout'] : ['exitWorkout'])
+      .filter(key => key === 'exitWorkout' || s.controls[key]);
     let size = m.BODY;
     const widthFor = key => Math.max(m.TARGET_MIN, Math.ceil(widthOf(s.controls[key]?.label, size)) + 100);
     if (error) while (size > m.TEXT_MIN && keys.reduce((sum, key) => sum + widthFor(key), 0) + (keys.length - 1) * m.TARGET_GAP > inner) size--;

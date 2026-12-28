@@ -2411,10 +2411,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const beforeUpdateCalls = calls.length;
         for (const status of ['loading', 'empty', 'error']) {
           firstHome.update({ ...homeModel, feed: { status, title: `Host ${status}`, detail: 'Host detail' } });
-          assert.ok(ink.some(row => row.value === `Host ${status}`), `${profile}: ${status} is supplied display state`);
-          assert.ok(!firstHome.parts.some(part => /^v2-card-/.test(part.name) && !part.removing), 'Non-ready feed has no active playlist target');
+          ink.length = 0;
+          firstHome.parts.find(part => part.name === 'v2-feed-state').redraw();
+          const copy = ink.map(row => row.value).join(' ');
+          if (status === 'loading') assert.match(copy, /Host loading.*Host detail/);
+          else {
+            assert.match(copy, /Finding your next workout…/, `${profile}: ${status} waits for offline state`);
+            assert.doesNotMatch(copy, /Host|Retry|Try again/);
+          }
+          assert.ok(!firstHome.parts.some(part => part.name === 'v2-retry'));
+          assert.ok(!firstHome.parts.some(part => /^v2-(hero$|card-)/.test(part.name) && !part.removing), 'Non-ready feed has no active playlist target');
           assert.equal(calls.length, beforeUpdateCalls, 'Rendering does not execute service actions');
         }
+        firstHome.update({ ...homeModel, offline: { kind: 'unavailable' } });
         const retryPart = firstHome.parts.find(part => part.name === 'v2-retry');
         assert.ok(retryPart?.target); retryPart.show = retryPart.want = 1; retryPart.target.onSelect('pointer');
         assert.deepEqual(calls.at(-1), ['retry', retryPart, 'pointer']);
@@ -2732,6 +2741,86 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const label = Math.round((m.BODY + m.TEXT_MIN) / 2), fixed = api.INNER * 2 + Math.round(m.H3 * 1.3) + Math.round(label * 1.4) + 8, rowH = Math.round(label * 1.5), room = right || left ? b.bottom - b.top : Math.max(above, below), rows = Math.min(6, Math.floor((room - fixed) / rowH)); assert.ok(rows >= 2); assert.ok(Math.abs(hover.h - (fixed + rows * rowH)) < .001, 'Detail rows fit the chosen adjacent space, not full panel height'); if (width === 1600) fittedMiddle = true;
             } if (width === 1600) assert.ok(fittedMiddle, 'The1600 middle row/column exercises three-detail-row adjacent fit'); s.remove(); s.remove(); assert.equal(updates.size, before.size);
           } finally { scoped.dispose(); } assert.ok(menu.hands.targets.length === 1 && menu.hands.targets[0] === hostTarget); assert.equal(updates.size, 0);
+        }
+        // Downloads replace Daily, not the archive. Reuse the same screen to check
+        // late artwork, outgoing targets and the restored online drawing.
+        for (const [width, height, xr] of [[1600, 1000, false], [390, 844, false], [1600, 1000, true]]) {
+          globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = xr;
+          const scoped = api.createKit(menu, pc), opened = [];
+          let retries = 0;
+          try {
+            const archive = { id: 'archive', label: 'Archive', cards: cards.slice(2, 4) };
+            const model = freezeHome({ ...nine, initialPlaylistId: archive.cards[1].id,
+              rows: [{ id: 'daily', label: 'Daily', cards: [nine.today] }, archive] });
+            const s = createHomeScreen({ kit: scoped, menu }, { model, actions: {
+              openPlaylist: id => opened.push(id), retry: () => retries++,
+            } });
+            s.reveal({ delay: 0 });
+            const snapshot = () => JSON.stringify(s.parts.map(p => [p.name, p.x, p.y, p.w, p.h, paint(p)]));
+            const words = name => paint(find(s, name)).ink.map(t => t.value).join(' ');
+            const online = snapshot();
+            s.update(freezeHome({ ...model, feed: { status: 'error', retryable: true, detail: 'Service unavailable' } }));
+            assert.match(words('v2-feed-state'), /Workouts could not load.*Service unavailable/);
+            assert.equal(words('v2-retry'), 'Try again');
+            select(find(s, 'v2-retry')); assert.equal(retries, 1);
+            s.update(model);
+            const items = [{ ...cards[0], artwork: null }, cards[1]];
+            const downloads = { kind: 'downloads', items }, unavailable = { kind: 'unavailable' };
+            const showOffline = offline => s.update(freezeHome({ ...model, offline }));
+            assert.equal(find(s, 'v2-hero').readPlaylist().id, model.initialPlaylistId);
+            const checkRetry = offline => {
+              const before = retries, retry = find(s, 'v2-retry');
+              assert.equal(words('v2-retry'), 'Retry');
+              assert.ok(!retry.disabled);
+              select(retry); assert.equal(retries, before + 1);
+              showOffline({ ...offline, retrying: true });
+              const busy = find(s, 'v2-retry');
+              assert.equal(words('v2-retry'), 'Retrying…');
+              assert.ok(busy.disabled && busy.target.disabled);
+              select(busy); assert.equal(retries, before + 1);
+              showOffline(offline);
+              assert.equal(words('v2-retry'), 'Retry');
+              assert.ok(!find(s, 'v2-retry').disabled);
+            };
+            showOffline(downloads);
+            assert.equal(words('v2-offline-heading'), 'Recent downloads');
+            const carouselIds = () => s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name)).map(p => p.readPlaylist().id);
+            assert.deepEqual(carouselIds(), [...items, ...archive.cards].map(c => c.id));
+            const hero = find(s, 'v2-hero');
+            assert.equal(hero.readPlaylist().id, items[0].id);
+            assert.ok(!hero.disabled);
+            assert.equal(paint(hero).images, 0);
+            select(hero); assert.deepEqual(opened, [items[0].id]);
+            const loaded = { ...downloads, items: [cards[0], cards[1]] };
+            const priorTexture = hero.tex;
+            showOffline(loaded);
+            const repainted = find(s, 'v2-hero');
+            assert.equal(repainted.readPlaylist().id, items[0].id);
+            assert.notEqual(repainted.tex, priorTexture, 'Late artwork refreshes the selected download');
+            assert.ok(paint(repainted).images > 0);
+            assert.ok(!s.parts.some(p => p.name === 'v2-retry'));
+            const recent = snapshot();
+            showOffline({ ...loaded, retrying: true });
+            assert.ok(!s.parts.some(p => p.name === 'v2-retry'));
+            assert.equal(snapshot(), recent, 'Retrying does not change Recent downloads');
+
+            const outgoing = find(s, 'v2-hero');
+            showOffline(unavailable);
+            assert.ok(!s.parts.some(p => p.name === 'v2-hero'));
+            assert.deepEqual(carouselIds(), archive.cards.map(c => c.id));
+            assert.ok(outgoing.target.disabled, 'Outgoing hero cannot open during fade-out');
+            assert.equal(words('v2-feed-state'), 'No Internet Connection');
+            assert.ok(!s.parts.some(p => p.name === 'v2-offline-heading'));
+            assert.ok(find(s, 'v2-retry').y > find(s, 'v2-feed-state').y);
+            checkRetry(unavailable);
+            const retry = find(s, 'v2-retry');
+
+            s.update(model);
+            assert.ok(retry.target.disabled, 'Outgoing Retry cannot fire during fade-out');
+            assert.equal(find(s, 'v2-hero').readPlaylist().id, model.initialPlaylistId);
+            assert.equal(snapshot(), online, `Reconnected Home drawing and layout: ${width}x${height}, XR=${xr}`);
+            s.remove();
+          } finally { scoped.dispose(); }
         }
         // Resize one Home across the compact threshold, including identical aspect ratios.
         menu.xr.active = false; globalThis.innerWidth = 568; globalThis.innerHeight = 320;

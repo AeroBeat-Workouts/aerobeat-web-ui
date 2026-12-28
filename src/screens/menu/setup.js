@@ -115,10 +115,8 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
       const fit = more ? (bottom - headerH - rows * gap) / rows : Infinity;
       const cards = s.choices.map((value, i) => card(`setup-${value.id}`, 'selectInput', value, w,
         Math.min(fit, narrow ? 230 : s.account ? 300 : 360), i));
-      // Phones start the options right below the title; the panel top moves with screen height.
-      const baseTop = narrow ? 0 : (s.account ? 560 - top : c.h / 2 + 99) - Math.max(0, ...cards.map(n => n.h)) / 2;
-      const rowH = Math.max(0, ...cards.map(n => n.h));
-      let y = Math.max(headerH + gap, more ? Math.min(baseTop, bottom - rowH) : baseTop);
+      // Keep spare panel height below the options, not between them and the title.
+      let y = headerH + gap;
       for (let i = 0; i < cards.length; i += columns) {
         const group = cards.slice(i, i + columns), h = Math.max(...group.map(n => n.h));
         group.forEach((n, j) => { n.h = h; n.x = c.x + (j - (group.length - 1) / 2) * (w + gap); n.y = y + h / 2; nodes.push(n); });
