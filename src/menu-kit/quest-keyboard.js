@@ -135,7 +135,9 @@ export function questKeyboard(kit, { x, y, bounds, mode = 'query', value = '', m
     if (ch === 'back') text = Array.from(text).slice(0, -1).join('');
     else if (Array.from(text).length < maxLength) text += ch;
     slab.set({ text });
-    onKey?.(ch);
+    // A host typing at its own caret returns the resulting text for the readout.
+    const typed = onKey?.(ch);
+    if (typeof typed === 'string' && typed !== text) { text = typed; slab.set({ text }); }
   }
   function type(ch) {
     emit(ch);

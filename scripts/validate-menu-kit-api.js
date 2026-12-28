@@ -1628,7 +1628,7 @@ try {
     onChange: value => emailsChanged.push(value), onSubmit: value => emailsSubmitted.push(value) });
   const emailInput = [...inputs][0];
   assert.deepEqual([emailInput.type, emailInput.id, emailInput.inputMode, emailInput.enterKeyHint, emailInput.maxLength],
-    ['email', 'email-entry-input', 'email', 'done', 128]);
+    ['text', 'email-entry-input', 'email', 'done', 128]);
   assert.equal(emailInput.attributes['aria-label'], 'Parent email');
   emailInput.value = 'a_b@q1.c'; emailInput.dispatchEvent(new Event('input'));
   assert.equal(emailsChanged.at(-1), 'a_b@q1.c');

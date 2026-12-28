@@ -1,6 +1,6 @@
 // @ts-check
 // Parent Email BODY only: the host owns entry, validation, Send, policy and shell.
-import { onboardingPanel, T, FONT, textFont, rr, rowBackground, palette, strokeWidth, disableTarget,
+import { onboardingPanel, T, FONT, textFont, rr, rowBackground, palette, strokeWidth, disableTarget, drawTextSelection, textCaret,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -122,19 +122,24 @@ export function createParentEmailScreen({ kit, menu = kit.menu }, { model, actio
         const read = () => [get(), node.kind === 'field' && snapshot.typing, node.kind === 'field' && snapshot.email, actionable && !split && blocked(node.kind)];
         const it = bind(kit.add({ kind: 'plate', noMat: true, panel, name: `${node.key}${split ? '-copy' : ''}`,
           x: node.x, y: geo.c.top + node.top + node.h / 2, w: node.w, h: node.h, depth: 1.7,
-          draw: (g, W, H) => {
+          draw: (g, W, H, part) => {
             const n = get();
             if (n.kind === 'field') {
               rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();
               g.strokeStyle = snapshot.typing ? palette.highlight : palette.mutedText; g.lineWidth = strokeWidth(2, m); g.stroke();
             } else if (actionable) rowBackground(g, W, H);
+            // Wrapped email text: the same lines place the selection, caret and taps.
+            const painted = n.kind === 'field' && snapshot.typing && n.lines.length ? { value: snapshot.email || '', size: m.BODY,
+              weight: snapshot.email ? 700 : 400, height: Math.round(m.BODY * 1.2), lines: n.lines.map(line => ({ text: snapshot.email ? line.text : '', x: 24, y: line.y - m.BODY * .3 })) } : null;
+            const selected = painted && drawTextSelection(g, part, painted);
             for (const line of n.lines) T(g, line.text, n.kind === 'status' || actionable && n.kind !== 'field' ? W / 2 : n.kind === 'field' ? 24 : 0, line.y,
               { size: line.size, weight: line.weight, role: line.role, align: n.kind === 'status' || actionable && n.kind !== 'field' ? 'center' : 'left', color: line.error ? palette.error : line.muted ? palette.mutedText : palette.text });
-            if (n.kind === 'field' && snapshot.typing) {
+            if (n.kind === 'field' && snapshot.typing && !selected) {
+              const caret = painted && textCaret(g, painted), line = caret && n.lines[caret.line];
               const last = n.lines.at(-1), hasEmail = snapshot.email != null && snapshot.email !== '';
               measure.font = `${hasEmail ? 700 : 400} ${m.BODY}px ${FONT}`;
               const x = hasEmail && last ? measure.measureText(last.text).width : 0;
-              g.fillStyle = palette.highlight; g.fillRect(24 + x + 3, (last?.y ?? m.BODY) - m.BODY * .8, 3, m.BODY);
+              g.fillStyle = palette.highlight; g.fillRect(24 + (caret?.x ?? x) + 3, (line?.y ?? last?.y ?? m.BODY) - m.BODY * .8, 3, m.BODY);
             }
           }, onSelect: actionable && !split ? (part, input) => invoke(node.kind, part, input) : undefined }), read);
         if (fixed) disableTarget(menu, it, Boolean(blocked(node.kind)));

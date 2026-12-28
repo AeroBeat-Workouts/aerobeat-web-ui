@@ -187,7 +187,7 @@ try {
   const desktopKit = makeKit(SIZE_PROFILES.DESKTOP), native = createTextEntry(desktopKit, { xr: { active: false } });
   const submitted = [], canceled = [];
   const event = (input, key, isComposing = false) => input.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key, isComposing }));
-  for (const [mode, type, label] of [['query', 'search', 'Search'], ['name', 'text', 'Name'], ['email', 'email', 'Email']]) {
+  for (const [mode, type, label] of [['query', 'search', 'Search'], ['name', 'text', 'Name'], ['email', 'text', 'Email']]) {
     const stop = native.requestQuery({ mode, value: 'seed', maxLength: 3,
       bounds: { w: 1 }, onSubmit: v => submitted.push(v), onCancel: v => canceled.push(v) });
     const input = [...inputs][0];

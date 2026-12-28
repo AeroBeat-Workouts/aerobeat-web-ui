@@ -1,7 +1,7 @@
 // @ts-check
 // Handle BODY only. Host supplies names, rules, services and all outcomes.
 import { onboardingPanel, T, fitText, FONT, rr, glyph, wrapLines, palette, disableTarget, strokeWidth,
-  drawTextSelection } from '../../menu-kit/index.js';
+  drawTextSelection, textCaret } from '../../menu-kit/index.js';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
@@ -92,16 +92,16 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
         g.strokeStyle = snapshot.typing ? palette.highlight : palette.mutedText; g.lineWidth = strokeWidth(2, m); g.stroke();
         const tw = T(g, snapshot.suffix, W - 24, H / 2 + 11, { size: Math.round((m.BODY + m.TEXT_MIN) / 2), weight: 400, align: 'right', color: palette.mutedText, max: 100 });
         const label = snapshot.name || snapshot.placeholder;
-        const select = (size, width) => snapshot.typing
-          && drawTextSelection(g, it, { value: snapshot.name, x: 24, y: H / 2, height: Math.max(36, Math.round(size * 1.2)), size, width });
+        const painted = (size, width) => ({ value: snapshot.name, x: 24, y: H / 2, height: Math.max(36, Math.round(size * 1.2)), size, width });
         const paintLabel = () => signup
           ? fitText(g, label, 24, H / 2 + m.H2 * 0.35, { size: m.H2, minSize: m.BODY, color: palette.text, max: W - (tw ? 72 + tw : 48) })
           : { size: snapshot.name ? m.BODY : m.TEXT_MIN, width: T(g, label, 24, H / 2 + 13, { size: snapshot.name ? m.BODY : m.TEXT_MIN, weight: snapshot.name ? 700 : 400, color: snapshot.name ? palette.text : palette.mutedText, max: W - 72 - tw }) };
         // Signup fits its size while painting: paint, mark the selection, repaint over it.
         const fitted = signup ? paintLabel() : { size: snapshot.name ? m.BODY : m.TEXT_MIN };
-        const selected = select(fitted.size, signup ? fitted.width : W - 72 - tw);
+        const drawn = painted(fitted.size, signup ? fitted.width : W - 72 - tw);
+        const selected = snapshot.typing && drawTextSelection(g, it, drawn);
         const nw = signup && !selected ? fitted.width : paintLabel().width;
-        if (snapshot.typing && !selected) { g.fillStyle = palette.highlight; g.fillRect(24 + (snapshot.name ? nw : 0) + 3, H / 2 - 16, 3, 32); }
+        if (snapshot.typing && !selected) { g.fillStyle = palette.highlight; g.fillRect(24 + (snapshot.name ? textCaret(g, drawn)?.x ?? nw : 0) + 3, H / 2 - 16, 3, 32); }
       }, (nativePart, input) => startInput('text', nativePart, input));
       if (field) { field.panel = panel; gate(field, blocked('text')); }
       if (!signup) {

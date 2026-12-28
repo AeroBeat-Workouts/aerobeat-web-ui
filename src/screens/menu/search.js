@@ -2,7 +2,7 @@
 // Search owns presentation. Hosts own queries, provider paging and Preview routes.
 import { rr, glyph, palette, hoverTip, panelSwitcher, NARROW, text, T, part, homeV2Chevron,
   disableTarget, movingPart, scrollMotion, attachScrollTicker, strokeWidth, clipped, lockBadgeLayout,
-  drawTextSelection } from '../../menu-kit/index.js';
+  drawTextSelection, textCaret } from '../../menu-kit/index.js';
 import { errorPanel } from '../../menu-kit/error-panel.js';
 import { createSearchGrid } from './search-grid.js';
 import { paintSearchFailed } from '../../menu-kit/search-failed-art.js';
@@ -96,9 +96,10 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         g.strokeStyle = focused ? palette.highlight : palette.mutedText; g.lineWidth = stroke(2); g.stroke();
         glyph(g, 'search', 32, H / 2, 11, palette.mutedText);
         const shown = q ? clipped(g, q, W - 84, size) : 'Playlists or songs';
-        const selected = focused && drawTextSelection(g, it, { value: q, shown, x: 60, y: H / 2, size, width: W - 80 });
+        const painted = { value: q, shown, x: 60, y: H / 2, size, width: W - 80 };
+        const selected = focused && drawTextSelection(g, it, painted);
         const tw = text(g, shown, 60, H / 2 + size * .36, { size, weight: q ? 700 : 400, color: q ? palette.text : palette.mutedText, max: W - 80 });
-        if (focused && !selected) { g.fillStyle = palette.highlight; g.fillRect(62 + (q ? tw : 0), H / 2 - 16, 2, 32); }
+        if (focused && !selected) { g.fillStyle = palette.highlight; g.fillRect(62 + (q ? textCaret(g, painted)?.x ?? tw : 0), H / 2 - 16, 2, 32); }
       }, submit ? undefined : startInput, disabled, () => [snapshot.query, snapshot.typing]);
       const field = submit ? plate('search-field', x + 32, first, width - 64, () => {}, startInput, disabled, () => []) : face;
       if (submit) plate('search-submit', x - width / 2 + 32, first, 64, () => {}, () => {
