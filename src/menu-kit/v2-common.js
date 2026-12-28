@@ -100,7 +100,11 @@ export function updateV2Common(kit, dt) {
   for (const [part, entry] of tips.entries) {
     if (!part.alive) { tips.entries.delete(part); continue; }
     if (!part.removing && !part.hidden && !part.disabled && part.show >= 0.99 && part.want === 1
-      && part.target?.hover && part.target?.live) { source = part; registration = entry; break; }
+      && part.target?.live) {
+      const pointer = entry.opts.pointerHelp && part.id && kit.menu.hands?.pointerTargetName === part.id;
+      if (pointer || (!source && part.target.hover)) { source = part; registration = entry; }
+      if (pointer) break;
+    }
   }
   // Redraw opt-in canvas ink only when the active target changes, not on each frame.
   const focused = registration?.opts.focusOutline ? source : null;
