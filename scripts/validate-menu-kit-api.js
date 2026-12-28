@@ -4206,10 +4206,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           p.target.onSelect('click');
         }
         assert.deepEqual(chosen, ['all', 'webcam', 'mouse']);
-        welcome.update({ view: 'mouse', title: 'Touch', touch: true, busy: false, disabled: false });
-        const notice = setupPart('mouse-notice'), heading = setupPart('header');
-        const gap = notice.y - notice.h / 2 - (heading.y + heading.h / 2);
-        assert.ok(Math.abs(gap - phone.metrics.TARGET_GAP) < .01, 'Touch notice follows the heading');
+        assert.ok(!setupPart('mouse-notice'), 'Touch selection has no workout warning');
         const webcam = { view: 'camera', title: 'Webcam setup', busy: false, disabled: false };
         welcome.update({ ...webcam, camera: { state: 'permission', label: 'Camera access', guidance: 'Allow camera access.',
           action: { kind: 'allowCamera', label: 'Allow camera', available: true, disabled: false } } });
@@ -6138,6 +6135,20 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 // The single cycling hand row shows its current value, with no subtext height.
                 const paintedPart = edge.parts.find(q => q.name === `${name}-copy`) ?? p, art = painted(paintedPart), base = paintedPart.h, states = art.text.filter(t => ['Off', 'Left', 'Right'].includes(t.value)); assert.equal(art.text.filter(t => t.font.startsWith('400 ')).length, 0, 'One-handed has no visible detail'); assert.ok(!art.text.some(t => t.value.includes(observed))); assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN); assert.deepEqual(states.map(t => t.value), ['Off'], 'Single cycling row paints only its supplied current value'); assert.ok(states.every(t => t.size === m.TEXT_MIN && t.y + t.size * .2 <= paintedPart.h));
                 let old = edge.parts.slice(), targets = old.map(p => p.target), start = uploads.length; edge.update(freezeHome({ ...modifierFacts, modifiers: modifierFacts.modifiers.map(c => ({ ...c })) })); assert.equal(uploads.length, start, 'Identical complete modifier snapshot uploads ZERO'); assert.ok(old.every((p, i) => edge.parts[i] === p && p.target === targets[i])); const before = JSON.stringify(modifierFacts), n = calls.length; start = uploads.length; tap(p); assert.equal(calls.length, n + 1); assert.deepEqual(calls.at(-1), ['setOneHanded', id, 'left', p, 'ray']); assert.equal(uploads.length, start, 'Actual modifier intent never optimistically repaints'); assert.equal(JSON.stringify(modifierFacts), before);
+                for (const [mouseWorkout, hand, label, next] of [
+                  [true, 'off', 'Right', 'left'], [true, 'left', 'Left', 'right'],
+                  [true, 'right', 'Right', 'left'], [false, 'right', 'Right', 'off'],
+                ]) {
+                  edge.update(freezeHome({ ...modifierFacts, mouseWorkout,
+                    modifiers: modifierFacts.modifiers.map(c => c.id === id ? { ...c, hand } : c) }));
+                  assert.equal(painted(paintedPart).text.at(-1).value, label);
+                  assert.equal(edge.snapshot().modifiers.find(c => c.id === id).hand, label.toLowerCase());
+                  const prior = calls.length;
+                  tap(p);
+                  assert.equal(calls.length, prior + 1);
+                  assert.deepEqual(calls.at(-1), ['setOneHanded', id, next, p, 'ray']);
+                }
+                edge.update(modifierFacts);
                 const sameHeight = freezeHome({ ...modifierFacts, modifiers: modifierFacts.modifiers.map(c => c.id === id ? { ...c, detail: observed.repeat(80) } : c) }), textures = old.map(p => p.tex), geometry = old.map(p => [p.x, p.y, p.w, p.h]); attempted = sameHeight; start = uploads.length; edge.update(sameHeight); assert.ok(old.every((p, i) => edge.parts[i] === p && p.target === targets[i])); assert.deepEqual(old.map(p => [p.x, p.y, p.w, p.h]), geometry, 'Removed detail cannot reserve height or reflow'); assert.ok(old.every((p, i) => p.tex === textures[i])); assert.equal(uploads.length, start, 'Ignored detail changes upload ZERO'); modifierFacts = sameHeight;
                 const font = draw.font; draw.font = `400 ${m.TEXT_MIN}px ${api.FONT}`; const advance = draw.measureText('W').width; draw.font = font; const expanded = freezeHome({ ...modifierFacts, modifiers: modifierFacts.modifiers.map(c => c.id === id ? { ...c, kind: undefined, label: 'Generic modifier ' + 'W'.repeat(Math.ceil((p.w - 40) / advance) * 5) } : c) }), positions = old.map(p => [p.x, p.y, p.disabled, p.hidden]), ticks = updates.size, add = scoped.add, reveal = scoped.reveal; attempted = expanded;
                 for (const failure of ['allocation', 'reveal']) { let count = 0, allocated = []; scoped.add = spec => { if (failure === 'allocation' && ++count === 5) throw new Error('Modifier allocation sentinel'); const q = add(spec); allocated.push(q); return q; }; scoped.reveal = failure === 'reveal' ? () => { throw new Error('Modifier reveal sentinel'); } : reveal; try { assert.throws(() => edge.update(expanded), /Modifier (allocation|reveal) sentinel/); } finally { scoped.add = add; scoped.reveal = reveal; } assert.ok(old.every((p, i) => edge.parts[i] === p && p.target === targets[i] && p.alive && !p.removing && p.x === positions[i][0] && p.y === positions[i][1] && p.disabled === positions[i][2] && p.hidden === positions[i][3])); assert.ok(allocated.every(p => !p.alive || p.removing)); assert.equal(updates.size, ticks); const n = calls.length; for (const q of allocated.filter(p => p.target)) tap(q); assert.equal(calls.length, n); start = uploads.length; edge.update(modifierFacts); assert.equal(uploads.length, start); }

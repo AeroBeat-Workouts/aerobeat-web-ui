@@ -639,7 +639,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               || p.y - p.h / 2 < viewport.y - .01 || p.y + p.h / 2 > viewport.y + viewport.h + .01) return;
             if (c.kind === 'one-handed') {
               const at = HANDS.findIndex(hand => hand.value === c.hand);
-              if (at >= 0) invoke(actions.setOneHanded, c.id, HANDS[(at + 1) % HANDS.length].value, p, input);
+              const next = view.mouseWorkout === true && c.hand === 'right' ? 'left' : HANDS[(at + 1) % HANDS.length].value;
+              invoke(actions.setOneHanded, c.id, next, p, input);
             } else if (c.kind === 'lane-changes') {
               invoke(actions.setLane, c.id, nextLane(c), p, input);
             } else if (c.kind === 'early-spawn') {
@@ -963,10 +964,20 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         else kit.reveal(owned, options);
       }, remove };
   }
-  install(model);
+  // Normalize once per host snapshot so the label, hover and reported hand agree.
+  function workoutView(snapshot) {
+    if (snapshot.mouseWorkout !== true) return snapshot;
+    return { ...snapshot, modifiers: snapshot.modifiers.map(c =>
+      c.kind === 'one-handed' && c.hand !== 'left' ? { ...c, hand: 'right' } : c) };
+  }
+  install(workoutView(model));
   return { get parts() { return current.parts; },
     snapshot() { return removed ? null : current.selections(); },
     reveal(options) { if (!removed) { current.reveal(options); revealed = true; revealOptions = options; } },
-    update(next) { if (!removed) { if (current.matches(next)) current.update(next); else install(next); } },
+    update(snapshot) {
+      if (removed) return;
+      const next = workoutView(snapshot);
+      if (current.matches(next)) current.update(next); else install(next);
+    },
     remove() { if (!removed) { removed = true; current.remove(); } } };
 }

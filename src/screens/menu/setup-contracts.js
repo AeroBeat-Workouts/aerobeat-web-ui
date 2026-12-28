@@ -28,8 +28,7 @@
  * @typedef {SetupBase & Readonly<{view:'camera',camera:SetupCamera}>} SetupCameraModel
  * @typedef {Readonly<{label:string|null,detail:string|null,available:boolean|null,disabled:boolean|null}>} SetupVrEntry
  * @typedef {SetupBase & Readonly<{view:'vr',entry:SetupVrEntry|null}>} SetupVrModel
- * @typedef {SetupBase & Readonly<{view:'mouse',touch?:boolean}>} SetupMouseModel
- * @typedef {SetupInputModel|SetupCameraModel|SetupVrModel|SetupMouseModel} SetupModel
+ * @typedef {SetupInputModel|SetupCameraModel|SetupVrModel} SetupModel
  *
  * Input choices are the current Webcam/VR/Mouse records with unique actual stable IDs,
  * not an input-provider registry. Selection is only each supplied selected fact.

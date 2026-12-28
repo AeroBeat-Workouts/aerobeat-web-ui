@@ -3,9 +3,6 @@
 import { onboardingPanel, T, FONT, textFont, rr, glyph, palette, strokeWidth, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
-export const MOUSE_WORKOUT_NOTICE = 'You can’t start a workout with a mouse. Everything else in AeroBeat is available.';
-export const TOUCH_WORKOUT_NOTICE = 'You can’t start a workout with touch. Everything else in AeroBeat is available.';
-
 /**
  * Hosts report which routes they can open, not whether permission was granted.
  * @param {{available:readonly string[],input?:string|null,handle?:string|null,lockedInput?:string|null,busy:boolean,arEnabled?:boolean,shown?:readonly string[],touch?:boolean}} state
@@ -64,7 +61,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
     kit.fitPanel?.(null);
     const m = kit.metrics; let c = kit.layout.homeCentre;
     let top = c.y - c.h / 2; const inner = c.w - 48, gap = m.TARGET_GAP;
-    const phone = m.phonePortrait && (s.view === 'input' || s.view === 'camera' || (s.view === 'mouse' && s.touch));
+    const phone = m.phonePortrait && (s.view === 'input' || s.view === 'camera');
     const subtitleSize = m.BODY, labelSize = m.H2;
     // Keep the title on one line where a smaller heading size (down to H2) allows it.
     let titleSize = m.H1;
@@ -131,12 +128,6 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         more.x = c.x; more.y = end + gap + more.h / 2;
         nodes.push(more); end = more.y + more.h / 2;
       }
-    } else if (s.view === 'mouse') {
-      const size = phone ? m.H2 : m.BODY;
-      const lines = wrap(s.touch ? TOUCH_WORKOUT_NOTICE : MOUSE_WORKOUT_NOTICE, phone ? inner : inner - 48, size, 700);
-      const h = lines.length * size * 1.3 + 48, y = phone ? headerH + gap : Math.max(headerH + gap, (c.h - h) / 2);
-      nodes.push({ type: 'notice', name: 'setup-mouse-notice', x: c.x, y: y + h / 2, w: inner, h, lines, size, phone });
-      end = y + h;
     } else if (s.view === 'vr') {
       if (s.entry) {
         const n = card('enter-vr', 'enterVr', s.entry, Math.min(360, inner), 300);
@@ -302,8 +293,6 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         if (n.icon) glyph(g, n.icon, 34, H / 2, 10, ink);
         lines(g, n.lines, W / 2 + (n.icon ? 14 : 0), (H - (n.lines.length - 1) * n.size * 1.3) / 2 + n.size * .36,
           n.size, 700, 'center', ink);
-      } else if (n.type === 'notice') {
-        lines(g, n.lines, n.phone ? 0 : W / 2, 24 + n.size, n.size, 700, n.phone ? 'left' : 'center');
       } else if (n.type === 'ask') {
         glyph(g, 'webcam', W / 2, 62, 40, palette.text);
         lines(g, n.label, W / 2, 152, m.BODY, 700);

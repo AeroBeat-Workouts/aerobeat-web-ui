@@ -41,7 +41,7 @@
  * @typedef {Readonly<{label:string,enabled:boolean,reason:string|null}>} PreviewStart
  * @typedef {Readonly<{
  * playlist:PreviewPlaylist,modes:ReadonlyArray<PreviewChoice>,mode:string,
- * modifiers:ReadonlyArray<PreviewModifier>,settings:PreviewSettings,theme:PreviewTheme|null,
+ * modifiers:ReadonlyArray<PreviewModifier>,mouseWorkout?:boolean,settings:PreviewSettings,theme:PreviewTheme|null,
  * progress:PreviewProgress,start:PreviewStart,busy:boolean,message:string|null,
  * initialPanel?:'results'|'workout'|'playlist',initialSongId?:string,selectedSongId?:string|null,
  * station?:import('./station-contracts.js').PreviewStation
@@ -137,7 +137,8 @@
  * a host action must return state through update(). Song editor and tab/scroll
  * selection are ephemeral presentation state. Persistent chrome stays external.
  * Modifier kind is an explicit UI semantic, NEVER derived from opaque IDs/copy.
- * The shared producer owns known titles, hovers, three-state hand appearance and
+ * With mouseWorkout:true, One-handed defaults to Right and cycles Right↔Left only.
+ * Otherwise the shared producer owns known titles, hovers, three-state hand appearance and
  * the fixed Off→Left→Right and 1→1.25→0.75 cycles. Host supplies current hand/rate;
  * absent/null/invalid facts are unknown (not Off/1/selected), and inert.
  * Modifier detail is never visible and reserves no layout height. The explicit
