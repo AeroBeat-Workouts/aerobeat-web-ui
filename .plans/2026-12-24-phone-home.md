@@ -778,3 +778,17 @@ Dec 28, 2:46 AM ET: `aerobeat-web-assembly-ch4dw` (found by 9d8e). On the phone 
 Rules from bb75 tonight: no browsers on Pico; on Chip, at most 5 minutes per lock hold, load under 8 (under 5 for timing work).
 
 Resume point: 0g89n needs one more installed check from me as the UI owner, after the Daily at 10:30 AM ET. Use 9d8e's lists-live probe, copied to `chip:/mnt/dsh-volume/p1yzv-35d5/ch4dw-probe`; adapt its setup step first, because on live Latest the setup step ends on Preview instead of Home. Attempt 2 is in `phone-proof-driver/0g89n/installed/try2/`. Open after that: e7ixq (camera pick), 28goc, hcg72.
+
+Dec 28, 7:20 AM–3:10 PM ET. Derrick's morning picks were all built straight into Latest; his standing rule from 9:39 AM ET is no mockups, he tests in Latest.
+- `aerobeat-web-assembly-e7ixq`, closed. On a portrait phone, Flow defaults to the "fill" camera (level, FOV 77.74° at 412×810). Boxing uses the desktop webcam pose (y 2, pitch −5°; it was −16°). `?portraitCam` overrides remain.
+- `aerobeat-web-assembly-e7ixq.2`, closed. Opt-in `?portraitLanes=narrow|narrower` (lane pitch .85/.70), portrait only. It's done in the renderer as a presentation-only X′ = k·X: notes, track, sabers and cursors all narrow, and judging is unchanged. Renderer pin 4151e52d is a single stack: mp25v → lanes 2dcd3a6 → 4e22 guards.
+- Both installed on Latest 1d806670d (CfBZcxfX). Installed checks pass: phone cases; rotation; landscape, desktop and XR unchanged with or without the parameter; no page errors.
+- Boxing caveat: the Boxing camera pose was read from the renderer on the installed build. No Boxing session was played, because the Guest Premium gate applies and the fixture song is Flow-only. Evidence `phone-proof-driver/e7ixq-installed/{installed2b,boxpose}-CfBZcxfX/`.
+- `aerobeat-web-ui-1xlc`, closed. Phone portrait Create uses one panel with a category row at the top that unfolds the six tasks, per Derrick at 11:32 AM ET. UI 52961c7e shipped inside c5fe's 9n43 on Latest 572e297f4 (De-NOeF5). The installed phone check passes (`phone-proof-driver/1xlc/installed-De-NOeF5/`).
+- `aerobeat-web-assembly-0g89n`, closed. My own UI-owner installed check passed 12/12 on Latest 2858555 (`phone-proof-driver/0g89n/installed/try3/`).
+- Chip lessons:
+  - Use the slot locks `/mnt/dsh-volume/aerobeat-chip-browser-{1,2}.lock` and agree turns with 81cf, 4e22, c5fe and 9d8e.
+  - Run Chip work myself. A worker restarted a run on slot 2 before my pause message reached it.
+  - No browsers on Pico.
+
+Open: follow-ups 28goc and hcg72 (unassigned). No active work.
