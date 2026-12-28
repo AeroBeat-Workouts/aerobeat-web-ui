@@ -7293,6 +7293,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 copy(find('setup-header'), source.title + (source.subtitle ?? ''));
                 if (source.view === 'input' && source.choices.length) {
                   const heading = find('setup-header'), first = copyPart(`setup-${source.choices[0].id}`);
+                  assert.ok(header.filter(t => t.font.startsWith('700 ')).every(t => t.align === 'center' && Math.abs(t.x - heading.w / 2) <= 1), `${profile}: center every chooser title line`);
                   const gap = first.y - first.h / 2 - (heading.y + heading.h / 2);
                   assert.ok(Math.abs(gap - m.TARGET_GAP) < .01, `${profile}: first input row follows the wrapped heading by one gap`);
                 }
