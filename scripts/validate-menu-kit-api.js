@@ -4299,6 +4299,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         screen.reveal({ delay: 0 });
         const find = name => screen.parts.find(p => p.name === name);
         for (const p of screen.parts) p.show = p.want = 1;
+        assert.ok(find('search-results') && !find('search-filters') && !find('search-radio-0'));
+        assert.ok(find('create-category').y < find('create-add-0').y);
+        find('create-category').target.onSelect('click');
+        for (const p of screen.parts) p.show = p.want = 1;
         assert.equal(find('search-radio-5').w, phone.layout.centre.w - 48);
         find('search-radio-0').target.onSelect('click');
         for (const p of screen.parts) p.show = p.want = 1;

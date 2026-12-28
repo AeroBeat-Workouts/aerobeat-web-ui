@@ -20,7 +20,7 @@ export function createSearchScreen(context, options) {
   return createDualPanelScreen(context, options);
 }
 
-// Library shares Search's phone page. Create still uses the panel switcher.
+// Phone Create folds the shared filter rows into its scrolling workspace.
 export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions }, workspace = null) {
   let stale = false, snapshot = model, panel = model.initialPanel ?? 'results', filter = model.initialFilter ?? 'genre';
   let row = model.initialRow ?? 0, offset = 0, cleanup, epoch = 0, removed = false, revealed = false, revealOptions;
@@ -28,7 +28,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
   const parts = () => [...sections.values()].flatMap(section => section.parts);
   const isPhone = () => Boolean(kit.metrics.phonePortrait && !workspace);
   // Library has no facet tabs: its feed choices stay visible above the grid.
-  let phone, folded = filter !== 'library', pageOffset, requestedRow = -1;
+  let phone, folded = Boolean(workspace) || filter !== 'library', pageOffset, requestedRow = -1;
   function stopInput() { epoch++; const end = cleanup; cleanup = null; end?.(); }
   function startInput(p, input) {
     if (snapshot.queryDisabled || (menu.xr.active && snapshot.typing)) return;
@@ -39,7 +39,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
   function build(area) {
     const before = new Set(kit.items), bindings = [], m = kit.metrics, L = kit.layout, narrow = m.id === 'mobile';
     const { TEXT_MIN, BODY, H3, TARGET_MIN: hit, TARGET_GAP: gap, ICON } = m;
-    const pad = 24, top = L.centre.top + (narrow && !phone ? NARROW.sectionH + pad : 0);
+    const pad = 24, top = L.centre.top + (narrow && !m.phonePortrait ? NARROW.sectionH + pad : 0);
     const phoneWorkspace = workspace && m.phonePortrait;
     const bottom = phone || phoneWorkspace ? L.bottom - L.inset : L.centre.bottom;
     const window = { x: L.centre.left, y: top + pad, w: L.centre.w, h: bottom - top - 2 * pad };
@@ -76,13 +76,20 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       }
       paint?.();
     }
-    function filters() {
+    function filters(workspaceOwner) {
       const library = filter === 'library';
       const listTop = top + pad + (library ? 1 : 2) * pitch;
-      const owner = phone ? page() : part(kit, 'search-filters', x, (top + bottom) / 2, w, bottom - top, (g, W) => {
+      const owner = phone ? page() : workspaceOwner ?? part(kit, 'search-filters', x, (top + bottom) / 2, w, bottom - top, (g, W) => {
         g.fillStyle = palette.divider; g.fillRect(pad, listTop - top - gap / 2 - 0.75, W - pad * 2, 1.5);
       });
-      if (workspace) {
+      if (phoneWorkspace) {
+        const selected = () => snapshot.filters[filter].options.find(item => item.selected)?.label ?? 'Create';
+        plate('create-category', x, first, width, (g, W, H) => {
+          rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();
+          text(g, selected(), 24, H / 2 + BODY * .35, { size: BODY, weight: 700, max: W - 96 });
+          text(g, folded ? '▼' : '▲', W - 48, H / 2 + TEXT_MIN * .35, { size: TEXT_MIN, align: 'center' });
+        }, () => { folded = !folded; pageOffset = 0; replace('results'); }, () => false, () => [selected()]);
+      } else if (workspace) {
         part(kit, 'create-heading', x, first, width, hit, (g, W, H) => {
           text(g, 'Create', 0, H / 2 + H3 * .35, { size: H3, weight: 700, max: W });
         }, undefined, { kind: 'plate', noMat: true, depth: 1.69 });
@@ -121,12 +128,12 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         hoverTip(kit, tab, label, { width: 220, height: hit });
       });
       }
-      const facet = () => snapshot.filters[filter], count = phone && folded ? 0 : facet().options.length;
+      const facet = () => snapshot.filters[filter], count = m.phonePortrait && folded ? 0 : facet().options.length;
       const room = bottom - pad - listTop, fits = count * pitch - gap <= room + .5;
       const visible = Math.max(1, fits ? count : Math.floor((room - hit + .5) / pitch));
       const viewport = { x: x - width / 2, y: listTop, w: width, h: visible * pitch - gap };
       const motions = new Set(), movers = new Set(), rows = [], limit = Math.max(0, count - visible);
-      const motion = !phone && scrollMotion(menu, Math.min(offset, limit), limit, n => { offset = n; }, (value, busy) => {
+      const motion = !m.phonePortrait && scrollMotion(menu, Math.min(offset, limit), limit, n => { offset = n; }, (value, busy) => {
         rows.forEach(({ it, place, disabled }, i) => {
           place(x, listTop + hit / 2 + (i - value) * pitch, busy);
           if (snapshot.disabled || disabled()) disableTarget(menu, it, true);
@@ -142,6 +149,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           const room = item.locked ? lockBadgeLayout(W, H, m).left - 72 : W - 80;
           text(g, clipped(g, item.label, room, size), 64, H / 2 + 11, { size, max: room });
         }, (p, input) => {
+          if (phoneWorkspace) { folded = true; pageOffset = 0; }
           actions.selectFilter?.(filter, read().id, p, input);
           // A chosen task opens its Workspace; desktop shows both panels, but a later portrait remount keeps it (61rrp).
           if (workspace && !removed) { panel = 'results'; if (narrow) install(); }
@@ -150,10 +158,11 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         { depth: 1.7, paintOnShow: true, locked: Boolean(read().locked) });
         bindings.at(-1).lock = () => { it.locked = Boolean(read().locked); };
         hoverTip(kit, it, () => read().tip ?? read().label, { width: 360, height: hit });
-        if (phone) continue;
+        if (m.phonePortrait) continue;
         it.scrollViewports = [viewport]; it.scrollList = 'filters';
         rows.push({ it, place: movingPart(ctx, it, viewport, movers), disabled });
       }
+      if (phoneWorkspace) return (1 + count) * pitch;
       if (phone) {
         prefix = listTop - window.y + count * pitch;
         dispose = attachScrollTicker(menu, motions, moving);
@@ -170,7 +179,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
     function results() {
       const owner = phone ? page() : part(kit, 'search-results', x, (top + bottom) / 2, w, bottom - top, undefined, undefined, { frontFacing: m.id === 'vr' });
       if (workspace) {
-        workspace.render({ kit, x, width, first, pitch, hit, gap, bottom: bottom - pad, plate, snapshot });
+        const heading = phoneWorkspace ? filters(owner) : 0;
+        workspace.render({ kit, x, width, first: first + heading, pitch, hit, gap, bottom: bottom - pad, plate, snapshot });
         if (!phoneWorkspace) return;
         const motions = new Set();
         const end = bindings.at(-1).y + hit / 2;
@@ -305,7 +315,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
   function install() {
     layout = kit.layout; profile = kit.metrics.id;
     phone = isPhone();
-    const areas = phone ? ['page', 'filters', 'results'] : profile === 'mobile' ? ['tabs', panel] : ['filters', 'results'];
+    const areas = workspace && kit.metrics.phonePortrait ? ['results'] : phone ? ['page', 'filters', 'results'] : profile === 'mobile' ? ['tabs', panel] : ['filters', 'results'];
     for (const [key, section] of sections) if (!areas.includes(key)) { section.remove(); sections.delete(key); }
     for (const area of areas) replace(area);
   }
