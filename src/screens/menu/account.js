@@ -1,8 +1,11 @@
 // @ts-check
 // Canonical Account body. Only the host owns identity, services and shared bars.
+// bfbg.34: with model.categories the body is two-panel (Categories left, wide settings right; phone uses
+// one combined centre view with a category dropdown). Without categories it is the original single panel.
 import { paintProfileCard } from './profile-card.js';
+import { paintStatTile, compactStat, workoutTime, wholeNumber } from './stat-tiles.js';
 import { part, text, rr, glyph, crown, coverRect, palette, FONT, wrapLines,
-  strokeWidth, chevron, disableTarget, movingPart, scrollMotion, attachScrollTicker } from '../../menu-kit/index.js';
+  strokeWidth, chevron, disableTarget, movingPart, scrollMotion, attachScrollTicker, modalPopup } from '../../menu-kit/index.js';
 
 const known = value => value == null ? '—' : String(value);
 const GUEST_NOTE = 'Signing in keeps your athlete score, streak and progress, and lets you add friends.';
@@ -14,6 +17,9 @@ const GUEST_NOTE = 'Signing in keeps your athlete score, streak and progress, an
  */
 export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }) {
   let current, removed = false, revealed = false, revealOptions, offset = 0;
+  // bfbg.34: the chosen category survives updates and in-screen rebuilds. Hosts that recreate the
+  // screen pass model.category and record actions.selectCategory to restore it.
+  let category = model?.category ?? null, categoryOffset = 0;
   function install(next) {
     const saved = offset;
     let candidate;
@@ -27,9 +33,19 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
     const m = kit.metrics, L = kit.layout, centre = L.homeCentre;
     const { BODY, TEXT_MIN, H2, H3, TARGET_MIN, TARGET_GAP } = m;
     const LABEL_SM = Math.round((BODY + TEXT_MIN) / 2), PAD = 24, ctx = { kit, menu };
-    const width = centre.w, phone = m.phonePortrait;
+    const phone = m.phonePortrait, mobile = m.id === 'mobile';
     const pageBottom = phone && !snapshot.showBack ? L.bottom - L.inset : centre.bottom;
-    const inner = width - PAD * 2, left = centre.x - inner / 2;
+    const categories = snapshot.signedIn && Array.isArray(snapshot.categories) && snapshot.categories.length > 1 ? snapshot.categories : null;
+    const twoPanel = Boolean(categories);
+    const active = twoPanel ? categories.find(c => c.id === category) ?? categories[0] : null;
+    // Two-panel geometry follows Settings > Achievements: Categories left, wide panel right.
+    const c2 = phone ? { ...L.centre, bottom: L.bottom - L.inset } : L.centre;
+    const [leftCol, wideCol] = !twoPanel ? [centre, centre] : mobile ? [c2, c2] : L.columns([400, 1120]);
+    const colTop = twoPanel ? c2.top : centre.top;
+    // Phone: one combined centre view with a category dropdown above the selected settings.
+    let picker = null;
+    let frame = twoPanel ? wideCol : centre;
+    let width = frame.w, inner = width - PAD * 2, left = frame.x - inner / 2;
     let measureCanvas;
     const measure = () => measureCanvas ??= document.createElement('canvas').getContext('2d');
     function textWidth(value, size, weight = 700) {
@@ -84,7 +100,8 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       gate(it, unavailable); return bind(it, () => [unavailable()]);
     }
     const subtitleLines = snapshot.signedIn ? [] : wrap('You are playing as a guest.', inner, TEXT_MIN).slice(0, 2);
-    const top = centre.top + (subtitleLines.length ? 130 + (subtitleLines.length - 1) * 32 : 96), bottom = pageBottom - PAD;
+    let top = (twoPanel ? colTop : centre.top) + (subtitleLines.length ? 130 + (subtitleLines.length - 1) * 32 : 96);
+    let bottom = (twoPanel ? c2.bottom : pageBottom) - PAD;
     // Same measured page/row/group geometry as the approved Account source.
     const rowItem = index => ({ h: w => rowLayout(w, snapshot.rows[index]).h, make(x, y, w, h) {
       const read = () => snapshot.rows[index];
@@ -104,8 +121,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       gate(it, () => read().disabled || !actions.selectAccountItem);
       return bind(it, () => { const entry = read(); it.locked = Boolean(entry.locked); return [entry.label, entry.sub, entry.value, entry.disabled, entry.locked]; });
     } });
-    const profileHeight = Math.min(420, bottom - top - TARGET_GAP - TARGET_MIN);
-    const accountCard = { h: () => snapshot.account.icon ? profileHeight : 170, make: (x, y, w, h) => bind(card('account-card', x, y, w, h, (g, W, H) => {
+    const accountCard = { h: () => snapshot.account.icon ? Math.min(420, bottom - top - TARGET_GAP - TARGET_MIN) : 170, make: (x, y, w, h) => bind(card('account-card', x, y, w, h, (g, W, H) => {
       const a = snapshot.account;
       if (a.icon) return paintProfileCard(g, W, H, m, a.icon, a.handle, a.tierLabel);
       if (a.avatar) {
@@ -119,72 +135,153 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       tx(g, `Friend code ${known(a.friendCode)}`, PAD, 128, { weight: 400, max: W - PAD * 2 });
       tx(g, `Athlete score ${known(a.scoreLabel)}`, PAD, 158, { max: W - PAD * 2, score: true });
     }, undefined, snapshot.account.icon ? null : 'cardFill'), () => { const a = snapshot.account; return [a.handle, a.initial, a.tierLabel, a.friendCode, a.scoreLabel, a.avatar, a.icon]; }) };
-    const progress = { h: () => 330, make(x, y, w, h) {
+    // bfbg.36 Your progress: four Home-style stat tiles (six with streaks), then weekly workout time.
+    const days = n => `${Math.round(n)} ${Math.round(n) === 1 ? 'day' : 'days'}`;
+    const BASE_TILES = [['TIME', 'lifetimeWorkoutMinutes', workoutTime], ['WORKOUTS', 'completedWorkouts', compactStat],
+      ['EST. CALORIES', 'estimatedCalories', wholeNumber], ['ATHLETE SCORE', 'athleteScore', compactStat]];
+    const STREAK_TILES = [['CURRENT STREAK', 'currentStreakDays', days], ['BEST STREAK', 'bestStreakDays', days]];
+    // Streak tiles show only when the host supplies them (null is unknown, '—'); they stay side by side.
+    const withStreaks = p => p.currentStreakDays !== undefined || p.bestStreakDays !== undefined;
+    const TILES = withStreaks(snapshot.progress) ? [...BASE_TILES, ...STREAK_TILES] : BASE_TILES;
+    const TILE_GAP = 12, TILE_H = m.id === 'vr' ? 130 : 111, CHART_H = m.id === 'vr' ? 170 : 130;
+    const tileCols = W => {
+      const need = Math.max(...TILES.map(([label]) => textWidth(label, TEXT_MIN))) + 24;
+      return (TILES.length === 6 ? [6, 3, 2] : [4, 2]).find(cols => (W - PAD * 2 - TILE_GAP * (cols - 1)) / cols >= need) ?? 2;
+    };
+    const progressLayout = W => {
+      const cols = tileCols(W), tilesTop = 68, tilesH = Math.ceil(TILES.length / cols) * (TILE_H + TILE_GAP) - TILE_GAP;
+      const chartLabel = tilesTop + tilesH + 24 + TEXT_MIN, chartTop = chartLabel + 14;
+      return { cols, tilesTop, chartLabel, chartTop, h: chartTop + CHART_H + 12 + TEXT_MIN + PAD };
+    };
+    const progress = { h: w => progressLayout(w).h, make(x, y, w, h) {
       const it = card('account-progress', x, y, w, h, (g, W) => {
-        const p = snapshot.progress;
+        const p = snapshot.progress, L2 = progressLayout(W), tileW = (W - PAD * 2 - TILE_GAP * (L2.cols - 1)) / L2.cols;
         tx(g, 'Your progress', PAD, 46, { size: BODY, max: W - PAD * 2 });
-        const lines = [`${known(p.dayStreak)}-day streak · ${known(p.weekStreak)}-week streak`, `${known(p.totalHours)} total hours`, `${known(p.weekMinutes)} min this week`];
-        const calories = p.totalCalories;
-        if (calories != null) lines.push(`${Math.round(calories).toLocaleString('en-US')} kcal estimated on this browser`);
-        lines.forEach((line, i) => tx(g, line, PAD, calories == null ? 88 + i * 34 : 80 + i * 32, { weight: 400, max: W - PAD * 2 }));
-        tx(g, 'Athlete score trend', PAD, 210, { max: W - PAD * 2 });
-        rr(g, PAD, 226, W - PAD * 2, 84, 12); g.fillStyle = palette.cardFill; g.fill();
-        if (p.trendsLocked) { crown(g, PAD + 34, 268, 14); tx(g, 'Premium trends', PAD + 62, 277, { max: W - PAD * 2 - 62 }); }
-        else if (p.trendPoints?.some(n => n != null && Number.isFinite(n))) {
-          g.beginPath(); let connected = false;
-          p.trendPoints.forEach((n, i) => {
-            if (n == null || !Number.isFinite(n)) { connected = false; return; }
-            const xx = PAD + 12 + i * (W - PAD * 2 - 24) / Math.max(1, p.trendPoints.length - 1), yy = 300 - Math.max(0, Math.min(1, n)) * 60;
-            if (connected) g.lineTo(xx, yy); else g.moveTo(xx, yy); connected = true;
+        TILES.forEach(([label, field, format], i) => {
+          g.save(); g.translate(PAD + (i % L2.cols) * (tileW + TILE_GAP), L2.tilesTop + Math.floor(i / L2.cols) * (TILE_H + TILE_GAP));
+          paintStatTile(g, tileW, TILE_H, m, label, p[field], { format, widthOf: (s, size) => textWidth(s, size) });
+          g.restore();
+        });
+        const weeks = Array.isArray(p.weeklyMinutes) ? p.weeklyMinutes : null;
+        const valid = weeks?.filter(n => typeof n === 'number' && Number.isFinite(n) && n >= 0) ?? [];
+        const best = valid.length ? Math.max(...valid) : 0;
+        const box = { x: PAD, y: L2.chartTop, w: W - PAD * 2, h: CHART_H }, cy = box.y + box.h / 2 + TEXT_MIN * 0.36;
+        tx(g, 'Weekly workout time', PAD, L2.chartLabel, { max: (W - PAD * 2) * 0.6 });
+        if (!p.trendsLocked && best > 0) tx(g, `Best week ${workoutTime(best)}`, W - PAD, L2.chartLabel, { weight: 400, color: palette.mutedText, align: 'right', max: (W - PAD * 2) * 0.38 });
+        rr(g, box.x, box.y, box.w, box.h, 12); g.fillStyle = palette.cardFill; g.fill();
+        if (p.trendsLocked) { crown(g, PAD + 34, box.y + box.h / 2, 14); tx(g, 'Pro trends', PAD + 62, cy, { max: box.w - 62 }); }
+        else if (weeks?.length && best > 0) {
+          const slot = (box.w - 24) / weeks.length, barW = Math.max(4, slot * 0.6), base = box.y + box.h - 12, room = box.h - 24, stub = strokeWidth(2, m);
+          weeks.forEach((n, i) => {
+            if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return;
+            const bx = box.x + 12 + i * slot + (slot - barW) / 2, bh = n > 0 ? Math.max(stub * 2, room * n / best) : stub;
+            rr(g, bx, base - bh, barW, bh, Math.min(4, barW / 2)); g.fillStyle = n > 0 ? palette.highlight : palette.disabled; g.fill();
           });
-          g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, m); g.stroke();
-        } else tx(g, '—', W / 2, 277, { align: 'center', color: palette.mutedText });
-      }, (p, input) => { if (!snapshot.progress.disabled) invoke(actions.openProgress, p, input); });
-      gate(it, () => snapshot.progress.disabled || !actions.openProgress);
-      return bind(it, () => { const p = snapshot.progress; return [p.dayStreak, p.weekStreak, p.totalHours, p.weekMinutes, p.totalCalories, p.disabled, p.trendsLocked, ...(p.trendPoints ?? [])]; });
+          const axis = box.y + box.h + 8 + TEXT_MIN;
+          tx(g, `${weeks.length - 1} weeks ago`, PAD, axis, { weight: 400, color: palette.mutedText, max: box.w / 2 - 8 });
+          tx(g, 'This week', W - PAD, axis, { weight: 400, color: palette.mutedText, align: 'right', max: box.w / 2 - 8 });
+        } else {
+          const note = weeks ? 'No workout time in these weeks yet' : p.trendsUnavailable ? 'Weekly time is unavailable right now' : '—';
+          tx(g, note, W / 2, cy, { weight: 400, align: 'center', color: palette.mutedText, max: box.w - PAD * 2 });
+        }
+      }, actions.openProgress && ((p, input) => { if (!snapshot.progress.disabled) invoke(actions.openProgress, p, input); }));
+      // Display-only (like Home's stats) unless the host supplies openProgress; never dimmed as if disabled.
+      if (actions.openProgress) gate(it, () => snapshot.progress.disabled);
+      return bind(it, () => { const p = snapshot.progress; return [...TILES.map(([, field]) => p[field]), p.disabled, p.trendsLocked, p.trendsUnavailable, ...(p.weeklyMinutes ?? ['none'])]; });
     } };
-    const rows = snapshot.rows.map((_, i) => rowItem(i));
-    const shape = s => [s.signedIn, Boolean(s.showBack), Boolean(s.account?.icon),
-      ...s.rows.flatMap(entry => [entry.id, rowLayout(inner, entry).h])];
+    const rows = snapshot.rows.map((_, i) => rowItem(i)).filter((_, i) => !twoPanel || (snapshot.rows[i].category ?? 'profile') === active.id);
+    const shape = s => [s.signedIn, Boolean(s.showBack), Boolean(s.account?.icon), withStreaks(s.progress ?? {}), (s.categories ?? []).map(c => c.id + ':' + c.label).join('|'),
+      ...s.rows.flatMap(entry => [entry.id, entry.category ?? '', rowLayout(inner, entry).h])];
     const initialShape = shape(snapshot);
-    function groupList(items) {
+    function groupList(items, memory = { get: () => offset, set: n => { offset = n; } }, owner = panel) {
       const hs = items.map(it => it.h(inner)), tops = [];
       const total = hs.reduce((a, h) => a + h, 0) + TARGET_GAP * (hs.length - 1);
       let h = bottom - top;
       const scroll = total > h + 0.5;
       if (scroll && !phone) h -= TARGET_GAP + TARGET_MIN;
       hs.reduce((at, ih) => { tops.push(at); return at + ih + TARGET_GAP; }, 0);
-      const parts = items.map((it, i) => it.make(centre.x, top + tops[i] + hs[i] / 2, inner, hs[i]));
+      const parts = items.map((it, i) => it.make(frame.x, top + tops[i] + hs[i] / 2, inner, hs[i]));
+      if (owner && twoPanel) for (const it of parts) it.panel = owner;
       if (!scroll) return;
       let limit = 0; while (limit < items.length - 1 && total - tops[limit] > h + 0.5) limit++;
       const viewport = { x: left, y: top, w: inner, h };
       const places = parts.map(it => { it.scrollViewports = [viewport]; return movingPart(ctx, it, viewport, scrollParts); });
       const stops = tops.slice(0, limit + 1);
+      // Phone always ends at the content end. On desktop/VR a last item taller than the view keeps its top
+      // as a stop and gains one more stop at the content end, so both its heading and its bottom are reachable.
       if (phone) stops[limit] = total - h;
+      else if (total - stops[limit] > h + 0.5) { stops.push(total - h); limit++; }
       const pos = v => { const i = Math.floor(v); return i >= limit ? stops[limit] : stops[i] + (stops[i + 1] - stops[i]) * (v - i); };
-      const motion = scrollMotion(menu, 0, limit, n => { offset = n; }, (v, busy) => {
+      const motion = scrollMotion(menu, 0, limit, n => memory.set(n), (v, busy) => {
         const start = pos(v);
         parts.forEach((it, i) => {
           const y = tops[i] - start;
-          places[i](centre.x, top + y + hs[i] / 2, busy);
+          places[i](frame.x, top + y + hs[i] / 2, busy);
         });
         applyGates();
-      }, motions, panel, { axis: 'y', viewports: [viewport], stops, owner: panel, depth: parts[0]?.depth });
+      }, motions, owner, { axis: 'y', viewports: [viewport], stops, owner, depth: parts[0]?.depth });
       if (!phone) {
         const y = top + h + TARGET_GAP + TARGET_MIN / 2;
-        motion.arrows = [chevron(ctx, 'account-list-up', centre.x - 55, y, 'up', false, () => motion.move(-1)),
-          chevron(ctx, 'account-list-down', centre.x + 55, y, 'down', false, () => motion.move(1))];
+        const id = owner?.name === 'account-categories' ? 'account-categories' : 'account-list';
+        motion.arrows = [chevron(ctx, `${id}-up`, frame.x - 55, y, 'up', false, () => motion.move(-1)),
+          chevron(ctx, `${id}-down`, frame.x + 55, y, 'down', false, () => motion.move(1))];
+        if (twoPanel) for (const arrow of motion.arrows) arrow.panel = owner;
         motion.arrows.forEach(it => scrollParts.add(it));
       }
-      motion.reset(Math.min(limit, offset));
+      motion.reset(Math.min(limit, memory.get()));
     }
     function remove() {
-      if (dead) return; dead = true; stopTick?.();
+      if (dead) return; dead = true; stopTick?.(); picker?.close();
       for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
       motions.clear(); scrollParts.clear(); bindings.length = 0; gates.length = 0;
     }
+    function chooseCategory(id) {
+      if (dead || removed || id === active.id) return;
+      offset = 0; category = id; actions.selectCategory?.(id); install(snapshot);
+    }
+    function buildTwoPanel() {
+      const vr = m.id === 'vr';
+      const titled = (name, col, title) => part(kit, name, col.x, (colTop + c2.bottom) / 2, col.w, c2.bottom - colTop, g => {
+        tx(g, title, PAD, 66, { size: textWidth(title, H2) <= col.w - PAD * 2 ? H2 : H3, color: palette.text, max: col.w - PAD * 2 });
+      }, undefined, { v2Centre: true, frontFacing: vr && col === wideCol });
+      if (!mobile) {
+        frame = leftCol; width = frame.w; inner = width - PAD * 2; left = frame.x - inner / 2;
+        const owner = titled('account-categories', leftCol, 'Account');
+        const items = categories.map(entry => ({ h: () => TARGET_MIN, make(x, y, w, h) {
+          return card(`account-category-${entry.id}`, x, y, w, h, (g, W, H) => {
+            if (entry.id === active.id && !mobile) { rr(g, 0, 0, W, H, 16); g.fillStyle = palette.selectedFill; g.fill(); }
+            tx(g, entry.label, PAD, H / 2 + BODY * 0.36, { size: BODY, max: W - PAD * 2, color: entry.id === active.id ? palette.highlight : palette.text });
+          }, (p, input) => invoke(chooseCategory, p, input, entry.id));
+        } }));
+        groupList(items, { get: () => categoryOffset, set: n => { categoryOffset = n; } }, owner);
+      }
+      {
+        frame = wideCol; width = frame.w; inner = width - PAD * 2; left = frame.x - inner / 2;
+        panel = titled('account-panel', wideCol, mobile ? 'Account' : active.label);
+        if (mobile) {
+          // Category dropdown: the shared native popup lists categories; only the chosen one shows below.
+          const y = top + TARGET_MIN / 2;
+          const select = card('account-category-select', frame.x, y, inner, TARGET_MIN, (g, W, H) => {
+            tx(g, active.label, PAD, H / 2 + BODY * 0.36, { size: BODY, max: W - PAD * 3 - 24, color: palette.highlight });
+            const u = TEXT_MIN * 0.45; g.save(); g.translate(W - PAD - u, H / 2); g.rotate(Math.PI / 2);
+            glyph(g, 'next', 0, 0, u, palette.text); g.restore();
+          }, (p, input) => {
+            if (dead || removed) return;
+            if (picker?.isOpen()) { picker.close(); return; }
+            const h = 24 * 2 + categories.length * TARGET_MIN + (categories.length - 1) * TARGET_GAP;
+            picker = modalPopup(ctx, { name: 'account-categories', x: frame.x, y: y + TARGET_MIN / 2 + TARGET_GAP + h / 2, w: inner,
+              rows: categories.map(entry => ({ key: entry.id, label: entry.label })), selected: active.id, labelSize: BODY,
+              keepTargets: [p.id], onSelect: key => chooseCategory(key), onClose: () => { picker = null; } });
+          });
+          select.panel = panel;
+          top += TARGET_MIN + TARGET_GAP;
+        }
+        groupList([...(active.id === 'profile' ? [accountCard] : []), ...rows, ...(active.id === 'profile' ? [progress] : [])], undefined, panel);
+      }
+    }
     try {
-      panel = part(kit, 'account-panel', centre.x, (centre.top + pageBottom) / 2, width, pageBottom - centre.top, g => {
+      if (twoPanel) buildTwoPanel();
+      else panel = part(kit, 'account-panel', centre.x, (centre.top + pageBottom) / 2, width, pageBottom - centre.top, g => {
         tx(g, 'Account', PAD, 66, { size: textWidth('Account', H2) <= inner ? H2 : H3, color: palette.text, max: inner });
         subtitleLines.forEach((line, i) => tx(g, line, PAD, 106 + i * 32, { weight: 400, color: palette.mutedText, max: inner }));
       }, undefined, { v2Centre: true });
@@ -194,7 +291,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
         card('account-guest-note', centre.x, top + 24 + TARGET_MIN + 32 + h / 2, inner, h, g => {
           lines.forEach((line, i) => tx(g, line, PAD, 18 + BODY * 0.95 + i * BODY * 1.32, { size: BODY, weight: 400, max: inner - PAD * 2 }));
         });
-      } else groupList([accountCard, ...rows, progress]);
+      } else if (!twoPanel) groupList([accountCard, ...rows, progress]);
       if (snapshot.showBack) pageButton('back', 'Back', L.left + 220, L.footerY, 240, actions.back, () => snapshot.backDisabled || !actions.back);
       applyGates();
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);

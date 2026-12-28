@@ -2476,6 +2476,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.deepEqual(labels(calories), ['CALORIES', '5,124']);
         assert.deepEqual(labels(time), ['TIME', '4h:29m']);
         assert.ok(level.x === time.x && points.x === calories.x && level.x < points.x && level.y < time.y);
+        { // bfbg.36: Home stat tiles are pixel-identical after extracting the shared painter (pre-extraction draw calls).
+          const baseline = JSON.parse(readFileSync(new URL('../fixtures/home-stat-tiles-baseline.json', import.meta.url), 'utf8'))[profile];
+          const snap = [level, points, time, calories].map(p => { ink.length = 0; p.redraw(); return { name: p.name, x: p.x, y: p.y, w: p.w, h: p.h, ink: ink.map(t => [t.value, t.x, t.y, t.font, t.color]) }; });
+          assert.deepEqual(snap, baseline, `${profile}: Home stat tiles draw exactly as before`); }
         assert.ok(time.y + time.h / 2 <= stats.y + stats.h / 2);
         labels(stats);
         const week = ink.filter(t => ['M', 'MON', 'T', 'TUE', 'W', 'WED', 'THU', 'F', 'FRI', 'S', 'SAT', 'SUN'].includes(t.value));
@@ -4403,7 +4407,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         if (saved[2] === undefined) delete globalThis.window;
       }
     }
-    const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { dayStreak: null, weekStreak: null, totalHours: null, weekMinutes: null, trendPoints: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
+    const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { lifetimeWorkoutMinutes: null, completedWorkouts: null, estimatedCalories: null, athleteScore: null, weeklyMinutes: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
     {
       const { innerWidth, innerHeight } = globalThis, xr = menu.xr.active;
       globalThis.innerWidth = 320; globalThis.innerHeight = 568; menu.xr.active = false;
@@ -4430,6 +4434,52 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         phone.dispose(); globalThis.innerWidth = innerWidth; globalThis.innerHeight = innerHeight; menu.xr.active = xr;
       }
     }
+    // bfbg.34: opt-in two-panel Account. Desktop/VR: Categories column + wide panel;
+    // phone: one combined centre view with a category dropdown. Only the chosen category's rows show.
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const twoKit = api.createKit(menu, pc, { profile });
+      const xr = menu.xr.active; menu.xr.active = profile === 'vr';
+      try {
+        const calls = [];
+        const model = { ...accountModel, categories: [{ id: 'profile', label: 'Profile' }, { id: 'personal', label: 'Personal details' }, { id: 'account', label: 'Account & data' }],
+          rows: [{ id: 'birthday', category: 'personal', label: 'Birthday', sub: null, value: 'Edit ›', disabled: false, locked: false },
+            { id: 'weight', category: 'personal', label: 'Weight', sub: null, value: 'Not set ›', disabled: false, locked: false },
+            { id: 'sign-out', category: 'account', label: 'Sign out', sub: null, value: null, disabled: false, locked: false }] };
+        const screen = createAccountScreen({ kit: twoKit, menu }, { model, actions: { selectAccountItem: (...args) => calls.push(args) } });
+        const names = () => screen.parts.map(p => p.name);
+        const named = n => screen.parts.find(p => p.name === n);
+        const pick = n => { const it = named(n); assert.ok(it?.target, `${profile}: ${n} is a target`); it.show = it.want = 1; it.target.onSelect('ray'); };
+        assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite two-panel geometry`);
+        assert.ok(named('account-card') && named('account-progress'), `${profile}: Profile shows the card and progress first`);
+        assert.ok(!names().includes('account-birthday') && !names().includes('account-sign-out'), `${profile}: other categories stay hidden`);
+        if (profile === 'mobile') {
+          assert.ok(!names().some(n => /account-category-(profile|personal|account)$|-tab-/.test(n)), 'phone: no Categories column or tabs');
+          assert.equal(named('account-panel').w, twoKit.layout.centre.w, 'phone: one combined centre view');
+          pick('account-category-select');
+          const row = [...twoKit.items].find(p => p.name === 'account-categories-personal');
+          assert.ok(row?.target, 'phone: dropdown lists categories'); row.show = row.want = 1; row.target.onSelect('ray');
+        } else {
+          const [left, wide] = twoKit.layout.columns([400, 1120]);
+          assert.equal(named('account-categories').x, left.x, `${profile}: Categories column on the left`);
+          assert.equal(named('account-panel').x, wide.x, `${profile}: settings in the wide panel`);
+          assert.equal(Boolean(named('account-panel').frontFacing), profile === 'vr', `${profile}: wide panel front-facing only in VR`);
+          pick('account-category-personal');
+        }
+        assert.ok(names().includes('account-birthday') && names().includes('account-weight') && !names().includes('account-card'), `${profile}: Personal details shows only its rows`);
+        pick('account-weight'); assert.deepEqual(calls.at(-1)?.[0], 'weight', `${profile}: row selection reaches host`);
+        screen.update({ ...model, rows: model.rows.map(r => r.id === 'weight' ? { ...r, value: '72 kg ›' } : r) });
+        assert.ok(names().includes('account-weight'), `${profile}: selection survives host updates`);
+        screen.remove();
+        // A host-recreated screen restores the reported category.
+        const picked = [];
+        const again = createAccountScreen({ kit: twoKit, menu }, { model: { ...model, category: 'personal' }, actions: { selectAccountItem() {}, selectCategory: id => picked.push(id) } });
+        assert.ok(again.parts.some(p => p.name === 'account-weight') && !again.parts.some(p => p.name === 'account-card'), `${profile}: model.category restores the selection`);
+        if (profile !== 'mobile') { const it = again.parts.find(p => p.name === 'account-category-account'); it.show = it.want = 1; it.target.onSelect('ray'); assert.deepEqual(picked, ['account'], `${profile}: selectCategory reports changes`); }
+        again.remove();
+        { const left = [...twoKit.items].filter(p => /^account-/.test(p.name) && p.alive && !p.removing).map(p => p.name); assert.deepEqual(left, [], `${profile}: removal leaves no Account parts or open dropdown`); }
+      } finally { menu.xr.active = xr; twoKit.dispose(); }
+    }
+    console.log('Two-panel Account categories/dropdown checks passed (source-only).');
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const accountKit = api.createKit(menu, pc, { profile });
       try {
@@ -4441,14 +4491,67 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite Account geometry`);
         assert.ok(!screen.parts.some(part => /top-bar|bottom-bar/.test(part.name)));
         assert.equal(screen.parts.find(part => part.name === 'account-panel').w, accountKit.layout.homeCentre.w, 'Account matches Goal width');
-        assert.ok(!ink.some(item => /NaN|0-day streak|0 total hours|0 min this week/.test(item.value)), 'Unknown Account facts are not fabricated zero values');
-        assert.ok(!ink.some(item => /kcal/.test(item.value)), 'Missing calories are hidden');
-        for (const totalCalories of [0, 12479.5, 12480, null]) {
-          ink.length = 0;
-          screen.update({ ...accountModel, progress: { ...accountModel.progress, totalCalories } });
-          const estimates = ink.filter(item => /kcal/.test(item.value)).map(item => item.value);
-          assert.deepEqual(estimates, totalCalories == null ? [] : [`${totalCalories === 0 ? '0' : '12,480'} kcal estimated on this browser`]);
-        }
+        // bfbg.36: Your progress is four Home-style stat tiles plus a weekly workout-time chart. No fake streak lines.
+        const progressCard = screen.parts.find(part => part.name === 'account-progress');
+        { const shown = createAccountScreen({ kit: accountKit, menu }, { model: accountModel, actions: { selectAccountItem() {} } });
+          const card = shown.parts.find(part => part.name === 'account-progress');
+          const strength = (card.disabled ? 0.45 : 1) * (card.fade ?? 1); // kit alpha factor
+          assert.ok(!card.target && Math.abs(strength - 1) < 1e-9, `${profile}: progress is display-only at full strength without openProgress`); shown.remove(); }
+        const paintProgress = model => { screen.update(model); ink.length = 0; progressCard.redraw(); return ink.map(item => item.value); };
+        let drawn = paintProgress(accountModel);
+        assert.ok(!drawn.some(v => /NaN|streak|total hours|min this week|kcal/.test(v)), `${profile}: no fabricated or retired progress lines`);
+        for (const label of ['TIME', 'WORKOUTS', 'EST. CALORIES', 'ATHLETE SCORE']) assert.ok(drawn.includes(label), `${profile}: ${label} tile`);
+        assert.equal(drawn.filter(v => v === '—').length, 5, `${profile}: four unknown tiles and an unknown chart show em dashes`);
+        const known = { ...accountModel.progress, lifetimeWorkoutMinutes: 269.2, completedWorkouts: 42, estimatedCalories: 5123.75, athleteScore: 57 };
+        drawn = paintProgress({ ...accountModel, progress: { ...known, weeklyMinutes: [0, 0, 30, 0, 0, 0, 0, 0, 45, 0, 60, 12] } });
+        for (const value of ['4h:29m', '42', '5,124', '57', 'Weekly workout time', 'Best week 1h:00m', '11 weeks ago', 'This week']) assert.ok(drawn.includes(value), `${profile}: ${value}`);
+        // Home tile look: same label/value placement and fonts as the Home left panel (shared painter).
+        { const at = label => ink.find(item => item.value === label), value = at('4h:29m'), label = at('TIME');
+          assert.ok(label.font.includes(`${accountKit.metrics.TEXT_MIN}px`) && label.color === api.palette.mutedText && value.y > label.y, `${profile}: Home tile typography`); }
+        drawn = paintProgress({ ...accountModel, progress: { ...known, completedWorkouts: 0, weeklyMinutes: Array(12).fill(0) } });
+        assert.ok(drawn.includes('0') && drawn.includes('No workout time in these weeks yet'), `${profile}: zero is known; empty weeks are an honest empty state`);
+        drawn = paintProgress({ ...accountModel, progress: { ...known, weeklyMinutes: null, trendsUnavailable: true } });
+        assert.ok(drawn.includes('Weekly time is unavailable right now'), `${profile}: failed trends read is honest`);
+        drawn = paintProgress({ ...accountModel, progress: { ...known, weeklyMinutes: null, trendsLocked: true } });
+        assert.ok(drawn.includes('Pro trends') && !drawn.some(v => /Best week/.test(v)), `${profile}: free athletes keep the locked Pro crown`);
+        drawn = paintProgress({ ...accountModel, progress: { ...known, lifetimeWorkoutMinutes: -1, athleteScore: Number.NaN } });
+        assert.equal(drawn.filter(v => v === '—').length, 3, `${profile}: negative/NaN facts stay unknown`);
+        screen.update(accountModel);
+        { // /v1/me/stats streaks: two more tiles (six), only when supplied; null streaks are em dashes.
+          const six = createAccountScreen({ kit: accountKit, menu }, { model: { ...accountModel, progress: { ...known, currentStreakDays: 3, bestStreakDays: null, weeklyMinutes: Array(12).fill(5) } }, actions: {} });
+          const sixCard = six.parts.find(part => part.name === 'account-progress');
+          ink.length = 0; sixCard.redraw(); const sixInk = ink.slice(), at = label => sixInk.find(item => item.value === label);
+          for (const value of ['CURRENT STREAK', 'BEST STREAK', '3 days', 'TIME', 'ATHLETE SCORE']) assert.ok(at(value), `${profile}: six-tile ${value}`);
+          assert.equal(sixInk.filter(item => item.value === '—').length, 1, `${profile}: unknown best streak is an em dash`);
+          const order = ['TIME', 'WORKOUTS', 'EST. CALORIES', 'ATHLETE SCORE', 'CURRENT STREAK', 'BEST STREAK'].map(label => sixInk.indexOf(at(label)));
+          assert.ok(order.every((v, i) => !i || v > order[i - 1]), `${profile}: tiles in order, streak pair last (adjacent in every 6/3/2-column grid)`);
+          assert.ok(sixCard.h >= progressCard.h, `${profile}: six tiles never take less room than four`);
+          { // A progress card taller than the view: the arrows reach both its top (heading) and its bottom (chart).
+            six.reveal({ delay: 0 }); for (const part of six.parts) part.show = part.want = 1;
+            const v = sixCard.scrollViewports?.[0], top = () => sixCard.y - sixCard.h / 2, bottom = () => sixCard.y + sixCard.h / 2;
+            const up = six.parts.find(part => part.name === 'account-list-up'), down = six.parts.find(part => part.name === 'account-list-down');
+            assert.ok(v && up && down, `${profile}: six-tile Profile scrolls with arrows`);
+            if (sixCard.h > v.h + 0.5) {
+              // Arrow and stick steps move one stop; settle each on a fake clock (the motion eases on performance.now()).
+              const region = api.getScrollRegions(menu).find(r => r.owner === six.parts.find(part => part.name === 'account-panel'));
+              assert.ok(region, `${profile}: Profile scroll region`);
+              const realNow = performance.now; let clock = realNow.call(performance);
+              performance.now = () => clock;
+              try {
+                const step = direction => { region.step(direction); for (let i = 0; i < 120; i++) { clock += 1000 / 60; for (const tick of updates) tick(1 / 60); } };
+                const seen = [[top(), bottom()]];
+                for (let i = 0; i < 12; i++) { step(1); seen.push([top(), bottom()]); }
+                assert.ok(seen.some(([t]) => Math.abs(t - v.y) < 1), `${profile}: a step stop shows the top of Your progress (heading)`);
+                assert.ok(seen.some(([, b]) => Math.abs(b - (v.y + v.h)) < 1), `${profile}: a step stop shows the bottom of Your progress (chart)`);
+                for (let i = 0; i < 12; i++) step(-1);
+                assert.ok(Math.abs(top() - seen[0][0]) < 1, `${profile}: stepping back returns to the first stop`);
+              } finally { performance.now = realNow; }
+            } else assert.ok(profile !== 'desktop', 'desktop: six-tile card is taller than the view (arrow check runs)');
+          }
+          six.update({ ...accountModel, progress: { ...known, currentStreakDays: 1, bestStreakDays: 9, weeklyMinutes: Array(12).fill(5) } });
+          ink.length = 0; six.parts.find(part => part.name === 'account-progress').redraw();
+          assert.ok(ink.some(item => item.value === '1 day') && ink.some(item => item.value === '9 days'), `${profile}: streak day units`);
+          six.remove(); }
         const row = screen.parts.find(part => part.name === 'account-host-item-0');
         assert.ok(row?.target); row.show = row.want = 1; row.target.onSelect('ray');
         assert.deepEqual(calls.at(-1), ['item', 'host-item-0', row, 'ray']);
