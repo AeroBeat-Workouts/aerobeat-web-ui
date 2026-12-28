@@ -4426,6 +4426,46 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         phone.dispose(); globalThis.innerWidth = innerWidth; globalThis.innerHeight = innerHeight; menu.xr.active = xr;
       }
     }
+    // bfbg.34: opt-in two-panel Account. Desktop/VR: Categories column + wide panel;
+    // phone: one combined centre view with a category dropdown. Only the chosen category's rows show.
+    for (const profile of ['desktop', 'mobile', 'vr']) {
+      const twoKit = api.createKit(menu, pc, { profile });
+      const xr = menu.xr.active; menu.xr.active = profile === 'vr';
+      try {
+        const calls = [];
+        const model = { ...accountModel, categories: [{ id: 'profile', label: 'Profile' }, { id: 'personal', label: 'Personal details' }, { id: 'account', label: 'Account & data' }],
+          rows: [{ id: 'birthday', category: 'personal', label: 'Birthday', sub: null, value: 'Edit ›', disabled: false, locked: false },
+            { id: 'weight', category: 'personal', label: 'Weight', sub: null, value: 'Not set ›', disabled: false, locked: false },
+            { id: 'sign-out', category: 'account', label: 'Sign out', sub: null, value: null, disabled: false, locked: false }] };
+        const screen = createAccountScreen({ kit: twoKit, menu }, { model, actions: { selectAccountItem: (...args) => calls.push(args) } });
+        const names = () => screen.parts.map(p => p.name);
+        const named = n => screen.parts.find(p => p.name === n);
+        const pick = n => { const it = named(n); assert.ok(it?.target, `${profile}: ${n} is a target`); it.show = it.want = 1; it.target.onSelect('ray'); };
+        assert.ok(screen.parts.every(part => [part.x, part.y, part.w, part.h].every(Number.isFinite)), `${profile}: finite two-panel geometry`);
+        assert.ok(named('account-card') && named('account-progress'), `${profile}: Profile shows the card and progress first`);
+        assert.ok(!names().includes('account-birthday') && !names().includes('account-sign-out'), `${profile}: other categories stay hidden`);
+        if (profile === 'mobile') {
+          assert.ok(!names().some(n => /account-category-(profile|personal|account)$|-tab-/.test(n)), 'phone: no Categories column or tabs');
+          assert.equal(named('account-panel').w, twoKit.layout.centre.w, 'phone: one combined centre view');
+          pick('account-category-select');
+          const row = [...twoKit.items].find(p => p.name === 'account-categories-personal');
+          assert.ok(row?.target, 'phone: dropdown lists categories'); row.show = row.want = 1; row.target.onSelect('ray');
+        } else {
+          const [left, wide] = twoKit.layout.columns([400, 1120]);
+          assert.equal(named('account-categories').x, left.x, `${profile}: Categories column on the left`);
+          assert.equal(named('account-panel').x, wide.x, `${profile}: settings in the wide panel`);
+          assert.equal(Boolean(named('account-panel').frontFacing), profile === 'vr', `${profile}: wide panel front-facing only in VR`);
+          pick('account-category-personal');
+        }
+        assert.ok(names().includes('account-birthday') && names().includes('account-weight') && !names().includes('account-card'), `${profile}: Personal details shows only its rows`);
+        pick('account-weight'); assert.deepEqual(calls.at(-1)?.[0], 'weight', `${profile}: row selection reaches host`);
+        screen.update({ ...model, rows: model.rows.map(r => r.id === 'weight' ? { ...r, value: '72 kg ›' } : r) });
+        assert.ok(names().includes('account-weight'), `${profile}: selection survives host updates`);
+        screen.remove();
+        { const left = [...twoKit.items].filter(p => /^account-/.test(p.name) && p.alive && !p.removing).map(p => p.name); assert.deepEqual(left, [], `${profile}: removal leaves no Account parts or open dropdown`); }
+      } finally { menu.xr.active = xr; twoKit.dispose(); }
+    }
+    console.log('Two-panel Account categories/dropdown checks passed (source-only).');
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const accountKit = api.createKit(menu, pc, { profile });
       try {
