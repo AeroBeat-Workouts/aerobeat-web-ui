@@ -54,7 +54,14 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     let contentEnd = isCalibration ? statusTop + (status.length ? statusH : 0) : noticeTop + (notice.length ? noticeH : 0);
     let label = [], error = [], ringSize = 340, labelTop = 0, errorTop = 0, feedH = 0;
     const mediaTop = headerBottom + m.TARGET_GAP + (tracking && s.tracking?.state !== 'error' && m.id !== 'vr' ? gap : 0);
-    if (isCalibration && m.id !== 'vr' && s.tracking?.state === 'ready') {
+    const labelSize = s.tracking?.state === 'loading' ? m.H2 : m.BODY;
+    if (isCalibration && m.id === 'vr' && !subtitle.length) {
+      // Fit the pose and the enlarged controller directions together under the title.
+      ringSize = Math.max(160, Math.min(ringSize, c.h - 24 - mediaTop - 12 - statusH));
+      ringY = Math.max(mediaTop + ringSize / 2, Math.min(ringY, c.h - 24 - statusH - 12 - ringSize / 2));
+      statusTop = ringY + ringSize / 2 + 12;
+      contentEnd = statusTop + statusH;
+    } else if (isCalibration && m.id !== 'vr' && s.tracking?.state === 'ready') {
       // Reserve status space even while empty so first detection doesn't shift the preview.
       const available = c.h - 24 - mediaTop - m.TARGET_GAP - 12 - statusH;
       ringSize = Math.max(128, Math.min(260, available * .35));
@@ -63,14 +70,16 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       statusTop = ringY + ringSize / 2 + 12;
       contentEnd = statusTop + statusH;
     } else if (tracking) {
-      label = wrap(s.tracking?.label, inner, m.BODY, 700);
+      label = wrap(s.tracking?.label, inner, labelSize, 700);
       error = wrap(s.tracking?.state === 'error' ? s.tracking.error : null, inner, detail);
-      const copyH = label.length * m.BODY * 1.3 + error.length * detail * 1.3 + 2 * m.TARGET_GAP;
+      const labelH = label.length * labelSize * 1.3;
+      const copyH = labelH + error.length * detail * 1.3 + 2 * m.TARGET_GAP;
       const bottom = action && !inlineAction ? c.h - 24 - actionH - gap : c.h - 24;
       ringSize = Math.max(160, Math.min(phone ? inner : 340, inner, bottom - mediaTop - copyH));
       ringY = mediaTop + ringSize / 2;
-      labelTop = mediaTop + ringSize + m.TARGET_GAP;
-      errorTop = labelTop + label.length * m.BODY * 1.3 + (error.length ? m.TARGET_GAP : 0);
+      if (s.tracking?.state === 'loading') ringY = Math.max(ringY, Math.min(c.h / 2, bottom - copyH - ringSize / 2));
+      labelTop = ringY + ringSize / 2 + m.TARGET_GAP;
+      errorTop = labelTop + labelH + (error.length ? m.TARGET_GAP : 0);
       contentEnd = errorTop + error.length * detail * 1.3;
     }
     const footerY = inlineAction ? contentEnd + m.TARGET_GAP + actionH / 2
@@ -86,7 +95,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
       ringSize, feedH, label.length, error.length];
     return { m, c, top, inner, gap, detail, phone, title, titleSize, titleY, subtitle, subtitleSize, subFirst, headerBottom, ringY, status, statusTop, statusH,
       notice, noticeTop, noticeH, action, actionW, actionLines, actionY: footerY, actionH, scroll, viewH, stops, shape,
-      tracking, mediaTop, feedH, ringSize, label, labelTop, error, errorTop, inlineAction };
+      tracking, mediaTop, feedH, ringSize, labelSize, label, labelTop, error, errorTop, inlineAction };
   }
   function install(next, geo = geometry(next)) {
     const saved = offset, turn = ++installation; let candidate;
@@ -217,7 +226,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
             }
           } });
         moving(trackingRing, geo.ringY);
-        trackingCopy('label', geo.label, geo.labelTop, m.BODY, 700, () => [snapshot.tracking?.label]);
+        trackingCopy('label', geo.label, geo.labelTop, geo.labelSize, 700, () => [snapshot.tracking?.label]);
         trackingCopy('error', geo.error, geo.errorTop, detail, 400,
           () => [snapshot.tracking?.state === 'error' ? snapshot.tracking.error : undefined]);
         trackingProgress();
