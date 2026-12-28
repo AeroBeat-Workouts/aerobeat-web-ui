@@ -3,6 +3,7 @@
 import { rr, glyph, palette, hoverTip, panelSwitcher, NARROW, text, T, part, homeV2Chevron,
   disableTarget, movingPart, scrollMotion, attachScrollTicker, strokeWidth, clipped, lockBadgeLayout,
   drawTextSelection } from '../../menu-kit/index.js';
+import { errorPanel } from '../../menu-kit/error-panel.js';
 import { createSearchGrid } from './search-grid.js';
 import { paintSearchFailed } from '../../menu-kit/search-failed-art.js';
 import { rouletteArrowY } from './roulette-layout.js';
@@ -199,7 +200,13 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       const hidden = () => false;
       const busy = () => Boolean(snapshot.disabled || hidden() || snapshot.feed.status === 'loading');
       const heading = H3 + 8, detail = Math.max(BODY, TEXT_MIN + 4), art = 2 * hit;
-      const empty = notice ?? part(kit, 'search-results-empty', x, (top + arrowY) / 2, width, art + heading + detail + 64, (g, W) => {
+      const failure = !notice && !snapshot.results.length && (snapshot.failed || snapshot.retrying)
+        ? errorPanel({ kit, menu, x, top, bottom, width,
+          scrolling: phone,
+          busy: Boolean(snapshot.retrying || snapshot.disabled), onRetry: actions.retry }) : null;
+      // Only portrait needs the scrolling grid to position the message under filters.
+      if (failure && !phone) return;
+      const empty = failure?.message ?? notice ?? part(kit, 'search-results-empty', x, (top + arrowY) / 2, width, art + heading + detail + 64, (g, W) => {
         const f = snapshot.feed, noMatches = f.status === 'ready' || f.status === 'empty';
         const title = noMatches ? 'No workouts found' : f.title ?? (f.status === 'loading' ? 'Searching…' : 'Search unavailable');
         if (noMatches) paintSearchFailed(g, W / 2, art / 2, art, palette.text, palette.highlight);
@@ -214,6 +221,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         actions.loadMore(snapshot.paging.id, owner, undefined);
       }
       const placeEmpty = phone && movingPart(ctx, empty, window, moving);
+      const placeRetry = phone && failure && movingPart(ctx, failure.retry, window, moving);
       const back = phone && homeV2Chevron(ctx, 'search-back-top', x + (width - hit) / 2,
         bottom - pad - hit / 2, 'up', true, () => {
           if (!dead && !removed && !back.disabled && !snapshot.disabled) grid.showTop();
@@ -231,6 +239,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
           sections.get('filters').placeBindings(-position, muted);
           const y = window.y + this.prefix - position;
           placeEmpty(x, y + empty.h / 2, muted, snapshot.results.length > 0);
+          if (placeRetry) placeRetry(x, y + empty.h - hit / 2 - 16, muted || snapshot.retrying || snapshot.disabled || !actions.retry);
           placeBindings(y + height + gap + hit / 2 - arrowY, muted);
         },
       } : null;
@@ -339,7 +348,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       }
       if (sections.has('results')) {
         if (holding) sections.get('results').refresh();
-        else if (workspace || (!phone && reset && Boolean(next.libraryFilter)) || (phone && reset && filter === 'library') || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) {
+        else if (workspace || next.failed !== prior.failed || next.retrying !== prior.retrying || next.disabled !== prior.disabled ||
+          (!phone && reset && Boolean(next.libraryFilter)) || (phone && reset && filter === 'library') || Boolean(next.paging) !== Boolean(prior.paging) || next.results.length !== prior.results.length || next.results.some((item, i) => item.id !== prior.results[i].id)) {
           // Search shows new results at once; Library and Create keep their reveal.
           replace('results', !workspace && !next.libraryFilter ? { ...revealOptions, delay: 0, stagger: 0 } : revealOptions);
         }

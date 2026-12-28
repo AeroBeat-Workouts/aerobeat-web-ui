@@ -2966,7 +2966,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(calls.length, disabledCalls, 'Disabled Library entry cannot call host services');
         firstLibrary.update(libraryModel);
         const beforeStatusCalls = calls.length;
-        for (const [state, title] of [[{}, 'No workouts found'], [{ loading: true }, 'Searching…'], [{ error: 'Host detail' }, 'Host detail']]) {
+        for (const [state, title] of [[{}, 'No workouts found'], [{ loading: true }, 'Searching…'], [{ error: 'Host detail' }, 'Host detail'], [{ failed: true }, 'No Internet Connection'], [{ retrying: true }, 'Retrying…']]) {
           ink.length = 0;
           firstLibrary.update({ ...libraryModel, results: [], ...state });
           assert.ok(ink.some(row => row.value === title), `${profile}: Library ${title}`);

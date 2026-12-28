@@ -13,7 +13,7 @@
  * @typedef {Readonly<{
  * query:string,queryDisabled?:boolean,typing?:boolean,submitted?:number,disabled?:boolean,
  * filters:Readonly<Record<SearchFilterKey,SearchFilter>>,results:ReadonlyArray<SearchResult>,
- * feed:SearchFeed,paging?:SearchPaging,initialRow?:number,
+ * feed:SearchFeed,paging?:SearchPaging,initialRow?:number,failed?:boolean,retrying?:boolean,
  * initialPanel?:SearchPanel,initialFilter?:SearchFilterKey
  * }>} SearchModel
  *
@@ -25,6 +25,7 @@
  * @typedef {Readonly<{
  * requestQuery?:(value:string,part:object,input:unknown)=>(()=>void)|void,
  * submitQuery?:()=>void,
+ * retry?:(part:object,input:unknown)=>void,
  * selectFilter?:(filter:SearchFilterKey,optionId:string,part:object,input:unknown)=>void,
  * rememberPosition?:(filter:SearchFilterKey,row:number)=>void,
  * openResult?:(id:string,part:object,input:unknown)=>void,
