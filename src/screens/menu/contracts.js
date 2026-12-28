@@ -20,7 +20,7 @@
  * @typedef {Readonly<{count:number|null,selected:boolean,enabled:boolean}>} HomeReactionState
  * @typedef {Readonly<{id:string,name:string,profileIconId?:string|null,event:string,playlist:HomePlaylist|null,achievementId:string|null,reactions:Readonly<{heart:HomeReactionState,applause:HomeReactionState,fire:HomeReactionState}>}>} HomeActivityEvent
  * @typedef {Readonly<{status:HomeFeedStatus|'unavailable',title:string,detail:string,items:ReadonlyArray<HomeActivityEvent>}>} HomeActivity
- * @typedef {Readonly<{status:HomeFeedStatus,title?:string,detail?:string,retryable?:boolean}>} HomeFeed
+ * @typedef {Readonly<{status:HomeFeedStatus,title?:string,detail?:string}>} HomeFeed
  * Optional offline replaces the daily row, not archived rows. The host opens cards by stable ID.
  * Omit offline while loading and on recovery. Empty/error without offline means the device check is pending.
  * Both states use HomeActions.retry(part,input); set retrying until the request settles.

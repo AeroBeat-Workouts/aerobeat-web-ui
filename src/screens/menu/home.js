@@ -5,6 +5,7 @@ import { rr, coverRect, palette, hoverTip, panelSwitcher, NARROW, INNER, text, c
   check, rowBackground, part, button, chevron as kitChevron, disableTarget,
   movingPart as kitMovingPart, scrollMotion as kitScrollMotion, scrollViewport, FONT, wrapLines, strokeWidth } from '../../menu-kit/index.js';
 
+import { errorPanel } from '../../menu-kit/error-panel.js';
 import { drawGoalRing, goalMet } from './goal-ring.js';
 import { createPlaylistHover } from './playlist-hover.js';
 import { compactHomeTitle, rouletteArrowY } from './roulette-layout.js';
@@ -295,33 +296,23 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress, undefined, phone ? { ...plate, depth: 1.75 } : {}),
         () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }
-    function feedState(name, x, width, read, retry = false, mid = bandMid()) {
-      if (retry && snapshot.offline?.kind === 'unavailable') {
-        const title = 'No Internet Connection';
-        const size = fitSize(title, width - 2 * INNER, H2);
-        const gap = TARGET_GAP + size;
-        part(kit, name, x, mid - (TARGET_MIN + TARGET_GAP) / 2, width, size * 2,
-          (g, W) => text(g, title, W / 2, size * 1.35, { size, align: 'center' }), undefined, { ...plate, depth: 1.75 });
-        retryButton(x, mid + gap / 2, 320);
-        return;
-      }
-      bind(part(kit, name, x, mid - 60, width, 300, (g, W) => {
+    function offlinePanel(x, top, bottom, width) {
+      errorPanel({ kit, menu, x, top, bottom, width, onRetry: (p, i) => invoke(actions.retry, p, i),
+        busy: Boolean(snapshot.offline?.retrying), scrolling: false });
+    }
+    function feedState(name, x, width, read, retry = false) {
+      bind(part(kit, name, x, bandMid() - 60, width, 300, (g, W) => {
         const f = read();
         const title = f.title || { loading: 'Finding your next workout…', empty: 'Your next workout starts here', error: 'Workouts could not load', unavailable: 'Unavailable' }[f.status];
         const sub = f.detail || (f.status === 'empty' ? 'Explore Search or build your Library.' : f.status === 'loading' ? 'This will only take a moment.' : 'Please try again.');
         wrapped(g, title, W / 2, 110, W - 80, H2);
         wrapped(g, sub, W / 2, 110 + H2 * 1.25 * Math.min(2, wrapLines(g, title, W - 80, { size: H2, weight: 700 }).length) + BODY * 0.6, W - 80, BODY, { color: palette.text, weight: 400 });
       }, undefined, { ...plate, depth: 1.75 }), () => [read().title, read().detail]);
-      if (retry) retryButton(x, mid + 90 + TARGET_MIN / 2, 320);
-    }
-    function retryButton(x, y, width, size = BODY) {
-      const busy = snapshot.offline?.retrying;
-      const label = busy ? 'Retrying…' : snapshot.offline ? 'Retry' : 'Try again';
-      const it = button(kit, 'v2-retry', x, y, width, TARGET_MIN, label,
-        (part, input) => { if (!busy) invoke(actions.retry, part, input); }, false, false,
-        { labelSize: fitSize(label, width - 24, size), cropInShader: phone });
-      it.label = label;
-      disableTarget(menu, it, Boolean(busy) || !actions.retry);
+      if (retry) {
+        const it = button(kit, 'v2-retry', x, bandMid() + 90 + TARGET_MIN / 2, 320, TARGET_MIN, 'Try again',
+          (part, input) => invoke(actions.retry, part, input), false, false, { labelSize: fitSize('Try again', 272, BODY) });
+        disableTarget(menu, it, !actions.retry);
+      }
     }
     function workouts(width) {
       const panel = pagePanel ?? part(kit, 'v2-workouts', 800, bandMid(), width, BAND_H);
@@ -332,6 +323,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         (g, W) => text(g, heading, W / 2, baseline, { size: H2, align: 'center' }), undefined, { ...plate, depth: 1.75 });
       const unavailable = snapshot.offline?.kind === 'unavailable';
       const archiveStrip = unavailable && snapshot.rows.some(row => row.cards.length) && !compactHomeTitle(L, width, menu.xr.active);
+      if (unavailable && !archiveStrip) return offlinePanel(800, BAND_TOP, BAND_TOP + BAND_H, width);
       if (snapshot.feed.status !== 'ready' && !archiveStrip) {
         feedState('v2-feed-state', 800, width, () => snapshot.feed, snapshot.feed.status === 'error'); return;
       }
@@ -391,7 +383,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const title = compact && bind(kit.add({ ...plate, name: 'v2-focus-title', x: center, y: bottom - titleH / 2,
         w: innerW, h: titleH, depth: 1.7, draw: (g, W, H) => text(g, clipped(g, readHero().name, W, titleSize),
           W / 2, H / 2 + titleSize * .36, { size: titleSize, align: 'center', color: palette.cover.text }) }), () => [readHero().name]);
-      if (archiveStrip) feedState('v2-feed-state', heroX, heroW, () => snapshot.feed, true, heroY);
+      if (archiveStrip) offlinePanel(heroX, top, top + heroH, heroW);
       const hero = !archiveStrip && !compact && tile('v2-hero', heroX, heroY, heroW, heroH, readHero, panel, { hero: true });
       const heroPlace = hero && kitMovingPart(ctx, hero, phone ? page : [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
       const placeHero = () => {
@@ -720,8 +712,6 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       return { ...next, offline: { kind: 'unavailable', retrying: offline.retrying }, rows: archive,
         feed: { status: 'error' } };
     }
-    // Daily failed; the host is still checking local workouts.
-    if (next.feed.status === 'empty' || (next.feed.status === 'error' && !next.feed.retryable)) return { ...next, feed: { status: 'loading' } };
     const { today, rows } = next;
     if (!today || rows.some(row => row.cards.some(card => card.id === today.id))) return next;
     const [first, ...rest] = rows;

@@ -2414,12 +2414,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           ink.length = 0;
           firstHome.parts.find(part => part.name === 'v2-feed-state').redraw();
           const copy = ink.map(row => row.value).join(' ');
-          if (status === 'loading') assert.match(copy, /Host loading.*Host detail/);
-          else {
-            assert.match(copy, /Finding your next workout…/, `${profile}: ${status} waits for offline state`);
-            assert.doesNotMatch(copy, /Host|Retry|Try again/);
-          }
-          assert.ok(!firstHome.parts.some(part => part.name === 'v2-retry'));
+          assert.match(copy, new RegExp(`Host ${status}.*Host detail`));
+          assert.equal(firstHome.parts.some(part => part.name === 'v2-retry'), status === 'error');
           assert.ok(!firstHome.parts.some(part => /^v2-(hero$|card-)/.test(part.name) && !part.removing), 'Non-ready feed has no active playlist target');
           assert.equal(calls.length, beforeUpdateCalls, 'Rendering does not execute service actions');
         }
@@ -2759,8 +2755,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const snapshot = () => JSON.stringify(s.parts.map(p => [p.name, p.x, p.y, p.w, p.h, paint(p)]));
             const words = name => paint(find(s, name)).ink.map(t => t.value).join(' ');
             const online = snapshot();
-            s.update(freezeHome({ ...model, feed: { status: 'error', retryable: true, detail: 'Service unavailable' } }));
-            assert.match(words('v2-feed-state'), /Workouts could not load.*Service unavailable/);
+            for (const [status, title] of Object.entries({ loading: 'Finding your next workout…', empty: 'Your next workout starts here', error: 'Workouts could not load' })) {
+              s.update(freezeHome({ ...model, feed: { status } }));
+              assert.ok(words('v2-feed-state').startsWith(title));
+              assert.equal(s.parts.some(p => p.name === 'v2-retry'), status === 'error');
+            }
             assert.equal(words('v2-retry'), 'Try again');
             select(find(s, 'v2-retry')); assert.equal(retries, 1);
             s.update(model);
@@ -2809,9 +2808,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.ok(!s.parts.some(p => p.name === 'v2-hero'));
             assert.deepEqual(carouselIds(), archive.cards.map(c => c.id));
             assert.ok(outgoing.target.disabled, 'Outgoing hero cannot open during fade-out');
-            assert.equal(words('v2-feed-state'), 'No Internet Connection');
+            assert.equal(words('v2-offline-message'), 'No Internet Connection');
             assert.ok(!s.parts.some(p => p.name === 'v2-offline-heading'));
-            assert.ok(find(s, 'v2-retry').y > find(s, 'v2-feed-state').y);
+            assert.ok(find(s, 'v2-retry').y > find(s, 'v2-offline-message').y);
             checkRetry(unavailable);
             const retry = find(s, 'v2-retry');
 
