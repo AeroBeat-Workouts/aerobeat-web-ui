@@ -7015,43 +7015,41 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const handCalls = [], hands = createCalibrationScreen({ kit: scoped, menu }, {
                   model: { ...model, activeHand: null }, actions: { selectHand: (...args) => handCalls.push(args) } });
                 hands.reveal({ delay: 0 });
-                const choice = hands.parts.find(p => p.name === 'calibration-hand'), handRing = hands.parts.find(p => p.name === 'tpose-ring');
-                assert.ok(choice && handRing, 'Presenter owns the control even when auto-return omits chrome'); assert.equal(choice.y, scoped.layout.footerY);
+                assert.ok(!hands.parts.some(p => p.name === 'calibration-hand' || p.name === 'ob-hand'), 'Body never duplicates the chrome selector, even with a forwarded action');
+                const handChrome = api.buildOnboarding({ kit: scoped, menu }, { activeHand: null,
+                  selectHand: (...args) => handCalls.push(args), hideBack: true, nextLabel: null });
+                scoped.reveal(handChrome.parts, { delay: 0 });
+                const choice = handChrome.handChoice, handRing = hands.parts.find(p => p.name === 'tpose-ring');
+                assert.ok(choice && handRing); assert.equal(choice.y, scoped.layout.footerY);
                 assert.equal(choice.disabled, false, 'Explicit null means enabled Two-handed, not absent');
-                const handChrome = api.buildOnboarding({ kit: scoped, menu }, { onBack: () => {}, onNext: () => {}, canNext: true, nextLabel: 'Continue' });
-                assert.ok(handChrome.back && handChrome.next, 'Existing Back/Continue remain present');
-                assert.ok(!handChrome.parts.some(p => p.name === 'ob-hand' || p.name === 'calibration-hand'), 'Chrome adds no duplicate selector');
-                assert.ok(choice.x - choice.w / 2 >= handChrome.back.x + handChrome.back.w / 2 + m.TARGET_GAP - .01);
-                assert.ok(choice.x + choice.w / 2 + m.TARGET_GAP <= handChrome.next.x - handChrome.next.w / 2 + .01);
-                assert.ok(choice.y - choice.h / 2 >= scoped.layout.footerY - scoped.layout.footerH / 2 && choice.y + choice.h / 2 <= scoped.layout.footerY + scoped.layout.footerH / 2, 'Whole target stays in footer');
-                assert.equal(choice.w, ({ desktop: 240, mobile: 120, vr: 362 })[profile]);
+                assert.equal(handChrome.back, null); assert.equal(handChrome.next, null);
                 assert.ok(choice.w >= m.TARGET_MIN && choice.h >= m.TARGET_MIN);
                 const identity = hands.parts.slice();
                 for (const [activeHand, label, requested, clipX] of [[null, 'Two-handed', 'left', null], ['left', 'One-handed Left', 'right', 297], ['right', 'One-handed Right', null, 20]]) {
-                  hands.update({ ...model, activeHand });
+                  hands.update({ ...model, activeHand }); handChrome.setActiveHand(activeHand);
                   assert.ok(identity.every((p, i) => hands.parts[i] === p));
-                  assert.equal(choice.label, label); assert.equal(painted(choice).text.map(t => t.value).join(' ').replace('- ', '-'), label);
-                  assert.ok(painted(choice).text.every(t => t.size >= (profile === 'mobile' ? m.TEXT_MIN : m.BODY) && t.width <= choice.w && t.y - t.size * .95 >= 0 && t.y + t.size * .2 <= choice.h), 'Complete readable current value fits the target');
+                  assert.equal(choice.obLabel, label); assert.equal(painted(choice).text[0].value, label);
+                  assert.ok(painted(choice).text.every(t => t.size >= m.BODY && t.width <= choice.w));
                   const rects = [], rect = draw.rect; draw.rect = (...args) => { rects.push(args); return rect.apply(draw, args); };
                   try { handRing.redraw(); } finally { draw.rect = rect; }
                   assert.equal(rects.some(r => r[0] === clipX && r[1] === 250 && r[2] === 503 && r[3] === 700), clipX !== null, 'Only opposite horizontal arm is clipped; anatomical left/right are distinct');
                   assert.equal(handRing.progress, model.progress); assert.notEqual(handRing.done, true);
                   choice.show = choice.want = 1; const count = handCalls.length; choice.target.onSelect('hand-ray');
                   assert.deepEqual(handCalls[count], [requested, choice, 'hand-ray']);
-                  assert.equal(choice.label, label, 'Intent does not optimistically change host choice');
-                  const start = uploads.length; hands.update({ ...model, activeHand }); assert.equal(uploads.length, start);
+                  assert.equal(choice.obLabel, label, 'Intent does not optimistically change host choice');
+                  const start = uploads.length; hands.update({ ...model, activeHand }); handChrome.setActiveHand(activeHand); handChrome.setHandEnabled(true); assert.equal(uploads.length, start);
                 }
-                for (const patch of [{ busy: true }, { busy: null }, { busy: undefined }, { disabled: true }, { disabled: null }, { disabled: undefined }, { locked: true }]) {
-                  hands.update({ ...model, ...patch }); const count = handCalls.length;
+                for (const enabled of [false, null, undefined]) {
+                  handChrome.setHandEnabled(enabled); const count = handCalls.length;
                   assert.ok(choice.disabled && choice.target.disabled); choice.target.onSelect('hand-ray'); assert.equal(handCalls.length, count);
                 }
-                hands.update(model); assert.ok(!choice.disabled && !choice.target.disabled);
+                handChrome.setHandEnabled(true); assert.ok(!choice.disabled && !choice.target.disabled);
                 const staleChoice = choice.target.onSelect; hands.remove(); hands.remove();
                 for (const part of handChrome.parts) scoped.remove(part);
-                const count = handCalls.length; staleChoice('hand-ray'); assert.equal(handCalls.length, count);
-                const noChoice = createCalibrationScreen({ kit: scoped, menu }, { model: { ...model, activeHand: null }, actions: {} });
-                assert.ok(!noChoice.parts.some(p => p.name === 'calibration-hand'), 'Missing callback adds no selector');
-                noChoice.remove();
+                const count = handCalls.length; staleChoice('hand-ray'); handChrome.setActiveHand(null); handChrome.setHandEnabled(true); assert.equal(handCalls.length, count);
+                const noChoice = api.buildOnboarding({ kit: scoped, menu }, { activeHand: null, hideBack: true, nextLabel: null });
+                assert.equal(noChoice.handChoice, null, 'Missing callback adds no chrome selector');
+                for (const part of noChoice.parts) scoped.remove(part);
                 step(800); assert.equal(animations.size, 0);
                 live = { ...live, title: 'Host other' }; targeted(live, ['calibration-header']); live = { ...live, status: 'Host state!' }; targeted(live, ['calibration-status']); live = { ...live, progress: .65 }; targeted(live, ['tpose-ring']); depthState(); assert.ok(painted(status).text.some(t => t.value === 'Host state!'), 'Status remains supplied, not derived from progress');
                 live = { ...live, locked: true }; targeted(live, ['tpose-ring', 'ob-celebrate']); assert.equal(animations.size, 1); const start = calls.length; assert.equal(ring.done, true); identical({ ...live }); step(799); assert.equal(calls.length, start); step(1); assert.equal(calls.length, start + 1); intent(['celebrationComplete', ring]); assert.equal(burst.hidden, true); assert.equal(animations.size, 0); identical({ ...live }, burst); identical({ ...live }); step(1000); assert.equal(calls.length, start + 1);

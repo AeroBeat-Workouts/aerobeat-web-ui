@@ -32,13 +32,13 @@ import { drawCalibrationArt } from './calibration-art.js';
  * @property {string} [obLabel]
  * @property {number} [burst]
  * @property {Draw} [draw]
- * @property {() => void} [onSelect]
+ * @property {(item: Part, input: unknown) => void} [onSelect]
  * @typedef {PartOptions & {
  *   id: string, alive: boolean, removing?: boolean, disabled?: boolean,
  *   target?: HitTarget, enabledAt?: number, redraw: () => void, syncTargetDisabled: (explicit?: boolean) => void,
  *   glassMats: Array<{ setParameter: (name: string, value: number) => void }>,
  *   accent?: boolean, manualProg?: boolean, armSm?: number, done?: boolean,
- *   flash?: number, calibrationPanel?: boolean, celebratedAt?: number, fade?: number
+ *   flash?: number, calibrationPanel?: boolean, celebratedAt?: number, fade?: number, show: number, want: number
  * }} Part
  * @typedef {{ menu: Menu, profile?: string, metrics?: ReturnType<typeof menuMetrics>, layout?: ReturnType<typeof menuLayout>, add: (options: PartOptions) => Part }} Kit
  * @typedef {{ kit: Kit, menu: Menu }} ShellContext
@@ -223,9 +223,13 @@ export function stepTracker(kit, geo, step, steps = ONBOARDING_STEPS) {
  * Caller-provided steps supply ordered IDs and labels; omitted steps retain the default flow.
  * @param {ShellContext} ctx
  * @param {{ step?: string|null, steps?: ReadonlyArray<{ id: string, label: string }>, canNext?: boolean, onBack?: (() => void)|null,
- * onNext?: (() => void)|null, nextLabel?: string|null, backLabel?: string, hideBack?: boolean }} [options]
+ * onNext?: (() => void)|null, nextLabel?: string|null, backLabel?: string, hideBack?: boolean,
+ * activeHand?: 'left'|'right'|null, selectHand?: ((value:'left'|'right'|null,part:Part,input:unknown)=>void)|null,
+ * handEnabled?: boolean }} [options]
+ * Callable selectHand adds the acknowledged hand selector; null activeHand means Two-handed.
+ * Hosts reserve its centre footer slot (hideBack:true,nextLabel:null during calibration).
  */
-export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext = false, onBack = null, onNext = null, nextLabel = 'Next', backLabel = 'Back', hideBack = false } = {}) {
+export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext = false, onBack = null, onNext = null, nextLabel = 'Next', backLabel = 'Back', hideBack = false, activeHand = null, selectHand = null, handEnabled = true } = {}) {
   const { kit } = ctx, geo = kitGeometry(kit), metrics = kitMetrics(kit);
   const top = step ? stepTracker(kit, geo, step, steps) : [];
   const vr = metrics.id === 'vr', bw = vr ? 340 : geo.narrow ? 200 : 220;
@@ -235,8 +239,35 @@ export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext =
   const back = hideBack ? null : onboardingButton(kit, 'ob-back', 800 - dx, geo.navY, bw, bh, backLabel, () => onBack?.(), { labelSize, outline: true, icon: 'back', iconSide: 'left', enabled: Boolean(onBack) });
   const next = nextLabel === null ? null
     : onboardingButton(kit, 'ob-next', 800 + dx, geo.navY, bw, bh, nextLabel, () => onNext?.(), { labelSize, icon: 'next', iconSide: 'right', primary: true, enabled: Boolean(canNext) });
+  let hand = activeHand === 'left' || activeHand === 'right' ? activeHand : null;
+  const handLabel = () => hand ? `One-handed ${hand === 'left' ? 'Left' : 'Right'}` : 'Two-handed';
+  const handChoice = typeof selectHand !== 'function' ? null : kit.add({ kind: 'plate', noMat: true, name: 'ob-hand',
+    x: 800, y: geo.navY, w: Math.min(geo.w - 48, 440), h: metrics.TARGET_MIN,
+    depth: 1.69, obLabel: handLabel(), disabled: handEnabled !== true,
+    draw: (g, W, H) => {
+      rr(g, 0, 0, W, H, 18); g.fillStyle = palette.rowFill; g.fill();
+      T(g, handLabel(), W / 2, H / 2 + metrics.BODY * .36,
+        { size: metrics.BODY, weight: 700, align: 'center', color: palette.text });
+    }, onSelect: (it, input) => {
+      if (!it.alive || it.removing || it.hidden || it.disabled || it.target?.disabled
+        || it.show < .9 || it.want < 1 || handEnabled !== true) return;
+      selectHand(hand === null ? 'left' : hand === 'left' ? 'right' : null, it, input);
+    } });
+  if (handChoice) syncOnboardingEnabled(kit, handChoice, handEnabled === true);
   return {
-    parts: [...top, bar, ...(back ? [back] : []), ...(next ? [next] : [])], tracker: top[0] ?? null, back, next, geometry: geo,
+    parts: [...top, bar, ...(back ? [back] : []), ...(next ? [next] : []), ...(handChoice ? [handChoice] : [])], tracker: top[0] ?? null, back, next, handChoice, geometry: geo,
+    /** @param {'left'|'right'|null} value */
+    setActiveHand(value) {
+      const normalized = value === 'left' || value === 'right' ? value : null;
+      if (!handChoice?.alive || handChoice.removing || hand === normalized) return;
+      hand = normalized; handChoice.obLabel = handLabel(); handChoice.redraw();
+    },
+    /** @param {boolean} enabled */
+    setHandEnabled(enabled) {
+      handEnabled = enabled === true;
+      if (handChoice?.alive && !handChoice.removing && handChoice.disabled === handEnabled)
+        setOnboardingEnabled(kit, handChoice, handEnabled);
+    },
     /** @param {string} message */
     toast(message) { if (top.length) showMenuToast(kit, message); },
     /** @param {boolean} enabled */

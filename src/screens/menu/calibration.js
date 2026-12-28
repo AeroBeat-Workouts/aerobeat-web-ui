@@ -1,7 +1,7 @@
 // @ts-check
 // Common calibration presentation. Actual sampling/readiness/policy stays with hosts.
 import { calibrationPanel, onboardingPanel, T, textFont, rr, palette, disableTarget,
-  movingPart, scrollMotion, attachScrollTicker, homeV2Chevron, isNarrow } from '../../menu-kit/index.js';
+  movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
 const same = (a, b) => a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
 
@@ -99,11 +99,6 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     let snapshot = initial, geo = initialGeo, dead = false, calibration, panel, noticeAction, actionCopy, stopTick, body, trackingRing;
     let ringAngle = 0, previousProgress;
     const owned = [], before = new Set(kit.items), bindings = [], movers = new Set(), motions = new Set(), moves = [];
-    let handChoice;
-    const hand = () => snapshot.activeHand === 'left' || snapshot.activeHand === 'right' ? snapshot.activeHand : null;
-    const handLabel = () => hand() ? `One-handed ${hand() === 'left' ? 'Left' : 'Right'}` : 'Two-handed';
-    const handBlocked = () => snapshot.busy !== false || snapshot.disabled !== false || snapshot.locked === true
-      || typeof actions.selectHand !== 'function';
     const { m, detail, phone } = geo, ctx = { kit, menu };
     const inset = 40; // Match Welcome's header without narrowing the phone preview.
     const capability = () => geo.tracking ? snapshot.tracking?.retry : snapshot.noticeAction;
@@ -253,29 +248,6 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
           disableTarget(menu, noticeAction, Boolean(blocked()));
         }
       }
-      if (calibration && typeof actions.selectHand === 'function') {
-        // Reserve the unchanged buildOnboarding Back/Continue slots, even when
-        // auto-return calibration omits that chrome entirely.
-        const navWidth = m.id === 'vr' ? 340 : isNarrow(menu) ? 200 : 220;
-        const width = Math.min(440, geo.c.w - 48 - 2 * navWidth - 2 * m.TARGET_GAP);
-        const compact = width < 200, size = compact ? m.TEXT_MIN : m.BODY;
-        const height = compact ? Math.max(m.TARGET_MIN, Math.ceil(size * 1.2 * 3 + 16)) : m.TARGET_MIN;
-        const lines = () => compact ? hand() ? ['One-', 'handed', hand() === 'left' ? 'Left' : 'Right'] : ['Two-', 'handed'] : [handLabel()];
-        handChoice = bind(kit.add({ kind: 'plate', noMat: true, name: 'calibration-hand',
-          x: geo.c.x, y: kit.layout.footerY, w: width, h: height,
-          depth: 1.69, label: handLabel(), disabled: handBlocked(),
-          draw: (g, W, H) => {
-            rr(g, 0, 0, W, H, 18); g.fillStyle = palette.rowFill; g.fill();
-            const copy = lines(), first = H / 2 - (copy.length - 1) * size * .6 + size * .36;
-            copy.forEach((line, i) => T(g, line, W / 2, first + i * size * 1.2,
-              { size, weight: 700, align: 'center', color: palette.text }));
-          }, onSelect: (it, input) => {
-            if (dead || removed || current !== body || !it.alive || it.removing || it.hidden || it.disabled
-              || it.target?.disabled || it.show < .9 || it.want < 1 || handBlocked()) return;
-            actions.selectHand(hand() === null ? 'left' : hand() === 'left' ? 'right' : null, it, input);
-          } }), () => [hand(), handBlocked()]);
-        disableTarget(menu, handChoice, handBlocked());
-      }
       const motion = scrollMotion(menu, offset, geo.stops.length - 1, value => { offset = value; }, (value, busy) => {
         const at = Math.floor(value), last = geo.stops.length - 1;
         const position = value >= last ? geo.stops[last] : geo.stops[at] + (geo.stops[at + 1] - geo.stops[at]) * (value - at);
@@ -305,7 +277,6 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
         calibration?.setProgress(snapshot.progress); calibration?.setLocked(snapshot.locked === true);
         calibration?.setActiveHand(snapshot.activeHand);
         trackingProgress();
-        if (handChoice) { handChoice.label = handLabel(); disableTarget(menu, handChoice, handBlocked()); }
         if (noticeAction) { disableTarget(menu, noticeAction, Boolean(blocked())); noticeAction.label = capability()?.label; }
         if (actionCopy) disableTarget(menu, actionCopy, Boolean(blocked()));
         for (const motion of motions) motion.paint();
