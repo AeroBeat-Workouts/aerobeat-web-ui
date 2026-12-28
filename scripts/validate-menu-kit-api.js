@@ -4516,10 +4516,29 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const order = ['TIME', 'WORKOUTS', 'EST. CALORIES', 'ATHLETE SCORE', 'CURRENT STREAK', 'BEST STREAK'].map(label => sixInk.indexOf(at(label)));
           assert.ok(order.every((v, i) => !i || v > order[i - 1]), `${profile}: tiles in order, streak pair last (adjacent in every 6/3/2-column grid)`);
           assert.ok(sixCard.h >= progressCard.h, `${profile}: six tiles never take less room than four`);
-          { // The whole progress card is reachable by scrolling (its bottom meets the viewport bottom at the last stop).
-            const region = api.getScrollRegions(menu).find(r => r.owner === six.parts.find(part => part.name === 'account-panel'));
-            if (region) { assert.ok(region.beginDrag(0) && region.dragBy(10000, 100) && region.endDrag(200));
-              const v = sixCard.scrollViewports[0]; assert.ok(Math.abs((sixCard.y + sixCard.h / 2) - (v.y + v.h)) < 1, `${profile}: bottom of progress reachable`); } }
+          { // A progress card taller than the view: the arrows reach both its top (heading) and its bottom (chart).
+            six.reveal({ delay: 0 }); for (const part of six.parts) part.show = part.want = 1;
+            const v = sixCard.scrollViewports?.[0], top = () => sixCard.y - sixCard.h / 2, bottom = () => sixCard.y + sixCard.h / 2;
+            const up = six.parts.find(part => part.name === 'account-list-up'), down = six.parts.find(part => part.name === 'account-list-down');
+            assert.ok(v && up && down, `${profile}: six-tile Profile scrolls with arrows`);
+            for (const part of six.parts) { part.show = part.want = 1; }
+            if (sixCard.h > v.h + 0.5) {
+              // Arrow and stick steps move one stop; settle each on a fake clock (the motion eases on performance.now()).
+              const region = api.getScrollRegions(menu).find(r => r.owner === six.parts.find(part => part.name === 'account-panel'));
+              assert.ok(region, `${profile}: Profile scroll region`);
+              const realNow = performance.now; let clock = realNow.call(performance);
+              performance.now = () => clock;
+              try {
+                const step = direction => { region.step(direction); for (let i = 0; i < 120; i++) { clock += 1000 / 60; for (const tick of updates) tick(1 / 60); } };
+                const seen = [[top(), bottom()]];
+                for (let i = 0; i < 12; i++) { step(1); seen.push([top(), bottom()]); }
+                assert.ok(seen.some(([t]) => Math.abs(t - v.y) < 1), `${profile}: a step stop shows the top of Your progress (heading)`);
+                assert.ok(seen.some(([, b]) => Math.abs(b - (v.y + v.h)) < 1), `${profile}: a step stop shows the bottom of Your progress (chart)`);
+                for (let i = 0; i < 12; i++) step(-1);
+                assert.ok(Math.abs(top() - seen[0][0]) < 1, `${profile}: stepping back returns to the first stop`);
+              } finally { performance.now = realNow; }
+            } else assert.ok(profile !== 'desktop', 'desktop: six-tile card is taller than the view (arrow check runs)');
+          }
           six.update({ ...accountModel, progress: { ...known, currentStreakDays: 1, bestStreakDays: 9, weeklyMinutes: Array(12).fill(5) } });
           ink.length = 0; six.parts.find(part => part.name === 'account-progress').redraw();
           assert.ok(ink.some(item => item.value === '1 day') && ink.some(item => item.value === '9 days'), `${profile}: streak day units`);

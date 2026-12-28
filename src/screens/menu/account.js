@@ -206,8 +206,10 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       const viewport = { x: left, y: top, w: inner, h };
       const places = parts.map(it => { it.scrollViewports = [viewport]; return movingPart(ctx, it, viewport, scrollParts); });
       const stops = tops.slice(0, limit + 1);
-      // Phone always ends at the content end; desktop/VR too when the last item is taller than the view (else unreachable).
-      if (phone || total - stops[limit] > h + 0.5) stops[limit] = total - h;
+      // Phone always ends at the content end. On desktop/VR a last item taller than the view keeps its top
+      // as a stop and gains one more stop at the content end, so both its heading and its bottom are reachable.
+      if (phone) stops[limit] = total - h;
+      else if (total - stops[limit] > h + 0.5) { stops.push(total - h); limit++; }
       const pos = v => { const i = Math.floor(v); return i >= limit ? stops[limit] : stops[i] + (stops[i + 1] - stops[i]) * (v - i); };
       const motion = scrollMotion(menu, 0, limit, n => memory.set(n), (v, busy) => {
         const start = pos(v);
