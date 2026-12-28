@@ -2,7 +2,9 @@
 
 In progress · aerobeat-web-ui-9n43 · pico/session-c5fe8402-4064-4112-8ebd-ea22b18862a6 · Maximum safe integer
 
-Decision: reuse the builder and six existing panels on Latest fef4afd. No mockups. Next: exercise selection, save, cancel and confirmed delete against the host contract. ddfe owns server changes; bb75 relays Derrick’s feedback and gives GO; 81cf installs.
+Decision: reuse the builder and six existing panels on Latest fef4afd. No mockups. a1c9 supplies song metadata support; a647 handles the server release with Derrick’s approval. bb75 gives GO; 81cf installs.
+
+12:53 PM ET: Game 9a580983c and UI bda8570 built CKGCvchC. Desktop and emulated XR passed both edits and both cancel/confirm deletes with a synthetic library. Waiting for the controller pose to settle before squeezing fixed the XR test. See .review/create9/CKGCvchC in the AeroBeat workspace for captures and request records. Next: phone and missing-flag checks, then fresh review. Installed acceptance pending. Per bb75, defer the single account 3 upload until server release 2 is live. Use the same upload for edit and delete if enabled. Otherwise check that editing is unavailable and test delete.
 
 1. Check ownership, baseline, API and prior Create work (8qdh, pqbf). Preserve phone layout and Guest behavior.
 2. Update create-draft.js, authoring.js and live hosts. Only owner items; never replace a saved playlist with a new copy. Confirm the named item before either delete. Keep failed edits recoverable.
