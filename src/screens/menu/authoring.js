@@ -2,7 +2,7 @@ import { createDualPanelScreen } from './search.js';
 import { text, rr, palette, clipped, strokeWidth, coverRect } from '../../menu-kit/index.js';
 
 const tasks = ['Create Playlist', 'Edit Playlist', 'Delete Playlist', 'Upload Songs', 'Edit Songs', 'Delete Songs'];
-const taskLabel = (draft, id) => draft.live && id === 1 ? 'Preview Playlist' : tasks[id];
+const taskLabel = (_, id) => tasks[id];
 const pages = [['songs', 'Songs'], ['playlist', 'Playlist'], ['details', 'Details']];
 const access = { Private: 'Only you. Sharing is off.', Unlisted: 'Anyone with the link can open it.', Public: 'Anyone can find and share it.' };
 
@@ -58,10 +58,19 @@ export function createAuthoringScreen(context, { model, actions }) {
       cell('previous', 'Previous', start ? () => jump(-1) : null, { span });
       cell('next', 'Next', start + limit < items.length ? () => jump(1) : null, { left: span + gap, span });
     }
-    if (s.live && s.task !== 0) {
-      line('title', taskLabel(s, s.task), null, { heading: true, align: 'left' });
+    const editingPlaylist = s.task === 1 && s.selection;
+    if (s.busy) {
+      line('pending', s.task === 2 || s.task === 5 ? 'Deleting…' : 'Saving…', null);
+      return;
+    }
+    if (s.live && s.task !== 0 && !editingPlaylist) {
+      if (!m.phonePortrait) line('title', taskLabel(s, s.task), null, { heading: true, align: 'left' });
       if (s.task === 3) line('upload', 'Upload Songs', actions.upload);
       if (s.live.status) line('status', s.live.status, null, { align: 'left' });
+      if (s.task === 4 && !s.live.canEditSongDetails) {
+        line('unavailable', 'Saving song details is coming soon.', null, { align: 'left' });
+        return;
+      }
       if (s.task === 3) paged(s.live.uploads, 'uploads', 1, (item, n) => {
         const failed = item.state === 'failed', span = Math.max(150, hit);
         const label = `${item.state} · ${item.title}${item.error ? `\n${item.error}` : ''}`;
@@ -70,16 +79,34 @@ export function createAuthoringScreen(context, { model, actions }) {
         if (failed) cell(`retry-${n}`, 'Retry', () => actions.retry(item.id), m.phonePortrait ? {} : { left: width - span, span });
         row++;
       });
+      else if (s.selection) {
+        const { title, artist } = s.selection;
+        if (s.task === 4) {
+          line('song-title', `Title: ${title}`, () => actions.editSong('title'), { align: 'left' });
+          line('song-artist', `Artist: ${artist || ''}`, () => actions.editSong('artist'), { align: 'left' });
+          line('save', 'Save changes', title.trim() ? actions.save : null);
+          line('cancel', 'Cancel', actions.cancel);
+        } else {
+          const warning = m.phonePortrait ? 'Delete song from\nlibrary and playlists?' : 'Delete song from library and playlists?';
+          line('question', s.task === 2 ? 'Delete this playlist?' : warning, null);
+          line('selected', artist ? `${title}\n${artist}` : title, null);
+          line('cancel', 'Cancel', actions.cancel);
+          line('confirm-delete', s.task === 2 ? 'Delete playlist' : 'Delete song', actions.confirmDelete);
+        }
+      } else if (!s.samples.length) line('empty', s.task <= 2 ? 'No playlists yet' : 'No uploads yet', null);
       else paged(s.samples, `task-${s.task}`, 1, (item, i) => {
-        if (s.task === 1 && actions.preview && item.id != null && item.id !== '') {
-          line(`preview-${i}`, `Preview: ${item.title}`, () => actions.preview(item.id), { align: 'left' });
-        } else line(`item-${i}`, item.title, null, { align: 'left' });
+        const label = item.subtitle ? `${item.title}\n${item.subtitle}` : item.title;
+        line(`item-${i}`, label, () => actions.select(item.id), { align: 'left' });
       });
       return;
     }
-    if (s.live?.status) line('status', s.live.status, null, { align: 'left' });
-    else line('title', tasks[s.task], null, { heading: true, align: 'left' });
-    if (s.task !== 0) {
+    if (editingPlaylist) {
+      const span = Math.max(160, hit);
+      cell('title', s.live.status || s.name, null, { align: 'left', span: width - span - gap });
+      line('cancel', 'Cancel', actions.cancel, { left: width - span, span });
+    } else if (s.live?.status) line('status', s.live.status, null, { align: 'left' });
+    else if (!m.phonePortrait) line('title', tasks[s.task], null, { heading: true, align: 'left' });
+    if (s.task !== 0 && !editingPlaylist) {
       const hints = ['', 'Choose a playlist to edit', 'Choose a playlist to delete', 'Audio, cover art and song details', 'Choose a song to edit', 'Choose a song to delete'];
       line('hint', hints[s.task], null, { align: 'left' });
       line('sample', s.task === 3 ? 'Uploads are not available yet.' : 'Sample only · Changes are off', null, { align: 'left' });
@@ -129,8 +156,16 @@ export function createAuthoringScreen(context, { model, actions }) {
       }
     });
   }
+  function renderCategory({ plate, x, first, width, snapshot, folded, toggle }) {
+    const m = context.kit.metrics, draft = snapshot.draft;
+    plate('create-category', x, first, width, (g, W, H) => {
+      rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();
+      text(g, taskLabel(draft, draft.task), 24, H / 2 + m.BODY * .35, { size: m.BODY, weight: 700, max: W - 96 });
+      text(g, folded ? '▼' : '▲', W - 48, H / 2 + m.TEXT_MIN * .35, { size: m.TEXT_MIN, align: 'center' });
+    }, toggle, () => false, () => []);
+  }
   screen = createDualPanelScreen(context, { model: adapt(model), actions: { selectFilter: (_, id) => actions.task(id) } },
-    { tabs: [{ key: 'filters', label: 'Create' }, { key: 'results', label: 'Workspace' }], render });
+    { tabs: [{ key: 'filters', label: 'Create' }, { key: 'results', label: 'Workspace' }], render, renderCategory });
   const phoneWindow = (context.menu ?? context.kit.menu).xr?.active ? null : globalThis.window; // g3w1d: rotation can cross portrait/desktop.
   const resize = () => screen.update(adapt(model));
   phoneWindow?.addEventListener('resize', resize);

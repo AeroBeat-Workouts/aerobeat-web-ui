@@ -1,0 +1,25 @@
+# Manage playlists and uploads in Create
+
+In progress · aerobeat-web-ui-9n43 · pico/session-c5fe8402-4064-4112-8ebd-ea22b18862a6 · Maximum safe integer
+
+Decision: reuse the builder and six existing panels on Latest fef4afd. No mockups. a1c9 supplies song metadata support; a647 handles the server release with Derrick’s approval. bb75 gives GO; 81cf installs.
+
+12:53 PM ET: Game 9a580983c and UI bda8570 built CKGCvchC. Desktop and emulated XR passed both edits and both cancel/confirm deletes with a synthetic library. Waiting for the controller pose to settle before squeezing fixed the XR test. See .review/create9/CKGCvchC in the AeroBeat workspace for captures and request records. Next: phone and missing-flag checks, then fresh review. Installed acceptance pending. Per bb75, defer the single account 3 upload until server release 2 is live. Use the same upload for edit and delete if enabled. Otherwise check that editing is unavailable and test delete.
+
+1. Check ownership, baseline, API and prior Create work (8qdh, pqbf). Preserve phone layout and Guest behavior.
+2. Update create-draft.js, authoring.js and live hosts. Only owner items; never replace a saved playlist with a new copy. Confirm the named item before either delete. Keep failed edits recoverable.
+3. Run draft tests and actual local desktop/phone flows, compare with baseline, incorporate feedback and get fresh review.
+4. After GO and installation, check Latest Game and UI. One real upload on Latest, test account 3 only. If full, report to bb75, no account switch. Use only task-created data for mutations.
+5. Check README and host docs, push owned changes, verify upstream and close after acceptance.
+
+Dec 28: 35d5 owns the single-panel phone dropdown in 1xlc. Integrate that branch before combined captures. Draft coder 92450d2d-d510-47b0-bdfc-d62ca422585b verified running on kl7k (model and tests only). Presenter syntax passed; host and browser checks pending. Include IWER alongside desktop and phone. Chip slot 2 under bb75’s lock, 3G cap, one browser. Account 3 through stdin, sign out afterwards. Server release needs Derrick via a647.
+
+12:06 PM ET: #513 confirmed. kl7k done, phone dropdown merged through 29f3b3f. Assembly aa62d31e1 built with the proposed server contract (37/37 music tests). Local browser files staged on Chip pending the quiet window and 35d5’s checks. Clear stale operation feedback when changing categories and hide pending uploads that have no editable ID. Next: repin UI and run actual browser flows. No hosted writes.
+
+12:31 PM ET: Local Game bf3357d3f and UI 929eb4f passed desktop and phone owner edit, cancel and confirmed delete flows with synthetic data. IWER timed out in calibration before Create. Retry with the integration runner’s settling delay before squeezing. a1c9 confirms deployed baseline already supports visibility. Server branch 4f216dd advertises canEditSongDetails; show coming soon without it and keep deletes available. Next: rebuild, verify both API states, review and request GO. No real login or upload yet.
+
+12:57 PM ET: Phone passed all four local actions with the single-panel category selector. With the flag omitted, desktop showed coming soon, hid song editing controls and still allowed both confirmed deletes. Fresh QA crlf, child 61e85d79-a82a-4c4c-b319-ad97053cbc42 verified running, is inspecting the four capture sets and request records for these behaviors. bb75 confirmed Derrick approved song editing for server release 2. Wait for that deployment and Latest before uploading. Verify both edit and delete on the same upload.
+
+12:59 PM ET: crlf confirmed the functional flows. At 412×810 the single-line song removal warning clipped at “playli…”. The presenter clips each line independently, so split the warning across two lines on portrait phones. Save captures also caught transitions; wait for the list to return before capturing. Next: rebuild, recapture and get fresh review.
+
+Session tracker keys: edit-playlist, delete-playlist, edit-song, delete-song, upload. Reference: Dec 28 ticket and Dec 17 Create plan. No new release gates.
