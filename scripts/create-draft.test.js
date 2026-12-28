@@ -46,24 +46,107 @@ test('live Create follows host updates and sends ordered, detached save requests
   assert.equal(model().live.status, 'Save failed');
 });
 
-test('Preview uses current playlist IDs and song panels use uploads, not playlist references', () => {
-  const calls = [], playlists = [{ id: 'p', name: 'Mix', songs: ['upload:abc'] }];
-  const live = { uploads: [song], preview(id) { calls.push(id); } };
-  const { model, actions } = createDraft({ ...options, playlists, live });
-  actions.task(1);
-  const row = model().samples[0];
-  assert.equal(row.id, 'p');
-  actions.preview(row.id);
-  for (const task of [4, 5]) {
-    actions.task(task);
-    assert.deepEqual(model().samples, [{ title: 'One', subtitle: 'A' }]);
+function management() {
+  const playlists = [{ id: 'p', name: 'Mix', visibility: 'Public', theme: 'Winter Holidays', coverIndex: 4,
+    songs: [{ ...song, video: true }] }];
+  const calls = [], uploads = [{ ...song, id: 'abc' }];
+  let entry, finish;
+  const live = { uploads, preview() {} };
+  for (const key of ['save', 'updatePlaylist', 'updateSong', 'deletePlaylist', 'deleteSong']) {
+    live[key] = (...args) => new Promise(resolve => { calls.push([key, ...args]); finish = resolve; });
   }
-  playlists.length = 0;
+  const textEntry = { requestQuery(opts) { entry = opts; return () => opts.onCancel(); } };
+  return { ...createDraft({ ...options, playlists, live, textEntry }), playlists, uploads, calls,
+    type: value => entry.onChange(value), finish: ok => finish(ok) };
+}
+
+test('playlist edit prefills an independent builder and retries an update without creating a copy', async () => {
+  const { actions, model, playlists, calls, finish, type } = management();
+  assert.equal(actions.preview, undefined);
+  actions.add(song.id);
+  const original = model();
   actions.task(1);
-  actions.preview(row.id);
-  assert.deepEqual(calls, ['p']);
-  assert.equal(createDraft({ ...options, live: { uploads: [] } }).actions.preview, undefined);
+  actions.select(model().samples[0].id);
+  assert.deepEqual(model().selection, { id: 'p', title: 'Mix' });
+  assert.equal(model().name, 'Mix');
+  assert.equal(model().cover, 4);
+  assert.equal(model().songs[0].video, true);
+  actions.rename();
+  type(' Remix ');
+  actions.video(0);
+  assert.equal(playlists[0].songs[0].video, true);
+  const pending = actions.save();
+  assert.equal(model().busy, true);
+  actions.save();
+  actions.task(0);
+  actions.cancel();
+  assert.deepEqual(calls, [['updatePlaylist', 'p', { name: 'Remix', visibility: 'Public', theme: 'Winter Holidays',
+    coverIndex: 4, songs: [{ id: song.id, video: false }] }]]);
+  finish(false);
+  assert.equal(await pending, false);
+  assert.equal(model().busy, false);
+  assert.equal(model().name, ' Remix ');
+  const retry = actions.save();
+  finish(true);
+  assert.equal(await retry, true);
+  assert.equal(model().selection, null);
+  assert.equal(model().task, 1);
+  actions.save();
+  assert.equal(calls.length, 2);
+  actions.task(0);
+  assert.deepEqual(model(), original);
 });
+
+test('song edit uses only current upload IDs and keeps metadata detached until save', async () => {
+  const { actions, model, uploads, calls, finish, type } = management();
+  actions.task(4);
+  actions.select(song.id);
+  assert.equal(model().selection, null);
+  assert.deepEqual(model().samples, [{ id: 'abc', title: 'One', subtitle: 'A' }]);
+  actions.select('abc');
+  actions.editSong('title');
+  type('  ');
+  actions.save();
+  type('Two');
+  actions.editSong('artist');
+  type('B');
+  assert.deepEqual(model().selection, { id: 'abc', title: 'Two', artist: 'B' });
+  assert.equal(uploads[0].title, 'One');
+  actions.confirmDelete();
+  const pending = actions.save();
+  assert.deepEqual(calls, [['updateSong', 'abc', { title: 'Two', artist: 'B' }]]);
+  finish(true);
+  await pending;
+  assert.equal(model().selection, null);
+  actions.select('abc');
+  uploads.length = 0;
+  await actions.save();
+  assert.equal(calls.length, 1);
+});
+
+for (const [task, id, method] of [[2, 'p', 'deletePlaylist'], [5, 'abc', 'deleteSong']]) {
+  test(`${method} requires a current, confirmed item and ignores duplicate submissions`, async () => {
+    const { actions, model, calls, finish, playlists, uploads } = management();
+    actions.task(task);
+    actions.select(id);
+    assert.equal(model().selection.title, task === 2 ? 'Mix' : 'One');
+    actions.cancel();
+    await actions.confirmDelete();
+    actions.select(id);
+    actions.save();
+    assert.deepEqual(calls, []);
+    const pending = actions.confirmDelete();
+    actions.confirmDelete();
+    assert.equal(model().busy, true);
+    finish(true);
+    await pending;
+    assert.equal(model().selection, null);
+    actions.select(id);
+    (task === 2 ? playlists : uploads).length = 0;
+    await actions.confirmDelete();
+    assert.deepEqual(calls, [[method, id]]);
+  });
+}
 
 test('edits hide stale and late Saved confirmations until another save', () => {
   const live = { uploads: [], status: '', save() { this.status = 'Saved · My new mix'; } };
@@ -86,6 +169,7 @@ test('Guest and Demo keep sample uploads and local draft confirmation', () => {
   const { model, actions } = createDraft(options);
   actions.task(3);
   assert.equal(model().live, undefined);
+  for (const key of ['select', 'editSong', 'cancel', 'confirmDelete', 'preview']) assert.equal(actions[key], undefined);
   assert.deepEqual(model().samples.map(s => s.title), ['harbour-run.mp3', 'morning-tide.wav']);
   actions.task(0);
   actions.add(song.id);
