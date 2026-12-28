@@ -198,12 +198,6 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         const radius = Math.min(18, w / 5);
         rr(g, x, y, w, h + strip, radius); g.clip();
         if (art && w > 0) coverRect(g, art, x, y, w, h, radius, { top: y + 44, bottom: strip + y + 6 }, 0, strip);
-        if (mock === 'downloads') {
-          const note = 'Offline · Recent downloads';
-          const font = fitSize(note, w - INNER * 2, BODY);
-          g.fillStyle = sc.strip; g.fillRect(x, y, w, font + INNER * 2);
-          text(g, note, W / 2, y + INNER + font, { size: font, align: 'center', color: sc.text });
-        }
         g.fillStyle = sc.strip; g.fillRect(x, y + h, w, strip);
         g.save(); g.translate(x, y + h); g.scale(scale, scale);
         lines.forEach((line, i) => text(g, line, INNER, INNER + size + i * lineH, { size, color: sc.text }));
@@ -304,13 +298,18 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     function workouts(width) {
       const panel = pagePanel ?? part(kit, 'v2-workouts', 800, bandMid(), width, BAND_H);
+      const heading = mock === 'downloads' ? 'Recent downloads' : mock === 'none' ? 'Today’s workout' : '';
+      const baseline = phone || BAND_H >= 620 ? 54 : 36;
+      const inset = heading ? baseline : 0;
+      if (heading) part(kit, 'v2-offline-heading', 800, BAND_TOP + (baseline + INNER) / 2, width, baseline + INNER,
+        (g, W) => text(g, heading, W / 2, baseline, { size: H2, align: 'center' }), undefined, { ...plate, depth: 1.75 });
       if (snapshot.feed.status !== 'ready') { feedState('v2-feed-state', 800, width, () => snapshot.feed, snapshot.feed.status === 'error'); return; }
       // Flatten only the presentation: keep every supplied occurrence and its native ID.
       const cards = snapshot.rows.flatMap((row, r) => row.cards.map((_, i) => ({ r, i })));
       if (!cards.length) { feedState('v2-feed-state', 800, width, () => ({ ...snapshot.feed, status: 'empty' })); return; }
       const readAt = index => { const { r, i } = cards[index]; return snapshot.rows[r].cards[i]; };
-      const innerW = width - 2 * INNER, innerH = BAND_H - 2 * INNER;
-      const left = 800 - innerW / 2, top = BAND_TOP + INNER, bottom = top + innerH;
+      const innerW = width - 2 * INNER, innerH = BAND_H - 2 * INNER - inset;
+      const left = 800 - innerW / 2, top = BAND_TOP + INNER + inset, bottom = top + innerH;
       const axis = portrait ? 'y' : 'x';
       // Freeze the original nine-slot geometry before spending only the strip's
       // former arrow-row space. The Hero must not move or shrink as tiles grow.
@@ -341,7 +340,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const spare = (available - stripLength) / 2;
       const peek = compact ? (spare > CARD_GAP + side * .15 ? spare : 0)
         : Math.max(0, Math.min(CARD_GAP + side / 2, spare));
-      const center = portrait ? bandMid() : 800;
+      const center = portrait ? bandMid() + inset / 2 : 800;
       const viewport = [{ x: portrait ? stripX - side / 2 : center - stripLength / 2,
         y: portrait ? center - stripLength / 2 : stripTop,
         w: portrait ? side : stripLength, h: portrait ? stripLength : side }];
