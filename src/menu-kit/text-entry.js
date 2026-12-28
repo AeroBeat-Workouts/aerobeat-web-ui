@@ -75,14 +75,15 @@ export function textEntryOpen() { return Boolean(focused); }
 /**
  * Paint the focused field's selection behind its text, before drawing the text.
  * value is the typed text, shown the painted copy (maybe clipped), x/width its
- * drawn span; wrapped fields pass lines ({text, x, y}) instead of x/y. Returns true
+ * drawn span; wrapped fields pass lines ({text, x, y}) instead of x/y; presses left
+ * of from (another button over the field) are left alone. Returns true
  * while text is selected, so the caller omits its caret. Also records where the
  * text is, so a click or tap on it places the caret.
  */
 export function drawTextSelection(g, item, options) {
-  const { value, shown = value, height = 36, size, weight = 700, width = Infinity } = options;
+  const { value, shown = value, height = 36, size, weight = 700, width = Infinity, from = 0 } = options;
   const font = textFont({ size, weight }), lines = textLines(options);
-  field = item; layout = { g, value, shown, lines, font };
+  field = item; layout = { g, value, shown, lines, font, from };
   focused?.place(true);
   if (!selection || selection.value !== value || selection.end <= selection.start) return false;
   g.save();
@@ -194,7 +195,7 @@ export function createTextEntry(kit, menu) {
     function pressed(at) {
       if (!layout || !input || layout.value !== input.value) return null;
       const point = fieldPoint(menu, field, at);
-      return point && point.x >= layout.lines[0].x + 4 ? point : null;
+      return point && point.x >= layout.from ? point : null;
     }
     function keepFocus(event) { if (pressed(event)) event.preventDefault(); }
     // Move the caret to a fresh click or tap on the text; used once a field has painted it.
@@ -318,7 +319,7 @@ export function createTextEntry(kit, menu) {
       if (mode === 'query') {
         for (const [type, handler] of Object.entries(queryEvents)) input.addEventListener(type, handler);
       }
-      if (isEmail) { input.inputMode = 'email'; input.autocapitalize = 'none'; }
+      if (isEmail) { input.inputMode = 'email'; input.autocapitalize = 'none'; input.setAttribute('autocorrect', 'off'); }
       input.setAttribute('aria-label', label);
       // Chromium resets the caret to zero on each IME commit in a 1px-wide
       // search input. Keep a real editing width even though the canvas paints it.

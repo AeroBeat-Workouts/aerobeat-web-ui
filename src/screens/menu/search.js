@@ -98,7 +98,8 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
         g.strokeStyle = focused ? palette.highlight : palette.mutedText; g.lineWidth = stroke(2); g.stroke();
         glyph(g, 'search', 32, H / 2, 11, palette.mutedText);
         const shown = q ? clipped(g, q, W - 84, size) : 'Playlists or songs';
-        const painted = { value: q, shown, x: 60, y: H / 2, size, width: W - 80 };
+        // The submit button covers the field's first 64px.
+        const painted = { value: q, shown, x: 60, y: H / 2, size, width: W - 80, from: submit ? 64 : 0 };
         const selected = focused && drawTextSelection(g, it, painted);
         const tw = text(g, shown, 60, H / 2 + size * .36, { size, weight: q ? 700 : 400, color: q ? palette.text : palette.mutedText, max: W - 80 });
         if (focused && !selected) { g.fillStyle = palette.highlight; g.fillRect(62 + (q ? textCaret(g, painted)?.x ?? tw : 0), H / 2 - 16, 2, 32); }

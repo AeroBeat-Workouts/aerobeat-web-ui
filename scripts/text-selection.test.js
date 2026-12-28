@@ -144,6 +144,7 @@ test('a click on the text places the caret, on opening and while focused', () =>
       assert.equal(inputs[0].selectionStart, 4); assert.equal(caret, 40);
       edit(inputs[0], 'X'); assert.equal(query, 'abcdXef'); assert.equal(caret, 50);
       at('click', 390); assert.equal(inputs[0].selectionStart, query.length, 'past the text is the end');
+      assert.equal(at('mousedown', 50).defaultPrevented, true); at('click', 50); assert.equal(inputs[0].selectionStart, 0, 'left of the text is the start');
       assert.equal(at('mousedown', 500).defaultPrevented, false, 'a press elsewhere still blurs');
       stop();
     }).finally(() => { restore(); globalThis.window = prior; });
