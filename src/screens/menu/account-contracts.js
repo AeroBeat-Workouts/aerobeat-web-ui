@@ -18,6 +18,7 @@
  * zero-filled for weeks without workouts). Null means not loaded or unavailable. An array of only zeros shows the
  * honest empty state. trendsLocked shows the Pro crown instead (free athletes); trendsUnavailable says the read failed.
  * Null, negative or non-finite facts stay unknown (em dash); no fixture curve, default zeros or fake progress.
+ * Without actions.openProgress the progress card is display-only (no target, full strength).
  * @typedef {Readonly<{signedIn:boolean,account:AccountDisplay,progress:AccountProgress,rows:ReadonlyArray<AccountRow>,categories?:ReadonlyArray<AccountCategory>|null,signInDisabled:boolean,showBack?:boolean,backDisabled?:boolean}>} AccountModel
  * Rows are host-ordered semantic IDs, not route names to execute here. The solo
  * panel shows the account card, every supplied row, then progress at every width.

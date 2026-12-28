@@ -4483,6 +4483,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.equal(screen.parts.find(part => part.name === 'account-panel').w, accountKit.layout.homeCentre.w, 'Account matches Goal width');
         // bfbg.36: Your progress is four Home-style stat tiles plus a weekly workout-time chart. No fake streak lines.
         const progressCard = screen.parts.find(part => part.name === 'account-progress');
+        { const shown = createAccountScreen({ kit: accountKit, menu }, { model: accountModel, actions: { selectAccountItem() {} } });
+          const card = shown.parts.find(part => part.name === 'account-progress');
+          const strength = (card.disabled ? 0.45 : 1) * (card.fade ?? 1); // kit alpha factor
+          assert.ok(!card.target && Math.abs(strength - 1) < 1e-9, `${profile}: progress is display-only at full strength without openProgress`); shown.remove(); }
         const paintProgress = model => { screen.update(model); ink.length = 0; progressCard.redraw(); return ink.map(item => item.value); };
         let drawn = paintProgress(accountModel);
         assert.ok(!drawn.some(v => /NaN|streak|total hours|min this week|kcal/.test(v)), `${profile}: no fabricated or retired progress lines`);

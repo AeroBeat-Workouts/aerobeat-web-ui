@@ -175,8 +175,9 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
           const note = weeks ? 'No workout time in these weeks yet' : p.trendsUnavailable ? 'Weekly time is unavailable right now' : '—';
           tx(g, note, W / 2, cy, { weight: 400, align: 'center', color: palette.mutedText, max: box.w - PAD * 2 });
         }
-      }, (p, input) => { if (!snapshot.progress.disabled) invoke(actions.openProgress, p, input); });
-      gate(it, () => snapshot.progress.disabled || !actions.openProgress);
+      }, actions.openProgress && ((p, input) => { if (!snapshot.progress.disabled) invoke(actions.openProgress, p, input); }));
+      // Display-only (like Home's stats) unless the host supplies openProgress; never dimmed as if disabled.
+      if (actions.openProgress) gate(it, () => snapshot.progress.disabled);
       return bind(it, () => { const p = snapshot.progress; return [...TILES.map(([, field]) => p[field]), p.disabled, p.trendsLocked, p.trendsUnavailable, ...(p.weeklyMinutes ?? ['none'])]; });
     } };
     const rows = snapshot.rows.map((_, i) => rowItem(i)).filter((_, i) => !twoPanel || (snapshot.rows[i].category ?? 'profile') === active.id);
