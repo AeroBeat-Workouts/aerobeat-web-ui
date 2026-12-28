@@ -2,7 +2,7 @@
 // Country BODY only. Host owns filtered records, input, onboarding and policy.
 import { onboardingPanel, T, FONT, glyph, rr, wrapLines, scrollFadeMask, palette,
   homeV2Chevron, disableTarget, strokeWidth, movingPart, scrollMotion, attachScrollTicker,
-  drawTextSelection, textCaret } from '../../menu-kit/index.js';
+  drawTextSelection, textCaret, clipped } from '../../menu-kit/index.js';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
@@ -98,9 +98,10 @@ export function createCountryScreen({ kit, menu = kit.menu }, { model, actions }
         rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();
         g.strokeStyle = focused ? palette.highlight : palette.mutedText; g.lineWidth = strokeWidth(2, m); g.stroke();
         glyph(g, 'search', 34, H / 2, 11, palette.mutedText);
-        const painted = { value: q, x: 62, y: H / 2, size, width: W - 86 };
+        const shown = q ? clipped(g, q, W - 86, size) : q;
+        const painted = { value: q, shown, x: 62, y: H / 2, size, width: W - 86 };
         const selected = focused && drawTextSelection(g, it, painted);
-        const width = T(g, q || 'Search countries', 62, H / 2 + size * 0.36, { size, weight: q ? 700 : 400, color: q ? palette.text : palette.mutedText, max: W - 86 });
+        const width = T(g, shown || 'Search countries', 62, H / 2 + size * 0.36, { size, weight: q ? 700 : 400, color: q ? palette.text : palette.mutedText, max: W - 86 });
         if (focused && !selected) { g.fillStyle = palette.highlight; g.fillRect(62 + (q ? textCaret(g, painted)?.x ?? width : 0) + 3, H / 2 - 16, 3, 32); }
       }, startInput, { depth: 1.69 });
       field.panel = panel; gate(field, fieldBlocked());
