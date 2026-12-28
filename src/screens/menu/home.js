@@ -52,6 +52,10 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     const previousUI = { ...ui };
     let body, panel;
     try {
+      if (!communityOnly && next.offline?.kind !== current?.model.offline?.kind) {
+        ui.heroId = next.offline?.items?.[0]?.id ?? next.initialPlaylistId ?? null;
+        ui.carouselIndex = 0;
+      }
       if (!communityOnly) body = buildBody(next, false);
       if (kit.metrics.phonePortrait || kit.metrics.id !== 'mobile' || ui.panel === 'community') {
         panel = buildBody(next, true, (body ?? current).phonePage);
@@ -291,15 +295,15 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       statsPanel = bind(part(kit, 'v2-stats', x, bandMid(), W, BAND_H, drawProgress, undefined, phone ? { ...plate, depth: 1.75 } : {}),
         () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }
-    function feedState(name, x, width, read, retry = false) {
-      bind(part(kit, name, x, bandMid() - 60, width, 300, (g, W) => {
+    function feedState(name, x, width, read, retry = false, mid = bandMid()) {
+      bind(part(kit, name, x, mid - 60, width, 300, (g, W) => {
         const f = read();
         const title = f.title || { loading: 'Finding your next workout…', empty: 'Your next workout starts here', error: 'Workouts could not load', unavailable: 'Unavailable' }[f.status];
         const sub = f.detail || (f.status === 'empty' ? 'Explore Search or build your Library.' : f.status === 'loading' ? 'This will only take a moment.' : 'Please try again.');
         wrapped(g, title, W / 2, 110, W - 80, H2);
         wrapped(g, sub, W / 2, 110 + H2 * 1.25 * Math.min(2, wrapLines(g, title, W - 80, { size: H2, weight: 700 }).length) + BODY * 0.6, W - 80, BODY, { color: palette.text, weight: 400 });
       }, undefined, { ...plate, depth: 1.75 }), () => [read().title, read().detail]);
-      if (retry) retryButton(x, bandMid() + 90 + TARGET_MIN / 2, 320);
+      if (retry) retryButton(x, mid + 90 + TARGET_MIN / 2, 320);
     }
     function retryButton(x, y, width, size = BODY) {
       const busy = snapshot.offline?.retrying;
@@ -324,7 +328,11 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       }
       if (heading) part(kit, 'v2-offline-heading', 800, BAND_TOP + (baseline + INNER) / 2, width, baseline + INNER,
         (g, W) => text(g, heading, W / 2, baseline, { size: H2, align: 'center' }), undefined, { ...plate, depth: 1.75 });
-      if (snapshot.feed.status !== 'ready') { feedState('v2-feed-state', 800, width, () => snapshot.feed, snapshot.feed.status === 'error'); return; }
+      const unavailable = snapshot.offline?.kind === 'unavailable';
+      const archiveStrip = unavailable && snapshot.rows.some(row => row.cards.length) && !compactHomeTitle(L, width, menu.xr.active);
+      if (snapshot.feed.status !== 'ready' && !archiveStrip) {
+        feedState('v2-feed-state', 800, width, () => snapshot.feed, unavailable); return;
+      }
       // Flatten only the presentation: keep every supplied occurrence and its native ID.
       const cards = snapshot.rows.flatMap((row, r) => row.cards.map((_, i) => ({ r, i })));
       if (!cards.length) { feedState('v2-feed-state', 800, width, () => ({ ...snapshot.feed, status: 'empty' })); return; }
@@ -381,7 +389,8 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       const title = compact && bind(kit.add({ ...plate, name: 'v2-focus-title', x: center, y: bottom - titleH / 2,
         w: innerW, h: titleH, depth: 1.7, draw: (g, W, H) => text(g, clipped(g, readHero().name, W, titleSize),
           W / 2, H / 2 + titleSize * .36, { size: titleSize, align: 'center', color: palette.cover.text }) }), () => [readHero().name]);
-      const hero = !compact && tile('v2-hero', heroX, heroY, heroW, heroH, readHero, panel, { hero: true });
+      if (archiveStrip) feedState('v2-feed-state', heroX, heroW, () => snapshot.feed, true, heroY);
+      const hero = !archiveStrip && !compact && tile('v2-hero', heroX, heroY, heroW, heroH, readHero, panel, { hero: true });
       const heroPlace = hero && kitMovingPart(ctx, hero, phone ? page : [{ x: left, y: top, w: heroW, h: heroH }], scrollParts);
       const placeHero = () => {
         if (!hero) return;
@@ -595,7 +604,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         community(x, w);
       } else {
         pagePanel = part(kit, 'v2-workouts', x, bandMid(), w, page.h);
-        BAND_H = snapshot.feed.status === 'ready' && snapshot.rows.some(r => r.cards.length)
+        BAND_H = (snapshot.feed.status === 'ready' || snapshot.offline) && snapshot.rows.some(r => r.cards.length)
           ? Math.min(page.h, w + 200 + (TARGET_MIN + TARGET_GAP) / 2) : 440;
         workouts(w);
         BAND_TOP += BAND_H + TARGET_GAP;
@@ -703,11 +712,14 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
   function withToday(next) {
     if (next.offline) {
       const { offline } = next;
+      const archive = next.rows.filter(row => row.id !== 'daily');
       if (offline.kind === 'downloads' && offline.items.length) return { ...next,
-        rows: [{ id: 'recent', label: 'Recent downloads', cards: offline.items }], feed: { status: 'ready' } };
-      return { ...next, offline: { kind: 'unavailable', retrying: offline.retrying }, rows: [],
+        rows: [{ id: 'recent', label: 'Recent downloads', cards: offline.items }, ...archive], feed: { status: 'ready' } };
+      return { ...next, offline: { kind: 'unavailable', retrying: offline.retrying }, rows: archive,
         feed: { status: 'error', title: 'You’re offline', detail: 'No downloads yet. Check your connection.' } };
     }
+    // Daily failed; the host is still checking local workouts.
+    if (next.feed.status === 'empty' || next.feed.status === 'error') return { ...next, feed: { status: 'loading' } };
     const { today, rows } = next;
     if (!today || rows.some(row => row.cards.some(card => card.id === today.id))) return next;
     const [first, ...rest] = rows;

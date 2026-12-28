@@ -2411,10 +2411,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const beforeUpdateCalls = calls.length;
         for (const status of ['loading', 'empty', 'error']) {
           firstHome.update({ ...homeModel, feed: { status, title: `Host ${status}`, detail: 'Host detail' } });
-          assert.ok(ink.some(row => row.value === `Host ${status}`), `${profile}: ${status} is supplied display state`);
-          assert.ok(!firstHome.parts.some(part => /^v2-card-/.test(part.name) && !part.removing), 'Non-ready feed has no active playlist target');
+          ink.length = 0;
+          firstHome.parts.find(part => part.name === 'v2-feed-state').redraw();
+          const copy = ink.map(row => row.value).join(' ');
+          if (status === 'loading') assert.match(copy, /Host loading.*Host detail/);
+          else {
+            assert.match(copy, /Finding your next workout…/, `${profile}: ${status} waits for offline state`);
+            assert.doesNotMatch(copy, /Host|Retry|Try again/);
+          }
+          assert.ok(!firstHome.parts.some(part => part.name === 'v2-retry'));
+          assert.ok(!firstHome.parts.some(part => /^v2-(hero$|card-)/.test(part.name) && !part.removing), 'Non-ready feed has no active playlist target');
           assert.equal(calls.length, beforeUpdateCalls, 'Rendering does not execute service actions');
         }
+        firstHome.update({ ...homeModel, offline: { kind: 'unavailable' } });
         const retryPart = firstHome.parts.find(part => part.name === 'v2-retry');
         assert.ok(retryPart?.target); retryPart.show = retryPart.want = 1; retryPart.target.onSelect('pointer');
         assert.deepEqual(calls.at(-1), ['retry', retryPart, 'pointer']);
@@ -2733,14 +2742,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             } if (width === 1600) assert.ok(fittedMiddle, 'The1600 middle row/column exercises three-detail-row adjacent fit'); s.remove(); s.remove(); assert.equal(updates.size, before.size);
           } finally { scoped.dispose(); } assert.ok(menu.hands.targets.length === 1 && menu.hands.targets[0] === hostTarget); assert.equal(updates.size, 0);
         }
-        // An offline snapshot supersedes even a populated Daily and archive. Reuse the
-        // same screen so stale covers and Retry targets cannot survive reconnection.
+        // Downloads replace Daily, not the archive. Reuse the same screen to check
+        // late artwork, outgoing targets and the restored online drawing.
         for (const [width, height, xr] of [[1600, 1000, false], [390, 844, false], [1600, 1000, true]]) {
           globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = xr;
           const scoped = api.createKit(menu, pc), opened = [];
           let retries = 0;
           try {
-            const s = createHomeScreen({ kit: scoped, menu }, { model: nine, actions: {
+            const archive = { id: 'archive', label: 'Archive', cards: cards.slice(2, 4) };
+            const model = freezeHome({ ...nine, initialPlaylistId: archive.cards[1].id,
+              rows: [{ id: 'daily', label: 'Daily', cards: [nine.today] }, archive] });
+            const s = createHomeScreen({ kit: scoped, menu }, { model, actions: {
               openPlaylist: id => opened.push(id), retry: () => retries++,
             } });
             s.reveal({ delay: 0 });
@@ -2749,7 +2761,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const online = snapshot();
             const items = [{ ...cards[0], artwork: null }, cards[1]];
             const downloads = { kind: 'downloads', items }, unavailable = { kind: 'unavailable' };
-            const showOffline = offline => s.update(freezeHome({ ...nine, offline }));
+            const showOffline = offline => s.update(freezeHome({ ...model, offline }));
+            assert.equal(find(s, 'v2-hero').readPlaylist().id, model.initialPlaylistId);
             const checkRetry = offline => {
               const before = retries, retry = find(s, 'v2-retry');
               assert.equal(words('v2-retry'), 'Retry');
@@ -2766,24 +2779,34 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             };
             showOffline(downloads);
             assert.equal(words('v2-offline-heading'), 'Recent downloads');
-            assert.deepEqual(s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name)).map(p => p.readPlaylist().id), items.map(c => c.id));
+            const carouselIds = () => s.parts.filter(p => /^v2-card-\d+-\d+$/.test(p.name)).map(p => p.readPlaylist().id);
+            assert.deepEqual(carouselIds(), [...items, ...archive.cards].map(c => c.id));
             const hero = find(s, 'v2-hero');
             assert.equal(hero.readPlaylist().id, items[0].id);
             assert.ok(!hero.disabled);
             assert.equal(paint(hero).images, 0);
             select(hero); assert.deepEqual(opened, [items[0].id]);
-            checkRetry(downloads);
+            const loaded = { ...downloads, items: [cards[0], cards[1]] };
+            const priorTexture = hero.tex;
+            showOffline(loaded);
+            const repainted = find(s, 'v2-hero');
+            assert.equal(repainted.readPlaylist().id, items[0].id);
+            assert.notEqual(repainted.tex, priorTexture, 'Late artwork refreshes the selected download');
+            assert.ok(paint(repainted).images > 0);
+            checkRetry(loaded);
 
+            const outgoing = find(s, 'v2-hero');
             showOffline(unavailable);
-            assert.ok(!s.parts.some(p => /^v2-(hero|card-)/.test(p.name)));
-            assert.ok(hero.target.disabled, 'Outgoing hero cannot open during fade-out');
+            assert.ok(!s.parts.some(p => p.name === 'v2-hero'));
+            assert.deepEqual(carouselIds(), archive.cards.map(c => c.id));
+            assert.ok(outgoing.target.disabled, 'Outgoing hero cannot open during fade-out');
             assert.match(words('v2-feed-state'), /offline.*No downloads/i);
             checkRetry(unavailable);
             const retry = find(s, 'v2-retry');
 
-            s.update(nine);
+            s.update(model);
             assert.ok(retry.target.disabled, 'Outgoing Retry cannot fire during fade-out');
-            assert.equal(find(s, 'v2-hero').readPlaylist().id, nine.today.id);
+            assert.equal(find(s, 'v2-hero').readPlaylist().id, model.initialPlaylistId);
             assert.equal(snapshot(), online, `Reconnected Home drawing and layout: ${width}x${height}, XR=${xr}`);
             s.remove();
           } finally { scoped.dispose(); }
