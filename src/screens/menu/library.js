@@ -20,7 +20,7 @@ export function createLibraryScreen(context, { model, actions }) {
   const locked = () => proFeeds.has(current.filter) && current.proRequired === true;
   const snapshot = () => ({
     query: draft ?? current.query, typing, initialFilter: 'library', initialRow: current.row,
-    libraryFilter: current.filter,
+    libraryFilter: current.filter, failed: current.failed, retrying: current.retrying,
     results: locked() ? [] : current.filter === 'radio-stations' ? stationResults(current.stations ?? []) : current.results,
     proRequired: locked(),
     feed: current.loading ? { status: 'loading' } : current.error ? { status: 'error', detail: current.error } : { status: 'ready' },
@@ -50,7 +50,7 @@ export function createLibraryScreen(context, { model, actions }) {
     requestQuery: actions.requestQuery && actions.setQuery ? requestQuery : undefined,
     selectFilter: actions.setFilter && ((_, id) => actions.setFilter(id)),
     rememberPosition: (_, row) => actions.rememberPosition?.(current.filter, row),
-    openResult: actions.openResult,
+    openResult: actions.openResult, retry: actions.retry,
   } });
   return { get parts() { return screen.parts; }, reveal: screen.reveal,
     update(next) { if (!typing && next.query !== current.query) draft = null; current = next; screen.update(snapshot()); },
