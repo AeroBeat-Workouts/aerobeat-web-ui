@@ -296,6 +296,15 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
         () => { const p = snapshot.progress; return [p.goalDays, p.completedDays, ...p.days]; });
     }
     function feedState(name, x, width, read, retry = false, mid = bandMid()) {
+      if (retry && snapshot.offline?.kind === 'unavailable') {
+        const title = 'No Internet Connection';
+        const size = fitSize(title, width - 2 * INNER, H2);
+        const gap = TARGET_GAP + size;
+        part(kit, name, x, mid - (TARGET_MIN + TARGET_GAP) / 2, width, size * 2,
+          (g, W) => text(g, title, W / 2, size * 1.35, { size, align: 'center' }), undefined, { ...plate, depth: 1.75 });
+        retryButton(x, mid + gap / 2, 320);
+        return;
+      }
       bind(part(kit, name, x, mid - 60, width, 300, (g, W) => {
         const f = read();
         const title = f.title || { loading: 'Finding your next workout…', empty: 'Your next workout starts here', error: 'Workouts could not load', unavailable: 'Unavailable' }[f.status];
@@ -316,7 +325,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
     }
     function workouts(width) {
       const panel = pagePanel ?? part(kit, 'v2-workouts', 800, bandMid(), width, BAND_H);
-      const heading = snapshot.offline?.kind === 'downloads' ? 'Recent downloads' : snapshot.offline?.kind === 'unavailable' ? 'Today’s workout' : '';
+      const heading = snapshot.offline?.kind === 'downloads' ? 'Recent downloads' : '';
       const baseline = phone || BAND_H >= 620 ? 54 : 36;
       const inset = heading ? baseline : 0;
       if (heading) part(kit, 'v2-offline-heading', 800, BAND_TOP + (baseline + INNER) / 2, width, baseline + INNER,
@@ -709,7 +718,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
       if (offline.kind === 'downloads' && offline.items.length) return { ...next,
         rows: [{ id: 'recent', label: 'Recent downloads', cards: offline.items }, ...archive], feed: { status: 'ready' } };
       return { ...next, offline: { kind: 'unavailable', retrying: offline.retrying }, rows: archive,
-        feed: { status: 'error', title: 'You’re offline', detail: 'No downloads yet. Check your connection.' } };
+        feed: { status: 'error' } };
     }
     // Daily failed; the host is still checking local workouts.
     if (next.feed.status === 'empty' || (next.feed.status === 'error' && !next.feed.retryable)) return { ...next, feed: { status: 'loading' } };

@@ -2809,7 +2809,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             assert.ok(!s.parts.some(p => p.name === 'v2-hero'));
             assert.deepEqual(carouselIds(), archive.cards.map(c => c.id));
             assert.ok(outgoing.target.disabled, 'Outgoing hero cannot open during fade-out');
-            assert.match(words('v2-feed-state'), /offline.*No downloads/i);
+            assert.equal(words('v2-feed-state'), 'No Internet Connection');
+            assert.ok(!s.parts.some(p => p.name === 'v2-offline-heading'));
+            assert.ok(find(s, 'v2-retry').y > find(s, 'v2-feed-state').y);
             checkRetry(unavailable);
             const retry = find(s, 'v2-retry');
 
