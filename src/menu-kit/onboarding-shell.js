@@ -359,16 +359,16 @@ export function celebrationBurst(kit, name, x, y, label) {
  * onLock runs immediately; onCelebrated runs after that burst finishes, if still locked.
  * @param {CalibrationContext} ctx
  * caption:false omits in-ring status and the lock-burst text pill when the host presents its own status.
- * @param {{ name?: string, title?: string, subtitle?: string, caption?: boolean, activeHand?: 'left'|'right'|null, onLock?: () => void, onCelebrated?: () => void }} [options]
+ * @param {{ name?: string, title?: string, subtitle?: string, caption?: boolean, ringSize?: number, activeHand?: 'left'|'right'|null, onLock?: () => void, onCelebrated?: () => void }} [options]
  */
-export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, caption = true, activeHand = null, onLock, onCelebrated } = {}) {
+export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', subtitle, caption = true, ringSize = 340, activeHand = null, onLock, onCelebrated } = {}) {
   const { kit, state: st } = ctx;
   const metrics = kitMetrics(kit), { TEXT_MIN } = metrics;
   subtitle ??= st.input === 'vr' ? 'Arms out to the sides. You only need to do this once.' : 'Upper body only. Head, both shoulders and playing arms in view.';
   const panel = onboardingPanel(kit, name, null, { title, subtitle });
   panel.calibrationPanel = true;
   const ringY = kitGeometry(kit).panelY + 25;
-  const ring = kit.add({ kind: 'plate', noMat: true, x: 800, y: ringY, w: 340, h: 340,
+  const ring = kit.add({ kind: 'plate', noMat: true, x: 800, y: ringY, w: ringSize, h: ringSize,
     order: 160, canvasScale: 3, name: 'tpose-ring', progress: 0, draw: (g, W, H, it) => {
     const r = W / 2, tube = W * 0.068, start = -Math.PI / 2;
     g.lineWidth = tube * 2; g.lineCap = 'butt';
@@ -382,7 +382,8 @@ export function calibrationPanel(ctx, { name = 'ob-panel', title = 'Calibrate', 
     const disc = W * 0.7, cr = disc / 2;
     g.beginPath(); g.arc(r, r, cr - 1.5, 0, Math.PI * 2); g.fillStyle = palette.panelFill; g.fill();
     g.save(); g.translate((W - disc) / 2, (H - disc) / 2);
-    drawCalibrationArt(g, cr - 78, caption ? 5 : cr - 78, 156, palette.text, activeHand);
+    const icon = 156 * W / 340;
+    drawCalibrationArt(g, cr - icon / 2, caption ? 5 : cr - icon / 2, icon, palette.text, activeHand);
     if (caption) T(g, it.done ? 'Calibrated' : activeHand ? `Hold ${activeHand} arm out` : 'Hold a T-pose', cr, disc - 40, { size: TEXT_MIN, align: 'center', color: palette.text, max: disc * 0.8 });
     g.restore();
   } });
