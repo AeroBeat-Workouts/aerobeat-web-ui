@@ -7018,36 +7018,42 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const handChrome = api.buildOnboarding({ kit: scoped, menu }, { activeHand: null,
                   selectHand: (...args) => handCalls.push(args), hideBack: true, nextLabel: null });
                 scoped.reveal(handChrome.parts, { delay: 0 });
-                const choice = handChrome.handChoice, handRing = hands.parts.find(p => p.name === 'tpose-ring');
-                assert.ok(choice && handRing); assert.equal(choice.y, scoped.layout.footerY);
-                assert.equal(choice.disabled, false, 'Explicit null means enabled Two-handed, not absent');
+                const choices = handChrome.handChoices, handRing = hands.parts.find(p => p.name === 'tpose-ring');
+                assert.deepEqual(choices.map(p => p.obLabel), ['Two Handed', 'Left', 'Right']);
                 assert.equal(handChrome.back, null); assert.equal(handChrome.next, null);
-                assert.ok(choice.w >= m.TARGET_MIN && choice.h >= m.TARGET_MIN);
+                for (const part of choices) {
+                  assert.equal(part.y, scoped.layout.footerY); assert.equal(part.disabled, false);
+                  assert.ok(part.w >= m.TARGET_MIN && part.h >= m.TARGET_MIN);
+                  assert.equal(painted(part).text[0].value, part.obLabel);
+                  assert.ok(painted(part).text.every(t => t.size >= m.BODY && t.width <= part.w));
+                  assert.match(part.hoverText, /^Calibrate with /);
+                }
                 const identity = hands.parts.slice();
-                for (const [activeHand, label, requested, clipX] of [[null, 'Two-handed', 'left', null], ['left', 'One-handed Left', 'right', 297], ['right', 'One-handed Right', null, 20]]) {
+                for (const [activeHand, label, requested, clipX] of [[null, 'Two Handed', 'right', null], ['right', 'Right', 'left', 20], ['left', 'Left', null, 297]]) {
                   hands.update({ ...model, activeHand }); handChrome.setActiveHand(activeHand);
                   assert.ok(identity.every((p, i) => hands.parts[i] === p));
-                  assert.equal(choice.obLabel, label); assert.equal(painted(choice).text[0].value, label);
-                  assert.ok(painted(choice).text.every(t => t.size >= m.BODY && t.width <= choice.w));
+                  assert.deepEqual(choices.filter(p => p.obSelected).map(p => p.obLabel), [label]);
+                  const choice = choices.find(p => p.name === `ob-hand-${requested ?? 'two'}`);
                   const rects = [], rect = draw.rect; draw.rect = (...args) => { rects.push(args); return rect.apply(draw, args); };
                   try { handRing.redraw(); } finally { draw.rect = rect; }
                   assert.equal(rects.some(r => r[0] === clipX && r[1] === 250 && r[2] === 503 && r[3] === 700), clipX !== null, 'Only opposite horizontal arm is clipped; anatomical left/right are distinct');
                   assert.equal(handRing.progress, model.progress); assert.notEqual(handRing.done, true);
                   choice.show = choice.want = 1; const count = handCalls.length; choice.target.onSelect('hand-ray');
                   assert.deepEqual(handCalls[count], [requested, choice, 'hand-ray']);
-                  assert.equal(choice.obLabel, label, 'Intent does not optimistically change host choice');
+                  assert.deepEqual(choices.filter(p => p.obSelected).map(p => p.obLabel), [label], 'Intent waits for host acknowledgement');
                   const start = uploads.length; hands.update({ ...model, activeHand }); handChrome.setActiveHand(activeHand); handChrome.setHandEnabled(true); assert.equal(uploads.length, start);
                 }
                 for (const enabled of [false, null, undefined]) {
                   handChrome.setHandEnabled(enabled); const count = handCalls.length;
-                  assert.ok(choice.disabled && choice.target.disabled); choice.target.onSelect('hand-ray'); assert.equal(handCalls.length, count);
+                  for (const part of choices) { assert.ok(part.disabled && part.target.disabled); part.target.onSelect('hand-ray'); }
+                  assert.equal(handCalls.length, count);
                 }
-                handChrome.setHandEnabled(true); assert.ok(!choice.disabled && !choice.target.disabled);
-                const staleChoice = choice.target.onSelect; hands.remove(); hands.remove();
+                handChrome.setHandEnabled(true); assert.ok(choices.every(p => !p.disabled && !p.target.disabled));
+                const staleChoice = choices[2].target.onSelect; hands.remove(); hands.remove();
                 for (const part of handChrome.parts) scoped.remove(part);
                 const count = handCalls.length; staleChoice('hand-ray'); handChrome.setActiveHand(null); handChrome.setHandEnabled(true); assert.equal(handCalls.length, count);
                 const noChoice = api.buildOnboarding({ kit: scoped, menu }, { activeHand: null, hideBack: true, nextLabel: null });
-                assert.equal(noChoice.handChoice, null, 'Missing callback adds no chrome selector');
+                assert.equal(noChoice.handChoices.length, 0, 'Missing callback adds no chrome selector');
                 for (const part of noChoice.parts) scoped.remove(part);
                 step(800); assert.equal(animations.size, 0);
                 live = { ...live, title: 'Host other' }; targeted(live, ['calibration-header']); live = { ...live, status: 'Host state!' }; targeted(live, ['calibration-status']); live = { ...live, progress: .65 }; targeted(live, ['tpose-ring']); depthState(); assert.ok(painted(status).text.some(t => t.value === 'Host state!'), 'Status remains supplied, not derived from progress');
@@ -7109,9 +7115,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(ring.kind, 'plate'); assert.equal(ring.noMat, true); assert.equal(ring.glassMats.length, 0); assert.ok(ring.nativePlateMat && ring.mats.includes(ring.nativePlateMat) && ring.nativePlateMat.params.get('uTex') === ring.tex, 'Actual canvas texture is bound to the flat native plate, not legacy glass'); assert.ok(ring.w >= 160 && ring.w <= 340); assert.deepEqual([ring.x, ring.h, ring.canvasScale, ring.order, ring.manualProg], [c.x, ring.w, 3, 160, true]); assert.equal(ring.progress, .22, 'Unknown remains a CONSTANT segment, not fabricated accumulating progress');
                 { const flatDraw = ring.draw, arcs = []; let art; ring.draw = function (g, W, H, it) { const arc = g.arc; g.arc = function (...args) { arcs.push({ args, cap: this.lineCap }); return arc.apply(this, args); }; try { return flatDraw.call(this, g, W, H, it); } finally { g.arc = arc; } }; try { art = painted(ring); } finally { ring.draw = flatDraw; } const r = ring.w / 2, tube = ring.w * .068, a = -Math.PI / 2; assert.equal(art.text.length, 0); assert.deepEqual(art.shapes.map(s => [s.op, s.color, s.stroke]), [['stroke', api.palette.progressTrack, tube * 2], ['stroke', api.palette.highlight, tube * 2]]); assert.deepEqual(arcs.map(s => s.args), [[r, r, r - tube, 0, Math.PI * 2], [r, r, r - tube, a, a + Math.PI * 2 * .22]]); assert.ok(arcs.length === 2 && arcs.every(s => s.cap === 'butt')); }
                 assert.equal(calls.length, count); assert.equal(animations.size, 0); assert.ok(next.disabled && next.target.disabled && next.target === nextTarget);
-                for (const progress of [-.5, 0, .37, 1, 1.5, null, NaN]) {
+                const header = lookup('calibration-header');
+                if (m.id !== 'vr') assert.ok(ring.y - ring.h / 2 >= header.y + header.h / 2 + m.TARGET_GAP + 24.99);
+                const advanceRing = dt => { for (const fn of updates) if (!before.has(fn)) fn(dt); };
+                for (const progress of [-.5, 0, .37, 1, 1.5, null, NaN, .08, .02, null]) {
                   const previous = Number.isFinite(facts.progress) ? Math.max(0, Math.min(1, facts.progress)) : null, value = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : null, ui = value === null ? .22 : value, old = track.parts.slice(), textures = old.map(p => p.tex), material = ring.nativePlateMat; start = uploads.length; facts = freezeHome({ ...facts, progress }); track.update(facts);
-                  assert.ok(old.every((p, i) => track.parts[i] === p)); assert.equal(ring.progress, ui); assert.equal(ring.glassMats.length, 0); assert.equal(ring.nativePlateMat, material); assert.equal(material.params.get('uTex'), ring.tex); assert.deepEqual(uploads.slice(start), value !== previous ? [ring.tex] : [], 'Changed normalized progress uploads EXACTLY one native ring canvas; identical known/unknown progress uploads ZERO'); assert.deepEqual(old.filter((p, i) => p.tex !== textures[i]).map(p => p.name), value !== previous ? ['calibration-tracking-ring'] : [], 'Known progress never repaints borrowed feed or independent copy');
+                  assert.ok(old.every((p, i) => track.parts[i] === p)); assert.equal(ring.progress, value === null ? .22 : Math.min(previous ?? 0, value)); assert.equal(ring.glassMats.length, 0); assert.equal(ring.nativePlateMat, material); assert.equal(material.params.get('uTex'), ring.tex); assert.deepEqual(uploads.slice(start), value !== previous ? [ring.tex] : [], 'Changed normalized progress uploads EXACTLY one native ring canvas; identical known/unknown progress uploads ZERO'); assert.deepEqual(old.filter((p, i) => p.tex !== textures[i]).map(p => p.name), value !== previous ? ['calibration-tracking-ring'] : [], 'Known progress never repaints borrowed feed or independent copy');
+                  const percent = painted(ring).text;
+                  assert.deepEqual(percent.map(t => t.value), value === null ? [] : [`${Math.floor(value * 100)}%`]);
+                  if (percent.length) {
+                    const [t] = percent;
+                    assert.equal(t.align, 'center');
+                    assert.equal(t.x + 1, ring.w / 2, 'Mock ink bounds extend 10 left and 12 right');
+                    assert.equal(t.y - (nativeTextAscent ?? t.size * .72) / 2, ring.h / 2);
+                  }
+                  const from = ring.progress;
+                  advanceRing(.05);
+                  if (value !== null && from < value) assert.ok(ring.progress > from && ring.progress < value);
+                  advanceRing(.15);
+                  assert.equal(ring.progress, ui);
+                  const settled = uploads.length; advanceRing(.1); assert.equal(uploads.length, settled);
                   { const flatDraw = ring.draw, arcs = []; let art; ring.draw = function (g, W, H, it) { const arc = g.arc; g.arc = function (...args) { arcs.push({ args, cap: this.lineCap }); return arc.apply(this, args); }; try { return flatDraw.call(this, g, W, H, it); } finally { g.arc = arc; } }; try { art = painted(ring); } finally { ring.draw = flatDraw; } const r = ring.w / 2, tube = ring.w * .068, a = -Math.PI / 2; assert.deepEqual(art.shapes.map(s => [s.op, s.color, s.stroke]), [['stroke', api.palette.progressTrack, tube * 2], ...(ui > 0 ? [['stroke', api.palette.highlight, tube * 2]] : [])]); assert.deepEqual(arcs.map(s => s.args), [[r, r, r - tube, 0, Math.PI * 2], ...(ui > 0 ? [[r, r, r - tube, a, a + Math.PI * 2 * ui]] : [])]); assert.ok(arcs.length >= 1 && arcs.every(s => s.cap === 'butt')); }
                   count = calls.length; const clockUploads = uploads.length; step(800); assert.equal(uploads.length, clockUploads, 'UI clock/unknown rotation never uploads canvas or borrowed feed'); assert.equal(calls.length, count, 'Tracking progress1/locked/time never celebrates or grants readiness'); assert.equal(animations.size, 0); assert.ok(!track.parts.some(p => p.name === 'tpose-ring' || p.name === 'ob-celebrate')); assert.ok(next.disabled && next.target.disabled);
                 }

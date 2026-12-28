@@ -2,7 +2,7 @@
 // Onboarding uses the same Home v2 frames and live palette as the shared menu kit.
 import { C, FONT, T, rr, glyph, sunPill, wrapLines } from './kit.js';
 import { palette, fillPanel } from './palette.js';
-import { isNarrow } from './v2-common.js';
+import { hoverTip, isNarrow } from './v2-common.js';
 import { headerToast, showMenuToast } from './bars.js';
 import { menuMetrics, menuLayout, strokeWidth } from './metrics.js';
 import { drawCalibrationArt } from './calibration-art.js';
@@ -30,6 +30,8 @@ import { drawCalibrationArt } from './calibration-art.js';
  * @property {boolean} [v2Centre]
  * @property {string} [stepState]
  * @property {string} [obLabel]
+ * @property {boolean} [obSelected]
+ * @property {string} [hoverText]
  * @property {number} [burst]
  * @property {Draw} [draw]
  * @property {(item: Part, input: unknown) => void} [onSelect]
@@ -240,33 +242,52 @@ export function buildOnboarding(ctx, { step, steps = ONBOARDING_STEPS, canNext =
   const next = nextLabel === null ? null
     : onboardingButton(kit, 'ob-next', 800 + dx, geo.navY, bw, bh, nextLabel, () => onNext?.(), { labelSize, icon: 'next', iconSide: 'right', primary: true, enabled: Boolean(canNext) });
   let hand = activeHand === 'left' || activeHand === 'right' ? activeHand : null;
-  const handLabel = () => hand ? `One-handed ${hand === 'left' ? 'Left' : 'Right'}` : 'Two-handed';
-  const handChoice = typeof selectHand !== 'function' ? null : kit.add({ kind: 'plate', noMat: true, name: 'ob-hand',
-    x: back && !next ? 800 + dx : 800, y: geo.navY, w: back && !next ? bw : Math.min(geo.w - 48, 440), h: metrics.TARGET_MIN,
-    depth: 1.69, obLabel: handLabel(), disabled: handEnabled !== true,
-    draw: (g, W, H) => {
-      rr(g, 0, 0, W, H, 18); g.fillStyle = palette.rowFill; g.fill();
-      T(g, handLabel(), W / 2, H / 2 + metrics.BODY * .36,
-        { size: metrics.BODY, weight: 700, align: 'center', color: palette.text });
-    }, onSelect: (it, input) => {
-      if (!it.alive || it.removing || it.hidden || it.disabled || it.target?.disabled
-        || it.show < .9 || it.want < 1 || handEnabled !== true) return;
-      selectHand(hand === null ? 'left' : hand === 'left' ? 'right' : null, it, input);
-    } });
-  if (handChoice) syncOnboardingEnabled(kit, handChoice, handEnabled === true);
+  const modes = /** @type {const} */ ([
+    [null, 'Two Handed', 'Calibrate with both arms out'],
+    ['left', 'Left', 'Calibrate with only your left arm'],
+    ['right', 'Right', 'Calibrate with only your right arm'],
+  ]);
+  const gap = metrics.TARGET_GAP, reserved = back ? bw + gap : 0;
+  const width = Math.min(vr ? 980 : 552, geo.w - 2 * INNER - reserved - (next ? bw + gap : 0));
+  let edge = back ? 800 + geo.w / 2 - INNER - width : 800 - width / 2;
+  const handChoices = typeof selectHand !== 'function' ? [] : modes.map(([value, label, hoverText]) => {
+    const w = (width - 2 * gap) * (value === null ? .48 : .26);
+    const part = kit.add({ kind: 'plate', noMat: true, name: `ob-hand-${value ?? 'two'}`,
+      x: edge + w / 2, y: geo.navY, w, h: vr ? bh : metrics.TARGET_MIN,
+      depth: 1.69, obLabel: label, obSelected: hand === value, hoverText, disabled: handEnabled !== true,
+      draw: (g, W, H, it) => {
+        rr(g, 0, 0, W, H, 18); g.fillStyle = it.obSelected ? palette.cta : palette.rowFill; g.fill();
+        T(g, label, W / 2, H / 2 + metrics.BODY * .36,
+          { size: metrics.BODY, max: W - 10, weight: 700, align: 'center', color: it.obSelected ? palette.ctaText : palette.text });
+      }, onSelect: (it, input) => {
+        if (!it.alive || it.removing || it.hidden || it.disabled || it.target?.disabled
+          || it.show < .9 || it.want < 1 || handEnabled !== true || hand === value) return;
+        selectHand(value, it, input);
+      } });
+    edge += w + gap;
+    syncOnboardingEnabled(kit, part, handEnabled === true);
+    hoverTip(kit, part, hoverText);
+    return part;
+  });
   return {
-    parts: [...top, bar, ...(back ? [back] : []), ...(next ? [next] : []), ...(handChoice ? [handChoice] : [])], tracker: top[0] ?? null, back, next, handChoice, geometry: geo,
+    parts: [...top, bar, ...(back ? [back] : []), ...(next ? [next] : []), ...handChoices], tracker: top[0] ?? null, back, next, handChoices, geometry: geo,
     /** @param {'left'|'right'|null} value */
     setActiveHand(value) {
       const normalized = value === 'left' || value === 'right' ? value : null;
-      if (!handChoice?.alive || handChoice.removing || hand === normalized) return;
-      hand = normalized; handChoice.obLabel = handLabel(); handChoice.redraw();
+      if (hand === normalized) return;
+      hand = normalized;
+      handChoices.forEach((part, i) => {
+        const selected = modes[i][0] === hand;
+        if (!part.alive || part.removing || part.obSelected === selected) return;
+        part.obSelected = selected; part.redraw();
+      });
     },
     /** @param {boolean} enabled */
     setHandEnabled(enabled) {
       handEnabled = enabled === true;
-      if (handChoice?.alive && !handChoice.removing && handChoice.disabled === handEnabled)
-        setOnboardingEnabled(kit, handChoice, handEnabled);
+      for (const part of handChoices) {
+        if (part.alive && !part.removing && part.disabled === handEnabled) setOnboardingEnabled(kit, part, handEnabled);
+      }
     },
     /** @param {string} message */
     toast(message) { if (top.length) showMenuToast(kit, message); },
