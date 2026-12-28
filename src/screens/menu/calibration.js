@@ -33,11 +33,13 @@ function drawPose(g, landmarks, hand, w, h) {
     g.fillStyle = '#40faff'; g.fill(); g.strokeStyle = '#061629'; g.lineWidth = unit; g.stroke();
   }
   if (!left || !right || left.x === right.x) return;
-  // Approximate shoulder-to-wrist reach from shoulder span, independent of bent elbows.
-  const reach = (left.x - right.x) * 1.6;
-  for (const [side, shoulder, delta] of [['left', left, reach], ['right', right, -reach]]) {
+  // Straighten the two visible arm segments. Estimate from shoulder span if either is hidden.
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  for (const [side, shoulder, opposite] of [['left', left, right], ['right', right, left]]) {
     if (hand && hand !== side) continue;
-    const target = { x: shoulder.x + delta, y: shoulder.y };
+    const elbow = joints.get(`${side}_elbow`), wrist = joints.get(`${side}_wrist`);
+    const reach = elbow && wrist ? distance(shoulder, elbow) + distance(elbow, wrist) : distance(left, right) * 1.4;
+    const target = { x: shoulder.x + Math.sign(shoulder.x - opposite.x) * reach, y: shoulder.y };
     g.beginPath(); g.setLineDash([4 * unit, 5 * unit]); bone(shoulder, target); stroke('#ffdb47', 2);
     g.setLineDash([]); g.beginPath(); g.arc(target.x, target.y, 5 * unit, 0, Math.PI * 2); stroke('#ffdb47', 2);
   }
