@@ -202,7 +202,7 @@ export function createDualPanelScreen({ kit, menu = kit.menu }, { model, actions
       const heading = H3 + 8, detail = Math.max(BODY, TEXT_MIN + 4), art = 2 * hit;
       const failure = !notice && !snapshot.results.length && (snapshot.failed || snapshot.retrying)
         ? errorPanel({ kit, menu, x, top, bottom, width,
-          header: snapshot.libraryFilter === 'radio-stations' ? 'Radio Stations' : snapshot.libraryFilter ? 'Library' : 'Search',
+          scrolling: phone,
           busy: Boolean(snapshot.retrying || snapshot.disabled), onRetry: actions.retry }) : null;
       // Only portrait needs the scrolling grid to position the message under filters.
       if (failure && !phone) return;

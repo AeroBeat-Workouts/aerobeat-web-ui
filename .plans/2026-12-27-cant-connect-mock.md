@@ -2,7 +2,9 @@
 
 Owner: Pico 35d53c5f. Local mock only, based on Home 1825708. No Assembly edits or deployment. Driver worker 6e40e115-1bd8-4582-b53d-5293479e3385 verified running.
 
-V2 complete: d730e62, shared suite build integration-9cmfmr31. Chip captured ten images under phone-proof-driver/0g89n/v2. Independent review confirmed Home-aligned headings, centered failure text and Retry, no desktop or VR paging, and no controller tooltip. Portrait retains its existing layout and partial field border at the scroll edge. All nine active presses fired once; busy Search disabled both part and target. Local fixture proof only.
+Derrick's final direction replaces the earlier V2 layout in the same screenshot folder. Show one H2 line, “No Internet Connection”, with Retry directly below. No title, subtext or pager. The shared errorPanel accepts prefix: 'home' for independent Home keys. Only scrolling surfaces opt into deferred paint. Shared suite build integration-OdRYjq0h.
+
+Superseded V2: d730e62, shared suite build integration-9cmfmr31. Chip captured ten images under phone-proof-driver/0g89n/v2. Independent review confirmed Home-aligned headings, centered failure text and Retry, no desktop or VR paging, and no controller tooltip. Portrait retains its existing layout and partial field border at the scroll edge. All nine active presses fired once; busy Search disabled both part and target. Local fixture proof only.
 
 1. Share the results panel across Search, Library and Radio Stations. Preserve filters and genuine empty lists.
 2. Check desktop, portrait and IWER for each, plus busy Search. Review the ten captures independently.
