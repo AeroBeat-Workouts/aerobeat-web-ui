@@ -37,9 +37,12 @@ const laneBlocked = c => {
   return next == null || !c.options?.some(option => option.value === next && option.disabled === false);
 };
 const RATES = [1, 1.25, 0.75];
+const SPAWNS = ['off', 'half', 'full'];
+const spawnLabel = value => value[0].toUpperCase() + value.slice(1);
 const MODIFIER_COPY = {
   video: { title: 'Video', tip: 'Show videos during your workout' },
   'one-handed': { title: 'One-handed' },
+  'early-spawn': { title: 'Early Spawn' },
   'lane-changes': { title: 'Lane Changes' },
   obstacles: { title: 'No Obstacles', tip: 'Removes dodge obstacles to make an easier workout' },
   'no-bombs': { title: 'No Bombs', tip: 'No bombs to avoid in your workout' },
@@ -101,7 +104,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
   }
   function modifierLayout(choice, width, m) {
     const size = m.TEXT_MIN, pitch = size * 1.3, row = Math.max(m.TARGET_MIN, size * 2 + 28);
-    const lane = choice.kind === 'lane-changes', hand = choice.kind === 'one-handed' || lane, speed = choice.kind === 'playback-speed';
+    const lane = choice.kind === 'lane-changes', hand = choice.kind === 'one-handed' || lane, speed = choice.kind === 'playback-speed' || choice.kind === 'early-spawn';
     // Reserve the native badge even while unlocked: value/state changes must not
     // move or replace compatible targets, and a locked value cannot hit its crown.
     const controlX = lockBadgeLayout(width, row, m).left - 12 - 27;
@@ -617,11 +620,12 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             || (!hoverTarget && (c.disabled || laneBlocked(c)));
           return view.busy || c.disabled || !c.id || (c.kind === 'one-handed'
             ? !HANDS.some(hand => hand.value === c.hand) || typeof actions.setOneHanded !== 'function'
+            : c.kind === 'early-spawn' ? !SPAWNS.includes(c.spawn) || typeof actions.setEarlySpawn !== 'function'
             : c.kind === 'playback-speed' ? !RATES.includes(c.rate) || typeof actions.setPlaybackRate !== 'function'
               : typeof actions.selectModifier !== 'function');
         };
         const values = () => { const c = read(); return [c.kind, modifierTitle(c),
-          c.kind === 'one-handed' ? c.hand : c.kind === 'lane-changes' ? c.lane : c.kind === 'playback-speed' ? c.rate : c.selected,
+          c.kind === 'one-handed' ? c.hand : c.kind === 'lane-changes' ? c.lane : c.kind === 'playback-speed' ? c.rate : c.kind === 'early-spawn' ? c.spawn : c.selected,
           c.kind === 'lane-changes' ? c.locked : null,
           ...(c.kind === 'lane-changes' ? LANES.map(option => c.options?.find(supplied => supplied.value === option.value)?.disabled) : [])]; };
         const make = (x, y, W, H, viewport) => {
@@ -638,6 +642,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               if (at >= 0) invoke(actions.setOneHanded, c.id, HANDS[(at + 1) % HANDS.length].value, p, input);
             } else if (c.kind === 'lane-changes') {
               invoke(actions.setLane, c.id, nextLane(c), p, input);
+            } else if (c.kind === 'early-spawn') {
+              const at = SPAWNS.indexOf(c.spawn);
+              if (at >= 0) invoke(actions.setEarlySpawn, c.id, SPAWNS[(at + 1) % SPAWNS.length], p, input);
             } else if (c.kind === 'playback-speed') {
               const at = RATES.indexOf(c.rate);
               if (at >= 0) invoke(actions.setPlaybackRate, c.id, RATES[(at + 1) % RATES.length], p, input);
@@ -655,6 +662,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             const c = read();
             const value = c.kind === 'one-handed' ? HANDS.find(v => v.value === c.hand)?.label ?? '—'
               : c.kind === 'lane-changes' ? LANES.find(v => v.value === c.lane)?.label ?? '—'
+              : c.kind === 'early-spawn' ? (SPAWNS.includes(c.spawn) ? spawnLabel(c.spawn) : '—')
               : c.kind === 'playback-speed' ? (RATES.includes(c.rate) ? `${c.rate}×` : '—') : null;
             text(g, modifierTitle(c), W / 2, H * .37, { size: TEXT_MIN, align: 'center', max: W - 18 });
             if (value) text(g, value, W / 2, H * .81, { size: TEXT_MIN, color: palette.highlight, align: 'center', max: W - 16 });

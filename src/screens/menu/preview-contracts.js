@@ -21,7 +21,8 @@
  * @typedef {'off'|'90'|'360'} PreviewLane
  * @typedef {Readonly<{value:PreviewLane,disabled:boolean}>} PreviewLaneOption
  * @typedef {PreviewChoice & Readonly<{
- * kind?:'video'|'one-handed'|'lane-changes'|'obstacles'|'no-bombs'|'knee-strikes'|'playback-speed',
+ * kind?:'video'|'one-handed'|'lane-changes'|'obstacles'|'no-bombs'|'knee-strikes'|'playback-speed'|'early-spawn',
+ * spawn?:'off'|'half'|'full'|null,
  * hand?:'off'|'left'|'right'|null,rate?:1|1.25|0.75|null,
  * lane?:PreviewLane|null,options?:ReadonlyArray<PreviewLaneOption>,scoreLine?:string
  * }>} PreviewModifier
@@ -169,6 +170,7 @@
  * selectModifier?:(id:string,part:object,input:unknown)=>void,
  * setOneHanded?:(id:string,value:'off'|'left'|'right',part:object,input:unknown)=>void,
  * setLane?:(id:string,value:PreviewLane,part:object,input:unknown)=>void,
+ * setEarlySpawn?:(id:string,value:'off'|'half'|'full',part:object,input:unknown)=>void,
  * setPlaybackRate?:(id:string,value:1|1.25|0.75,part:object,input:unknown)=>void,
  * setChoice?:(value:PreviewDifficulty,provider:PreviewCharts,part:object,input:unknown)=>void,
  * setUseTheme?:(enabled:boolean,part:object,input:unknown)=>void,

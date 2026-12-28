@@ -6245,6 +6245,39 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   } edge.update(known);
                   const before = edge.parts.slice(), textures = before.map(q => q.tex), alternate = field === 'hand' || field === 'lane' ? 'off' : 1; valueFacts = freezeHome({ ...known, modifiers: known.modifiers.map(c => c.id === id ? { ...c, [field]: alternate } : c) }); edge.update(valueFacts); assert.ok(before.every((q, i) => edge.parts[i] === q)); assert.deepEqual(before.filter((q, i) => q.tex !== textures[i]).map(q => q.name), [(edge.parts.find(q => q.name === `${p.name}-copy`) ?? p).name], 'Only changed value paint is uploaded');
                 }
+                // Replace the speed row in place to compare the two selectors in the same slot.
+                const id = choices[5][1], speed = get(`preview-mod-${id}`);
+                const size = [speed.w, speed.h];
+                actions.setEarlySpawn = (...args) => calls.push(['setEarlySpawn', ...args]);
+                const publish = (spawn, scoreLine) => edge.update(freezeHome({ ...valueFacts,
+                  modifiers: valueFacts.modifiers.map(c => c.id === id
+                    ? { ...c, kind: 'early-spawn', spawn, reason: `Distance ${spawn}`, scoreLine } : c) }));
+                publish('off', '×1.00'); settle();
+                const spawnPart = get(`preview-mod-${id}`);
+                assert.deepEqual([spawnPart.w, spawnPart.h], size);
+                for (let steps = 0; !wholeTarget(spawnPart); steps++) {
+                  const down = get('preview-workout-down'); assert.ok(!down.disabled && steps < 160); tap(down); settle();
+                }
+                for (const t of menu.hands.targets) t.hover = false;
+                spawnPart.show = spawnPart.want = 1;
+                spawnPart.target.hover = spawnPart.target.live = true;
+                for (const [spawn, label, score, next] of [['off', 'Off', '×1.00', 'half'], ['half', 'Half', '×0.95', 'full'], ['full', 'Full', '×0.90', 'off']]) {
+                  publish(spawn, score);
+                  assert.equal(get(`preview-mod-${id}`), spawnPart);
+                  const ink = painted(spawnPart).text;
+                  assert.deepEqual(ink.map(t => t.value), ['Early Spawn', label]);
+                  assert.equal(ink[1].x, spawnPart.w / 2);
+                  api.updateV2Common(scoped, .1);
+                  const tooltip = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing);
+                  assert.ok(!tooltip.hidden);
+                  assert.equal(painted(tooltip).text.map(t => t.value).join(' '), `Distance ${spawn} ${score}`);
+                  tap(spawnPart);
+                  assert.deepEqual(calls.at(-1), ['setEarlySpawn', id, next, spawnPart, 'ray']);
+                }
+                spawnPart.target.hover = false;
+                publish(null, ''); assert.ok(spawnPart.disabled);
+                delete actions.setEarlySpawn;
+                publish('off', '×1.00'); assert.ok(spawnPart.disabled);
               } catch (error) { console.error('Preview25 FIRST native state', JSON.stringify({ profile, model: valueFacts, parts: edge.parts.filter(p => p.name.startsWith('preview-mod')).map(p => ({ name: p.name, rect: [p.x - p.w / 2, p.y - p.h / 2, p.w, p.h], viewport: p.scrollViewports, hidden: p.hidden, disabled: p.disabled, show: p.show, want: p.want, targetDisabled: p.target?.disabled })) })); throw error; }
             }
             edge.remove(); edge.remove(); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
