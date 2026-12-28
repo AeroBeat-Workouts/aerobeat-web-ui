@@ -756,3 +756,25 @@ Dec 27, 10:44 PM ET: offline Home UI final `f961e0c24` (phone Retrying… dimmin
 Dec 27, 10:45 PM ET: new ticket `aerobeat-web-assembly-e7ixq` (P2, 35d5): Derrick says phone portrait gameplay is a small band near the horizon, the bottom ~30% is unused, and the runway doesn't join the floor (VR is fine). Coder 2fd4202a: confirm the cause (width-fit FOV; flat ignores the theme floor join; fixed 1.30 m endpoint/scale), then add `?portraitCam=` variants (current/fill/low/high) on `phone/e7ixq-portrait-cam`, with the floor join fixed in the variants. Portrait only, desktop/landscape/VR identical. Phone captures plus a side-by-side sheet go to bb75 for Derrick.
 
 Dec 27, 10:51 PM ET: bb75 says Derrick already approved the "No Internet Connection" panel for a real build. 0g89n now covers the production UI: branch `phone/0g89n-no-internet-ui` from offline Home f961e0c (worker 360d051a). Contract `failed`/`retrying`/`retry` sent to 9d8e for the game side. Screenshots go to bb75 before install. e7ixq: first coder failed (context compaction); read-only diagnosis worker 3ec74fa5 running, then variants.
+
+Dec 27, 11:14 PM ET: 0g89n production UI c2e18e4 (phone Retrying… dimming fix and a non-Premium regression test on 2e0d56f) handed to 9d8e; 18 raw screenshots in `phone-proof-driver/0g89n/prod/` (phone, desktop, VR × search, search-retrying, search-empty, library, library-popular-results, stations). bb75 accepted it as the dm68u pin without a new Derrick gate. The between-retry validator failure also fails on Latest UI 6522241; it was fixed on UI main by 82e4582, so it isn't from this work.
+
+Dec 27, 11:42 PM ET: Latest UI moved to b3d93ff (input chooser). Rebased by merge: offline Home b7a9231c, "No Internet Connection" panel 3967ac64; validator passes on both; sent to 9d8e. dm68u installed and passed via 9d8e at 1:06 AM ET.
+
+Dec 27, 11:46 PM ET: e7ixq comparison build 3bbbce58 (`?portraitCam=current|fill|tight|low|high`). Sheets and HUD bounds in `phone-proof-driver/e7ixq/hud/`. Playfield share at 412×810 goes from 30% (today) to 37% with fill, 39% with tight and 34% with low; high is 24% and clips the HUD. The floor join was split out as `aerobeat-web-assembly-l1saf` (phone portrait only, approved by bb75).
+
+Dec 28, 12:29 AM ET, Derrick: "Publish these options as playable options from the same latest game release using a url parameter change so I can try them in the morning". The release is `phone/e7ixq-latest` 44a283e2e (l1saf 29dfe5f0b plus the camera-only parameter and the "Cam: name" label). The join is on by default in portrait (bb75 confirmed at 12:32 AM ET). Local strict parity against Latest showed 0 changed pixels outside a Latest-vs-Latest noise mask for landscape and desktop, both with no parameter and with fill; IWER was raw 0. Fresh review GO WITH CAVEATS; bb75 GO at 1:58 AM ET. 81cf installed it as 60cdac34e (UI9_VwIf) at 2:05 AM ET.
+
+Dec 28, 2:53 AM ET: e7ixq installed checks PASS.
+- Phone portrait on UI9_VwIf: default, current, fill, tight, low and high, each with the correct label, camera and FOV and the same floor join (`phone-proof-driver/e7ixq-installed/sheet-412x810.png`).
+- On Dul1DTeP (4e91748): bogus value, fill recheck, landscape with and without the parameter (identical, no label, no join) and XR with and without fill (identical, 0 px changed) (`phone-proof-driver/e7ixq-installed/chip-Dul1DTeP/`).
+- Links are live at https://www.aerobeat-workouts.com/review/portrait-cam/ (via 1916).
+- l1saf is closed. e7ixq stays open until Derrick picks a camera; the chosen camera then becomes the default as a separate change.
+
+Dec 28, 2:46 AM ET: `aerobeat-web-assembly-ch4dw` (found by 9d8e). On the phone webcam path, a T-pose wrist hovering the menu backdrop closed the menu after about 0.6 s. Fix: UI f6727ee, the backdrop ignores tracked-webcam dwell; merged onto Latest UI b7842863 as fef4afd8.
+- Local A/B: the menu stayed open 24/24 checks with the fix; without it, it closed both times.
+- Installed on Latest 4e91748e3 (Dul1DTeP): the probe passes 24/24 (`phone-proof-driver/ch4dw/installed-Dul1DTeP/run.log`). Closed.
+
+Rules from bb75 tonight: no browsers on Pico; on Chip, at most 5 minutes per lock hold, load under 8 (under 5 for timing work).
+
+Resume point: 0g89n needs one more installed check from me as the UI owner, after the Daily at 10:30 AM ET. Use 9d8e's lists-live probe, copied to `chip:/mnt/dsh-volume/p1yzv-35d5/ch4dw-probe`; adapt its setup step first, because on live Latest the setup step ends on Preview instead of Home. Attempt 2 is in `phone-proof-driver/0g89n/installed/try2/`. Open after that: e7ixq (camera pick), 28goc, hcg72.
