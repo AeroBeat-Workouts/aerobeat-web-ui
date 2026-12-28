@@ -1,5 +1,7 @@
 // @ts-check
 // Canonical Account body. Only the host owns identity, services and shared bars.
+// bfbg.34: with model.categories the body is two-panel (Categories left, wide settings right; phone uses
+// one combined centre view with a category dropdown). Without categories it is the original single panel.
 import { paintProfileCard } from './profile-card.js';
 import { part, text, rr, glyph, crown, coverRect, palette, FONT, wrapLines,
   strokeWidth, chevron, disableTarget, movingPart, scrollMotion, attachScrollTicker, modalPopup } from '../../menu-kit/index.js';
