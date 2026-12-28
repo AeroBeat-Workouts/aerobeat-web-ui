@@ -746,3 +746,5 @@ Dec 27, 9:55 PM ET:
 - zppjs live on Latest DtDfoOVU (81cf, 9:52 PM ET). Installed Chip check PASS: cvEdge=128 → 128×72, calibration ready, ~13–14 poses/s; default canvas-480, no readout (`phone-proof-driver/zppjs/installed-DtDfoOVU/`). 1916 asked to publish /review/cv-edge/.
 - Derrick 9:54 PM ET: the error panel is a single large "No Internet Connection" line with Retry below, no heading or subtext, everywhere (0g89n panel and Home unavailable). Both UI workers updating.
 - Offline Home contract question to 9d8e: the gap special case collides with real Home errors; proposed 9d8e sends feed status 'loading' during the device check instead.
+
+Dec 27, 9:57 PM ET: zppjs closed. Review page live at https://www.aerobeat-workouts.com/review/cv-edge/index.html (via 1916), sent to bb75 for Derrick. Offline Home final UI commit in progress: no downloads Retry, "No Internet Connection" + Retry for unavailable (`v2-offline-message`, `v2-retry`), gap special case dropped since 9d8e (`offline-home` 06c6a106a) now sends feed 'loading' during the device check. 3k0qk-35d5 deleted.
