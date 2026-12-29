@@ -837,3 +837,16 @@ Dec 29, 9:37 AM ET onward: the portrait HUD follows the camera (ssyxs), and Paus
   - The installed Chip check passed 8/8: phone 412×810 and 390×844, new and old defaults, Flow and Boxing. The HUD boxes match the staged build, and there were no page errors.
   - Evidence: `phone-proof-driver/portrait-cam-r2/installed-d4sowM6X/`. Both ssyxs and a1vrh are closed, and the links went to 1916.
   - Next: cg4q6 UI for 9d8e. Commit 1, the 86277ed3 restack with an identical diff, is on local branch phone/cg4q6-hud-draws-r4 on top of ab50c9b.
+- 1:23 PM ET: new items from Derrick's VR workout, assigned by bb75.
+  - icydw, Workout Interrupted (P1). Derrick: "Let's go with Workout Interrupted, and for webcam this would not appear if tracking is lost, just if the actual connection to the webcam is lost."
+    - The fix: the run stays in gameplay, paused, with a Workout Interrupted panel (Re-enter VR/AR, or End workout).
+    - Webcam detection and reacquisition belong to 4e22 (API `isWebcamDisconnected()`, pause reason `webcam_disconnected`).
+  - aq3a7: stance feet and turn arrows use the theme hand colours. Pixel-checked in 3 themes.
+  - Branches:
+    - game feat/icydw-interrupted, on Latest 9a7fd9661;
+    - UI feat/icydw-interrupted 3b92ae5;
+    - renderer feat/aq3a7-sign-hand-colours edd2f88.
+  - The build is on Chip's internal disk (~/aerobeat-35d5).
+  - Drivers: proof/vr-interrupt.cjs, cam-interrupt.cjs and signs.mjs.
+  - Next: dev runs on Chip slot 2 at 2:30–3:15 and 3:45–4:30 PM ET, then the combined check with 4e22 at 4:30–5:30, then review, GO and install.
+  - cg4q6 score cards moved to about 10:00 PM ET; 9d8e has been told.
