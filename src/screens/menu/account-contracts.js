@@ -10,7 +10,7 @@
  * truthful no-avatar fallback. scoreLabel is the recommended difficulty label beside the card's
  * 'Recommended difficulty' line, including any host age restriction copy.
  * @typedef {Readonly<{lifetimeWorkoutMinutes:number|null,completedWorkouts:number|null,estimatedCalories:number|null,recommendedDifficulty:string|null,favoriteMode:string|null,currentStreakDays?:number|null,bestStreakDays?:number|null,weeklyMinutes:ReadonlyArray<number|null>|null,trendsLocked:boolean,trendsUnavailable?:boolean,disabled:boolean}>} AccountProgress
- * bfbg.36 "Your progress": four Home-style stat tiles and a weekly workout-time bar chart.
+ * bfbg.36 "Your progress": Home-style stat tiles (five, seven with streaks; bfbg.47) and a weekly workout-time bar chart.
  * lifetimeWorkoutMinutes: lifetime workout minutes (GET /v1/me progress.lifetimeWorkoutMinutes), shown as TIME "4h:29m".
  * completedWorkouts: completed workouts (GET /v1/me/achievements completedWorkouts), shown as WORKOUTS.
  * estimatedCalories: estimated lifetime kcal, shown as EST. CALORIES; the server total when known, else the host's best estimate.

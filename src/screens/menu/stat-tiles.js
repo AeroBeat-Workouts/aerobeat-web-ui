@@ -31,16 +31,6 @@ export function statValueSize(widthOf, label, maxW, preferred, min) {
 }
 
 /**
- * Paint one stat tile into a w×h box at the current origin.
- * @param {CanvasRenderingContext2D} g
- * @param {number} w @param {number} h
- * @param {{TEXT_MIN:number,H2:number}} m Active menu metrics.
- * @param {string} label Upper-case label, e.g. 'TIME'.
- * @param {number|string|null|undefined} value Raw value or a host label; unknown paints '—'.
- * @param {{format?:(n:number)=>string,widthOf?:(label:string,size:number)=>number}} [options]
- *   widthOf measures bold text (defaults to measuring on g).
- */
-/**
  * A tile label as one line, or two balanced lines when it is wider than maxW (bfbg.47
  * 'RECOMMENDED DIFFICULTY' on a phone). Short labels such as Home's stay on one line.
  * @param {(label:string,size:number)=>number} widthOf
@@ -56,6 +46,16 @@ export function statLabelLines(widthOf, label, maxW, size) {
   return best;
 }
 
+/**
+ * Paint one stat tile into a w×h box at the current origin.
+ * @param {CanvasRenderingContext2D} g
+ * @param {number} w @param {number} h
+ * @param {{TEXT_MIN:number,H2:number}} m Active menu metrics.
+ * @param {string} label Upper-case label, e.g. 'TIME'.
+ * @param {number|string|null|undefined} value Raw value or a host label; unknown paints '—'.
+ * @param {{format?:(n:number)=>string,widthOf?:(label:string,size:number)=>number}} [options]
+ *   widthOf measures bold text (defaults to measuring on g).
+ */
 export function paintStatTile(g, w, h, m, label, value, { format = compactStat, widthOf } = {}) {
   const max = w - 12, display = statDisplay(value, format);
   const measure = widthOf ?? ((s, size) => { const font = g.font; g.font = `700 ${size}px ${FONT}`; const width = g.measureText(s).width; g.font = font; return width; });
