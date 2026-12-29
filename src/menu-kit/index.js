@@ -9,6 +9,7 @@ export { BRAND_TYPOGRAPHY, BRAND_LOGO_URL, BRAND_PROVIDER_LOGO_URL, BRAND_FONT_U
 export { setTheme, themeList, themeWorlds } from './themes.js';
 export * from './kit.js';
 export { createTextEntry, drawTextSelection, textCaret, textEntryOpen } from './text-entry.js';
+export { paintTextField } from './text-field.js';
 export { questKeyboard } from './quest-keyboard.js';
 export { TOKEN_SETS, palette, setPalette, fillPanel, COVER_SCRIM } from './palette.js';
 export * from './v2-common.js';
