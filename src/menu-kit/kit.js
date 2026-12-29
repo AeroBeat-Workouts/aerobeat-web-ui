@@ -721,8 +721,8 @@ void main() {
       uVideo: o.videoTexture, uFrameSize: it.plateSize, uInset: 0, uContentRadius: VIDEO_PANEL.contentRadius, uSink: 1,
     } }) : texMat(o.sparkle, o.sweep);
     it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
-    // A merged HUD face draws after its glass, where the separate ink plate drew.
-    partRender(it, plate, ctx.quad, it.plateMat, o.corner || o.hudInk ? order + 2 : order);
+    // A merged HUD face draws before its glass, where the backing drew.
+    partRender(it, plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
     if (o.hudInk) { it.hudMat = material('hud-face', HUD_FACE, { params: { uSink: 1, uBackAlpha: 1, uHasCover: 0 } }); it.mats.push(it.hudMat); }
     plate.setLocalScale(plateW, plateH, 1); it.plate = plate;
     if (o.kind === 'panel' || o.kind === 'pill') {
