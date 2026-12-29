@@ -7,6 +7,8 @@ Derrick via bb75, 8:36 PM ET: implement directly on Latest. Next: select Upload 
 2. Check draft and music tests and run real desktop, portrait phone and emulated VR journeys. Capture initial field, focused caret, input and dismissal. No upload or save. Compare unaffected layout against baseline. Tracker keys desktop, phone, iwer and latest under owner above. No change to existing gates.
 3. Fresh artifact review, bb75 GO and installer handoff. Verify both Latest surfaces, account 3 read-only on assigned slot, sign out. Document results and affected instructions, push both branches and close.
 
-QA helper 62603fa5-5b6e-4620-852d-1445e041139e verified running: adapt the prior desktop, touch and IWER driver without submission. Parent runs and verifies it.
+QA helper 62603fa5-5b6e-4620-852d-1445e041139e verified running: adapt the prior desktop, touch and IWER driver without submission. Runner returned, syntax checked, staged on Chip. Parent runs and verifies it.
+
+Diagnostic: UI 0f42464 passes 8 draft tests. `validate-menu-kit-api.js:4349` fails “desktop shows the task list and Uploads together”. Its mock discards all uploads and checks the removed create-upload button as the rotation marker. This cannot distinguish rotation loss from the intended removal. No prior fixes. Supply one history item, assert it persists without a launcher through both rotations, and rerun the same validator. The validator passed after this change. Real category-to-form behavior remains a browser check. 4e22 confirmed no pending rights patch to stack; both live.upload and library openUpload are preserved.
 
 References: Assembly verification standard and release process, Search in menu/search.js, prior Create 9n43. Assembly plan of same name covers host edits.
