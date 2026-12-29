@@ -1,6 +1,6 @@
 // @ts-check
 // Reusable Home-v2 controls, built entirely from the owning kit's native parts.
-import { FONT, T, rr, glyph } from './kit.js';
+import { FONT, T, rr, glyph, wrapLines } from './kit.js';
 import { palette, fillPanel } from './palette.js';
 import { TEXT_MIN, BODY, menuMetrics, strokeWidth } from './metrics.js';
 const metricsFor = kit => kit.metrics ?? menuMetrics(kit.menu);
@@ -24,21 +24,23 @@ function plate(kit, options) {
   sync(it, options.disabled);
   return it;
 }
-function rowPaint(g, W, H, { label, icon, selected, primary, labelSize = BODY }, metrics) {
-  rr(g, 0, 0, W, H, 16); g.fillStyle = primary ? palette.cta : palette.rowFill; g.fill();
+function rowPaint(g, W, H, { label, icon, selected, primary, danger, labelSize = BODY }, metrics) {
+  rr(g, 0, 0, W, H, 16); g.fillStyle = primary ? palette.cta : danger ? palette.error : palette.rowFill; g.fill();
   if (selected) { const line = strokeWidth(3, metrics); rr(g, line / 2, line / 2, W - line, H - line, 13); g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke(); }
-  const ink = primary ? palette.ctaText : selected ? palette.highlight : palette.text;
+  const ink = primary ? palette.ctaText : danger ? palette.panelFill : selected ? palette.highlight : palette.text;
   const size = fontSize(labelSize, metrics), left = icon ? 76 : PAD;
   if (icon) glyph(g, icon, 38, H / 2, 11, ink);
-  T(g, label, left, H / 2 + size * .36, { size, max: W - left - PAD, color: selected && !primary ? palette.highlightText : ink });
+  T(g, label, left, H / 2 + size * .36, { size, max: W - left - PAD, color: selected && !primary && !danger ? palette.highlightText : ink });
 }
 
 /** Native modal rows. x/y are the panel centre; w includes 24px padding.
  * keepTargets contains native target IDs (for example, the footer's More anchor).
  * Selection closes/restores input before calling onSelect(key). No backdrop or input loop.
+ * message (optional) is wrapped body copy above the rows, as in a confirmation; a row with
+ * danger: true paints in the error colour (a destructive choice such as Remove).
  */
 export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
-  rows = [], selected, labelSize, frontFacing = false, keepTargets = [], columns = 1, onSelect, onClose } = {}) {
+  rows = [], selected, labelSize, frontFacing = false, keepTargets = [], columns = 1, message = null, onSelect, onClose } = {}) {
   const { kit, menu = kit.menu } = ctx;
   const metrics = metricsFor(kit), { TARGET_MIN, TARGET_GAP } = metrics;
   labelSize ??= metrics.H3;
@@ -53,13 +55,18 @@ export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
   }
   const width = Math.max(TARGET_MIN + PAD * 2, w);
   const lines = Math.ceil(rows.length / columns), cell = (width - PAD * 2 - (columns - 1) * TARGET_GAP) / columns;
-  const h = PAD * 2 + lines * TARGET_MIN + Math.max(0, lines - 1) * TARGET_GAP;
+  const copy = message ? wrapLines(document.createElement('canvas').getContext('2d'), message, width - PAD * 2, { size: metrics.BODY, weight: 400 }) : [];
+  const copyH = copy.length ? copy.length * metrics.BODY * 1.32 + PAD : 0;
+  const h = PAD * 2 + copyH + lines * TARGET_MIN + Math.max(0, lines - 1) * TARGET_GAP;
   let open = true;
   const panel = kit.add({ kind: 'panel', name, x, y, w: width, h, depth: 1.3, order: 480, overlay: true, frontFacing,
-    draw: (g, W, H) => fillPanel(g, W, H) });
+    draw: (g, W, H) => {
+      fillPanel(g, W, H);
+      copy.forEach((line, i) => T(g, line, PAD, PAD + metrics.BODY * .95 + i * metrics.BODY * 1.32, { size: metrics.BODY, weight: 400, color: palette.text, max: W - PAD * 2 }));
+    } });
   const parts = [panel, ...rows.map((row, i) => plate(kit, {
     name: row.name ?? `${name}-${row.key}`, x: x + (i % columns - (columns - 1) / 2) * (cell + TARGET_GAP),
-    y: y - h / 2 + PAD + TARGET_MIN / 2 + Math.floor(i / columns) * (TARGET_MIN + TARGET_GAP),
+    y: y - h / 2 + PAD + copyH + TARGET_MIN / 2 + Math.floor(i / columns) * (TARGET_MIN + TARGET_GAP),
     w: cell, h: TARGET_MIN, depth: 1.25, order: 490, panel, overlay: true, locked: row.locked, disabled: row.disabled,
     draw: (g, W, H) => rowPaint(g, W, H, { ...row, selected: row.key === selected, labelSize }, metrics),
     onSelect: (part, input) => { if (!open) return; close(); onSelect?.(row.key, part, input); },

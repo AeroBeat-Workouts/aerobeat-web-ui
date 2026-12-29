@@ -35,6 +35,9 @@ export { createInfoScreen } from './info.js';
 /** @typedef {import('./account-privacy-contracts.js').AccountPrivacyModel} AccountPrivacyModel */
 /** @typedef {import('./account-privacy-contracts.js').AccountPrivacyActions} AccountPrivacyActions */
 export { createAccountScreen } from './account.js';
+/** @typedef {import('./workout-history-contracts.js').HistoryModel} HistoryModel */
+/** @typedef {import('./workout-history-contracts.js').HistoryActions} HistoryActions */
+export { createWorkoutHistoryScreen, HISTORY_DELETE_TEXT } from './workout-history.js';
 export { createAccountPrivacyScreen } from './account-privacy.js';
 /** @typedef {import('./friends-contracts.js').FriendsModel} FriendsModel */
 /** @typedef {import('./friends-contracts.js').FriendsActions} FriendsActions */
