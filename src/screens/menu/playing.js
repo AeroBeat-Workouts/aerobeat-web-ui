@@ -257,7 +257,7 @@ function buildPlaying(kit, menu, model, actions) {
     // same distance from the top. hudScale grows them from their outer top corners.
     function placePortrait() {
       const aspect = globalThis.innerWidth / globalThis.innerHeight;
-      if (!(aspect > 0)) return;
+      if (!(Number.isFinite(aspect) && aspect > 0)) return;
       const rim = PANEL_FRAME_OUTSET, viewH = Math.max(L.height, L.width / aspect), viewW = viewH * aspect;
       const k = PORTRAIT_CARD * viewW / (w + 2 * rim) * hudScale(), g = PORTRAIT_GAP * viewW;
       const outer = 800 - viewW / 2 + g, outerRight = 800 + viewW / 2 - g, frameTop = 500 - viewH / 2 + g;
