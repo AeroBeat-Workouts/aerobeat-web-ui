@@ -1,6 +1,6 @@
 # Athlete profile and Account: missing screens and features (proposal)
 
-Status: **Proposal — awaiting Derrick's review.** Nothing here is approved for implementation, and no visible UI may be added without Derrick's OK.
+Status: **Proposal, partly delivered.** Items not listed under "Delivered" below still need Derrick's review, and no visible UI may be added without his OK.
 Owner: Task Lead `pico/session-a1c97aca-5cce-42c1-8dc0-ce3a2c467bdb` for Coordinator `pico/session-bb753827-0df8-4e8c-ab91-f9a08e21b1d1` (bb75).
 Requested by Derrick at 10:08 AM ET on Dec 26: "missing a few options.. Edit Username, Change Password, Subscribe To Pro, etc."
 Epic Bead: `aerobeat-web-ui-bfbg`. Every item Bead (bfbg.1–21 and bfbg.23) is open and labeled `needs-design`. bfbg.22 is the server-branch fix, labeled `fix-now`.
@@ -125,6 +125,23 @@ Left out on purpose: pausing a subscription (Peloton offers it; Stripe's portal 
 8. **Support:** which contact email and help page?
 9. **Server branch fix:** OK to merge the live delete/export server code to `main` (the finding above)?
 10. **Launch item details:** a plan/benefits screen before checkout (item 1); Stripe portal settings and renewal reminder emails, which California law requires (item 2); where Edit username lives (item 4); and who checks the Cognito console settings, since the sign-in pool is not in code (item 5).
+
+## Delivered (Dec 28–29)
+
+Each item below was asked for by Derrick, reviewed fresh, checked on Chip on desktop, phone and VR (IWER) with a test account, then installed to Latest by the Latest publisher (81cf) after the Coordinator's GO. Server changes were deployed by a647 with a rollback ZIP.
+
+| Bead | What athletes get | Installed |
+|---|---|---|
+| `bfbg.47` | Account → Profile: Recommended difficulty and Favorite mode tiles; Icon and Avatar rows moved into Profile; Weight typed as a text field. | Dec 28 |
+| `bfbg.49` | Athlete rating: never drops below Easy, ignores near-zero songs, caps how far one song can move it. | Dec 28 (server) |
+| `bfbg.50` | Workout history under Account → Profile. One row per playlist run with its songs grouped, search, filters and paging. Open goes to the playlist's Preview. A red trash can removes a run after a confirmation. Removing a run takes it out of rating, boards and the Friends summary; earned badges and themes stay, and a resent upload can't bring it back. | Server 10:37 AM ET, app 1:04 PM ET, Dec 29 (assembly 9a7fd9661, UI 11c4ba9). Installed check passed 51/51. |
+| `8ok2` | Bookmarks live on the athlete's profile on the server and follow them between devices. Each browser's existing bookmarks upload once on the first sign-in after the update. Bookmarks that seemed lost show again: playlists that rotated out of the lists, and songs saved without a version. | Server ~11:10 AM ET, display fix 11:41 AM ET, sync 1:22 PM ET, Dec 29 (assembly e2838f02c, UI 11c4ba9). Installed two-device check passed 38/38. |
+
+Lessons from the Chip checks (both were real app bugs that source tests missed):
+- A new menu screen must be in every route list in `app.js` (`sharedRoutes` too), or it is built with the old kit and fails silently. Bead `9vpw` proposes one shared list.
+- On a row that is itself a target, register its buttons first: hit testing takes the first registered target.
+
+Follow-up Beads, none blocking: `wbkh`, `juy9`, `awia`, `el45`, `z7r1`, `yx2t`, `ss6o`, `jhbj`, `44w5`, `pxbh`, `9vpw`, `z5zr`, `qfo6`, `zlx1` (test harness, owned by 4e22).
 
 ## Tasks
 
