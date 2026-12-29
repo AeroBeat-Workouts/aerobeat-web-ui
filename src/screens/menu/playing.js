@@ -306,12 +306,12 @@ function buildPlaying(kit, menu, model, actions) {
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
       const feverChanged = fever(old) !== fever(state) || pulse(old) !== pulse(state);
-      const dimChanged = vr && opacity(old.glance.panelOpacity) !== score.panel.fade;
       const progressPixel = value => Math.round((w - 48) * opacity(value));
       const tick = feverChanged || progressPixel(old.progress) !== progressPixel(state.progress) || changed(['time']);
-      if (dimChanged || feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
-      if (dimChanged || (vr && tick) || (!vr && (state.videoFrame || old.videoFrame)) || changed(['title', 'artist', 'artwork'])
-        || (old.difficulty !== state.difficulty && JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty))) song.plate.redraw();
+      // VR faces repaint only their ink; the glance dim is a material uniform.
+      if (feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw(undefined, true);
+      if ((vr && tick) || (!vr && (state.videoFrame || old.videoFrame)) || changed(['title', 'artist', 'artwork'])
+        || (old.difficulty !== state.difficulty && JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty))) song.plate.redraw(undefined, true);
       if (progress && tick) progress.redraw();
     }
     update(model);

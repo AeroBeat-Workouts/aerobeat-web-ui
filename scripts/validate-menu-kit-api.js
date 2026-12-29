@@ -3787,9 +3787,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         return saved.fillRect.apply(this, rect);
       };
       const aligns = [], alphas = []; draw.fillText = function (...args) { aligns.push(this.textAlign); alphas.push(this.globalAlpha); return saved.fillText.apply(this, args); };
+      // A merged VR face paints its backing and its ink on two canvases; skip each canvas's own scale.
+      const doc = globalThis.document, priorReset = Object.getOwnPropertyDescriptor(draw, 'reset');
+      globalThis.document = { ...doc, createElement(...args) { canvasScale = true; return doc.createElement(...args); } };
+      draw.reset = function () { canvasScale = true; return priorReset?.value?.apply(this); };
       ink.length = 0;
       try { it.redraw(); return { shapes, clips, artTransforms, text: ink.map((t, i) => ({ ...t, align: aligns[i], alpha: alphas[i], size: Number(t.font.match(/([\d.]+)px/)?.[1]), width: t.value.length * Number(t.font.match(/([\d.]+)px/)?.[1]) * .5 })) }; }
-      finally { Object.assign(draw, saved); draw.globalAlpha = priorAlpha; draw.globalCompositeOperation = priorComposite; }
+      finally {
+        Object.assign(draw, saved); draw.globalAlpha = priorAlpha; draw.globalCompositeOperation = priorComposite;
+        globalThis.document = doc; if (priorReset) Object.defineProperty(draw, 'reset', priorReset); else delete draw.reset;
+      }
     };
     const actualBadge = (p, painting, metrics) => {
       const disc = painting.shapes.find(s => s.op === 'stroke' && s.color === 'rgba(11,69,102,0.55)' && s.path.length === 1 && s.path[0].kind === 'arc'); assert.ok(disc, `${p.name}: actual white disc stroke`);
@@ -7364,17 +7371,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(images.at(-1)[0], profile === 'vr' ? model.artwork : videoFrame);
                 targeted(model, videoChanges); assert.equal(images.at(-1)[0], model.artwork);
                 identical({ ...model, glance: { ...model.glance }, feedback: { ...model.feedback }, pause: { ...model.pause }, difficulty: { ...model.difficulty, dots: [...model.difficulty.dots] } });
-                live = { ...live, score: '654' }; targeted(live, [scoreName]); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, profile === 'vr' ? [] : ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, merged ? [scoreName, songName] : []);
+                live = { ...live, score: '654' }; targeted(live, [scoreName]); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, profile === 'vr' ? [] : ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, []);
                 assert.equal(panel.fade, .4); assert.equal(songPanel.fade, .4);
                 if (merged) for (const face of [panel, songPanel]) {
+                  // The glance dim is the face material's backing alpha: no repaint, ink at full alpha.
                   const { shapes, text } = painted(face);
-                  const masks = shapes.filter(s => s.op === 'mask');
-                  assert.deepEqual(masks.map(s => [s.textCount, s.color, ...s.rect]), [[0, 'rgba(0,0,0,0.4)', 0, 0, face.w, face.h]], `${face.name}: dim the backing before ink`);
-                  const backing = s => s.op === 'fill' && s.color === api.palette.panelFill && s.path.some(p => p.kind === 'rect' && p.w === face.w && p.h === face.h);
-                  const maskIndex = shapes.indexOf(masks[0]);
-                  assert.ok(shapes.slice(0, maskIndex).some(backing), `${face.name}: paint the backing before the mask`);
-                  assert.ok(!shapes.slice(maskIndex + 1).some(backing), `${face.name}: do not repaint an opaque panel over the mask`);
+                  assert.ok(!shapes.some(s => s.op === 'mask'), `${face.name}: no canvas dim mask`);
+                  assert.ok(shapes.some(s => s.op === 'fill' && s.color === api.palette.panelFill && s.path.some(p => p.kind === 'rect' && p.w === face.w && p.h === face.h)), `${face.name}: backing painted`);
                   assert.ok(text.length && text.every(t => t.alpha === 1), `${face.name}: glance preserves full-alpha ink`);
+                  assert.ok(face.plateMat === face.hudMat && face.renders.length === 2, `${face.name}: one face draw over its frame`);
+                  assert.ok(face.hudMat.params.get('uInk') && face.hudMat.params.get('uTex') !== face.hudMat.params.get('uInk'), `${face.name}: separate backing and ink textures`);
                 }
                 assert.equal(pause.fade, .5); if (feedback) { assert.equal(feedback.fade, .2); assert.deepEqual(feedback.inner.scale, [1.1, 1.1, 1]); }
                 live = { ...live, progress: .61 }; targeted(live, [progressName]);

@@ -25,6 +25,40 @@ export { C, FONT, SOFT };
 /** The part whose canvas is being drawn (for the text-overflow check). */
 export const TEXT_BOX = DRAW_CONTEXT;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
+// One VR HUD card face in one draw: the dimmed backing (FS_TEX, or FACE inside a
+// themed rim) under its separate ink (FS_TEX, or COVER_FACE with album art).
+// Both keep their own textures and filtering and blend here exactly as the two
+// premultiplied plates did in the framebuffer, so the card looks the same.
+const HUD_FACE = `
+uniform sampler2D uTex, uInk, uCover;
+uniform float uAlpha, uBackAlpha, uFramed, uInset, uHasCover, uRadius, uArtBottom, uMaskExtension;
+uniform vec2 uFrameSize, uSize, uCrop;
+uniform vec4 uRect;
+varying vec2 vUv;
+float sd(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
+void main() {
+  vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+  vec4 b = texture2D(uTex, uv);
+  float ba = b.a * uAlpha * uBackAlpha;
+  if (uFramed > 0.5 && sd((vUv - 0.5) * uFrameSize, uFrameSize * 0.5 - uInset, 18.0 - uInset) > 0.0) ba = 0.0;
+  vec4 back = ba < 0.01 ? vec4(0.0) : vec4(b.rgb * ba, ba);
+  vec4 i = texture2D(uInk, uv);
+  vec4 face = vec4(i.rgb * i.a, i.a);
+  if (uHasCover > 0.5) {
+    vec2 p = uv * uSize;
+    vec2 local = p - uRect.xy - 0.5 * uRect.zw;
+    vec2 maskSize = uRect.zw + vec2(0.0, uMaskExtension);
+    vec2 q = abs(p - uRect.xy - 0.5 * maskSize) - 0.5 * maskSize + uRadius;
+    float edge = uRadius - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
+    float mask = smoothstep(-0.5, 0.5, edge / max(fwidth(edge), 0.01));
+    vec4 art = texture2D(uCover, local / uRect.zw * uCrop + 0.5);
+    float behind = p.y < uArtBottom ? mask * (1.0 - i.a) : 0.0;
+    face += vec4(art.rgb * art.a, art.a) * behind;
+  }
+  vec4 ink = face.a * uAlpha < 0.01 ? vec4(0.0) : face * uAlpha;
+  gl_FragColor = ink + back * (1.0 - ink.a);
+  if (gl_FragColor.a < 0.001) discard;
+}`;
 const approach = (cur, to, dt, rate = 10) => cur + (to - cur) * Math.min(1, dt * rate);
 const easeOutBack = (x) => { x = clamp01(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
@@ -490,8 +524,13 @@ void main() {
       if (!it.videoTexture) it.mats.push(it.framedPlateMat);
     }
     it.framed = framed;
-    it.plateMat = it.hasCover ? it.coverMat : framed ? it.framedPlateMat : it.nativePlateMat;
+    it.plateMat = it.hudMat ?? (it.hasCover ? it.coverMat : framed ? it.framedPlateMat : it.nativePlateMat);
     setPartMaterial(it.plate, it.plateMat);
+    if (it.hudMat) {
+      it.hudMat.setParameter('uFramed', framed ? 1 : 0);
+      it.hudMat.setParameter('uInset', framed && theme.border !== 'white-lacquer' ? 10 : 0);
+      it.hudMat.setParameter('uFrameSize', [...it.plateSize]);
+    }
     if (it.frameEntity) {
       // Seasonal paint lives on the front cap. Align it with the face, not the slab center.
       const seasonal = framed && (theme.border === 'christmas-lights' || theme.border === 'gold-sparkle');
@@ -682,7 +721,9 @@ void main() {
       uVideo: o.videoTexture, uFrameSize: it.plateSize, uInset: 0, uContentRadius: VIDEO_PANEL.contentRadius, uSink: 1,
     } }) : texMat(o.sparkle, o.sweep);
     it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
-    partRender(it, plate, ctx.quad, it.plateMat, o.corner ? order + 2 : order);
+    // A merged HUD face draws after its glass, where the separate ink plate drew.
+    partRender(it, plate, ctx.quad, it.plateMat, o.corner || o.hudInk ? order + 2 : order);
+    if (o.hudInk) { it.hudMat = material('hud-face', HUD_FACE, { params: { uSink: 1, uBackAlpha: 1, uHasCover: 0 } }); it.mats.push(it.hudMat); }
     plate.setLocalScale(plateW, plateH, 1); it.plate = plate;
     if (o.kind === 'panel' || o.kind === 'pill') {
       const pad = o.kind === 'panel' ? PANEL_FRAME_OUTSET : 6, r = o.kind === 'panel' ? 12 : Math.min((h + 2 * pad) / 2, (w + 2 * pad) / 2), hz = o.kind === 'panel' ? 12 : r;
@@ -721,7 +762,7 @@ void main() {
       it.nativePlateMat.setParameter('uTex', frames.get(key));
     };
     it.dropFrames = dropFrames;
-    it.redraw = (draw = it.draw) => {
+    it.redraw = (draw = it.draw, inkOnly = false) => {
       it.draw = draw;
       // The queue paints it later with whatever is current then.
       if (it.queued) return;
@@ -732,9 +773,13 @@ void main() {
         toggleSlots: it.toggleSlots, toggleIndex: 0, reducedMotion };
       TEXT_BOX.current = drawBox;
       if (globalThis.__mlOverflow) globalThis.__mlOverflow = globalThis.__mlOverflow.filter((r) => r.part !== (it.key ?? it.id));
-      let c;
+      let c, ink, hudCover = null;
+      // A merged HUD face keeps its dimmed backing and its ink on separate textures.
+      const backing = !(inkOnly && it.hudInk && it.tex);
+      const scale = o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3);
       try {
-        c = makeCanvas(pw, ph, (g) => {
+        if (!backing) c = it.canvas;
+        else c = makeCanvas(pw, ph, (g) => {
           const viewports = Array.isArray(it.scrollViewports) ? it.scrollViewports : it.scrollViewports ? [it.scrollViewports] : [];
           const cropped = viewports.length > 0 && !it.shaderCrop;
           if (cropped) {
@@ -750,15 +795,6 @@ void main() {
               g.fillStyle = 'rgba(0,20,35,0.28)'; g.fillRect(0, 0, pw, ph); g.restore();
             }
             if (it.framed) paintFrame(g, pw, ph, theme.border, themeTokens(palette.name)?.border);
-            if (it.hudInk) {
-              // Dim the whole backing once. The normal part.draw wrapper fills the
-              // panel, so only the raw ink callback may run after this mask.
-              if (it.fade < 1) {
-                g.save(); g.globalCompositeOperation = 'destination-in';
-                g.fillStyle = `rgba(0,0,0,${it.fade})`; g.fillRect(0, 0, pw, ph); g.restore();
-              }
-              it.hudInk(g, pw, ph, it);
-            }
             if (it.holdProgress > 0) {
               // Shared webcam fill-stroke, including noMat plates with no glass shell.
               g.save(); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, metrics());
@@ -774,7 +810,11 @@ void main() {
               g.stroke(); g.restore();
             }
           } finally { if (cropped) g.restore(); }
-        }, o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3), reuseSurface ? it.canvas : null);
+        }, scale, reuseSurface ? it.canvas : null);
+        if (it.hudInk) {
+          ink = makeCanvas(pw, ph, g => it.hudInk(g, pw, ph, it), scale, reuseSurface ? it.inkCanvas : null);
+          hudCover = drawBox.cover ?? null; drawBox.cover = null; drawBox.inkBands = null;
+        }
       } finally {
         it.toggleSlots.length = drawBox.toggleIndex;
         TEXT_BOX.current = previousBox;
@@ -784,8 +824,21 @@ void main() {
       }
       const old = it.tex;
       it.canvas = c;
-      if (reuseSurface && old?.setSource && old.width === c.width && old.height === c.height) old.setSource(c);
+      if (!backing) { /* Unchanged backing: upload only the ink below. */ }
+      else if (reuseSurface && old?.setSource && old.width === c.width && old.height === c.height) old.setSource(c);
       else it.tex = ctx.texture(c, { mips: !o.live });
+      if (ink) {
+        const prior = it.inkTex;
+        it.inkCanvas = ink;
+        if (reuseSurface && prior?.setSource && prior.width === ink.width && prior.height === ink.height) prior.setSource(ink);
+        else { it.inkTex = ctx.texture(ink, { mips: !o.live }); prior?.destroy(); }
+        const m = it.hudMat;
+        m.setParameter('uTex', it.tex); m.setParameter('uInk', it.inkTex);
+        m.setParameter('uHasCover', hudCover ? 1 : 0);
+        // The sampler always needs a texture; without art it is never read.
+        m.setParameter('uCover', hudCover?.uCover ?? it.inkTex);
+        if (hudCover) for (const key of ['uRect', 'uRadius', 'uArtBottom', 'uMaskExtension', 'uSize', 'uCrop']) m.setParameter(key, hudCover[key]);
+      }
       it.pendingPaint = null;
       // Keep the ordinary material for image fallback. Only a GPU cover needs
       // the second sampler; the host retains ownership across redraw/removal.
@@ -976,7 +1029,7 @@ void main() {
     if (!it.alive) return;
     it.alive = false; items.delete(it);
     it.toggleSlots.length = 0;
-    it.root.destroy(); it.dropFrames(); it.tex?.destroy();
+    it.root.destroy(); it.dropFrames(); it.tex?.destroy(); it.inkTex?.destroy();
     for (const m of it.mats) m.destroy();
     if (it.target) {
       if (menu.removeTarget) menu.removeTarget(it.id);
@@ -1068,7 +1121,8 @@ void main() {
       tmp.copy(it.base); it.root.setPosition(tmp.x, tmp.y + lift * it.px, tmp.z);
       const revealAlpha = clamp01(it.show * 1.4) * (it.disabled ? 0.45 : 1);
       const alpha = revealAlpha * (it.fade ?? 1);
-      for (const m of it.mats) m.setParameter('uAlpha', it.hudInk && m === it.plateMat ? revealAlpha : alpha);
+      for (const m of it.mats) m.setParameter('uAlpha', m === it.hudMat ? revealAlpha : alpha);
+      it.hudMat?.setParameter('uBackAlpha', it.fade ?? 1);
       if (it.framed) {
         it.frameMat.setParameter('uTime', frameTime);
         it.frameMat.setParameter('uEnv', env);
