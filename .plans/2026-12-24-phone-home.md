@@ -850,3 +850,21 @@ Dec 29, 9:37 AM ET onward: the portrait HUD follows the camera (ssyxs), and Paus
   - Drivers: proof/vr-interrupt.cjs, cam-interrupt.cjs and signs.mjs.
   - Next: dev runs on Chip slot 2 at 2:30–3:15 and 3:45–4:30 PM ET, then the combined check with 4e22 at 4:30–5:30, then review, GO and install.
   - cg4q6 score cards moved to about 10:00 PM ET; 9d8e has been told.
+- 2:51 PM ET: Derrick accepted portrait on installed Latest (relayed by bb75): "I tested the mobile portrait latest game with touch, and the UI and camera angles look good." ssyxs and a1vrh were already closed; the acceptance is noted on both.
+- 3:17 PM ET: icydw and aq3a7 are ready for GO (local build on Chip; VR is emulated with IWER, not a real headset).
+  - Game branches:
+    - feat/icydw-interrupted 226bd09, on Latest 9a7fd96;
+    - restacked cleanly onto review/moto29-sync as feat/icydw-on-moto29 0fcb12e;
+    - test-only combo with 4e22's webcam hook: combo/icydw-stofm be6490b.
+  - Passing checks:
+    - VR exit mid-song: Workout Interrupted, then Re-enter VR at the same position, then resume. A second exit, then End workout, results and Home, then Enter VR, Preview and a new workout.
+    - A flat Workout tap after a VR exit goes back into VR setup. This was fixed; it used to go to webcam setup.
+    - Webcam, with 4e22's hook:
+      - 8 s with nobody in view shows no panel;
+      - a camera drop shows "Waiting for camera…" and holds while unplugged;
+      - when the camera returns, the song resumes by itself;
+      - an athlete's own T-pose pause keeps its reason and does not auto-resume.
+    - Theme hand colours in a real song, in Aqua, Aero and New Year's.
+  - Fresh review: GO WITH FOLLOW-UPS. The AR-availability and stale-comment findings are fixed.
+  - Evidence: `phone-proof-driver/icydw/` (on-moto29, combo-final, cam-*, vr, signs-ingame).
+  - Next: bb75 GO, then 81cf install, then the installed check, then close. The webcam disconnect panel needs 4e22's hook (542e4945b) to land with it; without the hook, the webcam part is inert and VR still works.
