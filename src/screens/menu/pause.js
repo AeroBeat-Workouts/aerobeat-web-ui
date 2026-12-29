@@ -65,7 +65,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
   }
   function buildCountdown(value, geo) {
     const circle = kit.add({ kind: 'plate', noMat: true, name: 'resume-countdown', x: geo.x, y: geo.y,
-      w: 200, h: 200, depth: 1.7, draw(g, W, H) {
+      w: 200, h: 200, depth: 1.7, overlay: kit.metrics?.id !== 'vr', draw(g, W, H) {
         const x = W / 2, y = H / 2, r = x - 2, start = -Math.PI / 2;
         g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = palette.progressTrack; g.fill();
         g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, start, start + Math.PI * 2 * value.progress);
@@ -87,7 +87,10 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
     const m = geo.m, { TARGET_MIN: target, TEXT_MIN: min, BODY } = m;
     // Full-height Pause intersects the ocean at normal menu depth. Bring all
     // layers and hit planes forward together; the kit scales pixels by depth.
-    const bodyKit = m.phonePortrait ? { ...kit, add: spec => kit.add({ ...spec, depth: spec.depth * .75 }) } : kit;
+    // Flat Pause draws over frozen gameplay: a note near the camera must not
+    // cover it (overlay skips the depth test). VR keeps true stereo depth.
+    const flat = m.id !== 'vr', near = m.phonePortrait ? .75 : 1;
+    const bodyKit = flat ? { ...kit, add: spec => kit.add({ ...spec, overlay: true, depth: spec.depth * near }) } : kit;
     const ctx = { kit: bodyKit, menu };
     const viewport = { x: geo.x - geo.w / 2 + INNER, y: geo.top + geo.start, w: geo.w - INNER * 2, h: geo.viewportH };
     const blocked = (action, channel) => {

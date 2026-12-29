@@ -30,6 +30,9 @@ export function createPlayingScreen({ kit, menu = kit.menu }, { model, actions }
   };
 }
 
+// Phone portrait card width and outer gap, as fractions of the screen width
+// (the Latest Flow look at 412x810 before the HUD followed the camera).
+const PORTRAIT_CARD = .32, PORTRAIT_GAP = .05;
 function buildPlaying(kit, menu, model, actions) {
   let state = model, removed = false;
   const m = kit.metrics, vr = m.id === 'vr', L = kit.layout;
@@ -247,31 +250,20 @@ function buildPlaying(kit, menu, model, actions) {
     }
     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
     const hudItems = [score.panel, score.plate, song.panel, song.plate, progress, pause];
-    // Phone portrait: keep the cards' outer side gap on screen, raise them until
-    // the gap above equals it, and scale them by hudScale from their outer top
-    // corners. Solved on the live camera's screen; without one, keep the rows.
+    // Phone portrait: the host draws the HUD on the live gameplay camera's screen
+    // (Flow/Boxing pose, pitch, FOV and camTune), and the fitted layout frame fills
+    // that screen. Size and place cards in that visible frame: each card is
+    // PORTRAIT_CARD of the screen width, inset PORTRAIT_GAP from the side and the
+    // same distance from the top. hudScale grows them from their outer top corners.
     function placePortrait() {
-      const camera = kit.ctx.camera?.camera, at = kit.ctx.worldAt;
-      if (!camera?.worldToScreen || typeof at !== 'function') return;
-      const k = hudScale(), rim = PANEL_FRAME_OUTSET, d = score.panel.depth;
-      // The host may shift HUD roots by the camera's offset from the menu eye
-      // (webcam HUD lock); solve on the same shifted position.
-      const pos = kit.ctx.camera?.getPosition?.(), eye = kit.ctx.cameraPosition;
-      const shift = pos && eye ? [pos.x - eye.x, pos.y - eye.y, pos.z - eye.z] : [0, 0, 0];
-      const outer = left() - w / 2 - rim, screen = (x, y) => {
-        const p = at(x, y, d);
-        return camera.worldToScreen(shift.some(Boolean) ? p.clone().set(p.x + shift[0], p.y + shift[1], p.z + shift[2]) : p);
-      };
-      let frameTop = top - rim;
-      for (let i = 0; i < 4; i++) {
-        const here = screen(outer, frameTop), below = screen(outer, frameTop + 1);
-        const slope = below.y - below.x - (here.y - here.x);
-        if (!(Math.abs(slope) > 1e-6) || !Number.isFinite(here.x + here.y)) return;
-        frameTop -= (here.y - here.x) / slope;
-      }
+      const aspect = globalThis.innerWidth / globalThis.innerHeight;
+      if (!(aspect > 0)) return;
+      const rim = PANEL_FRAME_OUTSET, viewH = Math.max(L.height, L.width / aspect), viewW = viewH * aspect;
+      const k = PORTRAIT_CARD * viewW / (w + 2 * rim) * hudScale(), g = PORTRAIT_GAP * viewW;
+      const outer = 800 - viewW / 2 + g, outerRight = 800 + viewW / 2 - g, frameTop = 500 - viewH / 2 + g;
       portraitK = k; portraitTop = frameTop + rim * k;
       score.panel.x = score.plate.x = pause.x = outer + (rim + w / 2) * k;
-      song.panel.x = song.plate.x = progress.x = right() + w / 2 + rim - (rim + w / 2) * k;
+      song.panel.x = song.plate.x = progress.x = outerRight - (rim + w / 2) * k;
       score.panel.y = score.plate.y = portraitTop + scoreH * k / 2;
       song.panel.y = song.plate.y = portraitTop + songH * k / 2;
       progress.y = portraitTop + (bandTop + bandH / 2) * k;
@@ -311,7 +303,7 @@ function buildPlaying(kit, menu, model, actions) {
       const feverChanged = fever(old) !== fever(state) || pulse(old) !== pulse(state);
       if (feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
       if ((!vr && (state.videoFrame || old.videoFrame)) || changed(['title', 'artist', 'artwork'])
-        || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
+        || (old.difficulty !== state.difficulty && JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty))) song.plate.redraw();
       // A clock tick need not repaint the strip for subpixel movement.
       const progressPixel = value => Math.round((w - 48) * opacity(value));
       if (feverChanged || progressPixel(old.progress) !== progressPixel(state.progress) || changed(['time'])) progress.redraw();
