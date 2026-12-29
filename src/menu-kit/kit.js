@@ -434,7 +434,27 @@ void main() {
     return revealed !== it && revealed?.kind === 'panel' && items.has(revealed)
       && authoredOrder(revealed) <= authoredOrder(it) ? revealed : null;
   }
+  // Movers and reveal groups edit parts directly, outside set(). Check the live
+  // inputs to renderParent and compareParts before rebuilding the whole tree.
+  const sortedParts = [];
+  function orderUnchanged() {
+    if (sortedParts.length !== items.size) return false;
+    let i = 0;
+    for (const it of items) {
+      const last = sortedParts[i++];
+      if (last.it !== it || last.kind !== it.kind || last.order !== it.order || last.renderSequence !== it.renderSequence
+        || last.x !== it.x || last.y !== it.y || last.w !== it.w || last.h !== it.h || last.depth !== it.depth
+        || last.panel !== it.panel || last.removing !== it.removing || last.revealPanel !== it.revealPanel
+        || last.renderParent !== it.renderParent || last.rows.length !== it.renders.length) return false;
+      for (let j = 0; j < it.renders.length; j++) {
+        const row = it.renders[j], saved = last.rows[j];
+        if (saved.instance !== row.instance || saved.order !== row.order || saved.drawOrder !== row.instance.drawOrder) return false;
+      }
+    }
+    return true;
+  }
   function sortParts() {
+    if (orderUnchanged()) return;
     const children = new Map(), roots = [];
     for (const it of items) {
       const owner = renderParent(it);
@@ -454,6 +474,12 @@ void main() {
     for (const it of roots.sort(compareParts)) draw(it);
     // An invalid cyclic explicit owner must not drop meshes from the sequence.
     for (const it of [...items].sort(compareParts)) draw(it);
+    sortedParts.length = 0;
+    for (const it of items) {
+      const { kind, order, renderSequence, x, y, w, h, depth, panel, removing, revealPanel, renderParent } = it;
+      const rows = it.renders.map(({ instance, order }) => ({ instance, order, drawOrder: instance.drawOrder }));
+      sortedParts.push({ it, kind, order, renderSequence, x, y, w, h, depth, panel, removing, revealPanel, renderParent, rows });
+    }
   }
   function reskinPart(it) {
     const framed = !!(theme.active && theme.border && it.frameEntity);
@@ -510,7 +536,20 @@ void main() {
       && (panel.order ?? 150) <= (it.order ?? 160) && contains(panel, it))
       .sort((a, b) => area(a) - area(b))[0];
   }
-  function placeOnPanel(it) {
+  // Siblings share a hinge and camera basis. Only reuse it within this update:
+  // worldAt can change between frames, and movers can overwrite base and root.
+  function panelBasis(x, y, depth, px, last) {
+    if (last && last.x === x && last.y === y && last.depth === depth && last.px === px) return last;
+    const origin = ctx.worldAt(x, y, depth);
+    const right = ctx.worldAt(x + 1, y, depth), down = ctx.worldAt(x, y + 1, depth);
+    const rx = right.x - origin.x, ry = right.y - origin.y, rz = right.z - origin.z;
+    const dx = down.x - origin.x, dy = down.y - origin.y, dz = down.z - origin.z;
+    // Camera-facing normal, in design-pixel world units. Use the host's camera basis.
+    const nx = dy * rz - dz * ry, ny = dz * rx - dx * rz, nz = dx * ry - dy * rx;
+    const normalScale = px / (Math.hypot(nx, ny, nz) || 1);
+    return { x, y, depth, px, origin, rx, ry, rz, dx, dy, dz, nx, ny, nz, normalScale };
+  }
+  function placeOnPanel(it, last) {
     const vr = metrics().id === 'vr';
     const panel = vr ? panelFor(it) : null;
     if (!panel && !it.panelProjected) { panelRendering(it); return; }
@@ -522,13 +561,8 @@ void main() {
     // Bars rotate around their inward edge. Child plates share the same pivot.
     const pitch = panel && !yaw ? panel.pitchDegrees ?? 0 : 0;
     const pivotY = owner.y + Math.sign(pitch) * owner.h / 2;
-    const px = ctx.pxAt(depth), origin = ctx.worldAt(owner.x + hinge, pivotY, depth);
-    const right = ctx.worldAt(owner.x + hinge + 1, pivotY, depth), down = ctx.worldAt(owner.x + hinge, pivotY + 1, depth);
-    const rx = right.x - origin.x, ry = right.y - origin.y, rz = right.z - origin.z;
-    const dx = down.x - origin.x, dy = down.y - origin.y, dz = down.z - origin.z;
-    // Camera-facing normal, in design-pixel world units. Use the host's camera basis.
-    const nx = dy * rz - dz * ry, ny = dz * rx - dx * rz, nz = dx * ry - dy * rx;
-    const normalScale = px / (Math.hypot(nx, ny, nz) || 1);
+    const basis = panelBasis(owner.x + hinge, pivotY, depth, ctx.pxAt(depth), last);
+    const { px, origin, rx, ry, rz, dx, dy, dz, nx, ny, nz, normalScale } = basis;
     const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180;
     const x = it.x - owner.x - hinge, y = it.y - pivotY;
     const lateral = x * Math.cos(a), vertical = y * Math.cos(b);
@@ -543,6 +577,7 @@ void main() {
     // Bubble art normally sits ahead of its ball. In VR all control art shares the panel.
     it.plate.setLocalPosition(0, 0, vr ? 0 : it.kind === 'bubble' ? it.w * 0.05 : 0);
     panelRendering(it);
+    return basis;
   }
 
   // Register geometry and targets now, but let a hidden panel paint on a later update.
@@ -973,7 +1008,7 @@ void main() {
       it.show = it.want > it.show ? Math.min(it.want, it.show + step / 0.375) : Math.max(it.want, it.show - dt / 0.32);
     }
     paintQueued();
-    let painting;
+    let painting, lastBasis;
     for (const it of [...items]) {
       const owner = it.revealPanel;
       if (owner && it !== owner) it.show = it.removing && !owner.removing ? 0 : owner.show;
@@ -1018,7 +1053,7 @@ void main() {
       it.inner.setLocalScale(bump, bump, 1);
       it.flash = Math.max(0, it.flash - dt * 2.5);
       const s = it.want >= it.show ? easeOutBack(it.show) : it.show;
-      placeOnPanel(it);
+      lastBasis = placeOnPanel(it, lastBasis);
       // In XR the native target root and ink stay on the owner's plane, even while hovered.
       const lift = metrics().id === 'vr' ? 0 : (s - 1) * 90 + it.hoverAmt * 8 + it.armSm * 14;
       tmp.copy(it.base); it.root.setPosition(tmp.x, tmp.y + lift * it.px, tmp.z);
@@ -1089,6 +1124,7 @@ void main() {
       disposeCallbacks.clear();
       onPremiumNotice = undefined;
       for (const it of [...items]) destroy(it);
+      sortedParts.length = 0;
       camera.layers = camera.layers.filter(id => id !== uiLayer.id);
       layers.remove(uiLayer);
       ctx.quad.decRefCount(); // Borrowed runtime geometry is not ours to destroy.
