@@ -2208,6 +2208,42 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     // DESKTOP/MOBILE defaults remain covered by the profile, switcher and footer cases.
     api.setTheme('frutiger-aqua'); api.setPalette('dark'); kit = api.createKit(unitLayerRuntime(menu), pc, { profile: 'vr' });
     const ctx = { kit, menu }, select = part => { part.show = part.want = 1; part.target.onSelect('ray'); };
+    // cg4q6: compare shared XR projection with the same part placed first (cold basis).
+    {
+      const { worldAt } = menu.context;
+      let projections = 0;
+      const rotation = menu.context.cameraRotation = new mathPC.Quat();
+      menu.context.worldAt = (...args) => { projections++; return rotation.transformVector(worldAt(...args), new UnitVec3()); };
+      const tick = () => { projections = 0; for (const update of updates) update(.016); };
+      const panel = kit.add({ kind: 'panel', x: 300, y: 500, w: 400, h: 400 });
+      const row = kit.add({ kind: 'plate', x: 300, y: 480, w: 80, h: 80, noMat: true, order: 170 });
+      const pose = () => [row.root.position, row.root.scale, [...row.root.getWorldTransform().data]];
+      const compare = label => {
+        tick(); assert.equal(projections, 3, `${label}: one basis for both parts`);
+        const shared = pose();
+        panel.hidden = true; tick(); panel.hidden = false;
+        assert.equal(projections, 3); assert.deepEqual(pose(), shared, label);
+      };
+      const face = row.renders[0].instance;
+      let order = face.drawOrder, writes = 0;
+      Object.defineProperty(face, 'drawOrder', { get: () => order, set(value) { order = value; writes++; } });
+      compare('stationary'); assert.equal(writes, 0, 'Stable frames skip draw order writes');
+      panel.x += 10; compare('panel move');
+      row.y += 40; row.base.set(0, 0, 0); compare('scroll');
+      panel.fade = .5; row.fade = .6; compare('glance');
+      rotation.setFromEulerAngles(0, 35, 0); compare('menu yaw');
+      panel.frontFacing = true; panel.pitchDegrees = 12; panel.depth = 2; compare('pitch and depth');
+      const other = kit.add({ kind: 'panel', x: 1200, y: 500, w: 400, h: 400 });
+      const orders = (...parts) => parts.flatMap(part => part.renders.map(r => r.instance.drawOrder).sort((a, b) => a - b));
+      const sequence = orders(panel, row, other).map((_, i) => i);
+      assert.deepEqual(orders(panel, row, other), sequence, 'added panel follows first group');
+      row.panel = other; tick(); assert.deepEqual(orders(panel, other, row), sequence, 'direct reparent');
+      row.panel = null; tick(); assert.deepEqual(orders(panel, row, other), sequence, 'implicit containment');
+      row.x = 1200; tick(); assert.deepEqual(orders(panel, other, row), sequence, 'move between panels');
+      kit.remove(panel); tick(); assert.deepEqual(orders(other, row), sequence.slice(0, orders(other, row).length), 'remove closes gap');
+      kit.remove(other); kit.remove(row); tick();
+      menu.context.worldAt = worldAt; delete menu.context.cameraRotation;
+    }
     const underneath = name => kit.add({ kind: 'plate', name, x: 200, y: 200, w: 75, h: 75, noMat: true, onSelect() {} });
     const active = underneath('under-active'), disabled = underneath('under-disabled'), hidden = underneath('under-hidden');
     const removed = underneath('under-removed'), gone = underneath('under-gone'), kept = underneath('more-anchor');
