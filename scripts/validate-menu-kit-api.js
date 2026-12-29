@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import * as api from '@aerobeat/web-ui/menu-kit';
-import { createSettingsMultiplayerScreen, createAuthoringScreen, createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createAccountPrivacyScreen, createFriendsScreen, createSocialSettingsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen, STATION_IDS, stationResults, stationPreviewModel } from '@aerobeat/web-ui/screens';
+import { createSettingsMultiplayerScreen, createAuthoringScreen, createComingSoonScreen, createHomeScreen, createLibraryScreen, createSearchScreen, createPreviewScreen, createSettingsScreen, createOptionsScreen, createAccountScreen, createWorkoutHistoryScreen, HISTORY_DELETE_TEXT, createAccountPrivacyScreen, createFriendsScreen, createSocialSettingsScreen, createAudioScreen, createAchievementsScreen, createSettingsAchievementsScreen, createThemeScreen, createThemeSwapScreen, createWeeklyGoalScreen, createCountryScreen, createBirthdayScreen, createBirthdayHelloScreen, createHandleScreen, createAvatarScreen, createIconSelectorScreen, createSafetyScreen, createDataScreen, createPauseScreen, createResultsScreen, createPlayingScreen, createBetweenScreen, createCalibrationScreen, createWorkoutConfirmationScreen, createDevicePrivacyScreen, createAgeNoticeScreen, createParentEmailScreen, createParentConsentStatusScreen, createParentApprovedScreen, createChildOptionsScreen, createParentDashboardScreen, createFamilyScreen, createSetupScreen, createMusicRightsScreen, createCameraMenuControlsScreen, createCreateScreen, createRecordingsScreen, STATION_IDS, stationResults, stationPreviewModel } from '@aerobeat/web-ui/screens';
 import { radioStations } from '../fixtures/radio-stations.js';
 import { theme, themeTokens, onThemeChange } from '../src/menu-kit/themes.js';
 import { FRAME, FACE, frameMode } from '../src/menu-kit/theme-materials.js';
@@ -4601,6 +4601,104 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
     }
     console.log('Shared Account guest/supplied-ID/unknown-facts/update/disabled/staged-lifetime checks passed (source-only).');
+    // bfbg.50 Workout history: Playlist Complete-style run rows with grouped songs, older single-song
+    // rows, Open left of the red trash can, the delete confirmation, filters, search, paging and notices.
+    {
+      const filter = (label, value, ids) => ({ label, value, options: ids.map((id, i) => ({ id, label: id || 'Any', selected: !i })) });
+      const filters = { date: filter('Date', 'Any time', ['', '7d', '30d']), mode: filter('Mode', 'Any mode', ['', 'flow', 'boxing', 'mixed']),
+        input: filter('Input', 'Any input', ['', 'vr', 'webcam', 'mouse', 'touch']), grade: filter('Grade', 'Any grade', ['', 'S', 'A+', 'A']) };
+      const songs = [{ id: 's1', title: 'Opening Track', artist: 'Host Artist', grade: 'A', pointsLabel: '12,000' }, { id: 's2', title: 'Closer', artist: null, grade: 'B', pointsLabel: '9,500' }];
+      const runRow = i => ({ id: `run-${i}`, kind: 'playlist', title: `Host Run ${i}`, dateLabel: 'Dec 28', timeLabel: '24:10', caloriesLabel: '210 kcal',
+        pointsLabel: '21,500', grade: 'A', accuracy: 91.2, feverKept: i === 0, songs, openable: true, hover: { summary: '2 songs · 7 min', songs: [{ id: 's1', title: 'Opening Track', length: '3:30' }] } });
+      const songRow = { id: 'old-1', kind: 'song', title: 'Older Song', dateLabel: 'Dec 1', timeLabel: '3:12', caloriesLabel: null, pointsLabel: '8,000', grade: null, accuracy: null, feverKept: false, songs: [], openable: false };
+      const historyModel = freezeHome({ status: 'ready', query: '', filters, rows: [runRow(0), runRow(1), songRow], paging: { canNext: true, loading: false } });
+      for (const profile of ['desktop', 'mobile', 'vr']) {
+        const historyKit = api.createKit(menu, pc, { profile });
+        const xr = menu.xr.active; menu.xr.active = profile === 'vr';
+        try {
+          const calls = [], cleanups = [];
+          const actions = { requestQuery: (...args) => { calls.push(['query', args[0]]); return () => cleanups.push(1); },
+            selectFilter: (...args) => calls.push(['filter', args[0], args[1]]), loadMore: () => calls.push(['more']),
+            openPlaylist: (...args) => calls.push(['open', args[0]]), deleteRun: id => calls.push(['delete', id]), retry: () => calls.push(['retry']) };
+          const screen = createWorkoutHistoryScreen({ kit: historyKit, menu }, { model: historyModel, actions });
+          screen.reveal({ delay: 0 });
+          const all = () => [...historyKit.items].filter(p => p.alive && !p.removing);
+          const named = n => all().find(p => p.name === n);
+          const show = () => { for (const p of all()) p.show = p.want = 1; };
+          // Scroll a partly hidden part fully into view (a slow drag, no throw), as an athlete would.
+          const into = it => {
+            const v = it.scrollViewports?.[0], region = api.getScrollRegions(menu).find(r => r.owner === named('history-panel'));
+            if (!v || !region) return;
+            const below = it.y + it.h / 2 - (v.y + v.h), above = v.y - (it.y - it.h / 2);
+            const delta = below > 0 ? below + 1 : above > 0 ? -above - 1 : 0;
+            if (delta && region.beginDrag(0)) { region.dragBy(delta, 16); region.endDrag(400); }
+          };
+          const pick = n => { const it = named(n); if (it) into(it); assert.ok(it?.target && !it.target.disabled, `${profile}: ${n} is an enabled target`); it.show = it.want = 1; it.target.onSelect('ray'); };
+          show();
+          assert.ok(screen.parts.every(p => [p.x, p.y, p.w, p.h].every(Number.isFinite)), `${profile}: finite history geometry`);
+          for (const p of screen.parts.filter(p => p.target)) assert.ok(p.w >= historyKit.metrics.TARGET_MIN - .01 && p.h >= historyKit.metrics.TARGET_MIN - .01, `${profile}: ${p.name} meets TARGET_MIN`);
+          // Run rows paint the Playlist Complete award (grade letter) and points; songs group under the run.
+          ink.length = 0; const row0 = named('history-row-0'); row0.redraw();
+          let drawn = ink.map(i => i.value);
+          for (const v of ['Host Run 0', 'Dec 28 · 24:10 · 210 kcal', profile === 'mobile' ? '21,500 points' : '21,500', 'A']) assert.ok(drawn.includes(v), `${profile}: run row shows ${v}`);
+          assert.ok(ink.every(i => Number(i.font?.match(/([\d.]+)px/)?.[1] ?? 99) >= historyKit.metrics.TEXT_MIN - .01), `${profile}: history text ≥ TEXT_MIN`);
+          const folded = profile !== 'desktop';
+          assert.equal(drawn.includes('1. Opening Track'), !folded, `${profile}: songs listed inline on desktop, folded on phone/VR`);
+          if (folded) {
+            assert.ok(drawn.includes('Show 2 songs'), `${profile}: folded run offers its songs`);
+            pick('history-row-0'); show(); ink.length = 0; named('history-row-0').redraw(); drawn = ink.map(i => i.value);
+            assert.ok(drawn.includes('1. Opening Track') && drawn.includes('2. Closer') && drawn.includes('Hide 2 songs'), `${profile}: tap expands the run's songs`);
+          }
+          // Older single-song rows are plain song rows: no Open, an em dash for an unknown grade.
+          ink.length = 0; named('history-row-2').redraw(); drawn = ink.map(i => i.value);
+          assert.ok(drawn.includes('Older Song') && drawn.includes('—'), `${profile}: single-song row`);
+          assert.ok(!named('history-open-2') && named('history-delete-2'), `${profile}: song row has delete but no Open`);
+          // Open sits left of the red trash can and reaches the host with the row id.
+          const open = named('history-open-0'), trash = named('history-delete-0');
+          assert.ok(open.x < trash.x && Math.abs(open.y - trash.y) < .01, `${profile}: Open left of delete`);
+          pick('history-open-0'); assert.deepEqual(calls.at(-1), ['open', 'run-0']);
+          // Delete opens the confirmation with the approved copy; only Remove calls deleteRun.
+          pick('history-delete-0'); show();
+          assert.ok(named('history-confirm') && named('history-confirm-remove') && named('history-confirm-cancel'), `${profile}: confirmation popup`);
+          ink.length = 0; named('history-confirm').redraw();
+          assert.equal(ink.map(i => i.value).join(' '), HISTORY_DELETE_TEXT, `${profile}: confirmation copy`);
+          pick('history-confirm-cancel'); assert.ok(!calls.some(c => c[0] === 'delete'), `${profile}: Cancel removes nothing`);
+          pick('history-delete-0'); show(); pick('history-confirm-remove'); assert.deepEqual(calls.at(-1), ['delete', 'run-0']);
+          // Search field (shared text field) and filter menus.
+          pick('history-search'); assert.deepEqual(calls.at(-1), ['query', '']);
+          screen.update({ ...historyModel, query: 'clo', typing: true });
+          assert.ok(named('history-search'), `${profile}: typing keeps the field`);
+          for (const key of ['date', 'mode', 'input', 'grade']) {
+            pick(`history-filter-${key}`); show();
+            const option = all().find(p => p.name.startsWith(`history-filter-${key}-menu-`) && !p.name.endsWith('-'));
+            assert.ok(named(`history-filter-${key}-menu`), `${profile}: ${key} menu opens`);
+            const second = all().filter(p => p.name.startsWith(`history-filter-${key}-menu-`))[1];
+            second.show = second.want = 1; second.target.onSelect('ray');
+            assert.equal(calls.at(-1)[0], 'filter'); assert.equal(calls.at(-1)[1], key, `${profile}: ${key} filter reaches host`); assert.ok(option);
+          }
+          // Infinite scroll asks once for the next cursor page near the end.
+          const region = api.getScrollRegions(menu).find(r => r.owner === named('history-panel'));
+          if (region) { assert.ok(region.beginDrag(0)); region.dragBy(100000, 16); region.endDrag(400); }
+          for (const fn of updates) fn(1 / 60); for (const fn of updates) fn(1 / 60);
+          assert.equal(calls.filter(c => c[0] === 'more').length, 1, `${profile}: one loadMore per page`);
+          screen.update({ ...historyModel, rows: [...historyModel.rows, runRow(3)], paging: { canNext: false, loading: false } });
+          assert.ok(named('history-row-3'), `${profile}: appended page rows`);
+          // Honest notices: unavailable (no Retry), empty, error with Retry.
+          screen.update({ ...historyModel, status: 'unavailable', rows: [], paging: null }); show();
+          ink.length = 0; named('history-notice').redraw();
+          assert.ok(ink.some(i => i.value === 'Workout history is not available yet') && !named('history-retry'), `${profile}: unavailable state`);
+          screen.update({ ...historyModel, status: 'empty', rows: [], paging: null }); show();
+          ink.length = 0; named('history-notice').redraw(); assert.ok(ink.some(i => i.value === 'No workouts yet'), `${profile}: empty state`);
+          screen.update({ ...historyModel, status: 'error', rows: [], paging: null }); show();
+          pick('history-retry'); assert.deepEqual(calls.at(-1), ['retry'], `${profile}: error offers Retry`);
+          screen.remove(); screen.remove();
+          assert.deepEqual(all().filter(p => /^history-/.test(p.name)).map(p => p.name), [], `${profile}: removal leaves no history parts`);
+          assert.ok(cleanups.length >= 1, `${profile}: removal ends text entry`);
+        } finally { menu.xr.active = xr; historyKit.dispose(); }
+        assert.deepEqual(menu.hands.targets, [hostTarget]); assert.equal(updates.size, 0);
+      }
+      console.log('Workout history rows/grouped songs/Open/delete confirm/filters/search/paging/notices checks passed (source-only).');
+    }
     const privacyModel = freezeHome({ preferences: Array.from({ length: 9 }, (_, i) => ({ id: `host-sharing-${i}`, label: `Sharing ${i}`, value: false, disabled: false, lockLabel: null })), showBack: true });
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const privacyKit = api.createKit(menu, pc, { profile });
