@@ -34,10 +34,12 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
     const audioSize = s.channels.every(channel => widthOf(channel.label, small) <= audioLabelRoom) ? small : m.TEXT_MIN;
     const audioH = stackedAudio ? 32 + audioSize * 1.3 + m.TARGET_MIN : m.TARGET_MIN;
     // Share the remaining height across four full-width actions and Exit (the same button size when Next song is left out).
-    const actions = s.controls.nextSong ? 4 : 3;
+    // Desktop rows hold two actions; Workout Interrupted shows only its main action.
+    const shown = BUTTONS.map(([action], i) => s.controls[action] ? i : -1).filter(i => i >= 0);
+    const actions = shown.length, desktopRows = shown.length ? Math.floor(shown[shown.length - 1] / 2) + 1 : 0;
     const controlH = phone ? Math.floor((h - firstRow - audioH - INNER - 6 * m.TARGET_GAP) / 5) : m.TARGET_MIN;
     const rowPitch = phone ? controlH + m.TARGET_GAP : Math.max(100, m.TARGET_MIN + m.TARGET_GAP);
-    const audioTop = firstRow + rowPitch * (phone ? actions : 2);
+    const audioTop = firstRow + rowPitch * (phone ? actions : desktopRows);
     const exitTop = phone ? h - INNER - controlH : Math.min(550, h - INNER - m.TARGET_MIN), divider = exitTop - m.TARGET_GAP;
     const start = 25, contentEnd = audioTop + audioH;
     const scroll = contentEnd > divider, viewportH = Math.max(m.TARGET_MIN, divider - start - (scroll ? m.TARGET_MIN + m.TARGET_GAP : 0));
@@ -49,7 +51,7 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
       }
     }
     if (limit > stops[stops.length - 1]) stops.push(limit);
-    const shape = [s.playlist.id, s.song.id, Boolean(s.controls.nextSong), ...s.channels.map(channel => channel.id), ...Object.values(m),
+    const shape = [s.playlist.id, s.song.id, Boolean(s.controls.nextSong), Boolean(s.title), ...BUTTONS.map(([action]) => Boolean(s.controls[action])), ...s.channels.map(channel => channel.id), ...Object.values(m),
       L.width, L.height, c.x, c.y, c.w, c.h, c.top, c.bottom, w, h, y, songH, firstRow, rowPitch, audioH, stackedAudio, scroll, viewportH, exitTop];
     return { m, controlH, x: c.x, y, top, w, h, cellW, secondary, stackedSong, songH, firstRow, rowPitch,
       audioTop, audioH, audioSize, audioLabelRoom, stackedAudio, exitTop, divider, start, viewportH, scroll, stops, shape };
@@ -143,14 +145,15 @@ export function createPauseScreen({ kit, menu = kit.menu }, { model, actions }) 
         const left = PAD - INNER, scoreW = snapshot.score == null ? 0 : Math.min(260, W * .3, Math.ceil(widthOf(snapshot.score, m.H3)));
         const badgeW = snapshot.pausedLabel == null ? 0 : Math.min(W * .3, widthOf(snapshot.pausedLabel, min) + 32);
         const nameMax = Math.max(min, Math.min(380, W - left * 2 - scoreW - badgeW - 36));
-        const nameW = text(g, snapshot.playlist.name, left, 47, { size: m.H3, max: nameMax });
+        // Workout Interrupted (icydw) titles the panel in place of the playlist name.
+        const nameW = text(g, snapshot.title ?? snapshot.playlist.name, left, 47, { size: m.H3, max: nameMax });
         if (snapshot.pausedLabel != null) {
           const bx = left + nameW + 18;
           rr(g, bx, 15, badgeW, 42, 21); g.fillStyle = palette.cta; g.fill();
           T(g, snapshot.pausedLabel, bx + badgeW / 2, 45, { size: min, align: 'center', color: palette.ctaText, max: badgeW - 24 });
         }
         if (snapshot.score != null) text(g, snapshot.score, W - left, 47, { size: m.H3, align: 'right', max: scoreW, score: true });
-      }, () => [snapshot.playlist.name, snapshot.pausedLabel, snapshot.score]);
+      }, () => [snapshot.title, snapshot.playlist.name, snapshot.pausedLabel, snapshot.score]);
       plate('pause-song', geo.x, 95, geo.w - INNER * 2, geo.songH, (g, W, H) => {
         const s = snapshot.song, rightW = geo.stackedSong ? 0 : 230;
         rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill();
