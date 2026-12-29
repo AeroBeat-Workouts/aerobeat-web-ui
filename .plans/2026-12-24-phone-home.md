@@ -797,3 +797,15 @@ Dec 28, 9:20–9:44 PM ET: portrait camera links refresh (bb75 for Derrick, 9:21
 - On Latest CYQYgmpj (9019815b2), the default portrait camera is: Flow uses fill (height 1, pitch 0°, FOV 77.7° at 412×810); Boxing uses the desktop pose (height 2, pitch −5°). `?portraitCam=` current/fill/tight/low/high override both sports. fill only differs from the default for Boxing.
 - The links already open live Latest, so mouse and touch play needs no rebuild. Chip check on installed CYQYgmpj: all 6 views × phone touch + tall desktop mouse, plus Boxing touch, pass. Evidence: `phone-proof-driver/portrait-cam-r2/`.
 - The new page is staged in `phone-proof-driver/portrait-cam-r2/page/`. It waits on 81cf's cvDispatch integration (per 4e22, plain `cvDispatch=current|newest` links). After that: recheck on the new pin, send to 1916 for /review/portrait-cam/, and send links to bb75.
+
+Dec 28–29, 10:24 PM–12:33 AM ET: camera tuning panel (d8gfk) and portrait HUD (14c32). Both were requested by Derrick (10:24 and 10:45 PM ET).
+- `aerobeat-web-assembly-d8gfk`, closed. `?camTune=1` opens a slider panel for height, distance, pitch and FOV per sport. It also has Copy values / Download JSON, Reset, and a `?camTune=boxing-closer` preset. It works only in phone portrait.
+  - Installed on Latest 6a3b3a3fe (DXZ2dI5k). The installed Chip check passed 6/6 (`phone-proof-driver/portrait-cam-r2/tune-DXZ2dI5k/`).
+  - 1916 added both links to /review/portrait-cam/.
+- `aerobeat-web-assembly-14c32`, ready for GO (12:33 AM ET). In phone portrait, the score and song panels move up so the gap above them equals the gap at their sides.
+  - `?portraitHud=110|125|140` makes the panels bigger and shows a "HUD: …" tag. The camTune panel has a HUD slider.
+  - Code: Assembly feat/14c32-portrait-hud 346c002, which pins UI feat/14c32-portrait-hud ebf2c91.
+  - Chip check on build CM9oKR1a passed 16/16. Gaps are equal in Flow and Boxing at 412×810 and 390×844 and at every size. Landscape and desktop are unchanged (`phone-proof-driver/portrait-cam-r2/hud-CM9oKR1a/`).
+  - Review: GO WITH FOLLOW-UPS. kkry8: the unit test fixture puts the cards offscreen. v4pm1: hudScale is a number on desktop, but the UI ignores it.
+- Resume point: wait for bb75's GO. 81cf must install before 4:50 AM ET. 4e22 has Chip slot 2 from 2:45 to 4:10 AM ET. At 4:10 AM ET, run the installed HUD check (`run-hud.sh` with DIST=installed), then send the `?portraitHud` links to 1916.
+- Clean up `/mnt/dsh-volume/d8gfk-35d5` after 14c32 is installed.
