@@ -8,13 +8,16 @@
  * @typedef {Readonly<{id:string,name:string}>} PausePlaylist
  * @typedef {Readonly<{id:string,title:string,artist:string|null,artwork:import('./contracts.js').CoverArtwork|null,time:string|null,position:string|null,progress:number|null}>} PauseSong
  * @typedef {Readonly<{id:string,label:string,value:string|null,enabled:boolean,disabled:boolean,canDecrease:boolean,canIncrease:boolean}>} PauseAudioChannel
- * @typedef {Readonly<{resume:PauseControl,restartSong:PauseControl,nextSong?:PauseControl|null,recalibrate:PauseControl,exitWorkout:PauseControl}>} PauseControls
+ * @typedef {Readonly<{resume:PauseControl,restartSong:PauseControl|null,nextSong?:PauseControl|null,recalibrate:PauseControl|null,exitWorkout:PauseControl}>} PauseControls
  * @typedef {Readonly<{
- * playlist:PausePlaylist,song:PauseSong,pausedLabel:string|null,score:string|null,
+ * playlist:PausePlaylist,song:PauseSong,pausedLabel:string|null,score:string|null,title?:string|null,
  * controls:PauseControls,channels:readonly [PauseAudioChannel,PauseAudioChannel],
  * resumeCountdown?:Readonly<{label:string|null,progress:number}>,
  * busy:boolean,disabled:boolean
  * }>} PauseModel
+ *
+ * `title` replaces the playlist name in the header (Workout Interrupted). A null
+ * restartSong/nextSong/recalibrate leaves that action out without an empty row.
  *
  * `song.progress` is a supplied normalized fraction in [0,1], or null when
  * unknown. Null does not imply zero, completion or a paused/playing phase.
