@@ -65,7 +65,6 @@ export function createAuthoringScreen(context, { model, actions }) {
     }
     if (s.live && s.task !== 0 && !editingPlaylist) {
       if (!m.phonePortrait) line('title', taskLabel(s, s.task), null, { heading: true, align: 'left' });
-      if (s.task === 3) line('upload', 'Upload Songs', actions.upload);
       if (s.live.status) line('status', s.live.status, null, { align: 'left' });
       if (s.task === 4 && !s.live.canEditSongDetails) {
         line('unavailable', 'Saving song details is coming soon.', null, { align: 'left' });

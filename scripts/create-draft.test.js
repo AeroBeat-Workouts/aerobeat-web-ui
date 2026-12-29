@@ -12,7 +12,8 @@ test('live Create follows host updates and sends ordered, detached save requests
   const { model, actions } = createDraft({ ...options, catalog, playlists, live });
   actions.task(3);
   assert.deepEqual(model().samples, []);
-  actions.upload();
+  assert.deepEqual(calls, ['upload'], 'choosing the category opens the form immediately');
+  assert.equal(model().task, 3, 'Close returns to upload history');
   live.status = 'Conversion failed';
   live.uploads.push({ id: 'abc', title: 'One', state: 'failed', error: 'Timed out' });
   const failed = model().live;

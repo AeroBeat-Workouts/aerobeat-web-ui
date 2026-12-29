@@ -98,6 +98,8 @@ export function createDraft({ catalog, playlists, textEntry, cover, refresh, liv
       clearSelection();
       live?.clearStatus?.();
       task = index;
+      // Close returns to the upload history, including any failed songs to retry.
+      if (task === 3 && live) return live.upload();
       refresh();
     },
     page(page) {
@@ -197,7 +199,6 @@ export function createDraft({ catalog, playlists, textEntry, cover, refresh, liv
       if (task === 5) return mutate(() => live.deleteSong(selection.id));
       return false;
     };
-    actions.upload = () => live.upload();
     actions.retry = id => {
       if (live.uploads.some(item => item.id === id && item.state === 'failed')) return live.retry(id);
     };
