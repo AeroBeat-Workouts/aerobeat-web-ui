@@ -3,12 +3,12 @@
 // bfbg.34: with model.categories the body is two-panel (Categories left, wide settings right; phone uses
 // one combined centre view with a category dropdown). Without categories it is the original single panel.
 import { paintProfileCard } from './profile-card.js';
-import { paintStatTile, compactStat, workoutTime, wholeNumber } from './stat-tiles.js';
+import { paintStatTile, statLabelLines, compactStat, workoutTime, wholeNumber } from './stat-tiles.js';
 import { part, text, rr, glyph, crown, coverRect, palette, FONT, wrapLines,
   strokeWidth, chevron, disableTarget, movingPart, scrollMotion, attachScrollTicker, modalPopup } from '../../menu-kit/index.js';
 
 const known = value => value == null ? '—' : String(value);
-const GUEST_NOTE = 'Signing in keeps your athlete score, streak and progress, and lets you add friends.';
+const GUEST_NOTE = 'Signing in keeps your recommended difficulty, streak and progress, and lets you add friends.';
 
 /**
  * @param {{kit:object,menu?:object}} context Existing host kit/runtime.
@@ -133,20 +133,23 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       tx(g, known(a.handle), 124, 52, { size: BODY, max: W - 148 });
       tx(g, known(a.tierLabel), 124, 88, { weight: 400, color: palette.mutedText, max: W - 148 });
       tx(g, `Friend code ${known(a.friendCode)}`, PAD, 128, { weight: 400, max: W - PAD * 2 });
-      tx(g, `Athlete score ${known(a.scoreLabel)}`, PAD, 158, { max: W - PAD * 2, score: true });
+      tx(g, `Recommended difficulty ${known(a.scoreLabel)}`, PAD, 158, { max: W - PAD * 2, score: true });
     }, undefined, snapshot.account.icon ? null : 'cardFill'), () => { const a = snapshot.account; return [a.handle, a.initial, a.tierLabel, a.friendCode, a.scoreLabel, a.avatar, a.icon]; }) };
-    // bfbg.36 Your progress: four Home-style stat tiles (six with streaks), then weekly workout time.
+    // bfbg.36 Your progress: Home-style stat tiles, then weekly workout time. bfbg.47: RECOMMENDED DIFFICULTY
+    // replaces the athlete score in its place, and FAVORITE MODE comes last (a partial last row is centred).
     const days = n => `${Math.round(n)} ${Math.round(n) === 1 ? 'day' : 'days'}`;
     const BASE_TILES = [['TIME', 'lifetimeWorkoutMinutes', workoutTime], ['WORKOUTS', 'completedWorkouts', compactStat],
-      ['EST. CALORIES', 'estimatedCalories', wholeNumber], ['ATHLETE SCORE', 'athleteScore', compactStat]];
+      ['EST. CALORIES', 'estimatedCalories', wholeNumber], ['RECOMMENDED DIFFICULTY', 'recommendedDifficulty', compactStat]];
     const STREAK_TILES = [['CURRENT STREAK', 'currentStreakDays', days], ['BEST STREAK', 'bestStreakDays', days]];
+    const LAST_TILES = [['FAVORITE MODE', 'favoriteMode', compactStat]];
     // Streak tiles show only when the host supplies them (null is unknown, '—'); they stay side by side.
     const withStreaks = p => p.currentStreakDays !== undefined || p.bestStreakDays !== undefined;
-    const TILES = withStreaks(snapshot.progress) ? [...BASE_TILES, ...STREAK_TILES] : BASE_TILES;
+    const TILES = [...BASE_TILES, ...(withStreaks(snapshot.progress) ? STREAK_TILES : []), ...LAST_TILES];
     const TILE_GAP = 12, TILE_H = m.id === 'vr' ? 130 : 111, CHART_H = m.id === 'vr' ? 170 : 130;
     const tileCols = W => {
-      const need = Math.max(...TILES.map(([label]) => textWidth(label, TEXT_MIN))) + 24;
-      return (TILES.length === 6 ? [6, 3, 2] : [4, 2]).find(cols => (W - PAD * 2 - TILE_GAP * (cols - 1)) / cols >= need) ?? 2;
+      // A label may wrap to two lines (statLabelLines), so a tile needs room for its widest word pair.
+      const need = Math.max(...TILES.map(([label]) => Math.max(...statLabelLines(textWidth, label, 0, TEXT_MIN).map(line => textWidth(line, TEXT_MIN)))), textWidth('EST. CALORIES', TEXT_MIN)) + 24;
+      return (TILES.length === 7 ? [3, 2] : [4, 2]).find(cols => (W - PAD * 2 - TILE_GAP * (cols - 1)) / cols >= need) ?? 2;
     };
     const progressLayout = W => {
       const cols = tileCols(W), tilesTop = 68, tilesH = Math.ceil(TILES.length / cols) * (TILE_H + TILE_GAP) - TILE_GAP;
@@ -157,8 +160,10 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
       const it = card('account-progress', x, y, w, h, (g, W) => {
         const p = snapshot.progress, L2 = progressLayout(W), tileW = (W - PAD * 2 - TILE_GAP * (L2.cols - 1)) / L2.cols;
         tx(g, 'Your progress', PAD, 46, { size: BODY, max: W - PAD * 2 });
+        const lastRow = Math.floor((TILES.length - 1) / L2.cols), lastCount = TILES.length - lastRow * L2.cols;
         TILES.forEach(([label, field, format], i) => {
-          g.save(); g.translate(PAD + (i % L2.cols) * (tileW + TILE_GAP), L2.tilesTop + Math.floor(i / L2.cols) * (TILE_H + TILE_GAP));
+          const row = Math.floor(i / L2.cols), shift = row === lastRow ? (L2.cols - lastCount) * (tileW + TILE_GAP) / 2 : 0;
+          g.save(); g.translate(PAD + shift + (i % L2.cols) * (tileW + TILE_GAP), L2.tilesTop + row * (TILE_H + TILE_GAP));
           paintStatTile(g, tileW, TILE_H, m, label, p[field], { format, widthOf: (s, size) => textWidth(s, size) });
           g.restore();
         });

@@ -7,13 +7,16 @@
  * @typedef {Readonly<{id:string,label:string}>} AccountCategory
  * @typedef {Readonly<{handle:string|null,initial:string|null,tierLabel:string|null,friendCode:string|null,scoreLabel:string|null,avatar:object|null,icon?:{draw:Function}}>} AccountDisplay
  * avatar is an already-decoded CanvasImageSource, never a URL; initial is the
- * truthful no-avatar fallback. scoreLabel includes any host age restriction copy.
- * @typedef {Readonly<{lifetimeWorkoutMinutes:number|null,completedWorkouts:number|null,estimatedCalories:number|null,athleteScore:number|null,currentStreakDays?:number|null,bestStreakDays?:number|null,weeklyMinutes:ReadonlyArray<number|null>|null,trendsLocked:boolean,trendsUnavailable?:boolean,disabled:boolean}>} AccountProgress
+ * truthful no-avatar fallback. scoreLabel is the recommended difficulty label beside the card's
+ * 'Recommended difficulty' line, including any host age restriction copy.
+ * @typedef {Readonly<{lifetimeWorkoutMinutes:number|null,completedWorkouts:number|null,estimatedCalories:number|null,recommendedDifficulty:string|null,favoriteMode:string|null,currentStreakDays?:number|null,bestStreakDays?:number|null,weeklyMinutes:ReadonlyArray<number|null>|null,trendsLocked:boolean,trendsUnavailable?:boolean,disabled:boolean}>} AccountProgress
  * bfbg.36 "Your progress": four Home-style stat tiles and a weekly workout-time bar chart.
  * lifetimeWorkoutMinutes: lifetime workout minutes (GET /v1/me progress.lifetimeWorkoutMinutes), shown as TIME "4h:29m".
  * completedWorkouts: completed workouts (GET /v1/me/achievements completedWorkouts), shown as WORKOUTS.
  * estimatedCalories: estimated lifetime kcal, shown as EST. CALORIES; the server total when known, else the host's best estimate.
- * athleteScore: blended athlete score 0–100 (GET /v1/rating score), shown as ATHLETE SCORE.
+ * recommendedDifficulty: the chart auto difficulty starts on, exactly 'Easy', 'Medium', 'Hard', 'Expert' or 'Expert+'
+ *   (targetLevel of GET /v1/rating `blended`), shown as RECOMMENDED DIFFICULTY (bfbg.47).
+ * favoriteMode: the most-played mode over 30 days, 'Flow' or 'Boxing' (GET /v1/rating playSeconds30d), shown as FAVORITE MODE.
  * currentStreakDays/bestStreakDays: local-day streaks (GET /v1/me/stats). Omit both to hide the two streak tiles;
  * null shows an em dash. With them the card shows six tiles and the streak pair stays adjacent.
  * weeklyMinutes: workout minutes per week, oldest first, ending with the current week (GET /v1/me/stats for every

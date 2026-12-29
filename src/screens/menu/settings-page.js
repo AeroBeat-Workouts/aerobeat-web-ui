@@ -9,6 +9,7 @@
 // shrinks below the tokens. Tab and page live in nav params (`nkTab`, `nkPage`), so refreshes keep them.
 // Buttons keep the item fields tools/e2e.mjs reads: label, sub (reason), icon, accent and disabled.
 import { FONT, T, rr, glyph, wrapLines, part, palette, isNarrow, NARROW, homeV2Chevron, strokeWidth, disableTarget } from '../../menu-kit/index.js';
+import { paintTextField } from '../../menu-kit/text-field.js';
 
 export function buildSettingsPage(ctx, spec) {
 const { TEXT_MIN, BODY, H3, H2, TARGET_MIN, TARGET_GAP, id } = ctx.kit.metrics;
@@ -49,7 +50,19 @@ function nkButtonSize({ label = '', sub, icon, size }) {
 /** A selectable kit plate (>= 75×75) with the legacy pill fields: label, sub (reason), icon, accent
  * (selected/CTA) and disabled. Width/height default to the natural size. The label steps down toward
  * TEXT_MIN only when a forced width is narrower; disabled keeps legible muted ink. */
-function nkButton(kit, { name, x, y, w, h, label, sub, icon, accent = false, disabled = false, size, onSelect, depth = 1.69, ...extra }) {
+function nkButton(kit, { name, x, y, w, h, label, sub, icon, accent = false, disabled = false, size, onSelect, depth = 1.69, field, ...extra }) {
+  // A `field` choice ({value, placeholder, focused, suffix}) is a text input: it paints the shared
+  // Search field face instead of a button, so typed values never read as buttons (Derrick Dec 28).
+  if (field) {
+    const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w: Math.max(TARGET_MIN, w ?? TARGET_MIN), h: Math.max(TARGET_MIN, h ?? TARGET_MIN), depth, label, disabled, field, ...extra,
+      draw: (g, W, H, item) => {
+        item.fade = item.disabled ? 1 / 0.45 : 1;
+        const f = value(item.field) ?? {};
+        paintTextField(g, W, H, item, { value: f.value, placeholder: f.placeholder, focused: f.focused, suffix: f.suffix, size: BODY, metrics: kit.metrics });
+      },
+      onSelect: onSelect ? (...a) => { if (!it.disabled) onSelect(...a); } : undefined });
+    return it;
+  }
   const natural = nkButtonSize({ label, sub, icon, size });
   w = Math.max(TARGET_MIN, w ?? natural.w); h = Math.max(TARGET_MIN, h ?? natural.h);
   const it = kit.add({ kind: 'plate', noMat: true, name, x, y, w, h, depth, label, sub, icon, accent, disabled, size, ...extra,

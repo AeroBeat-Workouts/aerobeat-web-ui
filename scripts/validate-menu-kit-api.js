@@ -4408,7 +4408,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         if (saved[2] === undefined) delete globalThis.window;
       }
     }
-    const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { lifetimeWorkoutMinutes: null, completedWorkouts: null, estimatedCalories: null, athleteScore: null, weeklyMinutes: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
+    const accountModel = freezeHome({ signedIn: true, account: { handle: 'Host athlete', initial: 'H', tierLabel: 'Host tier', friendCode: 'HOST-CODE', scoreLabel: 'Host score', avatar: null }, progress: { lifetimeWorkoutMinutes: null, completedWorkouts: null, estimatedCalories: null, recommendedDifficulty: null, favoriteMode: null, weeklyMinutes: null, trendsLocked: false, disabled: false }, rows: Array.from({ length: 7 }, (_, i) => ({ id: `host-item-${i}`, label: `Host item ${i}`, sub: 'Host detail', value: '›', disabled: false, locked: false })), signInDisabled: false, showBack: true, backDisabled: false });
     {
       const { innerWidth, innerHeight } = globalThis, xr = menu.xr.active;
       globalThis.innerWidth = 320; globalThis.innerHeight = 568; menu.xr.active = false;
@@ -4501,11 +4501,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         const paintProgress = model => { screen.update(model); ink.length = 0; progressCard.redraw(); return ink.map(item => item.value); };
         let drawn = paintProgress(accountModel);
         assert.ok(!drawn.some(v => /NaN|streak|total hours|min this week|kcal/.test(v)), `${profile}: no fabricated or retired progress lines`);
-        for (const label of ['TIME', 'WORKOUTS', 'EST. CALORIES', 'ATHLETE SCORE']) assert.ok(drawn.includes(label), `${profile}: ${label} tile`);
-        assert.equal(drawn.filter(v => v === '—').length, 5, `${profile}: four unknown tiles and an unknown chart show em dashes`);
-        const known = { ...accountModel.progress, lifetimeWorkoutMinutes: 269.2, completedWorkouts: 42, estimatedCalories: 5123.75, athleteScore: 57 };
+        // A long label may wrap to two balanced lines on narrow tiles (statLabelLines).
+        const hasLabel = (list, label) => list.includes(label) || list.some((v, i) => `${v} ${list[i + 1]}` === label);
+        for (const label of ['TIME', 'WORKOUTS', 'EST. CALORIES', 'RECOMMENDED DIFFICULTY', 'FAVORITE MODE']) assert.ok(hasLabel(drawn, label), `${profile}: ${label} tile`);
+        assert.ok(!drawn.includes('ATHLETE SCORE'), `${profile}: bfbg.47 recommended difficulty replaces the athlete score`);
+        assert.equal(drawn.filter(v => v === '—').length, 6, `${profile}: five unknown tiles and an unknown chart show em dashes`);
+        const known = { ...accountModel.progress, lifetimeWorkoutMinutes: 269.2, completedWorkouts: 42, estimatedCalories: 5123.75, recommendedDifficulty: 'Expert+', favoriteMode: 'Flow' };
         drawn = paintProgress({ ...accountModel, progress: { ...known, weeklyMinutes: [0, 0, 30, 0, 0, 0, 0, 0, 45, 0, 60, 12] } });
-        for (const value of ['4h:29m', '42', '5,124', '57', 'Weekly workout time', 'Best week 1h:00m', '11 weeks ago', 'This week']) assert.ok(drawn.includes(value), `${profile}: ${value}`);
+        for (const value of ['4h:29m', '42', '5,124', 'Expert+', 'Flow', 'Weekly workout time', 'Best week 1h:00m', '11 weeks ago', 'This week']) assert.ok(drawn.includes(value), `${profile}: ${value}`);
         // Home tile look: same label/value placement and fonts as the Home left panel (shared painter).
         { const at = label => ink.find(item => item.value === label), value = at('4h:29m'), label = at('TIME');
           assert.ok(label.font.includes(`${accountKit.metrics.TEXT_MIN}px`) && label.color === api.palette.mutedText && value.y > label.y, `${profile}: Home tile typography`); }
@@ -4515,17 +4518,18 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         assert.ok(drawn.includes('Weekly time is unavailable right now'), `${profile}: failed trends read is honest`);
         drawn = paintProgress({ ...accountModel, progress: { ...known, weeklyMinutes: null, trendsLocked: true } });
         assert.ok(drawn.includes('Pro trends') && !drawn.some(v => /Best week/.test(v)), `${profile}: free athletes keep the locked Pro crown`);
-        drawn = paintProgress({ ...accountModel, progress: { ...known, lifetimeWorkoutMinutes: -1, athleteScore: Number.NaN } });
-        assert.equal(drawn.filter(v => v === '—').length, 3, `${profile}: negative/NaN facts stay unknown`);
+        drawn = paintProgress({ ...accountModel, progress: { ...known, lifetimeWorkoutMinutes: -1, recommendedDifficulty: '', favoriteMode: null } });
+        assert.equal(drawn.filter(v => v === '—').length, 4, `${profile}: negative/NaN facts stay unknown`);
         screen.update(accountModel);
         { // /v1/me/stats streaks: two more tiles (six), only when supplied; null streaks are em dashes.
           const six = createAccountScreen({ kit: accountKit, menu }, { model: { ...accountModel, progress: { ...known, currentStreakDays: 3, bestStreakDays: null, weeklyMinutes: Array(12).fill(5) } }, actions: {} });
           const sixCard = six.parts.find(part => part.name === 'account-progress');
           ink.length = 0; sixCard.redraw(); const sixInk = ink.slice(), at = label => sixInk.find(item => item.value === label);
-          for (const value of ['CURRENT STREAK', 'BEST STREAK', '3 days', 'TIME', 'ATHLETE SCORE']) assert.ok(at(value), `${profile}: six-tile ${value}`);
+          const sixValues = sixInk.map(item => item.value), joined = label => at(label) ?? sixInk.find((item, i) => `${item.value} ${sixValues[i + 1]}` === label);
+          for (const value of ['CURRENT STREAK', 'BEST STREAK', '3 days', 'TIME', 'RECOMMENDED DIFFICULTY', 'FAVORITE MODE']) assert.ok(joined(value), `${profile}: seven-tile ${value}`);
           assert.equal(sixInk.filter(item => item.value === '—').length, 1, `${profile}: unknown best streak is an em dash`);
-          const order = ['TIME', 'WORKOUTS', 'EST. CALORIES', 'ATHLETE SCORE', 'CURRENT STREAK', 'BEST STREAK'].map(label => sixInk.indexOf(at(label)));
-          assert.ok(order.every((v, i) => !i || v > order[i - 1]), `${profile}: tiles in order, streak pair last (adjacent in every 6/3/2-column grid)`);
+          const order = ['TIME', 'WORKOUTS', 'EST. CALORIES', 'RECOMMENDED DIFFICULTY', 'CURRENT STREAK', 'BEST STREAK', 'FAVORITE MODE'].map(label => sixInk.indexOf(joined(label)));
+          assert.ok(order.every((v, i) => !i || v > order[i - 1]), `${profile}: tiles in order, streak pair adjacent, favorite mode last`);
           assert.ok(sixCard.h >= progressCard.h, `${profile}: six tiles never take less room than four`);
           { // A progress card taller than the view: the arrows reach both its top (heading) and its bottom (chart).
             six.reveal({ delay: 0 }); for (const part of six.parts) part.show = part.want = 1;
