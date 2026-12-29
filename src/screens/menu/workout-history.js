@@ -62,8 +62,8 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
     const panel = part(kit, 'history-panel', frame.x, (top + bottom) / 2, frame.w, bottom - top, g => {
       text(g, 'Workout history', PAD, PAD + TARGET_MIN / 2 + H2 * .36, { size: width('Workout history', H2) <= inner - 200 ? H2 : H3, max: inner - (actions.back ? 160 : 0) });
     }, undefined, { v2Centre: true, frontFacing: vr });
-    function button(name, label, x, y, w, select, off, { danger = false, icon = null } = {}) {
-      const it = kit.add({ kind: 'plate', noMat: true, name, label, x, y, w: Math.max(TARGET_MIN, w), h: TARGET_MIN, depth: 1.68, paintOnShow: true,
+    function button(name, label, x, y, w, select, off, { danger = false, icon = null, order } = {}) {
+      const it = kit.add({ kind: 'plate', noMat: true, name, label, x, y, w: Math.max(TARGET_MIN, w), h: TARGET_MIN, depth: 1.68, paintOnShow: true, ...(order === undefined ? {} : { order }),
         onSelect: guard(select, off), draw: (g, W, H) => {
           rr(g, 0, 0, W, H, 16); g.fillStyle = danger ? palette.error : palette.rowFill; g.fill();
           if (icon) icon(g, W / 2, H / 2, TEXT_MIN * .72, palette.panelFill);
@@ -102,7 +102,7 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
           const f = read(), lineH = TEXT_MIN * 1.15, y0 = (H - lineH * 2) / 2;
           rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = palette.rowFill; g.fill();
           text(g, f.label, 16, y0 + TEXT_MIN * .95, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: W - 48 });
-          fitText(g, f.value, 16, y0 + lineH + TEXT_MIN * .95, { size: TEXT_MIN, max: W - 48 });
+          fitText(g, f.value, 16, y0 + lineH + TEXT_MIN * .95, { size: TEXT_MIN, max: W - 48, color: palette.text });
           const u = TEXT_MIN * .4; g.save(); g.translate(W - 22, H / 2); g.rotate(Math.PI / 2); glyph(g, 'next', 0, 0, u, palette.text); g.restore();
         } });
       it.panel = panel; gate(it, off); bind(it, () => [read().label, read().value, read().disabled]);
@@ -143,6 +143,22 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
       const right = strip ? P : actionsW + P * 2;
       // Phone: points join the text block (no right column), so the facts keep their width.
       const pointsW = strip ? 0 : Math.max(BODY * 4.5, width(row.pointsLabel ?? '—', BODY) + 8);
+      // Pointer and ray hit testing take the first registered target that contains the point, and the
+      // row (fold / hover card) covers its own buttons: register Open and the trash can first, draw them over the row.
+      // Open (Preview) left of the red trash can; desktop/VR at the right of the facts, phone on the strip.
+      const ay = strip ? headH + TARGET_MIN / 2 : headH / 2, trashX = inner / 2 - P - TARGET_MIN / 2, openX = trashX - TARGET_MIN / 2 - gap - openW / 2;
+      const buttons = [];
+      if (row.openable && actions.openPlaylist) buttons.push({ dx: openX, dy: ay, it: button(`history-open-${index}`, 'Open', 0, 0, openW,
+        (p, input) => actions.openPlaylist?.(row.id, p, input), () => !actions.openPlaylist, { order: 152 }) });
+      const trash = button(`history-delete-${index}`, 'Remove workout', 0, 0, TARGET_MIN, p => {
+        if (popup?.isOpen()) popup.close();
+        popup = modalPopup(ctx, { name: 'history-confirm', x: frame.x, y: (top + bottom) / 2, w: Math.min(inner, phone ? inner : 640), frontFacing: vr,
+          message: HISTORY_DELETE_TEXT, labelSize: BODY, keepTargets: [], columns: 2,
+          rows: [{ key: 'cancel', label: 'Cancel' }, { key: 'remove', label: 'Remove', danger: true }],
+          onSelect: key => { if (key === 'remove' && !dead && !removed) actions.deleteRun?.(row.id); }, onClose: () => { popup = null; } });
+      }, () => Boolean(row.deleteDisabled) || !actions.deleteRun, { danger: true, icon: trashGlyph, order: 152 });
+      hoverTip(kit, trash, 'Remove workout', { width: 260, height: TARGET_MIN });
+      buttons.push({ dx: trashX, dy: ay, it: trash });
       const it = kit.add({ kind: 'plate', noMat: true, name: `history-row-${index}`, x: frame.x, y: view.y + h / 2, w: inner, h, depth: 1.72, paintOnShow: true,
         onSelect: guard(() => { if (playlist && fold && row.songs.length) { expanded.has(row.id) ? expanded.delete(row.id) : expanded.add(row.id); install(snapshot); } }),
         draw: (g, W) => {
@@ -161,7 +177,7 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
           const more = playlist && fold && row.songs.length ? `${open ? 'Hide' : 'Show'} ${row.songs.length} ${row.songs.length === 1 ? 'song' : 'songs'}` : null;
           const lines = 1 + (facts ? 1 : 0) + (more && !strip ? 1 : 0) + (strip ? 1 : 0), blockH = BODY * 1.2 + (lines - 1) * TEXT_MIN * 1.35;
           let ty = (headH - blockH) / 2 + BODY * .95;
-          fitText(g, row.title, textX, ty, { size: BODY, max: room });
+          fitText(g, row.title, textX, ty, { size: BODY, max: room, color: palette.text });
           ty += BODY * .25 + TEXT_MIN * 1.1;
           if (facts) { text(g, facts, textX, ty, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: room }); ty += TEXT_MIN * 1.35; }
           if (more && !strip) text(g, more, textX, ty, { size: TEXT_MIN, color: palette.highlightText ?? palette.highlight, max: room });
@@ -189,20 +205,7 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
       // A row is a target to fold its songs (phone/VR) or to show its playlist hover card.
       it.panel = panel; it.historyRowId = row.id; gate(it, () => !((playlist && fold && row.songs.length) || (playlist && row.hover)));
       if (playlist && row.hover) { it.readPlaylist = () => ({ name: row.title, hover: row.hover }); it.hoverPanel = panel; hoverCards.add(it); }
-      // Open (Preview) left of the red trash can; desktop/VR at the right of the facts, phone on the strip.
-      const ay = strip ? headH + TARGET_MIN / 2 : headH / 2, trashX = inner / 2 - P - TARGET_MIN / 2, openX = trashX - TARGET_MIN / 2 - gap - openW / 2;
-      const buttons = [{ it, dx: 0, dy: h / 2 }];
-      if (row.openable && actions.openPlaylist) buttons.push({ dx: openX, dy: ay, it: button(`history-open-${index}`, 'Open', 0, 0, openW,
-        (p, input) => actions.openPlaylist?.(row.id, p, input), () => !actions.openPlaylist) });
-      const trash = button(`history-delete-${index}`, 'Remove workout', 0, 0, TARGET_MIN, p => {
-        if (popup?.isOpen()) popup.close();
-        popup = modalPopup(ctx, { name: 'history-confirm', x: frame.x, y: (top + bottom) / 2, w: Math.min(inner, phone ? inner : 640), frontFacing: vr,
-          message: HISTORY_DELETE_TEXT, labelSize: BODY, keepTargets: [], columns: 2,
-          rows: [{ key: 'cancel', label: 'Cancel' }, { key: 'remove', label: 'Remove', danger: true }],
-          onSelect: key => { if (key === 'remove' && !dead && !removed) actions.deleteRun?.(row.id); }, onClose: () => { popup = null; } });
-      }, () => Boolean(row.deleteDisabled) || !actions.deleteRun, { danger: true, icon: trashGlyph });
-      hoverTip(kit, trash, 'Remove workout', { width: 260, height: TARGET_MIN });
-      buttons.push({ dx: trashX, dy: ay, it: trash });
+      buttons.unshift({ it, dx: 0, dy: h / 2 });
       items.push({ h, parts: buttons });
     });
     // A failed next page keeps its cursor: one full-width Retry asks for it again.
