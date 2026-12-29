@@ -205,6 +205,11 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
       buttons.push({ dx: trashX, dy: ay, it: trash });
       items.push({ h, parts: buttons });
     });
+    // A failed next page keeps its cursor: one full-width Retry asks for it again.
+    if (s.rows.length && s.paging?.failed && !s.paging.loading) {
+      const it = button('history-more-retry', "Couldn't load more · Retry", 0, 0, inner, () => actions.loadMore?.(), () => !actions.loadMore);
+      items.push({ h: TARGET_MIN, parts: [{ it, dx: 0, dy: TARGET_MIN / 2 }] });
+    }
     if (s.rows.length && s.paging?.loading) {
       const it = kit.add({ kind: 'plate', noMat: true, name: 'history-more', x: frame.x, y: view.y, w: inner, h: lineH * 2, depth: 1.72, paintOnShow: true,
         draw: (g, W, H) => text(g, 'Loading more…', W / 2, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, weight: 400, align: 'center', color: palette.mutedText, max: W }) });
@@ -243,7 +248,7 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
       const now = performance.now();
       hover?.tick(lastHoverAt === null ? 0 : (now - lastHoverAt) / 1000); lastHoverAt = now;
       const page = s.paging;
-      if (!removed && !busy() && page?.canNext && !page.loading && actions.loadMore && s.rows.length > requestedAt && position >= limit - view.h * .75) {
+      if (!removed && !busy() && page?.canNext && !page.loading && !page.failed && actions.loadMore && s.rows.length > requestedAt && position >= limit - view.h * .75) {
         requestedAt = s.rows.length; actions.loadMore();
       }
     };
@@ -266,7 +271,7 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
       } };
   }
   // Typing and filter labels repaint in place; any change to rows, status or frame rebuilds.
-  const shape = v => JSON.stringify([kit.metrics.id, kit.layout.width, kit.layout.height, v.status, v.title, v.detail, Boolean(v.paging?.loading && v.rows.length),
+  const shape = v => JSON.stringify([kit.metrics.id, kit.layout.width, kit.layout.height, v.status, v.title, v.detail, Boolean(v.paging?.loading && v.rows.length), Boolean(v.paging?.failed),
     FILTERS.map(key => v.filters[key].options.map(o => [o.id, o.label, o.selected, o.disabled])),
     v.rows.map(({ hover, ...row }) => row), [...expanded]]);
   let built;
@@ -282,8 +287,10 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
     reveal(options) { if (!removed) { revealed = true; revealOptions = options; current.reveal(options); } },
     update(next) {
       if (removed) return;
-      // A new search or filter starts a fresh list at the top.
-      if (next.rows.length < snapshot.rows.length || next.rows[0]?.id !== snapshot.rows[0]?.id) { offset = 0; requestedAt = -1; }
+      // A new search or filter passes through a non-ready state and starts at the top. A removed row
+      // keeps the scroll position; the next page may be asked for again once the list is shorter.
+      if (next.status !== 'ready') { offset = 0; requestedAt = -1; }
+      else if (next.rows.length < snapshot.rows.length) requestedAt = Math.min(requestedAt, next.rows.length - 1);
       for (const id of [...expanded]) if (!next.rows.some(row => row.id === id)) expanded.delete(id);
       if (shape(next) !== built) install(next);
       else { snapshot = next; current.update(next); }

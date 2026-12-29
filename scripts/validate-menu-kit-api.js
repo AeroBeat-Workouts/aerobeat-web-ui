@@ -4635,6 +4635,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           };
           const pick = n => { const it = named(n); if (it) into(it); assert.ok(it?.target && !it.target.disabled, `${profile}: ${n} is an enabled target`); it.show = it.want = 1; it.target.onSelect('ray'); };
           show();
+          const restTop = named('history-row-0').y - named('history-row-0').h / 2;
           assert.ok(screen.parts.every(p => [p.x, p.y, p.w, p.h].every(Number.isFinite)), `${profile}: finite history geometry`);
           for (const p of screen.parts.filter(p => p.target)) assert.ok(p.w >= historyKit.metrics.TARGET_MIN - .01 && p.h >= historyKit.metrics.TARGET_MIN - .01, `${profile}: ${p.name} meets TARGET_MIN`);
           // Run rows paint the Playlist Complete award (grade letter) and points; songs group under the run.
@@ -4683,6 +4684,21 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.equal(calls.filter(c => c[0] === 'more').length, 1, `${profile}: one loadMore per page`);
           screen.update({ ...historyModel, rows: [...historyModel.rows, runRow(3)], paging: { canNext: false, loading: false } });
           assert.ok(named('history-row-3'), `${profile}: appended page rows`);
+          // A failed next page keeps its cursor and ends the list in a Retry that asks for it again.
+          const failedModel = { ...historyModel, rows: [...historyModel.rows, runRow(3)], paging: { canNext: true, loading: false, failed: true } };
+          screen.update(failedModel); show();
+          const moreCalls = calls.filter(c => c[0] === 'more').length;
+          for (const fn of updates) fn(1 / 60);
+          assert.equal(calls.filter(c => c[0] === 'more').length, moreCalls, `${profile}: a failed page is not retried on its own`);
+          ink.length = 0; named('history-more-retry')?.redraw();
+          assert.ok(ink.some(i => i.value === "Couldn't load more · Retry"), `${profile}: failed page offers Retry`);
+          pick('history-more-retry'); assert.deepEqual(calls.at(-1), ['more'], `${profile}: Retry asks for the next page`);
+          // A removed row drops in place: a scrolled list stays scrolled instead of jumping to the top.
+          const rowTop = () => { const r = named('history-row-0'); return r.y - r.h / 2; };
+          const scrolledTop = rowTop();
+          screen.update({ ...failedModel, rows: failedModel.rows.filter(r => r.id !== 'run-1'), paging: { canNext: false, loading: false } });
+          assert.ok(!all().some(p => p.historyRowId === 'run-1') && all().some(p => p.historyRowId === 'run-3'), `${profile}: removed row drops in place`);
+          if (scrolledTop < restTop - 1) assert.ok(rowTop() < restTop - 1, `${profile}: removal keeps the scroll position`);
           // Honest notices: unavailable (no Retry), empty, error with Retry.
           screen.update({ ...historyModel, status: 'unavailable', rows: [], paging: null }); show();
           ink.length = 0; named('history-notice').redraw();
