@@ -807,5 +807,5 @@ Dec 28–29, 10:24 PM–12:33 AM ET: camera tuning panel (d8gfk) and portrait HU
   - Code: Assembly feat/14c32-portrait-hud 346c002, which pins UI feat/14c32-portrait-hud ebf2c91.
   - Chip check on build CM9oKR1a passed 16/16. Gaps are equal in Flow and Boxing at 412×810 and 390×844 and at every size. Landscape and desktop are unchanged (`phone-proof-driver/portrait-cam-r2/hud-CM9oKR1a/`).
   - Review: GO WITH FOLLOW-UPS. kkry8: the unit test fixture puts the cards offscreen. v4pm1: hudScale is a number on desktop, but the UI ignores it.
-- Resume point: wait for bb75's GO. 81cf must install before 4:50 AM ET. 4e22 has Chip slot 2 from 2:45 to 4:10 AM ET. At 4:10 AM ET, run the installed HUD check (`run-hud.sh` with DIST=installed), then send the `?portraitHud` links to 1916.
-- Clean up `/mnt/dsh-volume/d8gfk-35d5` after 14c32 is installed.
+- Installed: 81cf installed 14c32 on Latest 31b8e2e68 (CsbG4KRA) at 12:46 AM ET. The staged check (15/15) and the installed Chip check (15/15) pass with gaps identical to the reviewed build (`phone-proof-driver/portrait-cam-r2/hud-installed-CsbG4KRA/`). 14c32 is closed. The `?portraitHud` links were sent to 1916 for /review/portrait-cam/.
+- Open: follow-ups kkry8 and v4pm1 (minor), 55q5o, 28goc and hcg72 (unassigned). No active work.
