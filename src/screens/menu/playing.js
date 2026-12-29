@@ -146,7 +146,8 @@ function buildPlaying(kit, menu, model, actions) {
     else lines.forEach((line, i) => text(g, line, W / 2, y - (lines.length - 1 - i) * pitch, m.TEXT_MIN, width, palette.text));
     text(g, state.artist, W / 2, y + meta * 1.25, meta, width);
     const track = y + meta * 1.25 + 23;
-    placeProgress(track);
+    if (vr) drawProgress(g, W, track);
+    else placeProgress(track);
     const row = track + 2.4 * meta + 28, label = state.difficulty?.label;
     const dots = (state.difficulty?.dots ?? []).filter(active => active != null);
     const span = dots.length ? 20 + (dots.length - 1) * 29 : 0;
@@ -162,7 +163,7 @@ function buildPlaying(kit, menu, model, actions) {
       g.lineWidth = strokeWidth(2, m); g.strokeStyle = palette.disabled; g.stroke();
     });
   }
-  // Progress bar and clock tick ~5x/s. They live on a small overlay plate so a
+  // Outside VR the progress bar and clock live on a small overlay plate so a
   // tick uploads a narrow strip, not the whole cover card. The band starts on
   // an 8-unit grid so its texels (and mips) line up with the card's.
   const clock = vr ? 46 : meta, bandH = 8 * Math.ceil((48 + meta + 31 + clock * .4 + 8) / 8);
@@ -175,9 +176,8 @@ function buildPlaying(kit, menu, model, actions) {
     progress.base.copy(kit.ctx.worldAt(progress.x, progress.y, progress.depth));
     progress.redraw();
   }
-  function drawProgress(g, W) {
-    if (trackY == null) return;
-    const width = W - 48, track = trackY - bandTop;
+  function drawProgress(g, W, track) {
+    const width = W - 48;
     const fill = width * opacity(state.progress);
     const intensity = fever(state);
     g.save();
@@ -200,14 +200,19 @@ function buildPlaying(kit, menu, model, actions) {
   try {
     function group(name, key, x, h, draw, z = 20) {
       const y = top + h / 2;
-      const panel = part(kit, name, x, y, w, h, undefined, undefined, { depth: depth(x, y, z), frontFacing: true });
+      const panel = part(kit, name, x, y, w, h, undefined, undefined, {
+        depth: depth(x, y, z), frontFacing: true,
+        ...(vr && { hudPlate: true, hudInk: draw, fade: opacity(state.glance.panelOpacity) })
+      });
+      if (vr) return { panel, plate: panel };
       const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, hudPlate: true });
       return { panel, plate };
     }
     const score = group('hud-panel', 'hud-score', left(), scoreH, drawScore);
     // At 20 m the flat song card crosses the water at Level. Keep world depth for hands.
     const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong, vr ? 20 : 12);
-    progress = part(kit, 'hud-song-progress', right(), top + bandTop + bandH / 2, w, bandH, drawProgress, undefined,
+    if (!vr) progress = part(kit, 'hud-song-progress', right(), top + bandTop + bandH / 2, w, bandH,
+      (g, W) => { if (trackY != null) drawProgress(g, W, trackY - bandTop); }, undefined,
       { kind: 'plate', noMat: true, panel: song.panel, depth: song.panel.depth, hudPlate: true });
     const pause = part(kit, 'hud-pause', left(), top + scoreH + gap + pauseH / 2, w, pauseH, (g, W, H) => {
       if (vr) {
@@ -224,23 +229,22 @@ function buildPlaying(kit, menu, model, actions) {
       if (removed || !it.alive || it.removing || it.hidden || it.disabled || blocked()) return;
       actions.pause?.(state.playlistId, state.songId, it, input);
     }, { depth: vr ? score.panel.depth : 1.55, panel: vr ? score.panel : undefined, frontFacing: true, label: state.pause.label });
-    const feedbackY = () => !vr ? 400 : state.mode === 'boxing' ? 750 : 600;
+    // VR hit words belong to the renderer. Only flat screens need feedback plates.
+    const feedbackY = 400;
     // A supplied pair is authoritative: an expired side must not revive the single grade.
     const grade = (snapshot, side) => {
-      if (vr) return snapshot.feedback;
       const f = snapshot.feedbackBySide ? snapshot.feedbackBySide[side] : snapshot.feedback;
       return f?.side === side ? f : null;
     };
-    const words = (vr ? ['left'] : ['left', 'right']).map(side => {
+    const words = (vr ? [] : ['left', 'right']).map(side => {
       const key = side === 'left' ? 'hud-feedback' : 'hud-feedback-right';
-      const feedback = part(kit, key, 800, feedbackY(), 420, 130, (g, W, H) => drawWord(g, W, H, side),
-        undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY(), 14), order: 21, hudPlate: true, panel: false });
+      const feedback = part(kit, key, 800, feedbackY, 420, 130, (g, W, H) => drawWord(g, W, H, side),
+        undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY, 14), order: 21, hudPlate: true, panel: false });
       return { side, feedback };
     });
     function rainbowWord(snapshot, f) { return f?.label && f.label !== 'Miss' ? fever(snapshot) : 0; }
     function drawWord(g, W, H, side) {
-      // In VR the renderer owns the hit words, including their animation.
-      const f = grade(state, side); if (vr || !f?.label) return;
+      const f = grade(state, side); if (!f?.label) return;
       g.save(); g.font = `800 84px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       const intensity = rainbowWord(state, f), span = intensity && g.measureText(f.label).width;
       const color = f.tone === 'muted' ? palette.mutedText : f.tone === 'text' ? palette.text : palette.highlight;
@@ -249,7 +253,7 @@ function buildPlaying(kit, menu, model, actions) {
       feverText(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, intensity, span, 800);
     }
     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
-    const hudItems = [score.panel, score.plate, song.panel, song.plate, progress, pause];
+    const hudItems = vr ? [score.panel, song.panel, pause] : [score.panel, score.plate, song.panel, song.plate, progress, pause];
     // Phone portrait: the host draws the HUD on the live gameplay camera's screen
     // (Flow/Boxing pose, pitch, FOV and camTune), and the fitted layout frame fills
     // that screen. Size and place cards in that visible frame: each card is
@@ -276,23 +280,24 @@ function buildPlaying(kit, menu, model, actions) {
       if (removed) return;
       const old = state; state = next;
       field = next.playfield ?? defaultField;
-      score.panel.x = score.plate.x = pause.x = left(); song.panel.x = song.plate.x = progress.x = right();
+      score.panel.x = score.plate.x = pause.x = left(); song.panel.x = song.plate.x = right();
+      if (progress) progress.x = song.panel.x;
       if (portrait) placePortrait();
       score.panel.fade = song.panel.fade = opacity(state.glance.panelOpacity); pause.fade = opacity(state.glance.pauseOpacity);
       disableTarget(menu, pause, Boolean(blocked())); pause.label = state.pause.label;
       for (const { side, feedback } of words) {
         const f = grade(state, side), previous = grade(old, side);
-        const show = !vr && f?.visible === true && f.label && Number.isFinite(f.scale) && f.scale > 0;
+        const show = f?.visible === true && f.label && Number.isFinite(f.scale) && f.scale > 0;
         // Reserve half the word plus outline and gutter inside the lane edge.
-        feedback.x = (vr ? f?.side : side) === 'left' ? field.left + 145 : field.right - 145;
-        feedback.y = feedbackY();
+        feedback.x = side === 'left' ? field.left + 145 : field.right - 145;
+        feedback.y = feedbackY;
         feedback.depth = depth(feedback.x, feedback.y, 14);
         feedback.base.copy(kit.ctx.worldAt(feedback.x, feedback.y, feedback.depth));
         feedback.hidden = !show; feedback.fade = show ? opacity(f.opacity) : 0;
         feedback.inner.setLocalScale(show ? f.scale : 1, show ? f.scale : 1, 1);
-        feedback.feedbackLabel = vr ? '' : f?.label ?? '';
-        if (!vr && (previous?.label !== f?.label || previous?.tone !== f?.tone
-          || rainbowWord(old, previous) !== rainbowWord(state, f))) feedback.redraw();
+        feedback.feedbackLabel = f?.label ?? '';
+        if (previous?.label !== f?.label || previous?.tone !== f?.tone
+          || rainbowWord(old, previous) !== rainbowWord(state, f)) feedback.redraw();
       }
       for (const item of hudItems) {
         item.base.copy(kit.ctx.worldAt(item.x, item.y, item.depth));
@@ -301,12 +306,13 @@ function buildPlaying(kit, menu, model, actions) {
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
       const feverChanged = fever(old) !== fever(state) || pulse(old) !== pulse(state);
-      if (feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
-      if ((!vr && (state.videoFrame || old.videoFrame)) || changed(['title', 'artist', 'artwork'])
-        || (old.difficulty !== state.difficulty && JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty))) song.plate.redraw();
-      // A clock tick need not repaint the strip for subpixel movement.
+      const dimChanged = vr && opacity(old.glance.panelOpacity) !== score.panel.fade;
       const progressPixel = value => Math.round((w - 48) * opacity(value));
-      if (feverChanged || progressPixel(old.progress) !== progressPixel(state.progress) || changed(['time'])) progress.redraw();
+      const tick = feverChanged || progressPixel(old.progress) !== progressPixel(state.progress) || changed(['time']);
+      if (dimChanged || feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
+      if (dimChanged || (vr && tick) || (!vr && (state.videoFrame || old.videoFrame)) || changed(['title', 'artist', 'artwork'])
+        || (old.difficulty !== state.difficulty && JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty))) song.plate.redraw();
+      if (progress && tick) progress.redraw();
     }
     update(model);
     return { profile: m.id, hasMedia, parts, update, reveal(options) { if (!removed) kit.reveal(parts, options); }, remove };

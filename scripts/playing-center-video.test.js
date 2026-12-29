@@ -21,7 +21,7 @@ function playing(id = 'vr', phonePortrait = id === 'mobile') {
 test('only phone portrait changes the baseline HUD coordinates', () => {
   function positions(id, portrait) {
     const { find } = playing(id, portrait);
-    return ['hud-score', 'hud-song', 'hud-pause'].map(name => [find(name).x, find(name).y]);
+    return ['hud-panel', 'hud-song-panel', 'hud-pause'].map(name => [find(name).x, find(name).y]);
   }
   const flat = [[202, 216], [1398, 351], [202, 444]];
   const vr = [[132, 216], [1468, 436], [132, 444]];
@@ -64,11 +64,11 @@ for (const [W, H] of [[412, 810], [390, 844]]) test(`phone portrait cards at ${W
 test('desktop and VR ignore hudScale and the live camera', () => {
   for (const id of ['desktop', 'vr']) {
     const { screen, model, ctx, find } = playing(id);
-    const before = ['hud-score', 'hud-song', 'hud-pause'].map(n => [find(n).x, find(n).y]);
+    const before = ['hud-panel', 'hud-song-panel', 'hud-pause'].map(n => [find(n).x, find(n).y]);
     ctx.camera = portraitCamera(); ctx.worldAt = (x, y) => ({ x, y });
     screen.update({ ...model, hudScale: 1.4 });
-    assert.deepEqual(['hud-score', 'hud-song', 'hud-pause'].map(n => [find(n).x, find(n).y]), before);
-    assert.equal(find('hud-score').hudScale, undefined);
+    assert.deepEqual(['hud-panel', 'hud-song-panel', 'hud-pause'].map(n => [find(n).x, find(n).y]), before);
+    assert.equal(find('hud-panel').hudScale, undefined);
   }
 });
 
@@ -83,7 +83,7 @@ test('portrait moves both cards and pause higher and toward centre', () => {
 
 test('VR ignores video updates while the native cards follow HUD yaw', () => {
   const { screen, model, ctx, find } = playing();
-  const cards = [find('hud-score'), find('hud-song')];
+  const cards = [find('hud-panel'), find('hud-song-panel')];
   for (const card of cards) card.redraw = () => assert.fail('video must not redraw VR cards');
   const videoFrame = {
     readyState: 4, videoWidth: 1920, videoHeight: 1080,
@@ -95,14 +95,29 @@ test('VR ignores video updates while the native cards follow HUD yaw', () => {
     screen.update({ ...model, videoFrame: yaw ? videoFrame : null });
     assert.equal(find('hud-center-video'), undefined);
     for (const card of cards) {
-      assert.equal(card.panel.y - card.panel.h / 2, 60);
+      assert.equal(card.y - card.h / 2, 60);
       assert.deepEqual(card.base.position, ctx.worldAt(card.x, card.y, card.depth));
     }
   }
 });
 
-test('song progress repaints only the small strip, by visible distance', () => {
+test('VR repaints the song face once per visible tick or combined change', () => {
   const { screen, model, find } = playing();
+  assert.deepEqual(screen.parts.map(it => it.name), ['hud-panel', 'hud-song-panel', 'hud-pause']);
+  let draws = 0;
+  find('hud-song-panel').redraw = () => draws++;
+  screen.update({ ...model, progress: .001 });
+  assert.equal(draws, 0);
+  screen.update({ ...model, progress: 1 / 432 });
+  assert.equal(draws, 1);
+  screen.update({ ...model, progress: 1 / 432, time: '0:01' });
+  assert.equal(draws, 2);
+  screen.update({ ...model, progress: .5, time: '0:02', title: 'New' });
+  assert.equal(draws, 3);
+});
+
+test('desktop song progress repaints only the small strip, by visible distance', () => {
+  const { screen, model, find } = playing('desktop');
   let draws = 0, cards = 0;
   find('hud-song-progress').redraw = () => { draws++; };
   find('hud-song').redraw = () => { cards++; };

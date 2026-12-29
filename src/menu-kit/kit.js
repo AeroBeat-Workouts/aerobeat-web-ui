@@ -750,6 +750,15 @@ void main() {
               g.fillStyle = 'rgba(0,20,35,0.28)'; g.fillRect(0, 0, pw, ph); g.restore();
             }
             if (it.framed) paintFrame(g, pw, ph, theme.border, themeTokens(palette.name)?.border);
+            if (it.hudInk) {
+              // Dim the whole backing once. The normal part.draw wrapper fills the
+              // panel, so only the raw ink callback may run after this mask.
+              if (it.fade < 1) {
+                g.save(); g.globalCompositeOperation = 'destination-in';
+                g.fillStyle = `rgba(0,0,0,${it.fade})`; g.fillRect(0, 0, pw, ph); g.restore();
+              }
+              it.hudInk(g, pw, ph, it);
+            }
             if (it.holdProgress > 0) {
               // Shared webcam fill-stroke, including noMat plates with no glass shell.
               g.save(); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, metrics());
@@ -1057,8 +1066,9 @@ void main() {
       // In XR the native target root and ink stay on the owner's plane, even while hovered.
       const lift = metrics().id === 'vr' ? 0 : (s - 1) * 90 + it.hoverAmt * 8 + it.armSm * 14;
       tmp.copy(it.base); it.root.setPosition(tmp.x, tmp.y + lift * it.px, tmp.z);
-      const alpha = clamp01(it.show * 1.4) * (it.disabled ? 0.45 : 1) * (it.fade ?? 1);
-      for (const m of it.mats) m.setParameter('uAlpha', alpha);
+      const revealAlpha = clamp01(it.show * 1.4) * (it.disabled ? 0.45 : 1);
+      const alpha = revealAlpha * (it.fade ?? 1);
+      for (const m of it.mats) m.setParameter('uAlpha', it.hudInk && m === it.plateMat ? revealAlpha : alpha);
       if (it.framed) {
         it.frameMat.setParameter('uTime', frameTime);
         it.frameMat.setParameter('uEnv', env);
