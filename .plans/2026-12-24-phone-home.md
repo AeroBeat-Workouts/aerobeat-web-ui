@@ -809,3 +809,14 @@ Dec 28–29, 10:24 PM–12:33 AM ET: camera tuning panel (d8gfk) and portrait HU
   - Review: GO WITH FOLLOW-UPS. kkry8: the unit test fixture puts the cards offscreen. v4pm1: hudScale is a number on desktop, but the UI ignores it.
 - Installed: 81cf installed 14c32 on Latest 31b8e2e68 (CsbG4KRA) at 12:46 AM ET. The staged check (15/15) and the installed Chip check (15/15) pass with gaps identical to the reviewed build (`phone-proof-driver/portrait-cam-r2/hud-installed-CsbG4KRA/`). 14c32 is closed. The `?portraitHud` links were sent to 1916 for /review/portrait-cam/.
 - Open: follow-ups kkry8 and v4pm1 (minor), 55q5o, 28goc and hcg72 (unassigned). No active work.
+
+Dec 29, 9:37 AM ET onward: the portrait HUD follows the camera (ssyxs), and Pause draws in front of notes (a1vrh). Derrick at 9:37 AM ET: "the UI system for auto setting to the viewport edges doesn't account for the camera changes such as pitch position and fov".
+- `aerobeat-web-assembly-h311o` (calibration T-pose), closed. The T-pose is intended (9gv31), and its Chip time went back to 4e22.
+- `aerobeat-web-assembly-ssyxs`, in progress.
+  - Cause: the gameplay camera moves the shared menu camera (height, distance, pitch, FOV), but the phone HUD was still placed for the menu camera. Only the camera's position offset was corrected.
+  - Fix: in phone portrait the Playing HUD now uses the same full camera framing as Pause (game `frameToCamera` in `src/integration/webcam-hud.js`, shared with `home-kit.js`). The UI places the cards in that fixed screen frame: 32% of the screen width each, with a 5% side gap and the same gap on top (UI `playing.js`). Desktop and VR are unchanged.
+  - New portrait defaults (Derrick via bb75, 10:20 AM ET): Flow height 1, distance 5, pitch 0, FOV 85. Boxing height 2, distance 3, pitch −5, FOV 95. camTune starts from these.
+- `aerobeat-web-assembly-a1vrh`, in progress: a note near the camera covered the flat Pause screen. Flat Pause and the Resume countdown now draw without the depth test. VR keeps real depth.
+- Code: Assembly feat/pcam2-hud-follow af70ebd (on Latest 1dbc4e6), which pins UI feat/pcam2-hud-follow 8e24c9e. 9d8e's difficulty-compare tweak is in the same UI commit.
+- Tests: a new real-PlayCanvas test checks the card gaps and widths for five cameras at 412×810 and 390×844, plus the Pause depth test in flat and VR. With the old position-only lock it fails (the cards go off screen). All other suites match the 1dbc4e6 baseline (11 pre-existing failures, same set).
+- Chip proof: bundle BVCI72E2, slot 2, 11:35–11:58 AM ET (swapped with 4e22, bb75 OK).
