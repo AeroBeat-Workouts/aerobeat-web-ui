@@ -832,3 +832,8 @@ Dec 29, 9:37 AM ET onward: the portrait HUD follows the camera (ssyxs), and Paus
   - Review: GO WITH FOLLOW-UPS. Both unlikely findings are fixed in f489e27: the camTune default FOV keeps the narrow-lane scaling, and placement skips a zero-size viewport.
   - VR: Pause keeps its depth test, and unit tests check this. No headset run was done, because VR pause behaviour is unchanged.
   - Slot 2 was handed back at 11:50 AM ET.
+- 12:05 PM ET: installed and closed.
+  - 81cf installed it on Latest f489e27d9 / UI ab50c9b (d4sowM6X).
+  - The installed Chip check passed 8/8: phone 412×810 and 390×844, new and old defaults, Flow and Boxing. The HUD boxes match the staged build, and there were no page errors.
+  - Evidence: `phone-proof-driver/portrait-cam-r2/installed-d4sowM6X/`. Both ssyxs and a1vrh are closed, and the links went to 1916.
+  - Next: cg4q6 UI for 9d8e. Commit 1, the 86277ed3 restack with an identical diff, is on local branch phone/cg4q6-hud-draws-r4 on top of ab50c9b.
