@@ -4654,6 +4654,16 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           ink.length = 0; named('history-row-2').redraw(); drawn = ink.map(i => i.value);
           assert.ok(drawn.includes('Older Song') && drawn.includes('—'), `${profile}: single-song row`);
           assert.ok(!named('history-open-2') && named('history-delete-2'), `${profile}: song row has delete but no Open`);
+          // The row title (and filter values) use the page text colour, not the default dark ink (a4-3: dark on dark).
+          ink.length = 0; named('history-row-0').redraw();
+          assert.equal(ink.find(i => i.value === 'Host Run 0')?.color, api.palette.text, `${profile}: run title in palette.text`);
+          // Native pointer/ray hit testing takes the FIRST registered target containing the point, and the row
+          // (a hover-card/fold target) contains its own buttons (a4-3: Open and the trash can never fired).
+          const hitIndex = n => menu.hands.targets.indexOf(named(n).target);
+          for (const n of ['history-open-0', 'history-delete-0']) {
+            assert.ok(hitIndex(n) >= 0 && hitIndex(n) < hitIndex('history-row-0'), `${profile}: ${n} is hit before its row`);
+            assert.ok(named(n).renders[0].instance.drawOrder > named('history-row-0').renders[0].instance.drawOrder, `${profile}: ${n} draws over its row`);
+          }
           // Open sits left of the red trash can and reaches the host with the row id.
           const open = named('history-open-0'), trash = named('history-delete-0');
           assert.ok(open.x < trash.x && Math.abs(open.y - trash.y) < .01, `${profile}: Open left of delete`);
