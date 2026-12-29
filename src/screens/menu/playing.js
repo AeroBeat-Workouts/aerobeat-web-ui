@@ -194,7 +194,13 @@ function buildPlaying(kit, menu, model, actions) {
   try {
     function group(name, key, x, h, draw, z = 20) {
       const y = top + h / 2;
-      const panel = part(kit, name, x, y, w, h, undefined, undefined, { depth: depth(x, y, z), frontFacing: true });
+      const options = { depth: depth(x, y, z), frontFacing: true };
+      if (vr) {
+        const panel = part(kit, name, x, y, w, h, draw, undefined,
+          { ...options, hudPlate: true, hudFace: true, fade: opacity(state.glance.panelOpacity) });
+        return { panel, plate: panel };
+      }
+      const panel = part(kit, name, x, y, w, h, undefined, undefined, options);
       const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, hudPlate: true });
       return { panel, plate };
     }
@@ -243,7 +249,7 @@ function buildPlaying(kit, menu, model, actions) {
       feverText(g, f.label, W / 2, H / 2 + 31, 84, W - 24, color, intensity, span, 800);
     }
     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
-    const hudItems = [score.panel, score.plate, song.panel, song.plate, progress, pause];
+    const hudItems = new Set([score.panel, score.plate, song.panel, song.plate, progress, pause]);
     function update(next) {
       if (removed) return;
       const old = state; state = next;
@@ -272,8 +278,9 @@ function buildPlaying(kit, menu, model, actions) {
       if (old.pause.label !== state.pause.label || old.pause.enabled !== state.pause.enabled || old.pause.disabled !== state.pause.disabled) pause.redraw();
       const changed = keys => keys.some(key => old[key] !== state[key]);
       const feverChanged = fever(old) !== fever(state) || pulse(old) !== pulse(state);
-      if (feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
-      if ((!vr && (state.videoFrame || old.videoFrame)) || changed(['title', 'artist', 'artwork'])
+      const dimChanged = vr && opacity(old.glance.panelOpacity) !== score.panel.fade;
+      if (dimChanged || feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw();
+      if (dimChanged || (!vr && (state.videoFrame || old.videoFrame)) || changed(['title', 'artist', 'artwork'])
         || JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty)) song.plate.redraw();
       // A clock tick need not repaint the strip for subpixel movement.
       const progressPixel = value => Math.round((w - 48) * opacity(value));
