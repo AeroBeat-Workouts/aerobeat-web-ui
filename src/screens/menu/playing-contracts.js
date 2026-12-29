@@ -8,6 +8,7 @@
  * playlistId:string|null,songId:string|null,title:string|null,mode?:string,
  * artist:string|null,time:string|null,videoFrame?:CanvasImageSource|null,
  * playfield?:Readonly<{left:number,right:number}>|null,
+ * hudScale?:number|null,
  * artwork:import('./contracts.js').CoverArtwork|null,progress:number|null,difficulty:PlayingDifficulty|null,
  * scoreLabel:string|null,score:string|null,comboLabel:string|null,combo:string|null,
  * multiplier?:string|null,multiplierLabel?:string|null,beatPhase?:number|null,feverIntensity?:number|null,
@@ -17,6 +18,8 @@
  * busy:boolean|null,disabled:boolean|null
  * }>} PlayingModel
  *
+ * hudScale (phone portrait only, clamped 0.5–2) scales the score, song and Pause cards
+ * from their outer top corners; other profiles ignore it.
  * progress is a known normalized fraction, not elapsed seconds. Dot booleans are
  * explicit display facts; null dots are not inferred as inactive. Feedback tone,
  * visibility, opacity and scale come from the actual host, as do glance opacities.

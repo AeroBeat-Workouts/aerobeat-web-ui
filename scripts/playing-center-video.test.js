@@ -8,7 +8,7 @@ function playing(id = 'vr', phonePortrait = id === 'mobile') {
     layout: { top: 0, inset: 20, bottom: 900 }, items: [],
     ctx: { rayAt: () => ({ z: -1 }), worldAt() {} },
     add(spec) {
-      const item = { ...spec, base: { copy(position) { this.position = position; } }, inner: { setLocalScale() {} }, syncTargetDisabled() {}, redraw() {} };
+      const item = { ...spec, px: 1, root: { setLocalScale() {} }, base: { copy(position) { this.position = position; } }, inner: { setLocalScale() {} }, syncTargetDisabled() {}, redraw() {} };
       this.items.push(item);
       return item;
     }
@@ -30,6 +30,39 @@ test('only phone portrait changes the baseline HUD coordinates', () => {
   assert.deepEqual(positions('mobile', true), [[467, 41], [1133, 176], [467, 269]]);
   assert.deepEqual(positions('vr'), vr);
   assert.deepEqual(positions('vr', true), vr);
+});
+
+// A fake perspective camera: design x,y map linearly to a 412x810 screen.
+function portraitCamera(find) {
+  const toScreen = ({ x, y }) => ({ x: (x - 476) * 412 / 648, y: (y + 137) * .6358, z: 1 });
+  return { camera: { worldToScreen: toScreen } };
+}
+test('phone portrait cards sit as far from the top as from the side, at each HUD scale', () => {
+  for (const hudScale of [undefined, 1.1, 1.25, 1.4]) {
+    const { screen, model, ctx, find } = playing('mobile', true);
+    ctx.camera = portraitCamera(); ctx.worldAt = (x, y) => ({ x, y });
+    screen.update({ ...model, hudScale });
+    const k = hudScale ?? 1, rim = 12, s = ctx.camera.camera.worldToScreen;
+    const score = find('hud-score'), song = find('hud-song'), pause = find('hud-pause');
+    const left = s({ x: score.x - (score.w / 2 + rim) * k, y: score.y - (score.h / 2 + rim) * k });
+    const right = s({ x: song.x + (song.w / 2 + rim) * k, y: song.y - (song.h / 2 + rim) * k });
+    assert.ok(Math.abs(left.y - left.x) < 1e-6, `left top ${left.y} equals side ${left.x}`);
+    assert.ok(Math.abs(right.y - left.y) < 1e-6, 'both cards share the top gap');
+    assert.ok(Math.abs((412 - right.x) - left.x) < 1e-6, 'right side gap mirrors left');
+    assert.ok(pause.y > score.y && pause.x === score.x);
+    for (const it of [score, song, pause]) assert.equal(it.hudScale, k);
+  }
+});
+
+test('desktop and VR ignore hudScale and the live camera', () => {
+  for (const id of ['desktop', 'vr']) {
+    const { screen, model, ctx, find } = playing(id);
+    const before = ['hud-score', 'hud-song', 'hud-pause'].map(n => [find(n).x, find(n).y]);
+    ctx.camera = portraitCamera(); ctx.worldAt = (x, y) => ({ x, y });
+    screen.update({ ...model, hudScale: 1.4 });
+    assert.deepEqual(['hud-score', 'hud-song', 'hud-pause'].map(n => [find(n).x, find(n).y]), before);
+    assert.equal(find('hud-score').hudScale, undefined);
+  }
 });
 
 test('portrait moves both cards and pause higher and toward centre', () => {

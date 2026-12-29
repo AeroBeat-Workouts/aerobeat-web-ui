@@ -1,5 +1,5 @@
 // @ts-check
-import { part, coverRect, fitText, wrapLines, FONT, rr, glyph, palette, strokeWidth, disableTarget } from '../../menu-kit/index.js';
+import { part, coverRect, fitText, wrapLines, FONT, rr, glyph, palette, strokeWidth, disableTarget, PANEL_FRAME_OUTSET } from '../../menu-kit/index.js';
 
 const opacity = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
 function songMedia({ videoFrame, artwork }, vr) {
@@ -49,6 +49,9 @@ function buildPlaying(kit, menu, model, actions) {
   const songH = artH + 130 + 5 * meta;
   const left = () => field.left - gap - w / 2 + inset;
   const right = () => field.right + gap + w / 2 - inset;
+  // Phone portrait cards: null until placed against the live camera (see placePortrait).
+  let portraitTop = null, portraitK = 1;
+  const hudScale = () => portrait && Number.isFinite(state.hudScale) ? Math.min(2, Math.max(.5, state.hudScale)) : 1;
   const depth = (x, y, z = 20) => -z / kit.ctx.rayAt(x, y).z;
   const before = new Set(kit.items), parts = [];
   const blocked = () => state.busy !== false || state.disabled !== false || state.pause.enabled !== true || state.pause.disabled !== false || !actions.pause
@@ -165,7 +168,7 @@ function buildPlaying(kit, menu, model, actions) {
     if (track === trackY) return;
     trackY = track; bandTop = 8 * Math.floor((track - 40) / 8);
     if (!progress) return;
-    progress.y = top + bandTop + bandH / 2;
+    progress.y = portraitTop === null ? top + bandTop + bandH / 2 : portraitTop + (bandTop + bandH / 2) * portraitK;
     progress.base.copy(kit.ctx.worldAt(progress.x, progress.y, progress.depth));
     progress.redraw();
   }
@@ -244,11 +247,38 @@ function buildPlaying(kit, menu, model, actions) {
     }
     for (const it of kit.items) if (!before.has(it) && !it.keep) parts.push(it);
     const hudItems = [score.panel, score.plate, song.panel, song.plate, progress, pause];
+    // Phone portrait: keep the cards' outer side gap on screen, raise them until
+    // the gap above equals it, and scale them by hudScale from their outer top
+    // corners. Solved on the live camera's screen; without one, keep the rows.
+    function placePortrait() {
+      const camera = kit.ctx.camera?.camera, at = kit.ctx.worldAt;
+      if (!camera?.worldToScreen || typeof at !== 'function') return;
+      const k = hudScale(), rim = PANEL_FRAME_OUTSET, d = score.panel.depth;
+      const outer = left() - w / 2 - rim, screen = (x, y) => camera.worldToScreen(at(x, y, d));
+      let frameTop = top - rim;
+      for (let i = 0; i < 4; i++) {
+        const here = screen(outer, frameTop), below = screen(outer, frameTop + 1);
+        const slope = below.y - below.x - (here.y - here.x);
+        if (!(Math.abs(slope) > 1e-6) || !Number.isFinite(here.x + here.y)) return;
+        frameTop -= (here.y - here.x) / slope;
+      }
+      portraitK = k; portraitTop = frameTop + rim * k;
+      score.panel.x = score.plate.x = pause.x = outer + (rim + w / 2) * k;
+      song.panel.x = song.plate.x = progress.x = right() + w / 2 + rim - (rim + w / 2) * k;
+      score.panel.y = score.plate.y = portraitTop + scoreH * k / 2;
+      song.panel.y = song.plate.y = portraitTop + songH * k / 2;
+      progress.y = portraitTop + (bandTop + bandH / 2) * k;
+      pause.y = portraitTop + (scoreH + gap + pauseH / 2) * k;
+      for (const it of hudItems) {
+        if (it.hudScale !== k) { it.hudScale = k; it.root.setLocalScale(it.px * k, it.px * k, it.px * k); }
+      }
+    }
     function update(next) {
       if (removed) return;
       const old = state; state = next;
       field = next.playfield ?? defaultField;
       score.panel.x = score.plate.x = pause.x = left(); song.panel.x = song.plate.x = progress.x = right();
+      if (portrait) placePortrait();
       score.panel.fade = song.panel.fade = opacity(state.glance.panelOpacity); pause.fade = opacity(state.glance.pauseOpacity);
       disableTarget(menu, pause, Boolean(blocked())); pause.label = state.pause.label;
       for (const { side, feedback } of words) {
