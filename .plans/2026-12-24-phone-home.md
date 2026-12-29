@@ -792,3 +792,8 @@ Dec 28, 7:20 AM–3:10 PM ET. Derrick's morning picks were all built straight in
   - No browsers on Pico.
 
 Open: follow-ups 28goc and hcg72 (unassigned). No active work.
+
+Dec 28, 9:20–9:44 PM ET: portrait camera links refresh (bb75 for Derrick, 9:21 PM ET).
+- On Latest CYQYgmpj (9019815b2), the default portrait camera is: Flow uses fill (height 1, pitch 0°, FOV 77.7° at 412×810); Boxing uses the desktop pose (height 2, pitch −5°). `?portraitCam=` current/fill/tight/low/high override both sports. fill only differs from the default for Boxing.
+- The links already open live Latest, so mouse and touch play needs no rebuild. Chip check on installed CYQYgmpj: all 6 views × phone touch + tall desktop mouse, plus Boxing touch, pass. Evidence: `phone-proof-driver/portrait-cam-r2/`.
+- The new page is staged in `phone-proof-driver/portrait-cam-r2/page/`. It waits on 81cf's cvDispatch integration (per 4e22, plain `cvDispatch=current|newest` links). After that: recheck on the new pin, send to 1916 for /review/portrait-cam/, and send links to bb75.
