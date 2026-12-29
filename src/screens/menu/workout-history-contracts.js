@@ -17,14 +17,15 @@
  * accuracy (0..100) places the ring; null leaves only the letter. grade null shows an em dash.
  * openable shows Open (left of the red trash can); hover is the Search/Library playlist hover card.
  * @typedef {'loading'|'ready'|'empty'|'unavailable'|'error'} HistoryStatus
- * @typedef {Readonly<{canNext:boolean,loading:boolean}>} HistoryPaging
+ * @typedef {Readonly<{canNext:boolean,loading:boolean,failed?:boolean}>} HistoryPaging
+ * failed: the last next-page read failed; the cursor is kept and the list ends in "Couldn't load more · Retry" (loadMore).
  * @typedef {Readonly<{status:HistoryStatus,title?:string|null,detail?:string|null,query:string,typing?:boolean,
  *   queryDisabled?:boolean,disabled?:boolean,filters:Readonly<Record<HistoryFilterKey,HistoryFilter>>,
  *   rows:ReadonlyArray<HistoryRow>,paging:HistoryPaging|null}>} HistoryModel
  * status 'unavailable' is the honest "not available yet" state (no server route); 'error' offers Retry
  * when actions.retry exists; 'empty' is a real empty page. title/detail are the host's notice copy.
  * Rows from later pages are appended by the host; the screen keeps its scroll position and asks for the
- * next page (loadMore) near the end while paging.canNext. Desktop lists every song under its run;
+ * next page (loadMore) near the end while paging.canNext. A host that drops a removed row in place keeps the scroll position. Desktop lists every song under its run;
  * phone and VR fold them behind a tap on the row.
  * @typedef {Readonly<{
  *   requestQuery?:(value:string,part:object,input:unknown)=>(()=>void)|void,
