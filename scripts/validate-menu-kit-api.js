@@ -3764,11 +3764,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       assert.deepEqual(paint.artTransforms.filter(t => t[0] === 'matrix').map(t => t.slice(1)), flow ? [] : [gloveSource.matrix, gloveSource.matrix]);
     };
     const painted = it => {
-      // The shared mock otherwise carries alpha from unrelated plate redraws.
-      const priorAlpha = draw.globalAlpha;
-      draw.globalAlpha = 1;
+      // The shared mock otherwise carries alpha and compositing from unrelated redraws.
+      const priorAlpha = draw.globalAlpha, priorComposite = draw.globalCompositeOperation;
+      draw.globalAlpha = 1; draw.globalCompositeOperation = 'source-over';
       const methods = ['save', 'restore', 'scale', 'translate', 'rotate', 'transform', 'beginPath', 'arc', 'roundRect', 'moveTo', 'lineTo', 'fill', 'stroke', 'clip', 'fillText'], saved = Object.fromEntries(methods.map(key => [key, draw[key]]));
-      const props = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'textAlign', 'globalAlpha'], stack = [], shapes = [], clips = [], artTransforms = []; let transform = [1, 1, 0, 0], path = [], canvasScale = true;
+      const props = ['font', 'fillStyle', 'strokeStyle', 'lineWidth', 'textAlign', 'globalAlpha', 'globalCompositeOperation'], stack = [], shapes = [], clips = [], artTransforms = []; let transform = [1, 1, 0, 0], path = [], canvasScale = true;
       const point = (x, y) => [x * transform[0] + transform[2], y * transform[1] + transform[3]];
       draw.save = () => stack.push({ transform: transform.slice(), props: props.map(key => draw[key]) });
       draw.restore = () => { const s = stack.pop(); if (s) { transform = s.transform; props.forEach((key, i) => { draw[key] = s.props[i]; }); } };
@@ -3781,10 +3781,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       draw.moveTo = (x, y) => path.push({ kind: 'move', p: point(x, y) }); draw.lineTo = (x, y) => path.push({ kind: 'line', p: point(x, y) });
       draw.clip = () => clips.push(path.slice());
       for (const op of ['fill', 'stroke']) draw[op] = nativePath => shapes.push({ op, alpha: draw.globalAlpha, color: draw[`${op}Style`], stroke: draw.lineWidth * Math.abs(transform[0]), path: path.slice(), ...(nativePath?.data ? { svg: nativePath.data } : {}) });
+      saved.fillRect = draw.fillRect;
+      draw.fillRect = function (...rect) {
+        if (this.globalCompositeOperation === 'destination-in') shapes.push({ op: 'mask', path: [], color: this.fillStyle, rect, textCount: ink.length });
+        return saved.fillRect.apply(this, rect);
+      };
       const aligns = [], alphas = []; draw.fillText = function (...args) { aligns.push(this.textAlign); alphas.push(this.globalAlpha); return saved.fillText.apply(this, args); };
       ink.length = 0;
       try { it.redraw(); return { shapes, clips, artTransforms, text: ink.map((t, i) => ({ ...t, align: aligns[i], alpha: alphas[i], size: Number(t.font.match(/([\d.]+)px/)?.[1]), width: t.value.length * Number(t.font.match(/([\d.]+)px/)?.[1]) * .5 })) }; }
-      finally { Object.assign(draw, saved); draw.globalAlpha = priorAlpha; }
+      finally { Object.assign(draw, saved); draw.globalAlpha = priorAlpha; draw.globalCompositeOperation = priorComposite; }
     };
     const actualBadge = (p, painting, metrics) => {
       const disc = painting.shapes.find(s => s.op === 'stroke' && s.color === 'rgba(11,69,102,0.55)' && s.path.length === 1 && s.path[0].kind === 'arc'); assert.ok(disc, `${p.name}: actual white disc stroke`);
@@ -7090,22 +7095,28 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   early.update({ ...initial, playfield: { left: 410, right: 1190 } });
                   assert.equal(earlyPause.x + earlyPause.w / 2, 410 - Math.max(28, m.TARGET_GAP));
                 } finally { early.remove(); }
-                const score = find('hud-score'), feedback = find('hud-feedback'), panel = find('hud-panel'), song = find('hud-song'), pause = find('hud-pause'), scoreInk = painted(score).text;
+                const merged = profile === 'vr';
+                const scoreName = merged ? 'hud-panel' : 'hud-score', songName = merged ? 'hud-song-panel' : 'hud-song';
+                const progressName = merged ? songName : 'hud-song-progress';
+                const score = find(scoreName), feedback = merged ? null : find('hud-feedback'), panel = find('hud-panel'), song = find(songName), pause = find('hud-pause'), scoreInk = painted(score).text;
                 if (webcam) {
                   assert.equal(pause.x, panel.x);
                   const screenX = x => 800 + (x - 800) * Math.tan(20 * Math.PI / 180) / Math.tan(24 * Math.PI / 180);
                   assert.ok(screenX(panel.x - panel.w / 2) >= 24 && screenX(pause.x + pause.w / 2) < 460);
                 }
                 const songPanel = find('hud-song-panel'), gap = Math.max(28, m.TARGET_GAP);
-                assert.ok(score.panel === panel && song.panel === songPanel && panel !== songPanel);
-                if (profile === 'vr') {
+                assert.notEqual(panel, songPanel);
+                if (merged) {
+                  assert.deepEqual(s.parts.map(p => p.name).sort(), ['hud-panel', 'hud-pause', 'hud-song-panel']);
                   assert.equal(pause.depth, panel.depth, 'VR Pause shares score depth');
                   assert.ok(pause.panel === panel, 'Pause inherits score rotation');
                   assert.equal(pause.x, panel.x);
                   assert.equal(pause.y - pause.h / 2, panel.y + panel.h / 2 + gap);
                 } else assert.equal(pause.depth, 1.55);
                 for (const [plate, owner] of [[score, panel], [song, songPanel]]) {
-                  assert.equal(plate.noMat, true); assert.equal(plate.hudPlate, true);
+                  assert.equal(merged ? plate : plate.panel, owner);
+                  assert.equal(Boolean(plate.noMat), !merged); assert.equal(plate.hudPlate, true);
+                  if (merged) assert.equal(plate.renders.length, 2, `${plate.name}: one inked face and one frame`);
                   assert.deepEqual([plate.x, plate.w, plate.depth], [owner.x, owner.w, owner.depth]);
                   // Only the flat song card moves closer to clear the water (3he).
                   const expectedZ = plate === song && profile !== 'vr' ? -12 : -20;
@@ -7114,16 +7125,17 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.ok(Math.abs(plate.y - plate.h / 2 - (L.top + L.inset + 40)) < .01);
                 }
                 assert.deepEqual([score.x + score.w / 2, song.x - song.w / 2], [400 - gap, 1200 + gap]);
-                const gradeY = profile === 'vr' ? 600 : 400;
-                assert.deepEqual([feedback.x, feedback.y, feedback.w, feedback.h, feedback.order, feedback.noMat, feedback.hudPlate], [545, gradeY, 420, 130, 21, true, true]);
-                assert.ok(rays.some(([x, y]) => x === 545 && y === gradeY)); assert.equal(feedback.depth * -.8, -14);
+                if (!merged) {
+                  assert.deepEqual([feedback.x, feedback.y, feedback.w, feedback.h, feedback.order, feedback.noMat, feedback.hudPlate], [545, 400, 420, 130, 21, true, true]);
+                  assert.ok(rays.some(([x, y]) => x === 545 && y === 400)); assert.equal(feedback.depth * -.8, -14);
+                }
                 assert.equal(scoreInk.find(t => t.value === model.score).size, 96);
                 assert.equal(scoreInk.find(t => t.value === model.scoreLabel).size, Math.max(profile === 'vr' ? 38 : 28, m.TEXT_MIN));
                 assert.equal(scoreInk.find(t => t.value === model.combo).size, 60);
                 const fever = { ...model, multiplier: 'x8', beatPhase: 0 };
-                const feverChanges = profile === 'vr' ? ['hud-score', 'hud-song-progress'] : ['hud-score', 'hud-feedback', 'hud-song-progress'];
-                const normalWord = painted(feedback).text;
-                targeted({ ...fever, feverIntensity: 0 }, ['hud-score']);
+                const feverChanges = merged ? [scoreName, progressName] : [scoreName, 'hud-feedback', progressName];
+                const normalWord = feedback && painted(feedback).text;
+                targeted({ ...fever, feverIntensity: 0 }, [scoreName]);
                 for (const [multiplier, feverIntensity] of [['x8', .5], ['x1', .3]]) {
                   const frame = { ...fever, multiplier, feverIntensity };
                   targeted(frame, feverChanges);
@@ -7132,7 +7144,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.equal(glow(score).size, 96 + 10 * feverIntensity);
                   assert.equal(glow(score).alpha, feverIntensity);
                   if (profile !== 'vr') assert.equal(glow(feedback).alpha, feverIntensity);
-                  const timeline = painted(find('hud-song-progress')).shapes;
+                  const timeline = painted(find(progressName)).shapes;
                   assert.equal(timeline.find(s => s.path.length === 257).alpha, feverIntensity);
                   assert.equal(timeline.find(s => s.color === api.palette.progressTrack).alpha, 1 - feverIntensity);
                 }
@@ -7142,16 +7154,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(digits.size, 106);
                 assert.equal(typeof digits.color.addColorStop, 'function');
                 assert.equal(peak.filter(t => t.color === digits.color).length, 1);
-                targeted({ ...fever, beatPhase: .9 }, ['hud-score', 'hud-song-progress']);
+                targeted({ ...fever, beatPhase: .9 }, [scoreName, progressName]);
                 assert.equal(painted(score).text.find(t => t.value === model.score).size, 96);
                 targeted(model, feverChanges);
-                assert.deepEqual(painted(feedback).text, normalWord);
+                if (feedback) assert.deepEqual(painted(feedback).text, normalWord);
                 assert.deepEqual(painted(score).text, scoreInk);
                 targeted({ ...model, beatPhase: 0 }, []);
                 const priorStrokes = strokes.length;
                 if (profile === 'vr') {
-                  assert.ok(feedback.hidden); assert.equal(feedback.fade, 0); assert.equal(feedback.feedbackLabel, '');
-                  assert.deepEqual(painted(feedback).text, []); assert.ok(!strokes.slice(priorStrokes).some(t => t.value === model.feedback.label));
+                  const track = painted(song).shapes.find(s => s.color === api.palette.progressTrack).path[0];
+                  const { text } = painted(song), artist = text.find(t => t.value === model.artist), clock = text.find(t => t.value === model.time);
+                  assert.equal(track.p[1], artist.y + 23, 'VR progress sits below the artist on the song face');
+                  assert.ok(clock.y > track.p[1] + track.h && clock.y < text.find(t => t.value === model.difficulty.label).y);
+                  assert.ok(!strokes.slice(priorStrokes).some(t => t.value === model.feedback.label));
                 } else {
                   assert.equal(painted(feedback).text[0].size, Math.max(84, m.BODY)); assert.ok(strokes.slice(priorStrokes).some(t => t.value === model.feedback.label)); assert.equal(feedback.fade, .6); assert.deepEqual(feedback.inner.scale, [1.2, 1.2, 1]);
                 }
@@ -7165,25 +7180,26 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.ok(Math.abs(y - (level.y - level.size * .35)) < .01);
                 });
                 const mediaClip = (ink, ratio) => {
-                  const box = ink.clips.flat().find(path => path.kind === 'rect');
+                  // The merged VR face clips the background before drawing the media.
+                  const box = ink.clips.flat().findLast(path => path.kind === 'rect');
                   assert.ok(box.w > 0 && Math.abs(box.w / box.h - ratio) < .001);
                   assert.ok(Math.abs(box.p[0] + box.w / 2 - song.w / 2) < .01);
                 };
                 mediaClip(songInk, 1);
                 const dailyTitle = 'Green Day - Wake Me Up When September Ends';
-                targeted({ ...model, title: dailyTitle }, ['hud-song']);
+                targeted({ ...model, title: dailyTitle }, [songName]);
                 const wrapped = painted(song), artistIndex = wrapped.text.findIndex(t => t.value === model.artist);
                 const titleLines = wrapped.text.slice(0, artistIndex);
                 assert.equal(titleLines.map(t => t.value).join(' '), dailyTitle);
                 assert.ok(titleLines.every(t => t.size >= m.TEXT_MIN));
                 assert.equal(wrapped.text[artistIndex].y, songInk.text.find(t => t.value === model.artist).y);
                 mediaClip(wrapped, 1);
-                targeted(model, ['hud-song']);
+                targeted(model, [songName]);
                 const rightGrade = { ...model.feedback, side: 'right', label: 'Miss', tone: 'muted', opacity: .3, scale: .8 };
                 const pair = { ...model, feedbackBySide: { left: model.feedback, right: rightGrade } };
                 if (profile === 'vr') {
                   targeted(pair, []);
-                  assert.ok(feedback.hidden && !s.parts.some(p => p.name === 'hud-feedback-right'));
+                  assert.ok(!s.parts.some(p => p.name.startsWith('hud-feedback')));
                 } else {
                   const rightWord = find('hud-feedback-right');
                   targeted(pair, ['hud-feedback-right']);
@@ -7205,9 +7221,9 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 }
                 targeted(model, profile === 'vr' ? [] : ['hud-feedback-right']);
                 const videoFrame = { videoWidth: 1280, videoHeight: 720, readyState: 2 };
-                const videoChanges = profile === 'vr' ? [] : ['hud-song'];
+                const videoChanges = profile === 'vr' ? [] : [songName];
                 const artwork = { width: 512, height: 512, coverTexture: {} };
-                targeted({ ...model, artwork, videoFrame: { readyState: 1 } }, ['hud-song']);
+                targeted({ ...model, artwork, videoFrame: { readyState: 1 } }, [songName]);
                 assert.equal(song.plateMat.params.get('uCover'), artwork.coverTexture);
                 targeted({ ...model, artwork, videoFrame }, videoChanges);
                 if (profile === 'vr') {
@@ -7218,21 +7234,41 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.ok(!song.plateMat.params.has('uCover'));
                   assert.equal(images.at(-1)[0], videoFrame);
                 }
-                targeted(model, ['hud-song']); assert.equal(images.at(-1)[0], model.artwork);
+                targeted(model, [songName]); assert.equal(images.at(-1)[0], model.artwork);
                 targeted({ ...model, videoFrame }, videoChanges);
                 mediaClip(painted(song), profile === 'vr' ? 1 : 16 / 9);
                 assert.equal(images.at(-1)[0], profile === 'vr' ? model.artwork : videoFrame);
                 targeted(model, videoChanges); assert.equal(images.at(-1)[0], model.artwork);
                 identical({ ...model, glance: { ...model.glance }, feedback: { ...model.feedback }, pause: { ...model.pause }, difficulty: { ...model.difficulty, dots: [...model.difficulty.dots] } });
-                live = { ...live, score: '654' }; targeted(live, ['hud-score']); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, profile === 'vr' ? [] : ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, []); assert.equal(panel.fade, .4); assert.equal(pause.fade, .5); assert.equal(feedback.fade, profile === 'vr' ? 0 : .2); assert.deepEqual(feedback.inner.scale, profile === 'vr' ? [1, 1, 1] : [1.1, 1.1, 1]); live = { ...live, progress: .61 }; targeted(live, ['hud-song-progress']); live = { ...live, time: 'Host time 2' }; targeted(live, ['hud-song-progress']); live = { ...live, pause: { ...live.pause, enabled: false } }; targeted(live, ['hud-pause']); const denied = calls.length; if (profile === 'vr') assert.ok(!pause.target); else select(pause); assert.equal(calls.length, denied); identical({ ...live, glance: { ...live.glance }, feedback: { ...live.feedback } });
-                for (const patch of [{ scale: 0 }, { scale: NaN }, { scale: Infinity }, { visible: false }, { label: null }]) { s.update({ ...model, feedback: { ...model.feedback, ...patch } }); assert.ok(find('hud-feedback').hidden); assert.equal(find('hud-feedback').fade, 0); } for (const [opacity, expected] of [[0, 0], [-1, 0], [NaN, 0], [2, 1]]) { s.update({ ...model, feedback: { ...model.feedback, opacity }, glance: { panelOpacity: opacity, pauseOpacity: opacity } }); assert.equal(find('hud-feedback').fade, profile === 'vr' ? 0 : expected); assert.equal(find('hud-panel').fade, expected); assert.equal(find('hud-pause').fade, expected); }
+                live = { ...live, score: '654' }; targeted(live, [scoreName]); live = { ...live, feedback: { ...live.feedback, label: 'Ace', tone: 'text' } }; targeted(live, profile === 'vr' ? [] : ['hud-feedback']); live = { ...live, glance: { panelOpacity: .4, pauseOpacity: .5 }, feedback: { ...live.feedback, opacity: .2, scale: 1.1 } }; targeted(live, merged ? [scoreName, songName] : []);
+                assert.equal(panel.fade, .4); assert.equal(songPanel.fade, .4);
+                if (merged) for (const face of [panel, songPanel]) {
+                  const { shapes, text } = painted(face);
+                  const masks = shapes.filter(s => s.op === 'mask');
+                  assert.deepEqual(masks.map(s => [s.textCount, s.color, ...s.rect]), [[0, 'rgba(0,0,0,0.4)', 0, 0, face.w, face.h]], `${face.name}: dim the backing before ink`);
+                  const backing = s => s.op === 'fill' && s.color === api.palette.panelFill && s.path.some(p => p.kind === 'rect' && p.w === face.w && p.h === face.h);
+                  const maskIndex = shapes.indexOf(masks[0]);
+                  assert.ok(shapes.slice(0, maskIndex).some(backing), `${face.name}: paint the backing before the mask`);
+                  assert.ok(!shapes.slice(maskIndex + 1).some(backing), `${face.name}: do not repaint an opaque panel over the mask`);
+                  assert.ok(text.length && text.every(t => t.alpha === 1), `${face.name}: glance preserves full-alpha ink`);
+                }
+                assert.equal(pause.fade, .5); if (feedback) { assert.equal(feedback.fade, .2); assert.deepEqual(feedback.inner.scale, [1.1, 1.1, 1]); }
+                live = { ...live, progress: .61 }; targeted(live, [progressName]);
+                live = { ...live, time: 'Host time 2' }; targeted(live, [progressName]);
+                if (merged) {
+                  const { shapes, text } = painted(song);
+                  assert.ok(text.some(t => t.value === live.time));
+                  assert.ok(shapes.some(s => s.color === api.palette.highlight && s.path.some(p => p.kind === 'rect' && p.h === 10 && p.w === (song.w - 48) * live.progress)));
+                }
+                live = { ...live, pause: { ...live.pause, enabled: false } }; targeted(live, ['hud-pause']); const denied = calls.length; if (profile === 'vr') assert.ok(!pause.target); else select(pause); assert.equal(calls.length, denied); identical({ ...live, glance: { ...live.glance }, feedback: { ...live.feedback } });
+                for (const patch of [{ scale: 0 }, { scale: NaN }, { scale: Infinity }, { visible: false }, { label: null }]) { s.update({ ...model, feedback: { ...model.feedback, ...patch } }); if (!merged) { assert.ok(find('hud-feedback').hidden); assert.equal(find('hud-feedback').fade, 0); } } for (const [opacity, expected] of [[0, 0], [-1, 0], [NaN, 0], [2, 1]]) { s.update({ ...model, feedback: { ...model.feedback, opacity }, glance: { panelOpacity: opacity, pauseOpacity: opacity } }); if (!merged) assert.equal(find('hud-feedback').fade, expected); assert.equal(find('hud-panel').fade, expected); assert.equal(find('hud-pause').fade, expected); }
                 s.update({ ...model, score: null, combo: null, multiplier: null });
                 const armed = find('hud-pause'), armedY = armed.y, target = armed.target;
-                assert.ok(!painted(find('hud-score')).text.some(t => ['0', '×0', 'x1'].includes(t.value)));
+                assert.ok(!painted(find(scoreName)).text.some(t => ['0', '×0', 'x1'].includes(t.value)));
                 s.update({ ...model, score: '0', combo: '×0', multiplier: 'x1' });
                 assert.equal(find('hud-pause').y, armedY, 'First score must not move Pause during dwell');
                 assert.ok(find('hud-pause') === armed && armed.target === target && !armed.removing && (profile === 'vr' ? !target : !target.disabled));
-                const firstStats = painted(find('hud-score')).text;
+                const firstStats = painted(find(scoreName)).text;
                 if (profile === 'vr') {
                   assert.equal(firstStats.find(t => t.value === 'Multiplier').size, 38);
                   assert.equal(firstStats.find(t => t.value === 'x1').size, 60);
@@ -7241,34 +7277,34 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const firstInk = firstStats.map(t => t.value);
                 assert.ok(['0', '×0', 'x1'].every(value => firstInk.includes(value)));
                 const boosted = { ...model, multiplier: 'x8' }; s.update(boosted);
-                const boostInk = painted(find('hud-score')).text.map(t => t.value);
+                const boostInk = painted(find(scoreName)).text.map(t => t.value);
                 assert.ok(boostInk.includes('x8') && boostInk.includes(model.combo) && boostInk.includes('Multiplier'));
                 targeted({ ...boosted, multiplier: 'x4' }, feverChanges);
                 s.update({ ...model, multiplier: null });
-                assert.ok(!painted(find('hud-score')).text.some(t => ['Multiplier', 'x4', 'x8'].includes(t.value)));
+                assert.ok(!painted(find(scoreName)).text.some(t => ['Multiplier', 'x4', 'x8'].includes(t.value)));
                 // Same song: a missing cover removes the media area, not the title or progress.
                 const noCover = { ...model, artwork: null, videoFrame: null };
                 s.update(noCover);
-                const compact = find('hud-song'), compactPanel = find('hud-song-panel');
+                const compact = find(songName), compactPanel = find('hud-song-panel');
                 assert.equal(compact.h, compactPanel.h);
                 assert.equal(compactPanel.y - compactPanel.h / 2, panel.y - panel.h / 2);
                 assert.ok(compact.h < song.h && compact.h <= 320, 'no reserved album space');
                 assert.ok(painted(compact).text.some(t => t.value === model.artist));
                 s.update({ ...noCover, title: dailyTitle });
-                assert.ok(painted(find('hud-song')).text.every(t => t.y >= m.TEXT_MIN && t.y < compact.h));
+                assert.ok(painted(find(songName)).text.every(t => t.y >= m.TEXT_MIN && t.y < compact.h));
                 s.update({ ...noCover, videoFrame });
                 if (profile === 'vr') {
-                  assert.equal(find('hud-song').h, compact.h, 'World video must not reserve album space');
+                  assert.equal(find(songName).h, compact.h, 'World video must not reserve album space');
                   assert.ok(!s.parts.some(p => p.name === 'hud-center-video'));
                 } else {
-                  assert.equal(find('hud-song').h, song.h);
-                  mediaClip(painted(find('hud-song')), 16 / 9);
+                  assert.equal(find(songName).h, song.h);
+                  mediaClip(painted(find(songName)), 16 / 9);
                 }
                 s.update(model);
                 assert.equal(find('hud-song-panel').h, songPanel.h);
-                mediaClip(painted(find('hud-song')), 1);
-                const nulls = { ...model, playlist: null, title: null, artist: null, position: null, time: null, next: null, artwork: null, progress: null, difficulty: null, scoreLabel: null, score: null, comboLabel: null, combo: null, feedback: null }; s.update(nulls); const start = images.length, empty = painted(find('hud-song')); assert.equal(images.length, start); assert.equal(empty.text.length, 0); assert.ok(!empty.shapes.some(shape => shape.path.some(p => p.kind === 'arc'))); assert.equal(painted(find('hud-score')).text.length, 0); assert.ok(find('hud-feedback').hidden); identical({ ...nulls });
-                for (const progress of [null, NaN, Infinity, 0]) { s.update({ ...model, progress }); assert.ok(!painted(find('hud-song-progress')).shapes.some(shape => shape.op === 'fill' && shape.color === api.palette.highlight && shape.path.some(p => p.kind === 'rect' && p.h === 10))); }
+                mediaClip(painted(find(songName)), 1);
+                const nulls = { ...model, playlist: null, title: null, artist: null, position: null, time: null, next: null, artwork: null, progress: null, difficulty: null, scoreLabel: null, score: null, comboLabel: null, combo: null, feedback: null }; s.update(nulls); const start = images.length, empty = painted(find(songName)); assert.equal(images.length, start); assert.equal(empty.text.length, 0); assert.ok(!empty.shapes.some(shape => shape.path.some(p => p.kind === 'arc' && (!merged || p.r === 10))), 'No difficulty dots on the empty song card'); assert.equal(painted(find(scoreName)).text.length, 0); if (!merged) assert.ok(find('hud-feedback').hidden); identical({ ...nulls });
+                for (const progress of [null, NaN, Infinity, 0]) { s.update({ ...model, progress }); assert.ok(!painted(find(progressName)).shapes.some(shape => shape.op === 'fill' && shape.color === api.palette.highlight && shape.path.some(p => p.kind === 'rect' && p.h === 10))); }
                 for (const patch of [{ playlistId: null }, { playlistId: '' }, { songId: null }, { songId: '' }, { busy: true }, { busy: null }, { busy: undefined }, { disabled: true }, { disabled: null }, { disabled: undefined }, ...[{ enabled: false }, { enabled: null }, { enabled: undefined }, { disabled: true }, { disabled: null }, { disabled: undefined }].map(p => ({ pause: { ...model.pause, ...p } }))]) { s.update({ ...model, ...patch }); const p = find('hud-pause'), count = calls.length; if (profile === 'vr') assert.ok(!p.target); else { assert.ok(p.disabled && p.target.disabled); select(p); } assert.equal(calls.length, count); }
                 long = { ...model, playlist: 'Supplied playlist prose '.repeat(18), title: 'HOSTTITLETOKEN'.repeat(24), artist: 'Host supplied artist prose '.repeat(20), next: 'Host supplied next prose '.repeat(20), time: 'Host supplied time '.repeat(8), difficulty: { label: 'Supplied level '.repeat(8), dots: Array.from({ length: 31 }, (_, i) => i % 3 === 0 ? null : i % 2 === 0) }, score: 'LONGSCORETOKEN', feedback: { ...model.feedback, label: 'HOSTFEEDBACKTOKEN' } }; replacement = { ...model, playlistId: 'replacement:playing/playlist', songId: 'replacement:playing/song' };
               } else {
@@ -7309,7 +7345,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               s.update(long); walk(); identical({ ...long }); rewind(); if (arrow('down') && !arrow('down').disabled) { select(arrow('down')); settle(); }
               const old = s.parts.slice(), positions = old.map(p => [p.x, p.y, p.disabled]), ticks = updates.size, add = scoped.add, reveal = scoped.reveal; let allocated = [], count = 0;
               const rollback = () => { assert.ok(old.every((p, i) => s.parts[i] === p && p.alive && !p.removing && p.x === positions[i][0] && p.y === positions[i][1] && p.disabled === positions[i][2])); assert.ok(allocated.every(p => !p.alive || p.removing)); assert.equal(updates.size, ticks); identical({ ...long }); };
-              scoped.add = spec => { if (++count === 5) throw new Error('HUD transition allocation sentinel'); const p = add(spec); allocated.push(p); return p; }; try { assert.throws(() => s.update(replacement), /HUD transition allocation sentinel/); } finally { scoped.add = add; } rollback();
+              scoped.add = spec => { if (++count === Math.min(5, old.length)) throw new Error('HUD transition allocation sentinel'); const p = add(spec); allocated.push(p); return p; }; try { assert.throws(() => s.update(replacement), /HUD transition allocation sentinel/); } finally { scoped.add = add; } rollback();
               allocated = []; scoped.add = spec => { const p = add(spec); allocated.push(p); return p; }; scoped.reveal = () => { throw new Error('HUD transition reveal sentinel'); }; try { assert.throws(() => s.update(replacement), /HUD transition reveal sentinel/); } finally { scoped.add = add; scoped.reveal = reveal; } rollback();
               let staged = false, retired = 0; const remove = scoped.remove; scoped.reveal = (parts, options) => { assert.ok(old.every(p => p.alive && !p.removing)); staged = true; return reveal(parts, options); }; scoped.remove = p => { if (old.includes(p)) { assert.ok(staged); retired++; } return remove(p); }; try { s.update(replacement); } finally { scoped.reveal = reveal; scoped.remove = remove; } assert.ok(staged); assert.equal(retired, old.length); assert.equal(new Set(menu.hands.targets.map(t => t.name)).size, menu.hands.targets.length);
               const n = calls.length; for (const p of old.filter(p => p.target)) select(p); assert.equal(calls.length, n); const final = s.parts.slice(); s.remove(); s.remove(); for (const p of final.filter(p => p.target)) select(p); assert.equal(calls.length, n); assert.ok(final.every(p => p.removing || !p.alive)); assert.equal(updates.size, baseline); assert.ok(chrome.alive && !chrome.removing);
