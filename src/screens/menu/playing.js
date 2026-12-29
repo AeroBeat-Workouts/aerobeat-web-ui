@@ -254,7 +254,14 @@ function buildPlaying(kit, menu, model, actions) {
       const camera = kit.ctx.camera?.camera, at = kit.ctx.worldAt;
       if (!camera?.worldToScreen || typeof at !== 'function') return;
       const k = hudScale(), rim = PANEL_FRAME_OUTSET, d = score.panel.depth;
-      const outer = left() - w / 2 - rim, screen = (x, y) => camera.worldToScreen(at(x, y, d));
+      // The host may shift HUD roots by the camera's offset from the menu eye
+      // (webcam HUD lock); solve on the same shifted position.
+      const pos = kit.ctx.camera?.getPosition?.(), eye = kit.ctx.cameraPosition;
+      const shift = pos && eye ? [pos.x - eye.x, pos.y - eye.y, pos.z - eye.z] : [0, 0, 0];
+      const outer = left() - w / 2 - rim, screen = (x, y) => {
+        const p = at(x, y, d);
+        return camera.worldToScreen(shift.some(Boolean) ? p.clone().set(p.x + shift[0], p.y + shift[1], p.z + shift[2]) : p);
+      };
       let frameTop = top - rim;
       for (let i = 0; i < 4; i++) {
         const here = screen(outer, frameTop), below = screen(outer, frameTop + 1);
