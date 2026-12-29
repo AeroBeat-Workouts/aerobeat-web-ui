@@ -820,3 +820,15 @@ Dec 29, 9:37 AM ET onward: the portrait HUD follows the camera (ssyxs), and Paus
 - Code: Assembly feat/pcam2-hud-follow af70ebd (on Latest 1dbc4e6), which pins UI feat/pcam2-hud-follow 8e24c9e. 9d8e's difficulty-compare tweak is in the same UI commit.
 - Tests: a new real-PlayCanvas test checks the card gaps and widths for five cameras at 412×810 and 390×844, plus the Pause depth test in flat and VR. With the old position-only lock it fails (the cards go off screen). All other suites match the 1dbc4e6 baseline (11 pre-existing failures, same set).
 - Chip proof: bundle BVCI72E2, slot 2, 11:35–11:58 AM ET (swapped with 4e22, bb75 OK).
+- 11:50 AM ET: ready for GO.
+  - Candidate: Assembly feat/pcam2-hud-follow f489e27, rebased on Latest 09ae9f8, which pins UI feat/pcam2-hud-follow ab50c9b.
+  - Chip proof, build BVCI72E2: 10/10 pass.
+    - Phone at 412×810 and 390×844, with the new and the old defaults, Flow and Boxing (touch).
+    - Desktop 1280×720, Flow and Boxing.
+    - The HUD boxes are identical for every camera: at 412×810 the score card is at [20,19,152,143] and the song card at [260,19,392,128].
+  - Pause was taken with a note 1.2–1.5 m from the camera; the Pause UI draws on top (depth test off) on phone and desktop.
+  - Re-run on the final build d4sowM6X: both Boxing phone cases pass, with the same boxes.
+  - Evidence: `phone-proof-driver/portrait-cam-r2/follow-BVCI72E2/` and `follow-d4sowM6X/`.
+  - Review: GO WITH FOLLOW-UPS. Both unlikely findings are fixed in f489e27: the camTune default FOV keeps the narrow-lane scaling, and placement skips a zero-size viewport.
+  - VR: Pause keeps its depth test, and unit tests check this. No headset run was done, because VR pause behaviour is unchanged.
+  - Slot 2 was handed back at 11:50 AM ET.
