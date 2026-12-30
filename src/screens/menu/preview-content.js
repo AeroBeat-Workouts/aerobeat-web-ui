@@ -62,16 +62,18 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     return callable(callback) && read()?.reportOptions?.some(option => option?.id && option.label && !option.disabled);
   }
   function toolbar(kind, read, x, y, width) {
-    const isPlaylist = kind === 'playlist', items = isPlaylist ? ['bookmark', 'share', 'report'] : ['share', 'report'];
+    // e47l: a song the host can bookmark (saved is a boolean or null) gets the playlist's Bookmark too.
+    const isPlaylist = kind === 'playlist', items = isPlaylist || songBookmark(read()) ? ['bookmark', 'share', 'report'] : ['share', 'report'];
     const first = isPlaylist ? x + width / 2 - target / 2 - (items.length - 1) * (target + gap) : x - (items.length - 1) * (target + gap) / 2;
     return items.map((type, i) => {
       const bx = first + i * (target + gap);
       const callback = `${type === 'share' ? 'share' : 'report'}${isPlaylist ? 'Playlist' : 'Song'}`;
-      const blocked = () => !read()?.id || (type === 'bookmark' ? !callable('setSaved') || typeof read().saved !== 'boolean'
+      const save = isPlaylist ? 'setSaved' : 'setSongSaved';
+      const blocked = () => !read()?.id || (type === 'bookmark' ? !callable(save) || typeof read().saved !== 'boolean'
         : type === 'report' ? !reportAvailable(read, callback) : !callable(callback));
       const action = (p, input) => {
         if (blocked()) return;
-        if (type === 'bookmark') invoke(actions.setSaved, read().id, !read().saved, p, input);
+        if (type === 'bookmark') invoke(actions[save], read().id, !read().saved, p, input);
         else if (type === 'share') invoke(actions[callback], read().id, p, input);
         else selectPresentation({ overlay: { kind: `${kind}-report` } });
       };
@@ -278,12 +280,15 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     }); return it;
   }
   function editorControls(x, y, W) {
-    const parts = toolbar('song', song, x + W / 2 - target - gap / 2, y, W);
-    const wide = W - 2 * (target + gap);
+    const n = songBookmark(song()) ? 3 : 2;
+    const parts = toolbar('song', song, x + W / 2 - (n * target + (n - 1) * gap) / 2, y, W);
+    const wide = W - n * (target + gap);
     if (song().audioPreview != null && wide >= target)
       parts.unshift(audioButton('preview-song-preview', song, x - W / 2 + wide / 2, y, wide, target));
     return parts;
   }
+  /** @param {{saved?: boolean | null} | undefined} r */
+  function songBookmark(r) { return r?.saved !== undefined; }
   function compactHeaderFits(r, width) {
     const beside = width - 2 * target - gap;
     return m.id === 'mobile' && width >= 3 * target + 2 * gap && !r.unavailableReason &&
@@ -339,7 +344,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       homeV2Chevron({ kit, menu }, 'preview-editor-down', left + 1.5 * target + gap, footer, 'down', true, () => {});
     } else {
       specs.unshift({ height: target, make: editorControls });
-      if (audio && wide < target) specs.unshift({ height: target, make: (x, y, W, H) => [
+      if (audio && width - (songBookmark(song()) ? 3 : 2) * (target + gap) < target) specs.unshift({ height: target, make: (x, y, W, H) => [
         audioButton('preview-song-preview', song, x, y, W, H)] });
       specs.unshift(header('song', song, width));
       list('preview-editor', x, w, top + 24, specs, rowH, 'preview-song-editor', { peek:true, bottom: bottom - target - gap });
@@ -389,7 +394,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   }
   function editorShape(snapshotSong, innerWidth) {
     if (!snapshotSong) return [];
-    return [compactHeaderFits(snapshotSong, innerWidth), headerLayout(snapshotSong, innerWidth, false).h, descriptionShape(snapshotSong, innerWidth), snapshotSong.audioPreview != null];
+    return [compactHeaderFits(snapshotSong, innerWidth), headerLayout(snapshotSong, innerWidth, false).h, descriptionShape(snapshotSong, innerWidth), snapshotSong.audioPreview != null, songBookmark(snapshotSong)];
   }
   function descriptionShapeKey(record, width, isPlaylist) {
     return record ? [record.description, headerLayout(record, width, isPlaylist).h] : [undefined];

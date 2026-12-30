@@ -57,7 +57,14 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
     const busy = () => Boolean(s.disabled);
     const gate = (it, off) => { gates.push({ it, off }); return it; };
     const bind = (it, values) => { bindings.push({ it, values, last: values() }); return it; };
-    function applyGates() { for (const { it, off } of gates) if (busy() || off()) disableTarget(menu, it, true); else if (!it.scrollViewports) disableTarget(menu, it, false); }
+    function applyGates() {
+      for (const { it, off } of gates) {
+        if (busy() || off()) disableTarget(menu, it, true); else if (!it.scrollViewports) disableTarget(menu, it, false);
+        // m7t8: a scrolled part's disabled hit region must not dim it (as movingPart does); without this the
+        // rows a gate disables after placement (song rows, older runs) drew at 45% while edge rows stayed bright.
+        if (it.scrollViewports) it.fade = (it.disabled ? 1 / 0.45 : 1) * (it.baseFade ?? 1);
+      }
+    }
     const guard = (fn, off = () => false) => (p, input) => { if (!dead && !removed && !p.disabled && !busy() && !off()) fn(p, input); };
     const panel = part(kit, 'history-panel', frame.x, (top + bottom) / 2, frame.w, bottom - top, g => {
       text(g, 'Workout history', PAD, PAD + TARGET_MIN / 2 + H2 * .36, { size: width('Workout history', H2) <= inner - 200 ? H2 : H3, max: inner - (actions.back ? 160 : 0) });

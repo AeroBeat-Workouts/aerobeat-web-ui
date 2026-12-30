@@ -4650,6 +4650,21 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             pick('history-row-0'); show(); ink.length = 0; named('history-row-0').redraw(); drawn = ink.map(i => i.value);
             assert.ok(drawn.includes('1. Opening Track') && drawn.includes('2. Closer') && drawn.includes('Hide 2 songs'), `${profile}: tap expands the run's songs`);
           }
+          // m7t8: at rest every fully visible row draws at full brightness, whatever its target state (the kit
+          // multiplies alpha by 0.45 for a disabled part, times fade). Settle at the end on a fake clock (the motion
+          // eases on performance.now()) so desktop's single-song row, gate-disabled because it neither folds nor
+          // hovers, rests fully in view; the old code drew it at 45%.
+          { const region = api.getScrollRegions(menu).find(r => r.owner === named('history-panel'));
+            const realNow = performance.now; let clock = realNow.call(performance); performance.now = () => clock;
+            const settle = by => { region.scrollBy(by); for (let f = 0; f < 120; f++) { clock += 1000 / 60; for (const fn of updates) fn(1 / 60); } };
+            try {
+              if (region) settle(1e5);
+              const rows = all().filter(p => /^history-row-\d+$/.test(p.name) && !p.hidden);
+              const whole = r => { const v = r.scrollViewports[0]; return r.y - r.h / 2 >= v.y - .01 && r.y + r.h / 2 <= v.y + v.h + .01; };
+              if (profile === 'desktop') assert.ok(rows.some(r => whole(r) && r.disabled), `${profile}: a fully visible disabled history row`);
+              for (const r of rows.filter(whole)) assert.ok(Math.abs((r.disabled ? .45 : 1) * (r.fade ?? 1) - 1) < 1e-9, `${profile}: ${r.name} at rest is full brightness (m7t8)`);
+              if (region) settle(-1e5);
+            } finally { performance.now = realNow; } }
           // Older single-song rows are plain song rows: no Open, an em dash for an unknown grade.
           ink.length = 0; named('history-row-2').redraw(); drawn = ink.map(i => i.value);
           assert.ok(drawn.includes('Older Song') && drawn.includes('—'), `${profile}: single-song row`);
@@ -6695,6 +6710,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const image = draw.drawImage, images = []; draw.drawImage = (...args) => images.push(args); try { get35('preview-song-editor-header').redraw(); } finally { draw.drawImage = image; } assert.ok(images.some(args => args[0] === logo), '35 supplied AeroBeat logo uses source header slot even artist copy equals BeatSaver'); const songHeaderInk = painted(get35('preview-song-editor-header')).text, artistInk = songHeaderInk.find(t => t.value.startsWith('BeatSaver')); assert.ok(artistInk && images.find(args => args[0] === logo)[2] > artistInk.y, '35 provider logo is on explicit source row, never classified from artist copy'); assert.ok(songHeaderInk.map(t => t.value).join(' ').includes(facts.playlist.songs[0].length), '35 song duration stays host-formatted');
                 for (const kind of ['provider', 'aerobeat']) { facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, source: { ...s.source, kind } })) } }); screen.update(facts); const seen = []; draw.drawImage = (...args) => seen.push(args); try { get35('preview-song-editor-header').redraw(); (screen.parts.find(p => p.name === 'preview-song-song:35/?-copy') ?? get35('preview-song-song:35/?')).redraw(); } finally { draw.drawImage = image; } assert.ok(seen.filter(args => args[0] === logo).length >= 2, '35 both provider kinds paint same supplied header/row slots'); }
                 intent35('preview-song-share', 'shareSong', [facts.playlist.songs[0].id], 'preview-editor');
+                // e47l: a song with a known saved state gets Bookmark on the same row (Preview, Bookmark, Share, Report); none without one.
+                assert.ok(!screen.parts.some(p => p.name === 'preview-song-bookmark'), 'e47l no song Bookmark without a saved state');
+                callbacks.setSongSaved = (...args) => events.push(['setSongSaved', ...args]);
+                facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, saved: false })) } }); screen.update(facts); expose35();
+                { const mark = get35('preview-song-bookmark'), share = get35('preview-song-share'), report = get35('preview-song-report'), audio = get35('preview-song-preview');
+                  assert.equal(mark.y, share.y); assert.equal(mark.y, audio.y); assert.ok(share.x - mark.x >= m.TARGET_MIN + m.TARGET_GAP - .01, 'e47l Bookmark left of Share');
+                  assert.ok(mark.x - mark.w / 2 - audio.x - audio.w / 2 >= m.TARGET_GAP - .01, 'e47l Preview keeps its gap'); assert.ok(Math.abs(report.x + report.w / 2 - get35('preview-song-editor-header').x - get35('preview-song-editor-header').w / 2) < .01, 'e47l Report stays right-aligned'); }
+                intent35('preview-song-bookmark', 'setSongSaved', [facts.playlist.songs[0].id, true], 'preview-editor');
+                facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, saved: true })) } }); screen.update(facts); expose35();
+                intent35('preview-song-bookmark', 'setSongSaved', [facts.playlist.songs[0].id, false], 'preview-editor');
+                facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, saved: null })) } }); screen.update(facts); expose35();
+                { const mark = seek35('preview-song-bookmark', 'preview-editor'), n = events.length; tap(mark); assert.equal(events.length, n, 'e47l unknown saved state stays inert'); }
+                delete callbacks.setSongSaved; facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(({ saved: _s, ...s }) => s) } }); screen.update(facts); expose35();
                 assert.ok(painted(seek35('preview-song-preview', 'preview-editor')).text.some(t => t.value === 'Preview'), '35 high-priority audio control retains visible Preview label, not tooltip only');
                 let previewButton = intent35('preview-song-preview', 'setSongPreview', [facts.playlist.songs[0].id, true], 'preview-editor'); intent35('preview-song-preview', 'setSongPreview', [facts.playlist.songs[0].id, true], 'preview-editor'); assert.equal(facts.playlist.songs[0].audioPreview.playing, false, '35 no optimistic audio play');
                 const publishAudio = audioPreview => { facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, audioPreview })) } }); screen.update(facts); expose35(); };
