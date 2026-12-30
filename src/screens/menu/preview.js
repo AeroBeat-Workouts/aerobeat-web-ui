@@ -755,7 +755,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           { reuseTexture: duration > 0 });
           it.label = read().label; motion.it = it; modeAnimations.set(read().id, motion);
           hoverTip(kit, it, () => [read().reason ?? read().detail ?? read().label,
-            !view.station && ['boxing', 'mix'].includes(kind) && skippedTip,
+            !view.station && kind === 'mix' && skippedTip,
             view.playlist.songs.find(s => s.id === (ui.song ?? view.selectedSongId))?.modeScoreLines?.[read().id]].filter(Boolean).join('\n'));
           return it;
         });
