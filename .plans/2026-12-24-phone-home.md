@@ -893,3 +893,7 @@ Dec 29, 9:37 AM ET onward: the portrait HUD follows the camera (ssyxs), and Paus
 - 8:37 PM ET: side jobs for bb75, on Chip with installed Latest D3D54OT2 (build 57e5f691). VR is IWER emulation only.
   - Backend3 canary, map 29be2, Pro test account 3: Flow and Boxing each played about 31 s with no pauses. Notes were judged (26 in Flow, 20 in Boxing). There were 0 page errors and no fallback banner. Audio is proven by the game's audio clock, not by measured loudness. I reported a stale-looking Boxing tooltip ("Skipped for BeatSaver song charts") to Backend3. Evidence: `phone-proof-driver/bm-29be2/run3/`.
   - Sign-out "timeout": my helper copy was older than 4a82's 92da710, so this was a selector change, not a product bug, and no Bead was filed. 4a82's current journey.mjs signs in and out cleanly on D3D54OT2 (`bm-29be2/auth3/`). Account 3 was revoked on the server at 8:35 PM ET.
+- 8:49 PM ET: cg4q6 crops redone on the pair that would ship, at 9d8e's request (Chip slot 1, IWER emulation). Before: Latest 76982a5e8 (B0YzQCOl). After: 9b7562304 (BE75Me5F), which contains UI 208e2a3.
+  - Outside snowflakes, nothing differs by more than 5/255: aqua is ≤5 in every state, winter ≤2 on the cards and ≤5 for the whole frame. Home is identical. HUD draws go from 9 to 6.
+  - Evidence: `phone-proof-driver/cg4q6-ship/` (combined sheets, plus separate before, after and diff x16 images for phone viewing).
+  - Next: the GO decision belongs to 9d8e, bb75 and Derrick. No install until Derrick OKs it.
