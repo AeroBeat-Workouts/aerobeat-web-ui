@@ -697,6 +697,7 @@ void main() {
    * @param {number} [o.canvasScale]
    * @param {boolean} [o.noMat]
    * @param {boolean} [o.live] Frequently repainted art: reuse one texture without mipmaps.
+   * @param {boolean} [o.reuseTexture] Frequently repainted plate: reuse one canvas and texture, keeping mipmaps.
    * @param {boolean} [o.keep]
    * @param {boolean} [o.hidden]
    * @param {boolean} [o.cropInShader] Bare scrolling plate: movingPart crops and fades it without repainting.
@@ -754,9 +755,9 @@ void main() {
       partRender(it, ring, torus(R - tube, tube), gm, order + 1);
     }
     it.toggleSlots = [];
-    // Fever repaints the HUD every frame during its fade. Reuse the surfaces
-    // like live art, but keep the HUD's mipmaps and initial paint budget.
-    const reuseSurface = o.live || o.hudPlate;
+    // Fever HUD fades and animated mode icons repaint every frame. Reuse the
+    // surfaces like live art, but keep mipmaps and the initial paint budget.
+    const reuseSurface = o.live || o.reuseTexture;
     // Looping art: paint and upload each frame once, then only swap textures.
     // An ordinary redraw (theme or profile change) discards the stored frames.
     const frames = new Map();

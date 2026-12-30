@@ -256,11 +256,13 @@ export function movingPart({ menu }, it, viewports, scrollParts) {
     if (!it.hidden && crop !== lastCrop) {
       // Budgeted parts coming back into view repaint through the queue, like first paints.
       if (lastCrop === null && shader && it.budgeted && it.tex) it.queued = true;
+      // A deferred first paint has not happened yet; it uses this draw and place when it does.
+      else if (lastCrop === null && it.pendingPaint && !it.tex) { /* painted on a later update */ }
       else it.redraw();
     }
     // A shader-clipped page can retain the full texture across viewport exits.
     lastCrop = it.hidden && !(shader && viewports[0].reuseTexture) ? null : crop;
-    it.root.enabled = !it.hidden && !(it.queued && !it.tex) && it.show > 0.001;
+    it.root.enabled = !it.hidden && !((it.queued || it.pendingPaint) && !it.tex) && it.show > 0.001;
     if (it.show >= 0.99) it.root.setPosition(it.base);
   };
 }
