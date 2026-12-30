@@ -3858,6 +3858,38 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         previewKit.onPremiumNotice = message => notices.push(message);
         const modes = ['Flow', 'Boxing', 'Mixed'].map((label, i) => ({ id: `host-mode:${i}`, label, selected: !i, locked: Boolean(i), disabled: false }));
         const source = { ...previewModel, modes, theme: { ...previewModel.theme, enabled: true, locked: true, name: 'Host theme' } };
+        // 66iaw: opening Preview paints each plate once; deferred VR panels paint nothing in the build.
+        {
+          const add = previewKit.add, paints = new Map(), deferred = new Set();
+          previewKit.add = o => {
+            const it = add(o), redraw = it.redraw;
+            paints.set(it, it.tex ? 1 : 0); if (it.pendingPaint) deferred.add(it);
+            it.redraw = (...args) => { const had = it.tex; redraw(...args); if (it.tex !== had || (had && uploads.at(-1) === it.tex)) paints.set(it, paints.get(it) + 1); };
+            return it;
+          };
+          let probe;
+          try { probe = createPreviewScreen({ kit: previewKit, menu }, { model: source, actions: { selectMode() {}, setUseTheme() {} } }); }
+          finally { previewKit.add = add; }
+          const plates = probe.parts.filter(p => p.kind === 'plate' && paints.has(p));
+          assert.ok(plates.length > 10, `${profile}: Preview built its plates`);
+          for (const p of plates) assert.ok(paints.get(p) <= 1, `${profile}: ${p.name} painted ${paints.get(p)} times while opening Preview`);
+          if (profile === 'vr') {
+            assert.ok(deferred.size > 0, 'VR defers the Results and Settings panels');
+            for (const p of deferred) {
+              assert.equal(paints.get(p), 0, `${p.name}: deferred panel paints nothing during the build`);
+              assert.ok(!p.root.enabled, `${p.name}: not shown before it is painted`);
+            }
+            for (let i = 0; i < 4; i++) kitTick(.1);
+            for (const p of deferred) if (!p.hidden && !p.removing) assert.equal(paints.get(p), 1, `${p.name}: deferred panel paints once on a later update`);
+          } else assert.equal(deferred.size, 0);
+          for (const p of plates) if (!p.hidden && !p.removing) {
+            assert.equal(paints.get(p), 1, `${profile}: ${p.name} paints once on open`);
+            assert.ok(p.tex, `${profile}: ${p.name} is painted before it can show`);
+          } else assert.ok(!p.root.enabled, `${profile}: ${p.name} unpainted and not shown`);
+          const locked = probe.parts.find(p => p.name === 'preview-mode-host-mode:1');
+          assert.equal(locked.locked, true, 'First state reaches the part before its first paint');
+          probe.remove(); kitTick(.1);
+        }
         const s = createPreviewScreen({ kit: previewKit, menu }, { model: source, actions: { selectMode: (...args) => calls.push(['mode', ...args]), setUseTheme: (...args) => calls.push(['theme', ...args]) } });
         const pick = name => { const p = s.parts.find(it => it.name === name); assert.ok(p?.target); p.show = p.want = 1; return p; };
         for (const mode of modes) {

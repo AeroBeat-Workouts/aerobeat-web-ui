@@ -253,16 +253,20 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     function invoke(fn, ...args) { if (!dead && !removed && !view.busy) fn?.(...args); }
     const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
     function bind(it, read, disabled = () => false, state = () => []) {
+      // plate() passes the first state into the part, so its first paint already has it.
+      // Later state changes go through it.set() in refresh().
       bindings.push({ it, read, disabled, state, moving: false, previous: read(), previousState: state() });
-      const values = state(); if (values.length) it.set(values[0]);
       disableTarget(menu, it, disabled()); return it;
     }
+    // Plates made for a scroll list skip their add() paint; the list paints them once.
+    let listRows = null;
     function plate(name, x, y, w, h, draw, onSelect, read = () => [], disabled = () => false, state = () => [], extra = {}) {
       const scope = activeScope;
       const select = onSelect && ((p, input) => {
         if (!scope.dead && !scope.hidden && !dead && !removed && p.alive && !p.removing && !p.hidden && !p.disabled) onSelect(p, input);
       });
-      return bind(part(kit, name, x, y, w, h, draw, select, { kind: 'plate', noMat: true, depth: 1.7, cropInShader: phone, ...extra }), read, disabled, state);
+      const it = bind(part(kit, name, x, y, w, h, draw, select, { kind: 'plate', noMat: true, depth: 1.7, cropInShader: phone, paintOnShow: !!listRows, ...state()[0], ...extra }), read, disabled, state);
+      listRows?.push(it); return it;
     }
     function panel(name, x, w, title, detail = () => '', read = () => []) {
       return bind(part(kit, name, x, (top + bottom) / 2, w, height, (g, W) => {
@@ -298,9 +302,14 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         }
       });
       if (limit > stops[stops.length - 1]) stops.push(limit);
+      const made = [];
       const entries = specs.map((spec, i) => {
         const y = start + tops[i] + heights[i] / 2;
-        const group = (typeof spec === 'function' ? spec : spec.make)(x, y, inner, heights[i], viewport);
+        // Scrolling rows paint on their first move, with their clip and offset; not twice.
+        const outer = listRows; listRows = made;
+        let group;
+        try { group = (typeof spec === 'function' ? spec : spec.make)(x, y, inner, heights[i], viewport); }
+        finally { listRows = outer; }
         return group.map(it => {
           it.scrollViewports = [viewport];
           const binding = bindings.find(b => b.it === it); if (binding) binding.moving = true;
@@ -326,6 +335,8 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       if (!allFit) motion.arrows = [homeV2Chevron(ctx, `${name}-up`, x - (TARGET_MIN + TARGET_GAP) / 2, arrowY, 'up', true, () => motion.move(-step)),
         homeV2Chevron(ctx, `${name}-down`, x + (TARGET_MIN + TARGET_GAP) / 2, arrowY, 'down', false, () => motion.move(step))];
       motion.reset(ui.offsets[name] ?? 0);
+      // Rows outside the window still paint once now, as they did on add; deferred ones paint later.
+      for (const it of made) if (it.alive && !it.tex && !it.pendingPaint && !it.queued) it.redraw();
     }
     function setting(name, read, action) {
       return (x,y,w,h) => [plate(name,x,y,w,h,(g,W,H) => {
