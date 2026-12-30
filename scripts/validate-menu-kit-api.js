@@ -4821,6 +4821,13 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           assert.equal(ink.map(i => i.value).join(' '), HISTORY_DELETE_TEXT, `${profile}: confirmation copy`);
           pick('history-confirm-cancel'); assert.ok(!calls.some(c => c[0] === 'delete'), `${profile}: Cancel removes nothing`);
           pick('history-delete-0'); show(); pick('history-confirm-remove'); assert.deepEqual(calls.at(-1), ['delete', 'run-0']);
+          // vp4w: while a delete runs (model disabled) Open and the trash can are really unavailable and draw dimmed;
+          // rows stay bright (m7t8). Scrolled buttons get the kit's 45% through fade, not 1 / 0.45.
+          { const lit = n => (named(n).disabled ? .45 : 1) * (named(n).fade ?? 1);
+            screen.update({ ...historyModel, disabled: true });
+            for (const n of ['history-open-0', 'history-delete-0']) assert.ok(named(n).disabled && lit(n) < .5, `${profile}: ${n} dims while busy (vp4w)`);
+            screen.update(historyModel);
+            for (const n of ['history-open-0', 'history-delete-0']) assert.ok(Math.abs(lit(n) - 1) < 1e-9 || !named(n).scrollViewports, `${profile}: ${n} bright again (vp4w)`); }
           // Search field (shared text field) and filter menus.
           pick('history-search'); assert.deepEqual(calls.at(-1), ['query', '']);
           screen.update({ ...historyModel, query: 'clo', typing: true });
