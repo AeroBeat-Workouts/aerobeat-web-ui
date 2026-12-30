@@ -136,12 +136,15 @@ Each item below was asked for by Derrick, reviewed fresh, checked on Chip on des
 | `bfbg.49` | Athlete rating: never drops below Easy, ignores near-zero songs, caps how far one song can move it. | Dec 28 (server) |
 | `bfbg.50` | Workout history under Account → Profile. One row per playlist run with its songs grouped, search, filters and paging. Open goes to the playlist's Preview. A red trash can removes a run after a confirmation. Removing a run takes it out of rating, boards and the Friends summary; earned badges and themes stay, and a resent upload can't bring it back. | Server 10:37 AM ET, app 1:04 PM ET, Dec 29 (assembly 9a7fd9661, UI 11c4ba9). Installed check passed 51/51. |
 | `8ok2` | Bookmarks live on the athlete's profile on the server and follow them between devices. Each browser's existing bookmarks upload once on the first sign-in after the update. Bookmarks that seemed lost show again: playlists that rotated out of the lists, and songs saved without a version. | Server ~11:10 AM ET, display fix 11:41 AM ET, sync 1:22 PM ET, Dec 29 (assembly e2838f02c, UI 11c4ba9). Installed two-device check passed 38/38. |
+| `bfbg.4` (`ftdy`), `e47l` | Account → Profile: change your username (with the 30-day cooldown shown). Song Preview has its own bookmark button. | Dec 29 restack (assembly 57e5f69, UI 3e9149c). Installed check passed. |
+| `kp69`, `7ok0`, `m7t8`, `1qjn` | Workout history: an AR input filter, and AR runs are recorded as AR. Rows show real playlist and song names, a cover, and mode and input; anything unknown says "Unknown playlist" or "Unknown song", never a raw id. Bookmarks upload once per sign-in (they were resent about every 40 s when the upload failed). | GO Dec 29 9:04 PM ET; with 81cf to install (assembly `feat/hist-billing-combined` 38741395f, UI 457477a). Staged check 53/53. |
+| `bfbg.1`, `bfbg.2` | Billing: the Premium tip on a locked item has Upgrade (checkout; a guest signs in first). Admins can subscribe and manage. Stripe returns to the game, which says what happened (Pro unlocked, cancelled, or back from billing). | Same install as the row above. Server returnPath deployed 7:43 PM ET Dec 29. Staged checks: guest 41/41, account 53/53. Still needs Derrick to try Manage billing on his own admin account. |
 
 Lessons from the Chip checks (both were real app bugs that source tests missed):
 - A new menu screen must be in every route list in `app.js` (`sharedRoutes` too), or it is built with the old kit and fails silently. Bead `9vpw` proposes one shared list.
 - On a row that is itself a target, register its buttons first: hit testing takes the first registered target.
 
-Follow-up Beads, none blocking: `wbkh`, `juy9`, `awia`, `el45`, `z7r1`, `yx2t`, `ss6o`, `jhbj`, `44w5`, `pxbh`, `9vpw`, `z5zr`, `qfo6`, `zlx1` (test harness, owned by 4e22).
+Follow-up Beads, none blocking: `wbkh`, `juy9`, `awia`, `el45`, `z7r1`, `yx2t`, `ss6o`, `jhbj`, `44w5`, `pxbh`, `9vpw`, `z5zr`, `qfo6`, `zlx1` (test harness, owned by 4e22). From the Dec 29 evening items: `pymk`, `e7vt`, `hk2a`, `wlds`, `vp4w`, `l8wf`, `iqcm`, `s95j`, `yb9x`, `t21x`, `zwgm`, `z9cy`.
 
 ## Tasks
 

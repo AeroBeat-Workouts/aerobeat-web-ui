@@ -4654,11 +4654,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     {
       const filter = (label, value, ids) => ({ label, value, options: ids.map((id, i) => ({ id, label: id || 'Any', selected: !i })) });
       const filters = { date: filter('Date', 'Any time', ['', '7d', '30d']), mode: filter('Mode', 'Any mode', ['', 'flow', 'boxing', 'mixed']),
-        input: filter('Input', 'Any input', ['', 'vr', 'webcam', 'mouse', 'touch']), grade: filter('Grade', 'Any grade', ['', 'S', 'A+', 'A']) };
+        input: filter('Input', 'Any input', ['', 'vr', 'ar', 'webcam', 'mouse', 'touch']), grade: filter('Grade', 'Any grade', ['', 'S', 'A+', 'A']) };
+      // 7ok0: rows carry a cover (a menu image or a borrowed GPU cover) and mode/input facts.
+      const runCover = { width: 64, height: 64, historyCover: 'run' }, songCover = { width: 64, height: 64, historyCover: 'song' };
       const songs = [{ id: 's1', title: 'Opening Track', artist: 'Host Artist', grade: 'A', pointsLabel: '12,000' }, { id: 's2', title: 'Closer', artist: null, grade: 'B', pointsLabel: '9,500' }];
       const runRow = i => ({ id: `run-${i}`, kind: 'playlist', title: `Host Run ${i}`, dateLabel: 'Dec 28', timeLabel: '24:10', caloriesLabel: '210 kcal',
-        pointsLabel: '21,500', grade: 'A', accuracy: 91.2, feverKept: i === 0, songs, openable: true, hover: { summary: '2 songs · 7 min', songs: [{ id: 's1', title: 'Opening Track', length: '3:30' }] } });
-      const songRow = { id: 'old-1', kind: 'song', title: 'Older Song', dateLabel: 'Dec 1', timeLabel: '3:12', caloriesLabel: null, pointsLabel: '8,000', grade: null, accuracy: null, feverKept: false, songs: [], openable: false };
+        pointsLabel: '21,500', grade: 'A', accuracy: 91.2, feverKept: i === 0, songs, openable: true, cover: i === 0 ? runCover : null, hover: { summary: '2 songs · 7 min', songs: [{ id: 's1', title: 'Opening Track', length: '3:30' }] } });
+      const songRow = { id: 'old-1', kind: 'song', title: 'Older Song', dateLabel: 'Dec 1', timeLabel: '3:12', caloriesLabel: null, pointsLabel: '8,000', grade: null, accuracy: null, feverKept: false, songs: [], openable: false,
+        cover: songCover, modeLabel: 'Boxing', inputLabel: 'AR' };
       const historyModel = freezeHome({ status: 'ready', query: '', filters, rows: [runRow(0), runRow(1), songRow], paging: { canNext: true, loading: false } });
       for (const profile of ['desktop', 'mobile', 'vr']) {
         const historyKit = api.createKit(menu, pc, { profile });
@@ -4698,10 +4701,49 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             pick('history-row-0'); show(); ink.length = 0; named('history-row-0').redraw(); drawn = ink.map(i => i.value);
             assert.ok(drawn.includes('1. Opening Track') && drawn.includes('2. Closer') && drawn.includes('Hide 2 songs'), `${profile}: tap expands the run's songs`);
           }
+          // m7t8: at rest every fully visible row draws at full brightness, whatever its target state (the kit
+          // multiplies alpha by 0.45 for a disabled part, times fade). Settle at the end on a fake clock (the motion
+          // eases on performance.now()) so desktop's single-song row, gate-disabled because it neither folds nor
+          // hovers, rests fully in view; the old code drew it at 45%.
+          { const region = api.getScrollRegions(menu).find(r => r.owner === named('history-panel'));
+            const realNow = performance.now; let clock = realNow.call(performance); performance.now = () => clock;
+            const settle = by => { region.scrollBy(by); for (let f = 0; f < 120; f++) { clock += 1000 / 60; for (const fn of updates) fn(1 / 60); } };
+            try {
+              if (region) settle(1e5);
+              const rows = all().filter(p => /^history-row-\d+$/.test(p.name) && !p.hidden);
+              const whole = r => { const v = r.scrollViewports[0]; return r.y - r.h / 2 >= v.y - .01 && r.y + r.h / 2 <= v.y + v.h + .01; };
+              if (profile === 'desktop') assert.ok(rows.some(r => whole(r) && r.disabled), `${profile}: a fully visible disabled history row`);
+              for (const r of rows.filter(whole)) assert.ok(Math.abs((r.disabled ? .45 : 1) * (r.fade ?? 1) - 1) < 1e-9, `${profile}: ${r.name} at rest is full brightness (m7t8)`);
+              if (region) settle(-1e5);
+            } finally { performance.now = realNow; } }
           // Older single-song rows are plain song rows: no Open, an em dash for an unknown grade.
           ink.length = 0; named('history-row-2').redraw(); drawn = ink.map(i => i.value);
           assert.ok(drawn.includes('Older Song') && drawn.includes('—'), `${profile}: single-song row`);
           assert.ok(!named('history-open-2') && named('history-delete-2'), `${profile}: song row has delete but no Open`);
+          // 7ok0: mode and input join the facts (their own line on phone), and every row draws its cover at the
+          // left, before the ring or badge and the title; a row without one keeps the cover placeholder.
+          assert.ok(drawn.includes(profile === 'mobile' ? 'Boxing · AR' : 'Dec 1 · 3:12 · Boxing · AR'), `${profile}: song row shows mode and input`);
+          if (profile === 'mobile') assert.ok(drawn.includes('Dec 1 · 3:12'), `${profile}: phone keeps date and time on their line`);
+          { const image = draw.drawImage, images = [];
+            draw.drawImage = function (...args) { images.push(args); };
+            try {
+              for (const [n, cover, title] of [['history-row-0', runCover, 'Host Run 0'], ['history-row-2', songCover, 'Older Song']]) {
+                images.length = 0; ink.length = 0; named(n).redraw();
+                const at = images.find(args => args[0] === cover), name = ink.find(i => i.value === title);
+                assert.ok(at, `${profile}: ${n} draws its cover`);
+                const [, x, y, w, h] = at, row = named(n);
+                assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && y + h <= row.h + .01 && x + w < name.x, `${profile}: ${n} cover sits in the row, left of its title`);
+                assert.ok(w >= historyKit.metrics.TARGET_MIN * .8 - .01, `${profile}: ${n} cover is a readable thumbnail`);
+              }
+              images.length = 0; named('history-row-1').redraw();
+              assert.equal(images.length, 0, `${profile}: a row without a cover draws no image`);
+              // A cover that arrives later repaints its row in place (no rebuild, scroll kept).
+              const row1 = named('history-row-1'), lateCover = { width: 64, height: 64 };
+              screen.update({ ...historyModel, rows: historyModel.rows.map(r => r.id === 'run-1' ? { ...r, cover: lateCover } : r) });
+              assert.equal(named('history-row-1'), row1, `${profile}: a late cover keeps the row part`);
+              images.length = 0; row1.redraw(); assert.ok(images.some(args => args[0] === lateCover), `${profile}: late cover drawn`);
+              screen.update(historyModel);
+            } finally { draw.drawImage = image; } }
           // The row title (and filter values) use the page text colour, not the default dark ink (a4-3: dark on dark).
           ink.length = 0; named('history-row-0').redraw();
           assert.equal(ink.find(i => i.value === 'Host Run 0')?.color, api.palette.text, `${profile}: run title in palette.text`);
@@ -6743,6 +6785,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 const image = draw.drawImage, images = []; draw.drawImage = (...args) => images.push(args); try { get35('preview-song-editor-header').redraw(); } finally { draw.drawImage = image; } assert.ok(images.some(args => args[0] === logo), '35 supplied AeroBeat logo uses source header slot even artist copy equals BeatSaver'); const songHeaderInk = painted(get35('preview-song-editor-header')).text, artistInk = songHeaderInk.find(t => t.value.startsWith('BeatSaver')); assert.ok(artistInk && images.find(args => args[0] === logo)[2] > artistInk.y, '35 provider logo is on explicit source row, never classified from artist copy'); assert.ok(songHeaderInk.map(t => t.value).join(' ').includes(facts.playlist.songs[0].length), '35 song duration stays host-formatted');
                 for (const kind of ['provider', 'aerobeat']) { facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, source: { ...s.source, kind } })) } }); screen.update(facts); const seen = []; draw.drawImage = (...args) => seen.push(args); try { get35('preview-song-editor-header').redraw(); (screen.parts.find(p => p.name === 'preview-song-song:35/?-copy') ?? get35('preview-song-song:35/?')).redraw(); } finally { draw.drawImage = image; } assert.ok(seen.filter(args => args[0] === logo).length >= 2, '35 both provider kinds paint same supplied header/row slots'); }
                 intent35('preview-song-share', 'shareSong', [facts.playlist.songs[0].id], 'preview-editor');
+                // e47l: a song with a known saved state gets Bookmark on the same row (Preview, Bookmark, Share, Report); none without one.
+                assert.ok(!screen.parts.some(p => p.name === 'preview-song-bookmark'), 'e47l no song Bookmark without a saved state');
+                callbacks.setSongSaved = (...args) => events.push(['setSongSaved', ...args]);
+                facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, saved: false })) } }); screen.update(facts); expose35();
+                { const mark = get35('preview-song-bookmark'), share = get35('preview-song-share'), report = get35('preview-song-report'), audio = get35('preview-song-preview');
+                  assert.equal(mark.y, share.y); assert.equal(mark.y, audio.y); assert.ok(share.x - mark.x >= m.TARGET_MIN + m.TARGET_GAP - .01, 'e47l Bookmark left of Share');
+                  assert.ok(mark.x - mark.w / 2 - audio.x - audio.w / 2 >= m.TARGET_GAP - .01, 'e47l Preview keeps its gap'); assert.ok(Math.abs(report.x + report.w / 2 - get35('preview-song-editor-header').x - get35('preview-song-editor-header').w / 2) < .01, 'e47l Report stays right-aligned'); }
+                intent35('preview-song-bookmark', 'setSongSaved', [facts.playlist.songs[0].id, true], 'preview-editor');
+                facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, saved: true })) } }); screen.update(facts); expose35();
+                intent35('preview-song-bookmark', 'setSongSaved', [facts.playlist.songs[0].id, false], 'preview-editor');
+                facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, saved: null })) } }); screen.update(facts); expose35();
+                { const mark = seek35('preview-song-bookmark', 'preview-editor'), n = events.length; tap(mark); assert.equal(events.length, n, 'e47l unknown saved state stays inert'); }
+                delete callbacks.setSongSaved; facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(({ saved: _s, ...s }) => s) } }); screen.update(facts); expose35();
                 assert.ok(painted(seek35('preview-song-preview', 'preview-editor')).text.some(t => t.value === 'Preview'), '35 high-priority audio control retains visible Preview label, not tooltip only');
                 let previewButton = intent35('preview-song-preview', 'setSongPreview', [facts.playlist.songs[0].id, true], 'preview-editor'); intent35('preview-song-preview', 'setSongPreview', [facts.playlist.songs[0].id, true], 'preview-editor'); assert.equal(facts.playlist.songs[0].audioPreview.playing, false, '35 no optimistic audio play');
                 const publishAudio = audioPreview => { facts = freezeHome({ ...facts, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(s => ({ ...s, audioPreview })) } }); screen.update(facts); expose35(); };
