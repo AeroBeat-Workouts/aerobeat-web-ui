@@ -29,10 +29,12 @@ const clamp01 = (x) => Math.min(1, Math.max(0, x));
 // themed rim) under its separate ink (FS_TEX, or COVER_FACE with album art).
 // Both keep their own textures and filtering and blend here exactly as the two
 // premultiplied plates did in the framebuffer, so the card looks the same.
+// An optional band (uBand, rows uBandY = [top, height]) holds ink that ticks,
+// such as the song clock, so a tick uploads only that strip.
 const HUD_FACE = `
-uniform sampler2D uTex, uInk, uCover;
-uniform float uAlpha, uBackAlpha, uFramed, uInset, uHasCover, uRadius, uArtBottom, uMaskExtension;
-uniform vec2 uFrameSize, uSize, uCrop;
+uniform sampler2D uTex, uInk, uCover, uBand;
+uniform float uAlpha, uBackAlpha, uFramed, uInset, uHasCover, uHasBand, uRadius, uArtBottom, uMaskExtension;
+uniform vec2 uFrameSize, uSize, uCrop, uBandY;
 uniform vec4 uRect;
 varying vec2 vUv;
 float sd(vec2 p, vec2 b, float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,0.))-r;}
@@ -44,6 +46,13 @@ void main() {
   vec4 back = ba < 0.01 ? vec4(0.0) : vec4(b.rgb * ba, ba);
   vec4 i = texture2D(uInk, uv);
   vec4 face = vec4(i.rgb * i.a, i.a);
+  if (uHasBand > 0.5) {
+    // Sample outside the row test: mip selection needs uniform control flow.
+    float by = (uv.y * uFrameSize.y - uBandY.x) / uBandY.y;
+    vec4 s = texture2D(uBand, vec2(uv.x, by)) * (step(0.0, by) * step(by, 1.0));
+    // The band paints over the card ink, as the flat overlay plate does.
+    face = vec4(s.rgb * s.a, s.a) + face * (1.0 - s.a);
+  }
   if (uHasCover > 0.5) {
     vec2 p = uv * uSize;
     vec2 local = p - uRect.xy - 0.5 * uRect.zw;
@@ -723,7 +732,7 @@ void main() {
     it.nativePlateMat = it.plateMat; it.mats.push(it.plateMat);
     // A merged HUD face draws after its glass, where the separate ink plate drew.
     partRender(it, plate, ctx.quad, it.plateMat, o.corner || o.hudInk ? order + 2 : order);
-    if (o.hudInk) { it.hudMat = material('hud-face', HUD_FACE, { params: { uSink: 1, uBackAlpha: 1, uHasCover: 0 } }); it.mats.push(it.hudMat); }
+    if (o.hudInk) { it.hudMat = material('hud-face', HUD_FACE, { params: { uSink: 1, uBackAlpha: 1, uHasCover: 0, uHasBand: 0 } }); it.mats.push(it.hudMat); }
     plate.setLocalScale(plateW, plateH, 1); it.plate = plate;
     if (o.kind === 'panel' || o.kind === 'pill') {
       const pad = o.kind === 'panel' ? PANEL_FRAME_OUTSET : 6, r = o.kind === 'panel' ? 12 : Math.min((h + 2 * pad) / 2, (w + 2 * pad) / 2), hz = o.kind === 'panel' ? 12 : r;
@@ -762,6 +771,24 @@ void main() {
       it.nativePlateMat.setParameter('uTex', frames.get(key));
     };
     it.dropFrames = dropFrames;
+    // A HUD face band: o.hudBand = { rect() -> [top, height] | null, draw(g, W, H, it) }.
+    // It paints at the card's scale and full width, so its texels match the card's.
+    const paintBand = () => {
+      const rect = o.hudBand.rect(), m = it.hudMat;
+      if (!rect) { m.setParameter('uHasBand', 0); return; }
+      const [pw] = it.plateSize, [top, h] = rect, previousBox = TEXT_BOX.current;
+      TEXT_BOX.current = { name: it.key ?? it.id, w: pw, h, metrics: metrics(), reducedMotion };
+      let c;
+      try { c = makeCanvas(pw, h, g => o.hudBand.draw(g, pw, h, it), o.canvasScale ?? (o.kind === 'panel' || o.kind === 'plate' ? 2 : 3), it.bandCanvas ?? null); }
+      finally { TEXT_BOX.current = previousBox; }
+      it.bandCanvas = c;
+      const prior = it.bandTex;
+      if (prior?.setSource && prior.width === c.width && prior.height === c.height) prior.setSource(c);
+      else { it.bandTex = ctx.texture(c, { mips: !o.live }); prior?.destroy(); }
+      m.setParameter('uBand', it.bandTex); m.setParameter('uBandY', [top, h]); m.setParameter('uHasBand', 1);
+    };
+    // Repaint only the band. A queued or unpainted face paints it with its first redraw.
+    it.redrawBand = () => { if (o.hudBand && !it.queued && it.inkTex) paintBand(); };
     it.redraw = (draw = it.draw, inkOnly = false) => {
       it.draw = draw;
       // The queue paints it later with whatever is current then.
@@ -837,7 +864,10 @@ void main() {
         m.setParameter('uHasCover', hudCover ? 1 : 0);
         // The sampler always needs a texture; without art it is never read.
         m.setParameter('uCover', hudCover?.uCover ?? it.inkTex);
+        m.setParameter('uBand', it.bandTex ?? it.inkTex);
         if (hudCover) for (const key of ['uRect', 'uRadius', 'uArtBottom', 'uMaskExtension', 'uSize', 'uCrop']) m.setParameter(key, hudCover[key]);
+        // The ink paint just placed the band, so paint it after.
+        if (o.hudBand) paintBand();
       }
       it.pendingPaint = null;
       // Keep the ordinary material for image fallback. Only a GPU cover needs
@@ -1029,7 +1059,7 @@ void main() {
     if (!it.alive) return;
     it.alive = false; items.delete(it);
     it.toggleSlots.length = 0;
-    it.root.destroy(); it.dropFrames(); it.tex?.destroy(); it.inkTex?.destroy();
+    it.root.destroy(); it.dropFrames(); it.tex?.destroy(); it.inkTex?.destroy(); it.bandTex?.destroy();
     for (const m of it.mats) m.destroy();
     if (it.target) {
       if (menu.removeTarget) menu.removeTarget(it.id);

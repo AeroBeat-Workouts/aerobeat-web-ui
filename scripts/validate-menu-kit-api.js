@@ -7210,7 +7210,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const metadata = () => { for (const p of s.parts.filter(p => p.scrollViewports)) { const v = p.scrollViewports[0], rects = [], rect = draw.rect; draw.rect = (...args) => { rects.push(args); return rect.apply(draw, args); }; try { p.redraw(); } finally { draw.rect = rect; } const expected = [v.x - (p.x - p.w / 2), v.y - (p.y - p.h / 2), v.w, v.h]; assert.ok(rects.some(r => r.every((n, i) => Math.abs(n - expected[i]) < .001)), `${p.name}: metadata equals actual native crop`); } };
               const bounds = () => { const panel = find(kind === 'playing' ? 'hud-panel' : 'between-panel'), top = kind === 'playing' ? L.top + L.inset : L.centre.top, bottom = kind === 'playing' ? L.bottom - L.inset : L.centre.bottom; assert.ok(panel.y - panel.h / 2 >= top - .01 && panel.y + panel.h / 2 <= bottom + .01); for (const p of footer()) { assert.ok(p.w >= m.TARGET_MIN && p.h >= m.TARGET_MIN && p.y + p.h / 2 <= bottom + .01 && p.y - p.h / 2 >= top - .01); assert.ok(p.x - p.w / 2 >= panel.x - panel.w / 2 - .01 && p.x + p.w / 2 <= panel.x + panel.w / 2 + .01); } const sorted = footer().slice().sort((a, b) => a.y - b.y || a.x - b.x); for (let i = 1; i < sorted.length; i++) { const a = sorted[i - 1], b = sorted[i]; assert.ok(a.y + a.h / 2 + m.TARGET_GAP <= b.y - b.h / 2 + .01 || a.x + a.w / 2 + m.TARGET_GAP <= b.x - b.w / 2 + .01); } if (arrow('up')) { const v = s.parts.find(p => p.scrollViewports).scrollViewports[0], a = arrow('up'), b = arrow('down'); assert.ok(a.w >= m.TARGET_MIN && a.h >= m.TARGET_MIN && b.w >= m.TARGET_MIN && b.h >= m.TARGET_MIN); assert.ok(a.x + a.w / 2 + m.TARGET_GAP <= b.x - b.w / 2 + .01); assert.ok(a.y - a.h / 2 >= v.y + v.h + m.TARGET_GAP - .01); const end = kind === 'playing' ? panel.y + panel.h / 2 : Math.min(...footer().map(p => p.y - p.h / 2)); assert.ok(a.y + a.h / 2 + (kind === 'playing' ? 12 : m.TARGET_GAP) <= end + .01); } };
               const identical = next => { const old = s.parts.slice(), state = old.map(p => [p.target, p.disabled, p.fade]), start = uploads.length; s.update(next); assert.equal(uploads.length, start, `${kind}/${profile}: fresh identical clipped snapshot uploads zero textures`); assert.ok(old.every((p, i) => s.parts[i] === p && p.target === state[i][0] && p.disabled === state[i][1] && p.fade === state[i][2])); };
-              const targeted = (next, expected) => { const old = s.parts.slice(), targets = old.map(p => p.target), changed = new Set(), originals = old.map(p => p.redraw); old.forEach((p, i) => { p.redraw = (...args) => { changed.add(p.name); return originals[i](...args); }; }); try { s.update(next); assert.ok(old.every((p, i) => s.parts[i] === p && p.target === targets[i])); assert.deepEqual([...changed].sort(), expected.slice().sort()); } finally { old.forEach((p, i) => { p.redraw = originals[i]; }); } };
+              // A VR face band repaint (only the ticking strip) counts as '<name>:band'.
+              const targeted = (next, expected) => { const old = s.parts.slice(), targets = old.map(p => p.target), changed = new Set(), originals = old.map(p => [p.redraw, p.redrawBand]); old.forEach((p, i) => { p.redraw = (...args) => { changed.add(p.name); return originals[i][0](...args); }; if (originals[i][1]) p.redrawBand = (...args) => { changed.add(`${p.name}:band`); return originals[i][1](...args); }; }); try { s.update(next); assert.ok(old.every((p, i) => s.parts[i] === p && p.target === targets[i])); assert.deepEqual([...changed].sort(), expected.slice().sort()); } finally { old.forEach((p, i) => { p.redraw = originals[i][0]; if (originals[i][1]) p.redrawBand = originals[i][1]; }); } };
               const walk = () => { rewind(); const rows = s.parts.filter(p => p.scrollViewports), text = rows.flatMap(p => painted(p).text.map((t, i) => ({ p, t, key: `${p.id}/${i}` }))), seen = new Set(); assert.ok(rows.every(p => !p.target), 'Clipped content is informational, never an off-list action'); const sample = () => { for (const { p, t, key } of text) { const v = p.scrollViewports[0], y = p.y - p.h / 2 + t.y; if (y - t.size * .95 >= v.y - .5 && y + t.size * .2 <= v.y + v.h + .5) seen.add(key); } }; sample(); let n = 0; while (arrow('down') && !arrow('down').disabled) { assert.ok(n++ < 180); const count = calls.length; select(arrow('down')); assert.equal(calls.length, count); assert.ok(footer().every(p => !p.disabled), 'Full fixed host-permitted footer remains available while informational rows move'); settle(sample); } assert.equal(seen.size, text.length, `${kind}/${profile}: native tween/paging reaches every full supplied ink line`); metadata(); bounds(); };
               metadata(); bounds(); let live = model, long, replacement;
               if (kind === 'playing') {
@@ -7228,7 +7229,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 } finally { early.remove(); }
                 const merged = profile === 'vr';
                 const scoreName = merged ? 'hud-panel' : 'hud-score', songName = merged ? 'hud-song-panel' : 'hud-song';
-                const progressName = merged ? songName : 'hud-song-progress';
+                const progressName = merged ? songName : 'hud-song-progress', progressTick = merged ? `${songName}:band` : progressName;
                 const score = find(scoreName), feedback = merged ? null : find('hud-feedback'), panel = find('hud-panel'), song = find(songName), pause = find('hud-pause'), scoreInk = painted(score).text;
                 if (webcam) {
                   assert.equal(pause.x, panel.x);
@@ -7264,7 +7265,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(scoreInk.find(t => t.value === model.scoreLabel).size, Math.max(profile === 'vr' ? 38 : 28, m.TEXT_MIN));
                 assert.equal(scoreInk.find(t => t.value === model.combo).size, 60);
                 const fever = { ...model, multiplier: 'x8', beatPhase: 0 };
-                const feverChanges = merged ? [scoreName, progressName] : [scoreName, 'hud-feedback', progressName];
+                const feverChanges = merged ? [scoreName, progressTick] : [scoreName, 'hud-feedback', progressName];
                 const normalWord = feedback && painted(feedback).text;
                 targeted({ ...fever, feverIntensity: 0 }, [scoreName]);
                 for (const [multiplier, feverIntensity] of [['x8', .5], ['x1', .3]]) {
@@ -7285,7 +7286,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 assert.equal(digits.size, 106);
                 assert.equal(typeof digits.color.addColorStop, 'function');
                 assert.equal(peak.filter(t => t.color === digits.color).length, 1);
-                targeted({ ...fever, beatPhase: .9 }, [scoreName, progressName]);
+                targeted({ ...fever, beatPhase: .9 }, [scoreName, progressTick]);
                 assert.equal(painted(score).text.find(t => t.value === model.score).size, 96);
                 targeted(model, feverChanges);
                 if (feedback) assert.deepEqual(painted(feedback).text, normalWord);
@@ -7293,10 +7294,15 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 targeted({ ...model, beatPhase: 0 }, []);
                 const priorStrokes = strokes.length;
                 if (profile === 'vr') {
-                  const track = painted(song).shapes.find(s => s.color === api.palette.progressTrack).path[0];
-                  const { text } = painted(song), artist = text.find(t => t.value === model.artist), clock = text.find(t => t.value === model.time);
-                  assert.equal(track.p[1], artist.y + 23, 'VR progress sits below the artist on the song face');
-                  assert.ok(clock.y > track.p[1] + track.h && clock.y < text.find(t => t.value === model.difficulty.label).y);
+                  // The bar and clock paint on the face's band; place them by its card rows.
+                  const face = painted(song), [bandTop, bandH] = song.hudMat.params.get('uBandY');
+                  assert.equal(song.hudMat.params.get('uHasBand'), 1); assert.equal(bandTop % 8, 0); assert.equal(bandH % 8, 0);
+                  assert.equal(song.hudMat.params.get('uBand'), song.bandTex); assert.notEqual(song.bandTex, song.inkTex);
+                  const track = face.shapes.find(s => s.color === api.palette.progressTrack).path[0];
+                  const text = face.text, artist = text.find(t => t.value === model.artist), clock = text.find(t => t.value === model.time);
+                  assert.equal(bandTop + track.p[1], artist.y + 23, 'VR progress sits below the artist on the song face');
+                  assert.ok(bandTop + clock.y > bandTop + track.p[1] + track.h && bandTop + clock.y < text.find(t => t.value === model.difficulty.label).y);
+                  assert.ok(bandTop + clock.y + 12 <= bandTop + bandH, 'the clock fits inside its band');
                   assert.ok(!strokes.slice(priorStrokes).some(t => t.value === model.feedback.label));
                 } else {
                   assert.equal(painted(feedback).text[0].size, Math.max(84, m.BODY)); assert.ok(strokes.slice(priorStrokes).some(t => t.value === model.feedback.label)); assert.equal(feedback.fade, .6); assert.deepEqual(feedback.inner.scale, [1.2, 1.2, 1]);
@@ -7383,8 +7389,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.ok(face.hudMat.params.get('uInk') && face.hudMat.params.get('uTex') !== face.hudMat.params.get('uInk'), `${face.name}: separate backing and ink textures`);
                 }
                 assert.equal(pause.fade, .5); if (feedback) { assert.equal(feedback.fade, .2); assert.deepEqual(feedback.inner.scale, [1.1, 1.1, 1]); }
-                live = { ...live, progress: .61 }; targeted(live, [progressName]);
-                live = { ...live, time: 'Host time 2' }; targeted(live, [progressName]);
+                live = { ...live, progress: .61 }; targeted(live, [progressTick]);
+                live = { ...live, time: 'Host time 2' }; targeted(live, [progressTick]);
                 if (merged) {
                   const { shapes, text } = painted(song);
                   assert.ok(text.some(t => t.value === live.time));

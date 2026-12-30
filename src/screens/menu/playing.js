@@ -146,8 +146,7 @@ function buildPlaying(kit, menu, model, actions) {
     else lines.forEach((line, i) => text(g, line, W / 2, y - (lines.length - 1 - i) * pitch, m.TEXT_MIN, width, palette.text));
     text(g, state.artist, W / 2, y + meta * 1.25, meta, width);
     const track = y + meta * 1.25 + 23;
-    if (vr) drawProgress(g, W, track);
-    else placeProgress(track);
+    placeProgress(track);
     const row = track + 2.4 * meta + 28, label = state.difficulty?.label;
     const dots = (state.difficulty?.dots ?? []).filter(active => active != null);
     const span = dots.length ? 20 + (dots.length - 1) * 29 : 0;
@@ -163,9 +162,10 @@ function buildPlaying(kit, menu, model, actions) {
       g.lineWidth = strokeWidth(2, m); g.strokeStyle = palette.disabled; g.stroke();
     });
   }
-  // Outside VR the progress bar and clock live on a small overlay plate so a
-  // tick uploads a narrow strip, not the whole cover card. The band starts on
-  // an 8-unit grid so its texels (and mips) line up with the card's.
+  // The progress bar and clock tick ~5x/s. They live on a narrow band so a tick
+  // uploads only that strip, not the whole cover card: an overlay plate on flat
+  // screens, a band texture inside the VR face draw. The band starts on an
+  // 8-unit grid so its texels (and mips) line up with the card's.
   const clock = vr ? 46 : meta, bandH = 8 * Math.ceil((48 + meta + 31 + clock * .4 + 8) / 8);
   let trackY = null, bandTop = 0, progress = null;
   function placeProgress(track) {
@@ -198,11 +198,11 @@ function buildPlaying(kit, menu, model, actions) {
     for (const it of parts) { disableTarget(menu, it, true); kit.remove(it); }
   }
   try {
-    function group(name, key, x, h, draw, z = 20) {
+    function group(name, key, x, h, draw, z = 20, hudBand) {
       const y = top + h / 2;
       const panel = part(kit, name, x, y, w, h, undefined, undefined, {
         depth: depth(x, y, z), frontFacing: true,
-        ...(vr && { hudPlate: true, hudInk: draw, fade: opacity(state.glance.panelOpacity) })
+        ...(vr && { hudPlate: true, hudInk: draw, hudBand, fade: opacity(state.glance.panelOpacity) })
       });
       if (vr) return { panel, plate: panel };
       const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, hudPlate: true });
@@ -210,7 +210,9 @@ function buildPlaying(kit, menu, model, actions) {
     }
     const score = group('hud-panel', 'hud-score', left(), scoreH, drawScore);
     // At 20 m the flat song card crosses the water at Level. Keep world depth for hands.
-    const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong, vr ? 20 : 12);
+    const song = group('hud-song-panel', 'hud-song', right(), songH, drawSong, vr ? 20 : 12, {
+      rect: () => trackY == null ? null : [bandTop, bandH],
+      draw: (g, W) => { if (trackY != null) drawProgress(g, W, trackY - bandTop); } });
     if (!vr) progress = part(kit, 'hud-song-progress', right(), top + bandTop + bandH / 2, w, bandH,
       (g, W) => { if (trackY != null) drawProgress(g, W, trackY - bandTop); }, undefined,
       { kind: 'plate', noMat: true, panel: song.panel, depth: song.panel.depth, hudPlate: true });
@@ -310,8 +312,10 @@ function buildPlaying(kit, menu, model, actions) {
       const tick = feverChanged || progressPixel(old.progress) !== progressPixel(state.progress) || changed(['time']);
       // VR faces repaint only their ink; the glance dim is a material uniform.
       if (feverChanged || changed(['scoreLabel', 'score', 'comboLabel', 'combo', 'multiplierLabel', 'multiplier'])) score.plate.redraw(undefined, true);
-      if ((vr && tick) || (!vr && (state.videoFrame || old.videoFrame)) || changed(['title', 'artist', 'artwork'])
+      // A card repaint also repaints its VR band, so a tick needs nothing more.
+      if ((!vr && (state.videoFrame || old.videoFrame)) || changed(['title', 'artist', 'artwork'])
         || (old.difficulty !== state.difficulty && JSON.stringify(old.difficulty) !== JSON.stringify(state.difficulty))) song.plate.redraw(undefined, true);
+      else if (vr && tick) song.panel.redrawBand();
       if (progress && tick) progress.redraw();
     }
     update(model);

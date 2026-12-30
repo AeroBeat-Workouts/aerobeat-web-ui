@@ -101,19 +101,21 @@ test('VR ignores video updates while the native cards follow HUD yaw', () => {
   }
 });
 
-test('VR repaints the song face once per visible tick or combined change', () => {
+test('VR song ticks repaint only the face band; a card change repaints the face once', () => {
   const { screen, model, find } = playing();
   assert.deepEqual(screen.parts.map(it => it.name), ['hud-panel', 'hud-song-panel', 'hud-pause']);
-  let draws = 0;
-  find('hud-song-panel').redraw = () => draws++;
+  const song = find('hud-song-panel');
+  let bands = 0, cards = 0;
+  song.redrawBand = () => bands++;
+  song.redraw = () => cards++;
   screen.update({ ...model, progress: .001 });
-  assert.equal(draws, 0);
+  assert.deepEqual([bands, cards], [0, 0]);
   screen.update({ ...model, progress: 1 / 432 });
-  assert.equal(draws, 1);
+  assert.deepEqual([bands, cards], [1, 0]);
   screen.update({ ...model, progress: 1 / 432, time: '0:01' });
-  assert.equal(draws, 2);
+  assert.deepEqual([bands, cards], [2, 0], 'clock ticks never re-upload the whole song ink');
   screen.update({ ...model, progress: .5, time: '0:02', title: 'New' });
-  assert.equal(draws, 3);
+  assert.deepEqual([bands, cards], [2, 1], 'a card repaint carries its band');
 });
 
 test('desktop song progress repaints only the small strip, by visible distance', () => {
