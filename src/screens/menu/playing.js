@@ -202,10 +202,10 @@ function buildPlaying(kit, menu, model, actions) {
       const y = top + h / 2;
       const panel = part(kit, name, x, y, w, h, undefined, undefined, {
         depth: depth(x, y, z), frontFacing: true,
-        ...(vr && { hudPlate: true, hudInk: draw, hudBand, fade: opacity(state.glance.panelOpacity) })
+        ...(vr && { reuseTexture: true, hudInk: draw, hudBand, fade: opacity(state.glance.panelOpacity) })
       });
       if (vr) return { panel, plate: panel };
-      const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, hudPlate: true });
+      const plate = part(kit, key, x, y, w, h, draw, undefined, { kind: 'plate', noMat: true, panel, depth: panel.depth, reuseTexture: true });
       return { panel, plate };
     }
     const score = group('hud-panel', 'hud-score', left(), scoreH, drawScore);
@@ -215,7 +215,7 @@ function buildPlaying(kit, menu, model, actions) {
       draw: (g, W) => { if (trackY != null) drawProgress(g, W, trackY - bandTop); } });
     if (!vr) progress = part(kit, 'hud-song-progress', right(), top + bandTop + bandH / 2, w, bandH,
       (g, W) => { if (trackY != null) drawProgress(g, W, trackY - bandTop); }, undefined,
-      { kind: 'plate', noMat: true, panel: song.panel, depth: song.panel.depth, hudPlate: true });
+      { kind: 'plate', noMat: true, panel: song.panel, depth: song.panel.depth, reuseTexture: true });
     const pause = part(kit, 'hud-pause', left(), top + scoreH + gap + pauseH / 2, w, pauseH, (g, W, H) => {
       if (vr) {
         g.save(); g.translate(44, H / 2);
@@ -241,7 +241,7 @@ function buildPlaying(kit, menu, model, actions) {
     const words = (vr ? [] : ['left', 'right']).map(side => {
       const key = side === 'left' ? 'hud-feedback' : 'hud-feedback-right';
       const feedback = part(kit, key, 800, feedbackY, 420, 130, (g, W, H) => drawWord(g, W, H, side),
-        undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY, 14), order: 21, hudPlate: true, panel: false });
+        undefined, { noMat: true, kind: 'plate', depth: depth(800, feedbackY, 14), order: 21, reuseTexture: true, panel: false });
       return { side, feedback };
     });
     function rainbowWord(snapshot, f) { return f?.label && f.label !== 'Miss' ? fever(snapshot) : 0; }

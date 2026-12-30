@@ -1814,6 +1814,29 @@ api.setPalette('dark'); assert.equal(api.palette.panelFill, normalTheme.C.ink);
     for (const [mode, expected] of [['light', '#B3261E'], ['dark', '#FF9B91']]) {
       api.setPalette(mode); assert.equal(api.TOKEN_SETS[mode].error, expected); assert.equal(api.palette.error, expected);
     }
+    // 66iaw: a reuseTexture plate repaints into one canvas and one mipmapped texture.
+    {
+      const plainTexture = runtime.context.texture, options = [];
+      runtime.context.texture = (canvas, opts) => {
+        const tex = plainTexture(canvas); options.push(opts); tex.sources = 0;
+        tex.setSource = source => { tex.sources++; tex.width = source.width; tex.height = source.height; };
+        return tex;
+      };
+      try {
+        const icon = primitiveKit.add({ kind: 'plate', noMat: true, x: 400, y: 300, w: 200, h: 80, reuseTexture: true, draw() {} });
+        const tex = icon.tex, canvas = icon.canvas, made = uploads.length;
+        assert.ok(tex && canvas, 'reuseTexture plate paints on creation');
+        for (let i = 0; i < 5; i++) icon.redraw();
+        assert.equal(icon.tex, tex, 'Repeated redraws keep one texture'); assert.equal(icon.canvas, canvas, 'Repeated redraws keep one canvas');
+        assert.equal(uploads.length, made, 'No new texture per redraw'); assert.equal(tex.sources, 5); assert.equal(tex.destroyed, 0);
+        assert.ok(options.every(o => o?.mips === true), 'reuseTexture keeps mipmaps');
+        icon.plateSize = [240, 80]; icon.redraw();
+        assert.notEqual(icon.tex, tex, 'A new plate size replaces the texture'); assert.equal(tex.destroyed, 1, 'The old texture is destroyed once');
+        const resized = icon.tex; icon.redraw(); assert.equal(icon.tex, resized); assert.equal(resized.sources, 1);
+        const plain = primitiveKit.add({ kind: 'plate', noMat: true, x: 400, y: 600, w: 200, h: 80, draw() {} }), first = plain.tex;
+        plain.redraw(); assert.notEqual(plain.tex, first, 'Ordinary plates still make a fresh texture'); assert.equal(first.destroyed, 1);
+      } finally { runtime.context.texture = plainTexture; }
+    }
     primitiveKit.dispose(); primitiveKit.dispose();
     assert.equal(updates.size, 0); assert.equal(runtime.hands.targets.length, 0);
     assert.ok(uploads.every(value => value.destroyed === 1));
@@ -3903,6 +3926,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const pose = p => { const ink = painted(p), label = facts.modes.find(mode => p.name === `preview-mode-${mode.id}`).label; assert.equal(ink.text.map(t => t.value).join('').replace(/\s/g, ''), label.replace(/\s/g, '')); assert.deepEqual(ink.text.flatMap(t => t.value.split(/\s+/)), label.split(/\s+/), 'Supplied multiword host labels wrap only BETWEEN whole words'); assert.ok(ink.text.every(t => t.size === previewKit.metrics.BODY)); const paths = ink.shapes.filter(s => s.svg); if (p.name === 'preview-mode-opaque:mix') { assert.equal(paths.length, 0); assert.equal(ink.artTransforms.length, 0, 'Mix stays plain before/during/after coupled art');   assert.ok(ink.text.every(t => t.align === 'center' && t.x + (12 - 10) / 2 === p.w / 2), 'Mix centers visible ink'); } else checkSign(ink, p === flow); return ink.artTransforms; };
           const flow = get('preview-mode-opaque:flow'), mix = get('preview-mode-opaque:mix'), boxing = get('preview-mode-opaque:boxing');
           modeRows(flow, mix, boxing, get('preview-workout'), previewKit.metrics);
+          assert.deepEqual([flow, mix, boxing].map(p => !!p.reuseTexture), [true, false, true], '66iaw: only animated Flow/Boxing plates reuse their texture');
           const rest = pose(flow), unselectedRest = pose(boxing), initialParts = art.parts.slice(), initialTargets = initialParts.map(p => p.target);
           const frame = (ms, ...parts) => {
             const index = uploads.length; advance(ms);
@@ -7302,7 +7326,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 } else assert.equal(pause.depth, 1.55);
                 for (const [plate, owner] of [[score, panel], [song, songPanel]]) {
                   assert.equal(merged ? plate : plate.panel, owner);
-                  assert.equal(Boolean(plate.noMat), !merged); assert.equal(plate.hudPlate, true);
+                  assert.equal(Boolean(plate.noMat), !merged); assert.equal(plate.reuseTexture, true);
                   if (merged) assert.equal(plate.renders.length, 2, `${plate.name}: one inked face and one frame`);
                   assert.deepEqual([plate.x, plate.w, plate.depth], [owner.x, owner.w, owner.depth]);
                   // Only the flat song card moves closer to clear the water (3he).
@@ -7313,7 +7337,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                 }
                 assert.deepEqual([score.x + score.w / 2, song.x - song.w / 2], [400 - gap, 1200 + gap]);
                 if (!merged) {
-                  assert.deepEqual([feedback.x, feedback.y, feedback.w, feedback.h, feedback.order, feedback.noMat, feedback.hudPlate], [545, 400, 420, 130, 21, true, true]);
+                  assert.deepEqual([feedback.x, feedback.y, feedback.w, feedback.h, feedback.order, feedback.noMat, feedback.reuseTexture], [545, 400, 420, 130, 21, true, true]);
                   assert.ok(rays.some(([x, y]) => x === 545 && y === 400)); assert.equal(feedback.depth * -.8, -14);
                 }
                 assert.equal(scoreInk.find(t => t.value === model.score).size, 96);

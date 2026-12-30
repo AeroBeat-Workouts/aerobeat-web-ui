@@ -257,12 +257,12 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const values = state(); if (values.length) it.set(values[0]);
       disableTarget(menu, it, disabled()); return it;
     }
-    function plate(name, x, y, w, h, draw, onSelect, read = () => [], disabled = () => false, state = () => []) {
+    function plate(name, x, y, w, h, draw, onSelect, read = () => [], disabled = () => false, state = () => [], extra = {}) {
       const scope = activeScope;
       const select = onSelect && ((p, input) => {
         if (!scope.dead && !scope.hidden && !dead && !removed && p.alive && !p.removing && !p.hidden && !p.disabled) onSelect(p, input);
       });
-      return bind(part(kit, name, x, y, w, h, draw, select, { kind: 'plate', noMat: true, depth: 1.7, cropInShader: phone }), read, disabled, state);
+      return bind(part(kit, name, x, y, w, h, draw, select, { kind: 'plate', noMat: true, depth: 1.7, cropInShader: phone, ...extra }), read, disabled, state);
     }
     function panel(name, x, w, title, detail = () => '', read = () => []) {
       return bind(part(kit, name, x, (top + bottom) / 2, w, height, (g, W) => {
@@ -739,7 +739,9 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
                 }
               }
             }
-          }, () => [...Object.values(read()), presentedModeSelected(view.modes, read())], () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }]);
+          }, () => [...Object.values(read()), presentedModeSelected(view.modes, read())], () => view.busy || read().disabled || !actions.selectMode, () => [{ locked: read().locked }],
+          // The Flow and Boxing icons repaint every frame while they animate.
+          { reuseTexture: duration > 0 });
           it.label = read().label; motion.it = it; modeAnimations.set(read().id, motion);
           hoverTip(kit, it, () => [read().reason ?? read().detail ?? read().label,
             !view.station && ['boxing', 'mix'].includes(kind) && skippedTip,
