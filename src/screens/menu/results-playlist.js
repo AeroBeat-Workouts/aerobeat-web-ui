@@ -185,7 +185,8 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     const P = gap * 1.5, inner = left.w - 2 * P, eyebrow = Math.max(m.TEXT_MIN, m.BODY * .8);
     const headH = P + eyebrow * 1.25 + m.H2 * 1.35 + m.TEXT_MIN * 1.5;
     const hazards = `${w.bombs ?? 0} / ${w.walls ?? 0}`, hit = (w.bombs ?? 0) + (w.walls ?? 0) > 0;
-    const facts = [['Time', clock(w.seconds)], ...(single ? [] : [['Best combo', fmt(w.maxCombo)]]),
+    // The ring centre shows only the letter; accuracy joins the other playlist values.
+    const facts = [['Accuracy', percent(w.accuracy)], ['Time', clock(w.seconds)], ...(single ? [] : [['Best combo', fmt(w.maxCombo)]]),
       ...(known(w.calories) ? [['Est. kcal', fmt(w.calories)]] : []), ['Bombs / walls hit', hazards, hit]];
     const factRows = facts.length > 2 ? 2 : 1, cellH = stripHeight(m);
     const factsH = factRows * cellH + (factRows - 1) * gap * .5;
@@ -204,10 +205,9 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     const kept = () => clock$.seconds >= SETTLED && w.feverAward === true;
     const progress = () => {
       const seconds = clock$.seconds, step = steps.find(step => seconds < step.end);
-      if (!step) return { position: target, accuracy: w.accuracy, grade: w.grade, score: w.score };
+      if (!step) return { position: target, grade: w.grade, score: w.score };
       const t = (seconds - step.start) / (step.end - step.start), position = step.from + (step.to - step.from) * t;
-      const accuracy = fromTurn(position);
-      return { position, accuracy, grade: workoutGrade(accuracy), score: step.points + step.score * t };
+      return { position, grade: workoutGrade(fromTurn(position)), score: step.points + step.score * t };
     };
     const ringTop = ringY - (ring + pointsH) / 2, ringMid = ringTop + ring / 2;
     const plate = (name, y, width, height, draw, extra) => {
@@ -222,13 +222,11 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       g.beginPath(); g.arc(W / 2, ring / 2, ring * .42, 0, 2 * Math.PI);
       g.lineWidth = ring * .065; g.strokeStyle = palette.highlight; g.stroke();
     }, { sweep: [.42, .0325] });
-    const letterH = ring * .5, accuracySize = Math.max(m.TEXT_MIN, ring * .1), accuracyH = accuracySize * 1.5;
+    const letterH = ring * .5;
     const letterPart = plate('results-grade', ringMid, ring * .7, letterH, (g, W, H) => {
       const { grade } = progress(), size = ring * (grade.length > 1 ? .32 : .42);
       T(g, grade, W / 2, H / 2 + size * .2, { size, align: 'center', color: palette.highlight });
     });
-    const accuracyPart = plate('results-accuracy', ringTop + ring * .76 - accuracySize * .35, ring * .6, accuracyH,
-      (g, W, H) => T(g, percent(progress().accuracy), W / 2, H / 2 + accuracySize * .35, { size: accuracySize, align: 'center', color: palette.text }));
     const pointsPart = plate('results-points', ringTop + ring + pointsH / 2, ring, pointsH,
       (g, W) => fitText(g, fmt(progress().score), W / 2, pointsH * .72, { size: m.H1 * 1.4, align: 'center', color: palette.text, max: W, score: true }));
     let letter = progress().grade, fevered = false;
@@ -404,7 +402,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       clock$.start ??= now - clock$.seconds * 1000;
       clock$.seconds = (now - clock$.start) / 1000;
       if (!settledOnce) fadeRows();
-      if (!numbersDone) { accuracyPart.redraw(); pointsPart.redraw(); numbersDone = clock$.seconds >= SETTLED; }
+      if (!numbersDone) { pointsPart.redraw(); numbersDone = clock$.seconds >= SETTLED; }
       paintRing();
       if (clock$.seconds >= SETTLED) settled();
       if (confetti) {
