@@ -217,7 +217,8 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
             const nameW = Math.min(width(name, TEXT_MIN), max);
             text(g, name, sx, ly, { size: TEXT_MIN, max });
             if (by && nameW < max - TEXT_MIN * 2) text(g, by, sx + nameW, ly, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: max - nameW });
-            text(g, song.grade ?? '—', W - P - songPoints - gap, ly, { size: TEXT_MIN, align: 'right', color: palette.highlight, max: gradeW });
+            // jc61: grades share one fixed column, centred, so S and A+ line up down the list.
+            text(g, song.grade ?? '—', W - P - songPoints - gap - gradeW / 2, ly, { size: TEXT_MIN, align: 'center', color: palette.highlight, max: gradeW });
             text(g, song.pointsLabel ?? '—', W - P, ly, { size: TEXT_MIN, align: 'right', weight: 400, max: songPoints, score: true });
           });
         } });
