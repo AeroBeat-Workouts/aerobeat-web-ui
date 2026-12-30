@@ -102,7 +102,7 @@ export function createCalibrationScreen({ kit, menu = kit.menu }, { model, actio
     if (isCalibration && m.id === 'vr' && !subtitle.length) {
       // Fit the pose and the enlarged controller directions together under the title.
       ringSize = Math.max(160, Math.min(ringSize, c.h - 24 - mediaTop - 12 - statusH));
-      ringY = Math.max(mediaTop + ringSize / 2, Math.min(ringY, c.h - 24 - statusH - 12 - ringSize / 2));
+      ringY = Math.max(mediaTop + ringSize / 2, Math.min(c.h / 2, c.h - 24 - statusH - 12 - ringSize / 2));
       statusTop = ringY + ringSize / 2 + 12;
       contentEnd = statusTop + statusH;
     } else if (isCalibration && m.id !== 'vr' && s.tracking?.state === 'ready') {
