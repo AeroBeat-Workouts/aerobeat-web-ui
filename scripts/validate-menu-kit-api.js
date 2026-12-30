@@ -4606,11 +4606,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     {
       const filter = (label, value, ids) => ({ label, value, options: ids.map((id, i) => ({ id, label: id || 'Any', selected: !i })) });
       const filters = { date: filter('Date', 'Any time', ['', '7d', '30d']), mode: filter('Mode', 'Any mode', ['', 'flow', 'boxing', 'mixed']),
-        input: filter('Input', 'Any input', ['', 'vr', 'webcam', 'mouse', 'touch']), grade: filter('Grade', 'Any grade', ['', 'S', 'A+', 'A']) };
+        input: filter('Input', 'Any input', ['', 'vr', 'ar', 'webcam', 'mouse', 'touch']), grade: filter('Grade', 'Any grade', ['', 'S', 'A+', 'A']) };
+      // 7ok0: rows carry a cover (a menu image or a borrowed GPU cover) and mode/input facts.
+      const runCover = { width: 64, height: 64, historyCover: 'run' }, songCover = { width: 64, height: 64, historyCover: 'song' };
       const songs = [{ id: 's1', title: 'Opening Track', artist: 'Host Artist', grade: 'A', pointsLabel: '12,000' }, { id: 's2', title: 'Closer', artist: null, grade: 'B', pointsLabel: '9,500' }];
       const runRow = i => ({ id: `run-${i}`, kind: 'playlist', title: `Host Run ${i}`, dateLabel: 'Dec 28', timeLabel: '24:10', caloriesLabel: '210 kcal',
-        pointsLabel: '21,500', grade: 'A', accuracy: 91.2, feverKept: i === 0, songs, openable: true, hover: { summary: '2 songs · 7 min', songs: [{ id: 's1', title: 'Opening Track', length: '3:30' }] } });
-      const songRow = { id: 'old-1', kind: 'song', title: 'Older Song', dateLabel: 'Dec 1', timeLabel: '3:12', caloriesLabel: null, pointsLabel: '8,000', grade: null, accuracy: null, feverKept: false, songs: [], openable: false };
+        pointsLabel: '21,500', grade: 'A', accuracy: 91.2, feverKept: i === 0, songs, openable: true, cover: i === 0 ? runCover : null, hover: { summary: '2 songs · 7 min', songs: [{ id: 's1', title: 'Opening Track', length: '3:30' }] } });
+      const songRow = { id: 'old-1', kind: 'song', title: 'Older Song', dateLabel: 'Dec 1', timeLabel: '3:12', caloriesLabel: null, pointsLabel: '8,000', grade: null, accuracy: null, feverKept: false, songs: [], openable: false,
+        cover: songCover, modeLabel: 'Boxing', inputLabel: 'AR' };
       const historyModel = freezeHome({ status: 'ready', query: '', filters, rows: [runRow(0), runRow(1), songRow], paging: { canNext: true, loading: false } });
       for (const profile of ['desktop', 'mobile', 'vr']) {
         const historyKit = api.createKit(menu, pc, { profile });
@@ -4669,6 +4672,30 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           ink.length = 0; named('history-row-2').redraw(); drawn = ink.map(i => i.value);
           assert.ok(drawn.includes('Older Song') && drawn.includes('—'), `${profile}: single-song row`);
           assert.ok(!named('history-open-2') && named('history-delete-2'), `${profile}: song row has delete but no Open`);
+          // 7ok0: mode and input join the facts (their own line on phone), and every row draws its cover at the
+          // left, before the ring or badge and the title; a row without one keeps the cover placeholder.
+          assert.ok(drawn.includes(profile === 'mobile' ? 'Boxing · AR' : 'Dec 1 · 3:12 · Boxing · AR'), `${profile}: song row shows mode and input`);
+          if (profile === 'mobile') assert.ok(drawn.includes('Dec 1 · 3:12'), `${profile}: phone keeps date and time on their line`);
+          { const image = draw.drawImage, images = [];
+            draw.drawImage = function (...args) { images.push(args); };
+            try {
+              for (const [n, cover, title] of [['history-row-0', runCover, 'Host Run 0'], ['history-row-2', songCover, 'Older Song']]) {
+                images.length = 0; ink.length = 0; named(n).redraw();
+                const at = images.find(args => args[0] === cover), name = ink.find(i => i.value === title);
+                assert.ok(at, `${profile}: ${n} draws its cover`);
+                const [, x, y, w, h] = at, row = named(n);
+                assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && y + h <= row.h + .01 && x + w < name.x, `${profile}: ${n} cover sits in the row, left of its title`);
+                assert.ok(w >= historyKit.metrics.TARGET_MIN * .8 - .01, `${profile}: ${n} cover is a readable thumbnail`);
+              }
+              images.length = 0; named('history-row-1').redraw();
+              assert.equal(images.length, 0, `${profile}: a row without a cover draws no image`);
+              // A cover that arrives later repaints its row in place (no rebuild, scroll kept).
+              const row1 = named('history-row-1'), lateCover = { width: 64, height: 64 };
+              screen.update({ ...historyModel, rows: historyModel.rows.map(r => r.id === 'run-1' ? { ...r, cover: lateCover } : r) });
+              assert.equal(named('history-row-1'), row1, `${profile}: a late cover keeps the row part`);
+              images.length = 0; row1.redraw(); assert.ok(images.some(args => args[0] === lateCover), `${profile}: late cover drawn`);
+              screen.update(historyModel);
+            } finally { draw.drawImage = image; } }
           // The row title (and filter values) use the page text colour, not the default dark ink (a4-3: dark on dark).
           ink.length = 0; named('history-row-0').redraw();
           assert.equal(ink.find(i => i.value === 'Host Run 0')?.color, api.palette.text, `${profile}: run title in palette.text`);

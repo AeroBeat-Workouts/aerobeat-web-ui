@@ -8,7 +8,7 @@
  * @typedef {Readonly<{label:string,value:string,options:ReadonlyArray<HistoryFilterOption>,disabled?:boolean}>} HistoryFilter
  * label names the filter ('Date'); value is the selected option's short label ('Last 30 days').
  * @typedef {Readonly<{id:string,title:string,artist?:string|null,grade?:string|null,pointsLabel?:string|null}>} HistorySong
- * @typedef {Readonly<{id:string,kind:'playlist'|'song',title:string,dateLabel:string|null,timeLabel:string|null,
+ * @typedef {Readonly<{id:string,kind:'playlist'|'song',title:string,cover?:object|null,modeLabel?:string|null,inputLabel?:string|null,dateLabel:string|null,timeLabel:string|null,
  *   caloriesLabel:string|null,pointsLabel:string|null,grade:string|null,accuracy:number|null,feverKept:boolean,
  *   songs:ReadonlyArray<HistorySong>,openable:boolean,deleteDisabled?:boolean,
  *   hover?:import('./contracts.js').HomeHover|null}>} HistoryRow
@@ -16,6 +16,9 @@
  * time and calories, with its songs grouped under it) or one older single-song play (kind 'song').
  * accuracy (0..100) places the ring; null leaves only the letter. grade null shows an em dash.
  * openable shows Open (left of the red trash can); hover is the Search/Library playlist hover card.
+ * cover is the row's thumbnail (a menu image or borrowed GPU cover, as Playlist Complete rows take), drawn left of the
+ * ring or badge; null keeps the cover placeholder, and a late cover repaints only its row. modeLabel and inputLabel
+ * ('Boxing', 'AR') join the date/time/calories facts (their own line on phone).
  * @typedef {'loading'|'ready'|'empty'|'unavailable'|'error'} HistoryStatus
  * @typedef {Readonly<{canNext:boolean,loading:boolean,failed?:boolean}>} HistoryPaging
  * failed: the last next-page read failed; the cursor is kept and the list ends in "Couldn't load more · Retry" (loadMore).
