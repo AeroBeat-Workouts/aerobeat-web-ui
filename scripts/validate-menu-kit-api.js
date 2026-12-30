@@ -5929,8 +5929,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.ok(tip);
               const lines = painted(tip).text.map(t => t.value);
               const description = choice.detail ?? choice.label;
-              assert.equal(lines.join(' '), choice.label === 'Flow' ? description : `${description} ${skipped}`);
-              if (choice.label !== 'Flow') assert.ok(lines.some(line => line.startsWith('Skipped')), 'Warning starts on its own line');
+              assert.equal(lines.join(' '), choice.label === 'Mixed' ? `${description} ${skipped}` : description);
+              if (choice.label === 'Mixed') assert.ok(lines.some(line => line.startsWith('Skipped')), 'Warning starts on its own line');
               mode.target.hover = false; api.updateV2Common(scoped, .1);
             } metadata();
             // wv8t: scorer-owned copy remains a separate final line, and updates live.
