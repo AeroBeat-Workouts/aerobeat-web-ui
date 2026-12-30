@@ -14,10 +14,11 @@ const known = id => id === 'mouse-only' || id === 'two-hand-hold' || id === 'poi
  * @returns {{readonly parts:object[],reveal:Function,update:Function,remove:Function}}
  */
 export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model, actions }) {
-  let current, removed = false, revealed = false, revealOptions, offset = 0;
+  let current, removed = false, revealed = false, revealOptions, offset = 0, expanded = false;
   const measure = document.createElement('canvas').getContext('2d');
-  const blocked = (s, index) => s.enabled !== true || s.options[index].enabled !== true
-    || !known(s.options[index].id) || typeof actions.setCameraControls !== 'function';
+  const toggle = -1;
+  const blocked = (s, index) => s.enabled !== true || typeof actions.setCameraControls !== 'function'
+    || (index !== toggle && (s.options[index].enabled !== true || !known(s.options[index].id)));
   function wrap(value, width, size, weight, role = undefined) {
     if (value == null || value === '') return [];
     measure.font = textFont({ size, weight, role });
@@ -52,7 +53,12 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
     y = append(copy, s.subtitle, inner, m.TEXT_MIN, 400, 0, y + (copy.length ? 12 : 0), palette.mutedText, 106, 'subtitle');
     const header = { key: 'camera-menu-controls-heading', top: 0, h: Math.max(1, y + PAD), lines: copy };
     const nodes = []; let top = Math.max(96, header.h + gap) + 12;
-    s.options.forEach((option, index) => {
+    const choice = s.options.find(option => option.id === s.value);
+    const lines = [], endLabel = append(lines, choice?.label, inner - 132, m.BODY, 700, 66, PAD, palette.text);
+    const h = Math.max(targetH, PAD * 2 + m.BODY * 1.5, endLabel + PAD);
+    nodes.push({ key: 'camera-menu-controls-dropdown', index: toggle, top, h, lines });
+    top += h + gap;
+    if (expanded) s.options.forEach((option, index) => {
       const lines = [], room = inner - 66 - PAD;
       let end = append(lines, option.label, room, m.BODY, 700, 66, PAD, palette.text);
       end = append(lines, option.description, room, m.TEXT_MIN, 400, 66, end + (lines.length ? 12 : 0), palette.text);
@@ -94,8 +100,12 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
   function buildBody(initial, initialGeo) {
     let snapshot = initial, geo = initialGeo, dead = false, stopTick, motion;
     const before = new Set(kit.items), owned = [], bindings = [], places = [], motions = new Set(), movers = new Set(), ctx = { kit, menu }, m = kit.metrics;
-    const selected = n => n.index != null && known(snapshot.value) && snapshot.value === snapshot.options[n.index].id;
-    const signature = n => [n.lines, selected(n), n.index != null ? blocked(snapshot, n.index) : null];
+    const selected = n => n.index >= 0 && known(snapshot.value) && snapshot.value === snapshot.options[n.index].id;
+    const experimental = n => {
+      const id = n.index === toggle ? snapshot.value : snapshot.options[n.index]?.id;
+      return known(id) && id !== 'mouse-only';
+    };
+    const signature = n => [n.lines, selected(n), experimental(n), n.index != null ? blocked(snapshot, n.index) : null];
     function bind(it, read) { bindings.push({ it, read, previous: signature(read()) }); return it; }
     function remove() {
       if (dead) return; dead = true; stopTick?.();
@@ -116,7 +126,11 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
           if (left < viewport.x - .01 || left + nativePart.w > viewport.x + viewport.w + .01
             || top < viewport.y - .01 || top + nativePart.h > viewport.y + viewport.h + .01) return;
           const n = get(); if (blocked(snapshot, n.index)) return;
-          actions.setCameraControls?.(snapshot.options[n.index].id, nativePart, input);
+          expanded = !expanded;
+          offset = 0;
+          // A synchronous host update may already have rebuilt the collapsed field.
+          if (n.index !== toggle) actions.setCameraControls?.(snapshot.options[n.index].id, nativePart, input);
+          if (!removed && !dead) install(snapshot, geometry(snapshot));
         };
         const it = bind(kit.add({ kind: 'plate', noMat: true, panel, name: `${node.key}${split ? '-copy' : ''}`, x: geo.c.x,
           y: geo.c.top + node.top + node.h / 2, w: geo.inner, h: node.h, depth: row ? 1.7 : 1.72,
@@ -126,8 +140,17 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
               const on = selected(n), off = blocked(snapshot, n.index);
               rr(g, 1, 1, W - 2, H - 2, 16); g.fillStyle = on ? palette.selectedFill : palette.rowFill; g.fill();
               g.strokeStyle = off ? palette.mutedText : on ? palette.highlight : palette.disabled; g.lineWidth = strokeWidth(2, m); g.stroke();
-              g.beginPath(); g.arc(36, H / 2, 12, 0, Math.PI * 2); g.strokeStyle = off ? palette.mutedText : on ? palette.highlight : palette.text; g.stroke();
-              if (on) { g.beginPath(); g.arc(36, H / 2, 6, 0, Math.PI * 2); g.fillStyle = palette.highlight; g.fill(); }
+              g.strokeStyle = off ? palette.mutedText : palette.highlight;
+              if (experimental(n)) {
+                const y = n.lines[0]?.y ?? H / 2;
+                g.beginPath(); g.moveTo(19, y - 27); g.lineTo(51, y - 27);
+                g.moveTo(23, y - 27); g.lineTo(23, y + 3); g.lineTo(47, y + 3); g.lineTo(47, y - 27);
+                g.moveTo(23, y - 10); g.lineTo(47, y - 10); g.moveTo(23, y - 18); g.lineTo(31, y - 18); g.stroke();
+              }
+              if (n.index === toggle) {
+                const dy = expanded ? -6 : 6;
+                g.beginPath(); g.moveTo(W - 49, H / 2 - dy); g.lineTo(W - 36, H / 2 + dy); g.lineTo(W - 23, H / 2 - dy); g.stroke();
+              }
             }
             for (const line of n.lines) T(g, line.text, line.x, line.y, { size: line.size, weight: line.weight, role: line.role, color: line.color });
           }, onSelect: row && !split ? select : undefined }), get);

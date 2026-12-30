@@ -2,7 +2,7 @@
 // One approved order. Hosts own eligibility and supply only working destinations.
 const settings = [
   ['achievements', 'Achievements'], ['audio', 'Audio'], ['avatar', 'Avatar'],
-  ['camera-menu-controls', 'Camera Menu Controls'], ['family', 'Family'], ['friends', 'Friends'],
+  ['camera-menu-controls', 'Experiments'], ['family', 'Family'], ['friends', 'Friends'],
   ['weekly', 'Goal'], ['icon', 'Icon'], ['data', 'More'], ['multiplayer', 'Multiplayer'],
   ['privacy', 'Privacy'], ['theme', 'Theme'],
 ];
