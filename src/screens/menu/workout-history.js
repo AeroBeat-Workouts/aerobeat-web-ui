@@ -4,13 +4,15 @@
 // single-song rows. Search field, four filter menus, cursor-paged infinite scroll, Open (Preview)
 // and a red trash can with a confirmation. The host owns reads, filters, routing and DELETE.
 import { part, text, fitText, rr, palette, glyph, FONT, disableTarget, movingPart, scrollMotion,
-  attachScrollTicker, chevron, modalPopup, hoverTip } from '../../menu-kit/index.js';
+  attachScrollTicker, chevron, modalPopup, hoverTip, coverRect } from '../../menu-kit/index.js';
 import { paintTextField } from '../../menu-kit/text-field.js';
 import { drawPlaylistAward, turn } from './results-playlist.js';
 import { createPlaylistHover } from './playlist-hover.js';
 
 export const HISTORY_DELETE_TEXT = "Remove this workout? It comes out of your rating, points and level, streak, calories, achievements, Daily completion and leaderboards. This can't be undone.";
 const FILTERS = /** @type {const} */ (['date', 'mode', 'input', 'grade']);
+// A cover may be a menu image or a borrowed GPU cover (as Playlist Complete rows): compare what it shows.
+const artwork = row => row?.cover?.coverTexture ?? row?.cover ?? null;
 const NOTICE = { loading: ['Loading your workouts…', ''], empty: ['No workouts yet', 'Finished workouts show up here.'],
   unavailable: ['Workout history is not available yet', 'Your workouts are still saved. This page opens once the service is ready.'],
   error: ['Could not load your workouts', 'Check your connection and try again.'] };
@@ -142,11 +144,18 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
     s.rows.forEach((row, index) => {
       const playlist = row.kind === 'playlist', open = fold && expanded.has(row.id);
       const songs = playlist && (!fold || open) ? row.songs : [];
-      const headH = playlist ? ring + P * 2 : Math.max(TARGET_MIN, BODY * 1.3 + TEXT_MIN * 1.4) + P * 2;
+      // Phone: mode and input take their own line, so the cover and ring leave the facts their width.
+      const how = [row.modeLabel, row.inputLabel].filter(Boolean).join(' · ');
+      const facts = [row.dateLabel, row.timeLabel, row.caloriesLabel, ...(strip ? [] : [how])].filter(Boolean).join(' · ');
+      const more = playlist && fold && row.songs.length ? `${open ? 'Hide' : 'Show'} ${row.songs.length} ${row.songs.length === 1 ? 'song' : 'songs'}` : null;
+      const lines = 1 + (facts ? 1 : 0) + (strip && how ? 1 : 0) + (more && !strip ? 1 : 0) + (strip ? 1 : 0), blockH = BODY * 1.2 + (lines - 1) * TEXT_MIN * 1.35;
+      const headH = playlist ? Math.max(ring, blockH) + P * 2 : Math.max(TARGET_MIN, BODY * 1.3 + TEXT_MIN * 1.4, blockH) + P * 2;
       const stripH = strip ? TARGET_MIN + P : 0, songsH = songs.length ? songs.length * lineH + P : 0;
       const h = headH + stripH + songsH;
-      const facts = [row.dateLabel, row.timeLabel, row.caloriesLabel].filter(Boolean).join(' · ');
-      const badge = playlist ? ring : Math.round(TARGET_MIN * .8), textX = P + badge + P;
+      // The cover (Playlist Complete's row thumbnail) sits left of the award ring or grade badge.
+      // Phone keeps it small (it is not a target) so the title keeps most of the narrow row.
+      const cs = Math.round(Math.min(headH - P * 2, strip ? TARGET_MIN * .8 : ring)), lead = P + cs + P;
+      const badge = playlist ? ring : Math.round(TARGET_MIN * .8), textX = lead + badge + P;
       const right = strip ? P : actionsW + P * 2;
       // Phone: points join the text block (no right column), so the facts keep their width.
       const pointsW = strip ? 0 : Math.max(BODY * 4.5, width(row.pointsLabel ?? '—', BODY) + 8);
@@ -172,21 +181,21 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
           rr(g, 0, 0, W, h, 16); g.fillStyle = palette.rowFill; g.fill();
           if (row.feverKept && playlist) { g.save(); g.lineWidth = 3; g.strokeStyle = palette.highlight; rr(g, 1.5, 1.5, W - 3, h - 3, 15); g.stroke(); g.restore(); }
           const grade = row.grade ?? '—';
+          coverRect(g, (s.rows[index] ?? row).cover ?? null, P, (headH - cs) / 2, cs, cs, 12);
           if (playlist) {
-            g.save(); g.translate(P, P);
+            g.save(); g.translate(lead, (headH - ring) / 2);
             drawPlaylistAward(g, ring, ring, Number.isFinite(row.accuracy) ? turn(row.accuracy) : null, row.feverKept === true, 0, grade);
             g.restore();
           } else {
-            g.beginPath(); g.arc(P + badge / 2, headH / 2, badge / 2 - 3, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = palette.progressTrack; g.stroke();
-            text(g, grade, P + badge / 2, headH / 2 + TEXT_MIN * .4, { size: TEXT_MIN * 1.1, align: 'center', color: palette.highlight, max: badge - 8 });
+            g.beginPath(); g.arc(lead + badge / 2, headH / 2, badge / 2 - 3, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = palette.progressTrack; g.stroke();
+            text(g, grade, lead + badge / 2, headH / 2 + TEXT_MIN * .4, { size: TEXT_MIN * 1.1, align: 'center', color: palette.highlight, max: badge - 8 });
           }
           const room = W - textX - right - pointsW - (strip ? 0 : P);
-          const more = playlist && fold && row.songs.length ? `${open ? 'Hide' : 'Show'} ${row.songs.length} ${row.songs.length === 1 ? 'song' : 'songs'}` : null;
-          const lines = 1 + (facts ? 1 : 0) + (more && !strip ? 1 : 0) + (strip ? 1 : 0), blockH = BODY * 1.2 + (lines - 1) * TEXT_MIN * 1.35;
           let ty = (headH - blockH) / 2 + BODY * .95;
           fitText(g, row.title, textX, ty, { size: BODY, max: room, color: palette.text });
           ty += BODY * .25 + TEXT_MIN * 1.1;
           if (facts) { text(g, facts, textX, ty, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: room }); ty += TEXT_MIN * 1.35; }
+          if (strip && how) { text(g, how, textX, ty, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: room }); ty += TEXT_MIN * 1.35; }
           if (more && !strip) text(g, more, textX, ty, { size: TEXT_MIN, color: palette.highlightText ?? palette.highlight, max: room });
           if (strip) text(g, `${row.pointsLabel ?? '—'} points`, textX, ty, { size: TEXT_MIN, max: room, score: true });
           else {
@@ -210,6 +219,8 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
           });
         } });
       // A row is a target to fold its songs (phone/VR) or to show its playlist hover card.
+      // A late cover repaints only its row (the shape leaves covers out).
+      bind(it, () => [artwork(s.rows[index])]);
       it.panel = panel; it.historyRowId = row.id; gate(it, () => !((playlist && fold && row.songs.length) || (playlist && row.hover)));
       if (playlist && row.hover) { it.readPlaylist = () => ({ name: row.title, hover: row.hover }); it.hoverPanel = panel; hoverCards.add(it); }
       buttons.unshift({ it, dx: 0, dy: h / 2 });
@@ -283,7 +294,7 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
   // Typing and filter labels repaint in place; any change to rows, status or frame rebuilds.
   const shape = v => JSON.stringify([kit.metrics.id, kit.layout.width, kit.layout.height, v.status, v.title, v.detail, Boolean(v.paging?.loading && v.rows.length), Boolean(v.paging?.failed),
     FILTERS.map(key => v.filters[key].options.map(o => [o.id, o.label, o.selected, o.disabled])),
-    v.rows.map(({ hover, ...row }) => row), [...expanded]]);
+    v.rows.map(({ hover, cover, ...row }) => row), [...expanded]]);
   let built;
   function install(next) {
     const candidate = build(next), prior = current;
