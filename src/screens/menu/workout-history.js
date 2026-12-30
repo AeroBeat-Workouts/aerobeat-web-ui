@@ -57,14 +57,17 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
     const motions = new Set(), moving = new Set(), hoverCards = new Set(), gates = [], bindings = [];
     let dead = false, popup = null, motion = null, lastHoverAt = null;
     const busy = () => Boolean(s.disabled);
-    const gate = (it, off) => { gates.push({ it, off }); return it; };
+    /** dim: a button the gate turns off (busy, or its own off()) draws dimmed; a row stays bright (vp4w). */
+    const gate = (it, off, dim = false) => { gates.push({ it, off, dim }); return it; };
     const bind = (it, values) => { bindings.push({ it, values, last: values() }); return it; };
     function applyGates() {
-      for (const { it, off } of gates) {
-        if (busy() || off()) disableTarget(menu, it, true); else if (!it.scrollViewports) disableTarget(menu, it, false);
+      for (const { it, off, dim } of gates) {
+        const unavailable = busy() || off();
+        if (unavailable) disableTarget(menu, it, true); else if (!it.scrollViewports) disableTarget(menu, it, false);
         // m7t8: a scrolled part's disabled hit region must not dim it (as movingPart does); without this the
         // rows a gate disables after placement (song rows, older runs) drew at 45% while edge rows stayed bright.
-        if (it.scrollViewports) it.fade = (it.disabled ? 1 / 0.45 : 1) * (it.baseFade ?? 1);
+        // vp4w: a button that is really unavailable (Open or the trash during a delete) keeps the kit's dimming.
+        if (it.scrollViewports) it.fade = (it.disabled && !(dim && unavailable) ? 1 / 0.45 : 1) * (it.baseFade ?? 1);
       }
     }
     const guard = (fn, off = () => false) => (p, input) => { if (!dead && !removed && !p.disabled && !busy() && !off()) fn(p, input); };
@@ -78,7 +81,7 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
           if (icon) icon(g, W / 2, H / 2, TEXT_MIN * .72, palette.panelFill);
           else text(g, label, W / 2, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, align: 'center', max: W - 16 });
         } });
-      it.panel = panel; return gate(it, off);
+      it.panel = panel; return gate(it, off, true);
     }
     // ---- Title row, search field and filter menus ----
     let y = top + PAD + TARGET_MIN / 2;
