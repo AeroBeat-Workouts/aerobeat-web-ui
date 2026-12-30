@@ -885,3 +885,8 @@ Dec 29, 9:37 AM ET onward: the portrait HUD follows the camera (ssyxs), and Paus
   - Evidence: `phone-proof-driver/cg4q6-1402/` (Latest vs A), `phone-proof-driver/cg4q6-strip/` (A vs strip).
   - tbg43 proof PASS on Latest vs tbg43, at phone 412x810, phone 360x740, desktop 1600x1000 and VR. The ring shows only the letter; Accuracy is the first item in the playlist details; nothing clips. The flat runs add 25 hits / 2 misses at song end, because the T-pose clip scores nothing and would otherwise show the single-song summary. Evidence: `phone-proof-driver/tbg43/`.
   - Next: bb75 GO, then 81cf installs tbg43, then the installed check, then close the Bead. cg4q6 waits on 9d8e and Derrick. Chip keeps dist-base, dist-exact, dist-strip, dist-tbg43 and the cg4q6 harness until both are installed.
+- 8:06 PM ET: tbg43 is done. Bead `aerobeat-web-assembly-tbg43` is closed and the Dolt push is done.
+  - 81cf installed it on Latest at 7:55 PM ET: game 76982a5e8 (a restack of 7f78462 that changes tests only), UI cc6393c, bundle `integration-B0YzQCOl.js`.
+  - Installed check against the live site on Chip, at phone 412x810, phone 360x740, desktop 1600x1000 and VR (IWER emulation): all PASS with 0 page errors. The ring shows only the letter, and Accuracy is in the playlist details. Evidence: `phone-proof-driver/tbg43/inst-*`.
+  - cg4q6: at 9d8e's request I merged the strip fix f9289a2 with cc6393c. Result: UI `phone/cg4q6-strip-tbg43` 208e2a3, tree 675e605, which matches 9d8e's trial merge. Validator passes; unit tests 21/0. The Chip suite UI is at 208e2a3.
+  - Next: 9d8e and 81cf rebuild privately for the Quest 2 runs. No install until Derrick OKs it. Chip cleanup waits until cg4q6 is installed or dropped; the dist-tbg43 and dist-base builds can go then too.
