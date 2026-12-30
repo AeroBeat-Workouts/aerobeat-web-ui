@@ -2199,7 +2199,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
   const draw = Object.create(g); let nativeTextAscent = 24;
   draw.transform = (...matrix) => assert.ok(matrix.length === 6 && matrix.every(Number.isFinite));
   draw.measureText = function (value) { return { width: String(value).length * Number(this.font?.match(/([\d.]+)px/)?.[1] ?? 25) * .5, actualBoundingBoxAscent: nativeTextAscent, actualBoundingBoxLeft: 10, actualBoundingBoxRight: 12 }; };
-  draw.fillText = function (value, x, y) { ink.push({ value, x, y, font: this.font, color: this.fillStyle }); };
+  draw.fillText = function (value, x, y) { ink.push({ value, x, y, font: this.font, color: this.fillStyle, align: this.textAlign, width: this.measureText(String(value)).width }); };
   draw.roundRect = function (...args) { this.lastRect = args; };
   draw.fill = function () {
     const rect = this.lastRect, color = this.fillStyle;
@@ -4862,6 +4862,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           screen.update({ ...failedModel, rows: failedModel.rows.filter(r => r.id !== 'run-1'), paging: { canNext: false, loading: false } });
           assert.ok(!all().some(p => p.historyRowId === 'run-1') && all().some(p => p.historyRowId === 'run-3'), `${profile}: removed row drops in place`);
           if (scrolledTop < restTop - 1) assert.ok(rowTop() < restTop - 1, `${profile}: removal keeps the scroll position`);
+          // jc61: song grades of different widths (S, A+) share one column, centred on the same x.
+          { const songsAt = { ...historyModel, rows: historyModel.rows.map((r, i) => i === 0 ? { ...r, songs: [{ ...r.songs[0], grade: 'S' }, { ...r.songs[1], grade: 'A+' }] } : r) };
+            screen.update(songsAt); show(); ink.length = 0; named('history-row-0').redraw();
+            const [s, a] = ['S', 'A+'].map(v => ink.find(i => i.value === v));
+            const mid = i => i.x + i.width * ({ right: -.5, end: -.5, center: 0 }[i.align] ?? .5);
+            if (s && a) assert.ok(Math.abs(mid(s) - mid(a)) < .01, `${profile}: song grades line up (jc61)`);
+            else assert.ok(profile === 'mobile' || profile === 'vr', `${profile}: desktop lists the run's songs`);
+            screen.update(historyModel); }
           // Honest notices: unavailable (no Retry), empty, error with Retry.
           screen.update({ ...historyModel, status: 'unavailable', rows: [], paging: null }); show();
           ink.length = 0; named('history-notice').redraw();
