@@ -158,7 +158,32 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     } };
   }
   // One highlight line under the row copy: a station's playing song, else a differing choice.
-  const note = r => view().station ? r.nowPlaying ? 'Now playing' : '' : differs(r) ? levelLine(r) : '';
+  const note = r => swapFor(r)?.to ?? (view().station ? r.nowPlaying ? 'Now playing' : '' : differs(r) ? levelLine(r) : '');
+  // Review-only, default off: a view().providerSwap record ({ songId, style: 'flip'|'fade'|'instant', startedAt,
+  // from, to, tip }) animates that row's note from the old provider tag to the new one over SWAP_MS.
+  const SWAP_MS = 250;
+  const swapFor = r => { const s = view().providerSwap; return s && !view().station && (s.songId == null || s.songId === r.id) ? s : null; };
+  function paintSwapNote(g, it, swap, x, top, width, W, H) {
+    const instant = swap.style === 'instant' || kit.reducedMotion;
+    const t = instant ? 1 : Math.max(0, Math.min(1, (performance.now() - swap.startedAt) / SWAP_MS));
+    const paint = (value, alpha = 1, squash = 1) => {
+      if (!value || alpha <= 0 || squash <= 0) return;
+      const cy = top + size * .6;
+      g.save(); g.globalAlpha *= alpha; g.translate(0, cy); g.scale(1, squash); g.translate(0, -cy);
+      paintLines(g, lines(value, width, 700).slice(0, 1), x, top, width, 700, palette.highlight); g.restore();
+    };
+    if (t >= 1) paint(swap.to);
+    else if (swap.style === 'fade') { paint(swap.from, 1 - t); paint(swap.to, t); }
+    else if (t < .5) paint(swap.from, 1, 1 - 2 * t);
+    else paint(swap.to, 1, 2 * t - 1);
+    if (t < 1 && it && !it.swapFrame) it.swapFrame = requestAnimationFrame(() => { it.swapFrame = 0; if (it.alive && !it.removing) it.redraw(); });
+  }
+  function paintSwapPulse(g, swap, W, H) {
+    if (swap.style !== 'flip' || kit.reducedMotion) return;
+    const t = (performance.now() - swap.startedAt) / SWAP_MS;
+    if (!(t > 0 && t < 1)) return;
+    g.save(); g.globalAlpha *= .28 * Math.sin(Math.PI * t); rr(g, 0, 0, W, H, 14); g.fillStyle = palette.highlight; g.fill(); g.restore();
+  }
   function rowLayout(record, width) {
     // Keep at least a native target-width copy column beside the cover. Narrow
     // hosts place Preview below the copy instead of squeezing text or hit floors.
@@ -178,11 +203,11 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const split = !station && layout.copyH > viewport.h, left = x - W / 2;
       const editX = left + layout.editW / 2, editY = y - H / 2 + layout.copyH / 2;
       const select = (p, input) => { if (!p.disabled) selectPresentation({ song: read().id, overlay: null }, p, input); }
-      const it = plate(`preview-song-${read().id}${split ? '-copy' : ''}`, editX, editY, layout.editW, layout.copyH, (g, W, H) => {
-        const r = read(), tx = 16 + layout.art + gap;
+      const it = plate(`preview-song-${read().id}${split ? '-copy' : ''}`, editX, editY, layout.editW, layout.copyH, (g, W, H, part) => {
+        const r = read(), tx = 16 + layout.art + gap, swap = swapFor(r);
         // The measured copy uses the reserved edit width, never the audio target.
         // Between the rounded left edge and history badge, every column is identical.
-        rowBackground(g, W, H); coverRect(g, r.artwork, 16, 12, layout.art, layout.art, 12,
+        rowBackground(g, W, H); if (swap) paintSwapPulse(g, swap, W, H); coverRect(g, r.artwork, 16, 12, layout.art, layout.art, 12,
           { left: 16 + 18, right: W - (16 + layout.art) + (typeof r.playedBefore === 'boolean' ? 42 : 18) });
         historyCircle(g, 16 + layout.art, 12, r.playedBefore);
         const { title, artist, author, creator, logo, reserve } = rowCopy(r, layout.textW);
@@ -194,8 +219,10 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         const creatorTop = authorTop + author.length * pitch;
         if (logo) coverRect(g, logo, tx, creatorTop, size, size, 0);
         paintLines(g, creator, tx + reserve, creatorTop, layout.textW - reserve, 400, palette.mutedText);
-        if (note(r)) paintLines(g, lines(note(r), layout.textW, 700), tx, creatorTop + Math.max(1, creator.length) * pitch, layout.textW, 700, palette.highlight);
-      }, station || split ? undefined : select, () => { const r = read(), p = view().settings; return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, r.settings?.difficulty, r.settings?.charts, p?.difficulty, p?.charts, r.nowPlaying, ...sourceValues(r.source)]; },
+        const noteTop = creatorTop + Math.max(1, creator.length) * pitch;
+        if (swap) paintSwapNote(g, part, swap, tx, noteTop, layout.textW, W, H);
+        else if (note(r)) paintLines(g, lines(note(r), layout.textW, 700), tx, noteTop, layout.textW, 700, palette.highlight);
+      }, station || split ? undefined : select, () => { const r = read(), p = view().settings, swap = swapFor(r); return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, r.settings?.difficulty, r.settings?.charts, p?.difficulty, p?.charts, r.nowPlaying, ...sourceValues(r.source), ...(swap ? [swap.style, swap.startedAt, swap.from, swap.to, swap.tip] : [])]; },
       () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
       // A station row is read-only, but plays the same song Preview as a playlist row.
       const audio = () => audioButton(`preview-song-row-preview-${read().id}`, read,
@@ -205,6 +232,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const parts = [it], control = split ? plate(`preview-song-${read().id}`, editX, editY, layout.editW, target, () => {}, select) : it;
       if (split) parts.push(control);
       hoverTip(kit, control, () => {
+        const swapTip = swapFor(read())?.tip; if (swapTip) return swapTip;
         const { playedBefore, settingsLimited } = read();
         const history = typeof playedBefore === 'boolean' ? playedBefore ? 'Played before · ' : 'Not played before · ' : '';
         return `${history}Click to change${settingsLimited === true ? '\nShort song - some settings disabled.' : ''}`;
