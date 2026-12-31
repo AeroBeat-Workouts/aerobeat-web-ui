@@ -56,10 +56,10 @@
  * main button with the locked Pro control.
  *
  * The free playlist and song pickers send difficulty and provider together.
- * Auto and Easy use AeroBeat. The playlist always offers BeatSaver Medium(2)
- * through Expert+(5), regardless of settings or inventory. Only the individual
- * song picker requires beatsaverAvailable:true to enable BeatSaver.
- * Optional beatsaverDifficulties limits those levels to the supplied numbers:
+ * Auto and Easy use AeroBeat. Both pickers show BeatSaver Medium(2) through
+ * Expert+(5). Only the individual song picker requires beatsaverAvailable:true
+ * to enable BeatSaver.
+ * Optional beatsaverDifficulties limits those levels, in either picker, to the supplied numbers:
  * omitted preserves all four, [] disables all, [4] enables only Expert.
  * Missing levels remain visible and native-disabled. The mask never overrides
  * beatsaverAvailable:false or affects AeroBeat, Auto or Easy. It is a host fact,

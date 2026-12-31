@@ -354,9 +354,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
     function chooseDifficulty(x,w) {
       const track=song();
       const settings = () => song()?.settings ?? view.settings;
+      // 2ggmz: the playlist picker honors the host's level mask too; only a song picker also needs beatsaverAvailable.
+      const masked = level => settings().beatsaverDifficulties !== undefined && !settings().beatsaverDifficulties.includes(level);
       const blocked = (provider, level) => view.busy || typeof (track ? actions.setSongChoice : actions.setChoice) !== 'function'
-        || (track && provider === 'beatsaver' && (settings().beatsaverAvailable !== true
-          || (settings().beatsaverDifficulties !== undefined && !settings().beatsaverDifficulties.includes(level))));
+        || (provider === 'beatsaver' && ((track && settings().beatsaverAvailable !== true) || masked(level)));
       const picker = panel('difficulty',x,w,()=>track?'Song difficulty':'Difficulty');
       const W=w-48, gap=TARGET_GAP, h=TARGET_MIN;
       const specs=[];
@@ -369,7 +370,10 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             coverRect(g,logo(),0,(H-H2*1.12)/2,H2*1.12,H2*1.12,0);
             text(g,chartLabel(provider),H2*1.5,H/2+H2*.35,{size:H2,max:W-H2*1.5});
           },undefined,()=>[logo()]);
-          hoverTip(kit,label,provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level":"Charts hand curated by the BeatSaver community",{width:440});
+          hoverTip(kit,label,()=>provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level"
+            : [2,3,4,5].every(masked) ? (track ? 'This song has no BeatSaver chart yet' : 'No song in this playlist has a BeatSaver chart yet')
+            : [2,3,4,5].some(masked) ? `Charts hand curated by the BeatSaver community. Levels with no BeatSaver chart ${track ? 'for this song' : 'in this playlist'} are disabled`
+            : "Charts hand curated by the BeatSaver community",{width:440});
           return [label];
         }});
         const levels=provider==='aerobeat'?[0,1,2,3,4,5]:[2,3,4,5];

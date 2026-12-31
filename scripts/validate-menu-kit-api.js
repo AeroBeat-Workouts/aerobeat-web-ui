@@ -6679,16 +6679,28 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     assert.equal(find('beatsaver-3').target.disabled, editor, 'Capability revocation disables only the song picker');
                     tap(find('difficulty-back'));
                   }
-                  // Only the individual-song editor observes the per-level mask.
+                  // 2ggmz: both pickers observe the per-level mask; only the song editor also needs beatsaverAvailable.
                   for (const mask of [undefined, [], [4]]) for (const available of [true, false]) {
                     const own = { ...plain, beatsaverAvailable: available, ...(mask === undefined ? {} : { beatsaverDifficulties: mask }) };
                     const other = { ...plain, beatsaverAvailable: true, beatsaverDifficulties: mask?.length ? [] : [4] };
                     facts = freezeHome({ ...facts, settings: editor ? other : own, playlist: { ...facts.playlist, songs: facts.playlist.songs.map(song => ({ ...song, settings: editor ? own : other })) } });
                     chartScreen.update(facts); tap(seek(row, list));
                     assert.deepEqual(painted(find('provider-beatsaver')).text.map(t => t.value), ['BeatSaver'], 'Capability and mask never add a Coming label');
+                    {
+                      const label = seek('provider-beatsaver', 'preview-difficulty-options');
+                      for (const t of menu.hands.targets) t.hover = false;
+                      label.target.hover = label.target.live = true;
+                      api.updateV2Common(scoped, .1);
+                      const where = editor ? 'for this song' : 'in this playlist';
+                      assert.equal(painted([...scoped.items].find(p => p.name === 'v2-tooltip')).text.map(t => t.value).join(' '),
+                        mask === undefined ? 'Charts hand curated by the BeatSaver community'
+                          : !mask.length ? (editor ? 'This song has no BeatSaver chart yet' : 'No song in this playlist has a BeatSaver chart yet')
+                          : `Charts hand curated by the BeatSaver community. Levels with no BeatSaver chart ${where} are disabled`, '2ggmz: the BeatSaver header explains missing charts');
+                      label.target.hover = false; api.updateV2Common(scoped, .1);
+                    }
                     for (const level of [2, 3, 4, 5]) {
                       const option = seek(`beatsaver-${level}`, 'preview-difficulty-options', true);
-                      const disabled = editor && (!available || (mask !== undefined && !mask.includes(level)));
+                      const disabled = (editor && !available) || (mask !== undefined && !mask.includes(level));
                       assert.equal(option.disabled, disabled, `${profile}/${editor ? 'song' : 'playlist'}/${level}: supplied mask controls native part`);
                       assert.equal(option.target.disabled, disabled, 'Native hit-test/hover eligibility follows the same mask');
                       assert.ok(painted(option).text.some(t => t.value === ['Medium', 'Hard', 'Expert', 'Expert+'][level - 2]), 'Missing levels remain painted');
@@ -6702,7 +6714,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     }
                     seek('aerobeat-0', 'preview-difficulty-options');
                     assert.ok(!find('aerobeat-0').target.disabled && !find('aerobeat-1').target.disabled, 'Mask never changes AeroBeat Auto/Easy');
-                    if (!editor || (available && mask?.length)) {
+                    if ((!editor || available) && mask?.length !== 0) {
                       const option = seek('beatsaver-4', 'preview-difficulty-options'), count = calls.length, snapshot = JSON.stringify(facts);
                       tap(option);
                       assert.deepEqual(calls.at(-1), [...(editor ? ['setSongChoice', facts.playlist.songs[0].id] : ['setChoice']), 4, 'beatsaver', option, 'ray']);
