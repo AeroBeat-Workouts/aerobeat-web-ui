@@ -6694,7 +6694,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                       const where = editor ? 'for this song' : 'in this playlist';
                       assert.equal(painted([...scoped.items].find(p => p.name === 'v2-tooltip')).text.map(t => t.value).join(' '),
                         mask === undefined ? 'Charts hand curated by the BeatSaver community'
-                          : !mask.length ? (editor ? 'This song has no BeatSaver chart yet' : 'No song in this playlist has a BeatSaver chart yet')
+                          : !mask.length ? (editor ? 'No BeatSaver chart available with these settings' : 'No song in this playlist has a BeatSaver chart yet')
                           : `Charts hand curated by the BeatSaver community. Levels with no BeatSaver chart ${where} are disabled`, '2ggmz: the BeatSaver header explains missing charts');
                       label.target.hover = false; api.updateV2Common(scoped, .1);
                     }
