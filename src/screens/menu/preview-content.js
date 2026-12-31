@@ -168,19 +168,21 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     : fallbackOf(r) ? `${levelName(fallbackOf(r).level)} • AeroBeat \u21BA` : differs(r) ? levelLine(r) : '';
   // A row that turns into a fallback while shown flips its tag over SWAP_MS (the old tag squashes to
   // nothing, the new one grows back) with a brief highlight pulse. A row that first appears in fallback
-  // (opening Preview or scrolling in) and Reduce Motion paint the tag at once. Remembered per song for this Preview:
+  // (opening Preview, a tab switch or scrolling in) and Reduce Motion paint the tag at once. Remembered per song for this Preview:
   // the new source line usually changes the row height, so the row is rebuilt and revealed again;
   // the flip waits until that new row is fully shown.
   const SWAP_MS = 250, swaps = ui.providerSwaps ??= new Map(), animating = new Set();
   function swapFor(r, it) {
     const fallback = Boolean(fallbackOf(r)), shown = note(r), last = swaps.get(r.id);
     const swap = last ?? { fallback, shown, from: '', startedAt: -Infinity, waiting: false };
-    if (last && fallback && !last.fallback && !kit.reducedMotion) Object.assign(swap, { from: last.shown, waiting: true });
+    // Flip only from a tag the athlete was shown: the row that painted it is still alive (repainted,
+    // or fading out behind its rebuilt replacement). A row rebuilt later (narrow tab switch) is new.
+    if (last && fallback && !last.fallback && !kit.reducedMotion && last.part?.alive) Object.assign(swap, { from: last.shown, waiting: true });
     // A revealed row outside the list window first shows its new tag when it scrolls in: no flip.
     const revealed = it && it.show >= .99, outside = revealed && it.hidden;
     if (!fallback || kit.reducedMotion || outside) Object.assign(swap, { waiting: false, ...(outside && { startedAt: -Infinity }) });
     else if (swap.waiting && revealed) Object.assign(swap, { waiting: false, startedAt: performance.now() });
-    Object.assign(swap, { fallback, shown }); swaps.set(r.id, swap); return swap;
+    Object.assign(swap, { fallback, shown, part: it ?? swap.part }); swaps.set(r.id, swap); return swap;
   }
   const swapPhase = swap => kit.reducedMotion ? 1 : swap.waiting ? 0 : Math.max(0, Math.min(1, (performance.now() - swap.startedAt) / SWAP_MS));
   // Repaint each engine frame while flipping: the menu update also runs in immersive VR, where window

@@ -8752,6 +8752,19 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           { const r = row(), redraw = r.redraw; let n = 0; r.redraw = (...args) => { n++; return redraw(...args); };
             try { for (let i = 0; i < 5; i++) advance(20); } finally { r.redraw = redraw; }
             assert.equal(n, 0, `${label}: a settled row does not repaint every frame`); }
+          // Narrow tabs: a row that turns into a fallback while its Playlist tab is not shown is rebuilt
+          // fresh when the athlete returns, and shows the new tag at once.
+          if (profile === 'mobile') {
+            screen.update(model([song, plain])); show(); advance(500);
+            const tab = key => { const t = get(`preview-tab-${key}`); t.show = t.want = 1; t.target.onSelect('ray'); advance(500); show(); };
+            // Run the kit's own tick too, so the old Playlist rows finish fading out and are destroyed.
+            const away = () => { now += 500; for (const fn of updates) fn(.1); };
+            tab('workout'); for (let i = 0; i < 5; i++) away();
+            assert.ok(!screen.parts.some(p => p.name === `preview-song-${song.id}`), `${label}: Playlist rows are gone on the Settings tab`);
+            screen.update(model([fallback, plain])); away();
+            tab('playlist');
+            assert.deepEqual(note(row()), ['Hard • AeroBeat \u21BA']); assert.ok(!squashed(row()) && !pulse(row()), `${label}: tab switch shows the new tag without a flip`);
+          }
           // The unswapped row paints exactly as before.
           assert.equal(ownInk(other()), plainBefore, `${label}: unswapped row unchanged`);
           // Hover, ray and focus use the shared hoverTip; the fallback tip replaces Click to change.
