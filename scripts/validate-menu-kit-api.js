@@ -8701,6 +8701,91 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
       } } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; globalThis.innerWidth = saved.width; globalThis.innerHeight = saved.height; }
       console.log('Preview37 song audio/history: 3 profiles, distinct native row/editor targets, acknowledged-only playback/history, unknown/busy/partial guards, full metadata and staged rollback/cleanup passed (source-only).');
     }
+    // 5adly: a song row whose BeatSaver choice plays the AeroBeat chart (host providerFallback).
+    {
+      const saved = { performance: globalThis.performance, xr: menu.xr.active, width: globalThis.innerWidth, height: globalThis.innerHeight }; let now = 1000;
+      globalThis.performance = { now: () => now };
+      const TIP = 'BeatSaver chart not available for Hard. Playing the AeroBeat chart instead.';
+      try { for (const [profile, width, height] of [['desktop', 1600, 1000], ['mobile', 390, 844], ['vr', 1280, 800]]) for (const reduced of [false, true]) {
+        globalThis.innerWidth = width; globalThis.innerHeight = height; menu.xr.active = profile === 'vr';
+        const scoped = api.createKit(menu, pc, { profile, isReducedMotion: () => reduced }), before = new Set(updates), label = `${profile}${reduced ? ' reduced' : ''}`;
+        const song = { ...previewModel.playlist.songs[0], id: 'swap5adly:song', title: 'Swap song', source: { kind: 'provider', label: 'BeatSaver', mapper: 'Host mapper', logo: null },
+          settings: { difficulty: 3, charts: 'beatsaver', chartsLocked: false, beatsaverAvailable: true } };
+        const plain = { ...song, id: 'swap5adly:plain', title: 'Plain song' };
+        const model = songs => freezeHome({ ...previewModel, initialPanel: 'playlist', modifiers: [], theme: null, playlist: { ...previewModel.playlist, songs } });
+        const fallback = { ...song, source: { kind: 'aerobeat', label: 'AeroBeat', mapper: null, logo: null }, settings: { ...song.settings, charts: 'aerobeat' }, providerFallback: { level: 3, requested: 'beatsaver' } };
+        const advance = ms => { now += ms; for (const fn of updates) if (!before.has(fn)) fn(ms / 1000); };
+        let screen;
+        const get = name => { const p = screen.parts.find(p => p.name === name && p.alive && !p.removing); assert.ok(p, `${label}: ${name}`); return p; };
+        const show = () => { for (const p of screen.parts) p.show = p.want = 1; };
+        const note = p => painted(p).text.map(t => t.value).filter(v => v.includes(' • '));
+        const squashed = p => painted(p).artTransforms.some(t => typeof t[1] === 'number' && t[1] > 0 && t[1] < 1);
+        const pulse = p => painted(p).shapes.some(s => s.op === 'fill' && s.color === api.palette.highlight && s.alpha < 1 && s.path[0]?.kind === 'rect');
+        const tipText = () => { api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(q => q.name === 'v2-tooltip' && q.alive && !q.removing); return tip && !tip.hidden ? painted(tip).text.map(t => t.value).join(' ') : null; };
+        const editorOpen = () => screen.parts.some(p => p.name === 'preview-song-editor' && p.alive && !p.removing);
+        try {
+          screen = createPreviewScreen({ kit: scoped, menu }, { model: model([song, plain]), actions: {} }); screen.reveal({ delay: 0 }); show();
+          const row = () => get(`preview-song-${song.id}`), other = () => get(`preview-song-${plain.id}`);
+          assert.deepEqual(note(row()), ['Hard • BeatSaver'], `${label}: requested tag before the swap`);
+          // Fills record the shared mock's leftover lineWidth; compare the row's own ink.
+          const ownInk = p => JSON.stringify(painted(p), (key, value) => key === 'stroke' && typeof value === 'number' ? undefined : value);
+          const plainBefore = ownInk(other());
+          screen.update(model([fallback, plain])); show();
+          if (reduced) {
+            assert.deepEqual(note(row()), ['Hard • AeroBeat \u21BA'], `${label}: Reduce Motion swaps the tag at once`);
+            assert.ok(!squashed(row()) && !pulse(row()), `${label}: Reduce Motion has no flip or pulse`);
+          } else {
+            // The rebuilt row is shown: its next frame starts the flip from the requested tag.
+            advance(20); assert.deepEqual(note(row()), ['Hard • BeatSaver'], `${label}: flip starts from the requested tag`);
+            advance(50); assert.deepEqual(note(row()), ['Hard • BeatSaver'], `${label}: first half squashes the old tag`);
+            assert.ok(squashed(row()) && pulse(row()), `${label}: mid-flip squash and highlight pulse`);
+            advance(100); assert.deepEqual(note(row()), ['Hard • AeroBeat \u21BA'], `${label}: second half grows the new tag`);
+            assert.ok(squashed(row()), `${label}: new tag still growing`);
+            const listening = updates.size; advance(200); advance(20);
+            assert.deepEqual(note(row()), ['Hard • AeroBeat \u21BA']); assert.ok(!squashed(row()) && !pulse(row()), `${label}: settled tag paints flat`);
+            assert.ok(updates.size < listening, `${label}: the flip stops listening for frames once settled`);
+          }
+          // A row that swaps while scrolled out of the list window shows the new tag at once when it scrolls in.
+          screen.update(model([song, plain])); show(); advance(500);
+          screen.update(model([fallback, plain])); show(); row().show = 1; row().hidden = true; note(row()); row().hidden = false;
+          assert.deepEqual(note(row()), ['Hard • AeroBeat \u21BA']); assert.ok(!squashed(row()) && !pulse(row()), `${label}: hidden row settles without a flip`);
+          { const r = row(), redraw = r.redraw; let n = 0; r.redraw = (...args) => { n++; return redraw(...args); };
+            try { for (let i = 0; i < 5; i++) advance(20); } finally { r.redraw = redraw; }
+            assert.equal(n, 0, `${label}: a settled row does not repaint every frame`); }
+          // The unswapped row paints exactly as before.
+          assert.equal(ownInk(other()), plainBefore, `${label}: unswapped row unchanged`);
+          // Hover, ray and focus use the shared hoverTip; the fallback tip replaces Click to change.
+          for (const t of menu.hands.targets) t.hover = false;
+          const r = row(); r.target.live = true; r.target.hover = true;
+          assert.equal(tipText(), TIP, `${label}: hover/focus tip`);
+          r.target.hover = false; advance(500); assert.equal(tipText(), null);
+          // Touch (no hover): first tap shows the tip ~3 s, a second tap while it shows opens the editor.
+          r.target.onSelect('click'); assert.equal(editorOpen(), false, `${label}: first tap shows the tip`);
+          assert.equal(tipText(), TIP, `${label}: tapped tip is readable`);
+          advance(2000); assert.equal(tipText(), TIP);
+          advance(1100); assert.equal(tipText(), null, `${label}: tapped tip times out`);
+          r.target.onSelect('click'); assert.equal(editorOpen(), false); advance(400);
+          r.target.onSelect('click'); assert.equal(editorOpen(), true, `${label}: second tap opens the editor`);
+          screen.remove();
+          // An unswapped row keeps its tip (tall VR rows show one row at a time, so it is first here).
+          screen = createPreviewScreen({ kit: scoped, menu }, { model: model([plain, fallback]), actions: {} }); screen.reveal({ delay: 0 }); show();
+          for (const t of menu.hands.targets) t.hover = false;
+          other().target.live = true; other().target.hover = true;
+          assert.equal(tipText(), 'Click to change', `${label}: unswapped tip unchanged`);
+          other().target.hover = false; advance(500);
+          other().target.onSelect('click'); assert.equal(editorOpen(), true, `${label}: unswapped tap opens the editor at once`);
+          screen.remove();
+          // A Preview that opens with the row already in fallback paints the final tag at once.
+          screen = createPreviewScreen({ kit: scoped, menu }, { model: model([fallback, plain]), actions: {} }); screen.reveal({ delay: 0 }); show();
+          assert.deepEqual(note(row()), ['Hard • AeroBeat \u21BA'], `${label}: first appearance is instant`);
+          assert.ok(!squashed(row()) && !pulse(row()));
+          // Hovered input opens the editor at once.
+          row().target.live = true; row().target.hover = true; row().target.onSelect('ray'); assert.equal(editorOpen(), true, `${label}: hovered select opens at once`);
+          row().target.hover = false;
+        } finally { screen?.remove(); scoped.dispose(); }
+      } } finally { globalThis.performance = saved.performance; menu.xr.active = saved.xr; globalThis.innerWidth = saved.width; globalThis.innerHeight = saved.height; }
+      console.log('5adly provider fallback row: flip + pulse, Reduce Motion and first appearance instant, unswapped row unchanged, hover/focus and tap tips passed (source-only).');
+    }
     // Info37 extends this same public kit/native fixture, not another renderer.
     {
       const { createInfoScreen } = await import('../src/screens/menu/index.js');

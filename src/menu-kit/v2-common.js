@@ -102,7 +102,9 @@ export function updateV2Common(kit, dt) {
     if (!part.removing && !part.hidden && !part.disabled && part.show >= 0.99 && part.want === 1
       && part.target?.live) {
       const pointer = entry.opts.pointerHelp && part.id && kit.menu.hands?.pointerTargetName === part.id;
-      if (pointer || (!source && part.target.hover)) { source = part; registration = entry; }
+      // Touch has no hover: a host may show a part's tip for a while after a tap (part.tipUntil, performance.now() ms).
+      const pinned = part.tipUntil > performance.now();
+      if (pointer || (!source && (part.target.hover || pinned))) { source = part; registration = entry; }
       if (pointer) break;
     }
   }

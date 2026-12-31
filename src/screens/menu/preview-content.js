@@ -8,6 +8,8 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
   const m = kit.metrics, { TARGET_MIN: target, TARGET_GAP: gap, BODY } = m;
   const size = m.id === 'vr' ? BODY : m.TEXT_MIN;
   const pitch = size * 1.3, rowH = Math.max(target, size * 2 + 28);
+  const TAP_TIP_MS = 3000;
+  let tapTip = null;
   const playlistRecord = () => view().playlist;
   const busy = () => view().busy;
   const callable = key => typeof actions[key] === 'function';
@@ -157,8 +159,60 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       return [it];
     } };
   }
-  // One highlight line under the row copy: a station's playing song, else a differing choice.
-  const note = r => view().station ? r.nowPlaying ? 'Now playing' : '' : differs(r) ? levelLine(r) : '';
+  // 5adly: the host's providerFallback says a song asked for BeatSaver but plays the AeroBeat chart.
+  const fallbackOf = r => !view().station && r.providerFallback ? r.providerFallback : null;
+  const levelName = level => LEVELS[level === 'auto' ? 0 : level] ?? '';
+  const fallbackTip = f => `BeatSaver chart not available for ${levelName(f.level)}. Playing the AeroBeat chart instead.`;
+  // One highlight line under the row copy: a station's playing song, a chart fallback, else a differing choice.
+  const note = r => view().station ? r.nowPlaying ? 'Now playing' : ''
+    : fallbackOf(r) ? `${levelName(fallbackOf(r).level)} • AeroBeat \u21BA` : differs(r) ? levelLine(r) : '';
+  // A row that turns into a fallback while shown flips its tag over SWAP_MS (the old tag squashes to
+  // nothing, the new one grows back) with a brief highlight pulse. A row that first appears in fallback
+  // (opening Preview or scrolling in) and Reduce Motion paint the tag at once. Remembered per song for this Preview:
+  // the new source line usually changes the row height, so the row is rebuilt and revealed again;
+  // the flip waits until that new row is fully shown.
+  const SWAP_MS = 250, swaps = ui.providerSwaps ??= new Map(), animating = new Set();
+  function swapFor(r, it) {
+    const fallback = Boolean(fallbackOf(r)), shown = note(r), last = swaps.get(r.id);
+    const swap = last ?? { fallback, shown, from: '', startedAt: -Infinity, waiting: false };
+    if (last && fallback && !last.fallback && !kit.reducedMotion) Object.assign(swap, { from: last.shown, waiting: true });
+    // A revealed row outside the list window first shows its new tag when it scrolls in: no flip.
+    const revealed = it && it.show >= .99, outside = revealed && it.hidden;
+    if (!fallback || kit.reducedMotion || outside) Object.assign(swap, { waiting: false, ...(outside && { startedAt: -Infinity }) });
+    else if (swap.waiting && revealed) Object.assign(swap, { waiting: false, startedAt: performance.now() });
+    Object.assign(swap, { fallback, shown }); swaps.set(r.id, swap); return swap;
+  }
+  const swapPhase = swap => kit.reducedMotion ? 1 : swap.waiting ? 0 : Math.max(0, Math.min(1, (performance.now() - swap.startedAt) / SWAP_MS));
+  // Repaint each engine frame while flipping: the menu update also runs in immersive VR, where window
+  // requestAnimationFrame does not.
+  function stepSwaps() {
+    for (const it of animating) if (it.alive && !it.removing) it.redraw(); else animating.delete(it);
+    if (!animating.size) menu.app.off('update', stepSwaps);
+  }
+  function animate(it, running) {
+    if (!it) return;
+    if (!running) { animating.delete(it); return; }
+    if (!animating.size) menu.app.on('update', stepSwaps);
+    animating.add(it);
+  }
+  function paintNote(g, it, swap, x, top, width) {
+    const t = swapPhase(swap);
+    const paint = (value, squash = 1) => {
+      if (!value || squash <= 0) return;
+      const copy = () => paintLines(g, lines(value, width, 700), x, top, width, 700, palette.highlight);
+      if (squash >= 1) { copy(); return; }
+      const cy = top + size * .6;
+      g.save(); g.translate(0, cy); g.scale(1, squash); g.translate(0, -cy); copy(); g.restore();
+    };
+    // The old tag squashes to nothing, then the new one grows back.
+    if (t >= 1 || !swap.fallback) paint(swap.shown); else if (t < .5) paint(swap.from, 1 - 2 * t); else paint(swap.shown, 2 * t - 1);
+    animate(it, swap.fallback && t < 1);
+  }
+  function paintPulse(g, swap, W, H) {
+    const t = swapPhase(swap);
+    if (!swap.fallback || !(t > 0 && t < 1)) return;
+    g.save(); g.globalAlpha *= .28 * Math.sin(Math.PI * t); rr(g, 0, 0, W, H, 14); g.fillStyle = palette.highlight; g.fill(); g.restore();
+  }
   function rowLayout(record, width) {
     // Keep at least a native target-width copy column beside the cover. Narrow
     // hosts place Preview below the copy instead of squeezing text or hit floors.
@@ -178,11 +232,19 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const split = !station && layout.copyH > viewport.h, left = x - W / 2;
       const editX = left + layout.editW / 2, editY = y - H / 2 + layout.copyH / 2;
       const select = (p, input) => { if (!p.disabled) selectPresentation({ song: read().id, overlay: null }, p, input); }
-      const it = plate(`preview-song-${read().id}${split ? '-copy' : ''}`, editX, editY, layout.editW, layout.copyH, (g, W, H) => {
-        const r = read(), tx = 16 + layout.art + gap;
+      // Touch has no hover: the first tap on a fallback row shows its tip for TAP_TIP_MS, a tap while
+      // it shows opens the editor. Hovered input (mouse, ray, webcam) already shows the tip and opens at once.
+      const choose = (p, input) => {
+        if (tapTip && tapTip !== p) tapTip.tipUntil = 0;
+        tapTip = p;
+        if (fallbackOf(read()) && !p.target?.hover && !(p.tipUntil > performance.now())) { p.tipUntil = performance.now() + TAP_TIP_MS; return; }
+        p.tipUntil = 0; select(p, input);
+      };
+      const it = plate(`preview-song-${read().id}${split ? '-copy' : ''}`, editX, editY, layout.editW, layout.copyH, (g, W, H, part) => {
+        const r = read(), tx = 16 + layout.art + gap, swap = swapFor(r, part);
         // The measured copy uses the reserved edit width, never the audio target.
         // Between the rounded left edge and history badge, every column is identical.
-        rowBackground(g, W, H); coverRect(g, r.artwork, 16, 12, layout.art, layout.art, 12,
+        rowBackground(g, W, H); paintPulse(g, swap, W, H); coverRect(g, r.artwork, 16, 12, layout.art, layout.art, 12,
           { left: 16 + 18, right: W - (16 + layout.art) + (typeof r.playedBefore === 'boolean' ? 42 : 18) });
         historyCircle(g, 16 + layout.art, 12, r.playedBefore);
         const { title, artist, author, creator, logo, reserve } = rowCopy(r, layout.textW);
@@ -194,17 +256,18 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         const creatorTop = authorTop + author.length * pitch;
         if (logo) coverRect(g, logo, tx, creatorTop, size, size, 0);
         paintLines(g, creator, tx + reserve, creatorTop, layout.textW - reserve, 400, palette.mutedText);
-        if (note(r)) paintLines(g, lines(note(r), layout.textW, 700), tx, creatorTop + Math.max(1, creator.length) * pitch, layout.textW, 700, palette.highlight);
-      }, station || split ? undefined : select, () => { const r = read(), p = view().settings; return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, r.settings?.difficulty, r.settings?.charts, p?.difficulty, p?.charts, r.nowPlaying, ...sourceValues(r.source)]; },
+        paintNote(g, part, swap, tx, creatorTop + Math.max(1, creator.length) * pitch, layout.textW);
+      }, station || split ? undefined : choose, () => { const r = read(), p = view().settings; return [r.title, r.artist, r.length, r.artwork, r.skipped, r.overridden, r.playedBefore, r.settings?.difficulty, r.settings?.charts, p?.difficulty, p?.charts, r.nowPlaying, r.providerFallback?.level, ...sourceValues(r.source)]; },
       () => false, () => [{ baseFade: read().skipped ? .5 : 1, greyed: read().skipped }]);
       // A station row is read-only, but plays the same song Preview as a playlist row.
       const audio = () => audioButton(`preview-song-row-preview-${read().id}`, read,
         layout.stacked ? x : left + W - target / 2,
         layout.stacked ? y + H / 2 - target / 2 : y, target, target);
       if (station) return layout.audio ? [it, audio()] : [it];
-      const parts = [it], control = split ? plate(`preview-song-${read().id}`, editX, editY, layout.editW, target, () => {}, select) : it;
+      const parts = [it], control = split ? plate(`preview-song-${read().id}`, editX, editY, layout.editW, target, () => {}, choose) : it;
       if (split) parts.push(control);
       hoverTip(kit, control, () => {
+        const fallback = fallbackOf(read()); if (fallback) return fallbackTip(fallback);
         const { playedBefore, settingsLimited } = read();
         const history = typeof playedBefore === 'boolean' ? playedBefore ? 'Played before · ' : 'Not played before · ' : '';
         return `${history}Click to change${settingsLimited === true ? '\nShort song - some settings disabled.' : ''}`;
