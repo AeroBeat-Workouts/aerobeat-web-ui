@@ -16,7 +16,8 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre, narrow = m.id === 'mobile';
     const barGap = c.top - (L.headerY + L.headerH / 2);
-    const top = narrow ? c.top + NARROW.sectionH + barGap : c.top, bottom = m.phonePortrait && !s.showBack ? L.bottom - L.inset : c.bottom;
+    const top = narrow && !m.phonePortrait ? c.top + NARROW.sectionH + barGap : c.top;
+    const bottom = m.phonePortrait && !s.showBack ? L.bottom - L.inset : c.bottom;
     const gap = Math.max(32, m.TARGET_GAP);
     const list = { x: narrow ? c.x : c.x - 280 - gap / 2, w: narrow ? c.w : 760 };
     const preview = { x: narrow ? c.x : c.x + 380 + gap / 2, w: narrow ? c.w : 560 };
@@ -47,7 +48,9 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     const geo = geometry(snapshot), { m, L, c, narrow, top, bottom, list, preview, status, catalogBottom, rowH, pitch, rowTop, visible, limit } = geo;
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set();
     const chosen = () => snapshot.themes.find(t => t.selected);
-    const browseBlocked = entry => Boolean(snapshot.disabled || entry.disabled || !actions.selectTheme);
+    const rowLocked = entry => Boolean(m.phonePortrait && !entry.current && !snapshot.switchRestriction && snapshot.switchLocked === true);
+    const browseBlocked = entry => Boolean(snapshot.disabled || entry.disabled || !actions.selectTheme
+      || (m.phonePortrait && (snapshot.switchRestriction || !actions.switchTheme)));
     const switchBlocked = () => {
       const entry = chosen();
       return !entry || entry.current || entry.disabled || snapshot.disabled || snapshot.switchDisabled !== false
@@ -97,9 +100,9 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
       motions.clear(); moving.clear(); bindings.length = 0;
     }
     try {
-      panelSwitcher(ctx, { id: 'theme', selected: tab, tabs: [{ key: 'list', label: 'Themes' }, { key: 'preview', label: 'Preview' }],
+      if (!m.phonePortrait) panelSwitcher(ctx, { id: 'theme', selected: tab, tabs: [{ key: 'list', label: 'Themes' }, { key: 'preview', label: 'Preview' }],
         onSelect: key => { if (!dead && !removed) changeTab(key); } });
-      if (!narrow || tab === 'list') {
+      if (m.phonePortrait || !narrow || tab === 'list') {
         const inner = list.w - PAD * 2;
         const owner = panel('theme-list', list, (g) => {
           T(g, 'Theme', PAD, PAD + m.TARGET_MIN / 2 + m.H2 * 0.36, { size: m.H2, color: palette.text, max: inner });
@@ -109,25 +112,29 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
           h: Math.max(0, listHeight) };
         offset = Math.max(0, Math.min(limit, offset));
         snapshot.themes.forEach((entry, index) => {
-          const it = part(kit, `theme-row-${entry.id}`, list.x, rowY(index, offset), inner, rowH, (g, W, H) => {
+          const it = part(kit, `theme-row-${entry.id}`, list.x, rowY(index, offset), inner, rowH, (g, W, H, item) => {
             const live = snapshot.themes[index];
             const focus = Number.isFinite(live.focusY) ? Math.max(0, Math.min(1, live.focusY)) : 0.5;
             art(g, live, 0, 0, W, H, focus);
-            const sc = palette.cover, tagW = live.current ? 190 : 0, max = W - PAD * 2 - tagW;
+            const sc = palette.cover, locked = rowLocked(live), tagW = live.current ? 190 : locked ? 60 : 0, max = W - PAD * 2 - tagW;
             let size = m.BODY;
             g.save(); while (size > m.TEXT_MIN) { g.font = `700 ${size}px ${FONT}`; if (g.measureText(live.label).width <= max) break; size--; } g.restore();
             const lines = wrapLines(g, live.label, max, { size, weight: 700 }).slice(0, 2), lineH = size * 1.2, strip = Math.max(60, lines.length * lineH + 18);
             g.save(); rr(g, 0, 0, W, H, 16); g.clip(); g.globalAlpha = sc.alpha; g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip); g.restore();
             lines.forEach((line, i) => T(g, clipped(g, line, max, size), PAD, H - strip / 2 + size * 0.36 + (i - (lines.length - 1) / 2) * lineH, { size, color: sc.text, max }));
             if (live.current) T(g, 'Current theme', W - PAD, H - strip / 2 + m.TEXT_MIN * 0.36, { size: m.TEXT_MIN, weight: 400, color: sc.mutedText, align: 'right', max: tagW - 8 });
-            if (live.selected) { rr(g, 1.5, 1.5, W - 3, H - 3, 15); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, m); g.stroke(); }
+            if (locked) item.lockBadgeY = H - strip / 2;
+            if (m.phonePortrait ? live.current : live.selected) { rr(g, 1.5, 1.5, W - 3, H - 3, 15); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, m); g.stroke(); }
           }, (nativePart, input) => {
             const live = snapshot.themes[index];
-            if (!dead && !removed && !nativePart.disabled && !browseBlocked(live)) {
-              actions.selectTheme?.(live.id, nativePart, input);
-              if (narrow && !removed) changeTab('preview');
-            }
-          }, { kind: 'plate', noMat: true, depth: 1.7 });
+            if (dead || removed || nativePart.disabled || browseBlocked(live) || rowLocked(live)) return;
+            actions.selectTheme?.(live.id, nativePart, input);
+            if (m.phonePortrait) {
+              // Selection synchronously refreshes the host's switch policy for this row.
+              if (!dead && !removed && chosen()?.id === live.id && !switchBlocked() && snapshot.switchLocked === false)
+                actions.switchTheme?.(live.id, nativePart, input);
+            } else if (narrow && !removed) changeTab('preview');
+          }, { kind: 'plate', noMat: true, depth: 1.7, locked: rowLocked(entry) });
           it.themeId = entry.id; it.panel = owner; it.scrollViewports = [viewport];
           bindings.push({ it, index, place: movingPart(ctx, it, viewport, moving) });
         });
@@ -143,7 +150,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         if (status) hostStatus(ctx, { id: 'theme-list-status', model: snapshot, x: list.x, top: catalogBottom + m.TARGET_GAP,
           w: inner, h: m.TARGET_MIN, panel: owner, motions, moving, alive: () => !dead && !removed });
       }
-      if (!narrow || tab === 'preview') {
+      if (!m.phonePortrait && (!narrow || tab === 'preview')) {
         const inner = preview.w - PAD * 2;
         const artTop = PAD + m.TARGET_MIN + 12, descSize = Math.max(m.TEXT_MIN, 30), ctaTop = bottom - PAD - m.TARGET_MIN;
         const statusTop = ctaTop - m.TARGET_GAP - m.TARGET_MIN;
@@ -190,7 +197,9 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         const prior = snapshot; snapshot = next; latest = next;
         bindings.forEach(({ it, index }) => {
           const a = prior.themes[index], b = next.themes[index];
-          if (a.label !== b.label || a.decodedCover !== b.decodedCover || a.focusY !== b.focusY || a.fallbackColors !== b.fallbackColors || a.selected !== b.selected || a.current !== b.current || a.disabled !== b.disabled || prior.disabled !== next.disabled) it.redraw();
+          const lockChanged = it.locked !== rowLocked(b);
+          it.locked = rowLocked(b);
+          if (lockChanged || a.label !== b.label || a.decodedCover !== b.decodedCover || a.focusY !== b.focusY || a.fallbackColors !== b.fallbackColors || a.selected !== b.selected || a.current !== b.current || a.disabled !== b.disabled || prior.disabled !== next.disabled) it.redraw();
         });
         const old = prior.themes.find(t => t.selected), nextSelected = chosen();
         const previewChanged = old?.id !== nextSelected?.id || old?.label !== nextSelected?.label || old?.decodedCover !== nextSelected?.decodedCover || old?.fallbackColors !== nextSelected?.fallbackColors || old?.description !== nextSelected?.description || prior.switchRestriction !== next.switchRestriction;
