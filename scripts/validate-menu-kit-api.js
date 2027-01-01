@@ -3795,9 +3795,10 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
     console.log('Shared Search/Preview public native model/staged-lifetime checks passed (source-only).');
     // Focused mxq/afd paint recording stays inside this existing synthetic native fixture.
     const { saberPath, gloveSource } = await import('../src/menu-kit/transition-sign-art.js');
+    const previewThemeId = theme.id;
     const checkSign = (paint, flow) => {
       const paths = paint.shapes.filter(s => s.svg), fills = paths.filter(s => s.op === 'fill');
-      assert.deepEqual(fills.map(s => s.color), ['#fff', '#fff'], 'Preview uses white ink on both hands');
+      assert.deepEqual(fills.map(s => s.color), [api.palette.text, api.palette.text], 'Preview hands use the same theme ink as their labels');
       assert.ok(paths.every(s => s.svg === (flow ? saberPath : gloveSource.paths.join(' '))));
       assert.deepEqual(paths.filter(s => s.op === 'stroke').map(s => s.color), flow ? ['#101c2c', '#101c2c'] : []);
       assert.deepEqual(paint.artTransforms.filter(t => t[0] === 'matrix').map(t => t.slice(1)), flow ? [] : [gloveSource.matrix, gloveSource.matrix]);
@@ -3975,6 +3976,21 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           const flow = get('preview-mode-opaque:flow'), mix = get('preview-mode-opaque:mix'), boxing = get('preview-mode-opaque:boxing');
           modeRows(flow, mix, boxing, get('preview-workout'), previewKit.metrics);
           assert.deepEqual([flow, mix, boxing].map(p => !!p.reuseTexture), [true, false, true], '66iaw: only animated Flow/Boxing plates reuse their texture');
+          if (profile === 'desktop') {
+            const previous = previewThemeId, mode = api.palette.name;
+            try {
+              for (const row of api.themeList()) for (const style of ['dark', 'light']) {
+                api.setTheme(row.id); api.setPalette(style);
+                for (const button of [flow, mix, boxing]) {
+                  const { shapes, text } = painted(button);
+                  const face = shapes.find(s => s.op === 'fill' && s.path[0]?.kind === 'rect' && !s.svg);
+                  assert.equal(face?.color, api.palette.panelFill, `${row.id}/${style}: ${button.name} surface`);
+                  assert.ok(text.length && text.every(t => t.color === api.palette.text));
+                  if (button !== mix) checkSign(painted(button), button === flow);
+                }
+              }
+            } finally { api.setTheme(previous); api.setPalette(mode); }
+          }
           const rest = pose(flow), unselectedRest = pose(boxing), initialParts = art.parts.slice(), initialTargets = initialParts.map(p => p.target);
           const frame = (ms, ...parts) => {
             const index = uploads.length; advance(ms);

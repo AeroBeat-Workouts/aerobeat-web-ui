@@ -729,7 +729,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           const motion = { duration, phase: play && !kit.reducedMotion && !reducedMotion?.matches ? 0 : 1, it: null, scope: activeScope };
           const it = plate(`preview-mode-${read().id}`, x - W / 2 + dx, y - H / 2 + dy, width, h, (g, W, H) => {
             const c = read(), kind = modeIcon(c);
-            rr(g, 0, 0, W, H, Math.min(28, H / 2)); g.fillStyle = '#0B4566'; g.fill();
+            rr(g, 0, 0, W, H, Math.min(28, H / 2)); g.fillStyle = palette.panelFill; g.fill();
             if (presentedModeSelected(view.modes, c)) {
               const line = strokeWidth(3, m); rr(g, line / 2, line / 2, W - line, H - line, Math.min(28, H / 2));
               g.strokeStyle = palette.highlight; g.lineWidth = line; g.stroke();
@@ -738,7 +738,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             if (layout.art) drawPreviewModeIcon(g, kind, 12 + layout.art / 2, H / 2, layout.art, motion.phase, m.STROKE_MIN);
             const textTop = (H - layout.copyH) / 2;
             layout.lines.forEach((line, j) => text(g, line, kind === 'mix' ? (W - layout.crown) / 2 : layout.textX, textTop + BODY * .95 + j * BODY * 1.3,
-              { size: BODY, align: kind === 'mix' ? 'center' : 'left', inkCenter: kind === 'mix' && !c.locked, color: '#FFFFFF', max: layout.textW }));
+              { size: BODY, align: kind === 'mix' ? 'center' : 'left', inkCenter: kind === 'mix' && !c.locked, color: palette.text, max: layout.textW }));
           }, (p, input) => {
             if (!p.disabled) {
               const reselect = read().selected;
