@@ -57,12 +57,25 @@ const modifierTip = c => isSeated(c) ? 'Adjusts the workout for playing in a sea
     : MODIFIER_COPY[c.kind]?.tip ?? c.reason ?? c.detail ?? c.label;
 const DIFFICULTIES = ['Auto', 'Easy', 'Medium', 'Hard', 'Expert', 'Expert+'];
 const skippedTip = 'Skipped for BeatSaver song charts';
-function playlistDifficultyTip(provider, level) {
-  const name = DIFFICULTIES[level];
-  if (!level) return 'Match songs to your skill level using generated AeroBeat charts.';
-  return provider === 'beatsaver'
-    ? `Set every song to BeatSaver ${name} if available, otherwise use AeroBeat ${name}. Incompatible settings skipped for BeatSaver songs.`
-    : `Set every song in this playlist to an AeroBeat ${name} generated chart`;
+/** k5kbp (Derrick, Jan 1): a mapper chart plays in Flow, so its tip names only the current
+ * choices it turns off: the mode, then lanes, then knee strikes. Other modifiers still apply. */
+function flowTurnsOff(view) {
+  const mode = view.modes?.find(c => c.selected)?.id;
+  const lane = view.modifiers?.find(c => c.kind === 'lane-changes')?.lane;
+  return [mode === 'boxing' && 'Boxing mode', mode === 'mixed' && 'Mix mode',
+    ['90', '360'].includes(lane) && `${lane}° Lane Changes`,
+    view.modifiers?.find(c => c.kind === 'knee-strikes')?.selected === true && 'Knee Strikes'].filter(Boolean);
+}
+/** Provider-neutral: any chart provider other than AeroBeat plays its own chart in Flow. */
+function difficultyTip(provider, level, view, song) {
+  const name = DIFFICULTIES[level], p = chartLabel(provider);
+  if (provider === 'aerobeat') {
+    if (!level) return 'Match songs to your skill level using generated AeroBeat charts.';
+    return song ? null : `Set every song in this playlist to an AeroBeat ${name} generated chart`;
+  }
+  const off = flowTurnsOff(view), turnsOff = off.length ? ` Turns off: ${off.join(', ')}.` : '';
+  if (song) return off.length ? `Play this song's ${p} ${name} chart in Flow.${turnsOff}` : `Play this song's ${p} ${name} chart.`;
+  return `Set every song to ${p} ${name} if available, otherwise use AeroBeat ${name}.${off.length ? ` ${p} songs play in Flow.${turnsOff}` : ''}`;
 }
 const chartLabel = value => ({ aerobeat: 'AeroBeat', beatsaver: 'BeatSaver' })[value];
 const PERIODS = [['weekly', 'Weekly'], ['allTime', 'All-time']];
@@ -371,7 +384,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             text(g,chartLabel(provider),H2*1.5,H/2+H2*.35,{size:H2,max:W-H2*1.5});
           },undefined,()=>[logo()]);
           hoverTip(kit,label,()=>provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level"
-            : [2,3,4,5].every(masked) ? (track ? 'No BeatSaver chart available with these settings' : 'No song in this playlist has a BeatSaver chart yet')
+            : [2,3,4,5].every(masked) ? (track ? 'No BeatSaver chart for this song yet' : 'No song in this playlist has a BeatSaver chart yet')
             : [2,3,4,5].some(masked) ? `Charts hand curated by the BeatSaver community. Levels with no BeatSaver chart ${track ? 'for this song' : 'in this playlist'} are disabled`
             : "Charts hand curated by the BeatSaver community",{width:440});
           return [label];
@@ -397,12 +410,13 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             if (track) invoke(actions.setSongChoice, track.id, value, provider, p, input);
             else invoke(actions.setChoice, value, provider, p, input);
           }, () => [blocked(provider, level),selected()], () => blocked(provider, level));
-          if (!track && !view.station) {
+          // k5kbp: the song picker explains its mapper levels too; its AeroBeat levels keep no tip.
+          if (!view.station && (!track || provider !== 'aerobeat')) {
             // VR clears the whole panel. The last desktop row has a 72px slot before Back.
             const placement = m.id === 'vr' ? { anchor: picker, width: 1000, gap: 8 }
               : narrow ? { width: Math.min(520, W) }
               : { anchor: back, width: 716, side: 'above', gap: 8, paddingY: 5 };
-            hoverTip(kit, option, playlistDifficultyTip(provider, level), { ...placement, focusOutline: true });
+            hoverTip(kit, option, () => difficultyTip(provider, level, view, Boolean(track)), { ...placement, focusOutline: true });
           }
           return option;
         })});
