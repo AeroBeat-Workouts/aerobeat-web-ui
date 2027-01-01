@@ -5,7 +5,7 @@
  * id:CameraMenuControlId,label:string|null,description:string|null,enabled:boolean|null
  * }>} CameraMenuControlOption
  * @typedef {Readonly<{
- * title:string|null,subtitle:string|null,value:CameraMenuControlId|null,
+ * title:string|null,experiment:string,subtitle:string|null,value:CameraMenuControlId|null,
  * enabled:boolean|null,options:ReadonlyArray<CameraMenuControlOption>,error:string|null
  * }>} CameraMenuControlsModel
  * @typedef {Readonly<{

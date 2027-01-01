@@ -40,7 +40,7 @@ function rowPaint(g, W, H, { label, icon, selected, primary, danger, labelSize =
  * danger: true paints in the error colour (a destructive choice such as Remove).
  */
 export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
-  rows = [], selected, labelSize, frontFacing = false, keepTargets = [], columns = 1, message = null, onSelect, onClose } = {}) {
+  rows = [], selected, labelSize, frontFacing = false, keepTargets = [], columns = 1, message = null, contentHeight = 0, onSelect, onClose } = {}) {
   const { kit, menu = kit.menu } = ctx;
   const metrics = metricsFor(kit), { TARGET_MIN, TARGET_GAP } = metrics;
   labelSize ??= metrics.H3;
@@ -57,7 +57,7 @@ export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
   const lines = Math.ceil(rows.length / columns), cell = (width - PAD * 2 - (columns - 1) * TARGET_GAP) / columns;
   const copy = message ? wrapLines(document.createElement('canvas').getContext('2d'), message, width - PAD * 2, { size: metrics.BODY, weight: 400 }) : [];
   const copyH = copy.length ? copy.length * metrics.BODY * 1.32 + PAD : 0;
-  const h = PAD * 2 + copyH + lines * TARGET_MIN + Math.max(0, lines - 1) * TARGET_GAP;
+  const h = PAD * 2 + contentHeight + copyH + lines * TARGET_MIN + Math.max(0, lines - 1) * TARGET_GAP;
   let open = true;
   const panel = kit.add({ kind: 'panel', name, x, y, w: width, h, depth: 1.3, order: 480, overlay: true, frontFacing,
     draw: (g, W, H) => {
