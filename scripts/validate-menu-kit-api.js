@@ -6660,7 +6660,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                         ['aerobeat-0', 'Match songs to your skill level using generated AeroBeat charts.'],
                         ['aerobeat-3', 'Set every song in this playlist to an AeroBeat Hard generated chart'],
                         ['provider-beatsaver', 'Charts hand curated by the BeatSaver community'],
-                        ['beatsaver-5', 'Set every song to BeatSaver Expert+ if available, otherwise use AeroBeat Expert+. Incompatible settings skipped for BeatSaver songs.'],
+                        ['beatsaver-5', 'Set every song to BeatSaver Expert+ if available, otherwise use AeroBeat Expert+.'],
                       ]) {
                         const option = seek(name, 'preview-difficulty-options');
                         for (const t of menu.hands.targets) t.hover = false;
@@ -6718,7 +6718,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                       const where = editor ? 'for this song' : 'in this playlist';
                       assert.equal(painted([...scoped.items].find(p => p.name === 'v2-tooltip')).text.map(t => t.value).join(' '),
                         mask === undefined ? 'Charts hand curated by the BeatSaver community'
-                          : !mask.length ? (editor ? 'No BeatSaver chart available with these settings' : 'No song in this playlist has a BeatSaver chart yet')
+                          : !mask.length ? (editor ? 'No BeatSaver chart for this song yet' : 'No song in this playlist has a BeatSaver chart yet')
                           : `Charts hand curated by the BeatSaver community. Levels with no BeatSaver chart ${where} are disabled`, '2ggmz: the BeatSaver header explains missing charts');
                       label.target.hover = false; api.updateV2Common(scoped, .1);
                     }
@@ -6761,6 +6761,37 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                     assert.equal(JSON.stringify(facts), snapshot);
                     assert.deepEqual(painted(find(row)).text, prior, 'Choice does not optimistically change the displayed settings');
                   }
+                  // k5kbp (Derrick, Jan 1): mapper-chart tips name only the current choices that Flow turns off.
+                  const k5kbpPrior = facts;
+                  for (const [mode, lane, knees, playlistTip, songTip] of [
+                    ['flow', 'off', false, 'Set every song to BeatSaver Hard if available, otherwise use AeroBeat Hard.', "Play this song's BeatSaver Hard chart."],
+                    ['boxing', '360', false, 'Set every song to BeatSaver Hard if available, otherwise use AeroBeat Hard. BeatSaver songs play in Flow. Turns off: Boxing mode, 360° Lane Changes.',
+                      "Play this song's BeatSaver Hard chart in Flow. Turns off: Boxing mode, 360° Lane Changes."],
+                    ['mixed', '90', true, 'Set every song to BeatSaver Hard if available, otherwise use AeroBeat Hard. BeatSaver songs play in Flow. Turns off: Mix mode, 90° Lane Changes, Knee Strikes.',
+                      "Play this song's BeatSaver Hard chart in Flow. Turns off: Mix mode, 90° Lane Changes, Knee Strikes."],
+                    ['flow', 'off', true, 'Set every song to BeatSaver Hard if available, otherwise use AeroBeat Hard. BeatSaver songs play in Flow. Turns off: Knee Strikes.',
+                      "Play this song's BeatSaver Hard chart in Flow. Turns off: Knee Strikes."],
+                  ]) {
+                    const settings = { difficulty: 2, charts: 'aerobeat', chartsLocked: false, beatsaverAvailable: true };
+                    facts = freezeHome({ ...facts, mode, settings,
+                      modes: [['flow', 'Flow'], ['boxing', 'Boxing'], ['mixed', 'Mix']].map(([id, label]) => ({ id, label, selected: id === mode, locked: false, disabled: false })),
+                      modifiers: [...facts.modifiers.filter(c => !['lane-changes', 'knee-strikes'].includes(c.kind)),
+                        { id: 'lanes', label: 'Lane changes', kind: 'lane-changes', lane, selected: lane !== 'off', locked: false, disabled: false, options: ['off', '90', '360'].map(value => ({ value, disabled: false })) },
+                        { id: 'knees', label: 'Knee strikes', kind: 'knee-strikes', selected: knees, locked: false, disabled: false }],
+                      playlist: { ...facts.playlist, songs: facts.playlist.songs.map(song => ({ ...song, settings })) } });
+                    chartScreen.update(facts); tap(seek(row, list));
+                    for (const [name, expected] of [['beatsaver-3', editor ? songTip : playlistTip], ['aerobeat-3', editor ? null : 'Set every song in this playlist to an AeroBeat Hard generated chart']]) {
+                      const option = seek(name, 'preview-difficulty-options');
+                      for (const t of menu.hands.targets) t.hover = false;
+                      option.target.hover = option.target.live = true;
+                      api.updateV2Common(scoped, .1);
+                      const tip = [...scoped.items].find(p => p.name === 'v2-tooltip' && p.alive && !p.removing);
+                      assert.equal(tip && !tip.hidden ? painted(tip).text.map(t => t.value).join(' ') : null, expected, `k5kbp ${profile}/${editor ? 'song' : 'playlist'}/${mode}/${lane}/${knees}/${name}`);
+                      option.target.hover = false; api.updateV2Common(scoped, .1);
+                    }
+                    tap(find('difficulty-back'));
+                  }
+                  facts = k5kbpPrior; chartScreen.update(facts);
                   for (const settings of [{ difficulty: 'auto', charts: 'aerobeat', chartsLocked: true }, { difficulty: 'auto', charts: 'aerobeat', chartsLocked: false }, { difficulty: 2, charts: 'beatsaver', chartsLocked: true }]) {
                     publish(settings); chartScreen.update({ ...facts, busy: true }); const p = find(row), captured = registeredSelections.get(p.target), count = calls.length, premium = premiumNotices.length; assert.ok(p.disabled && p.target.disabled, 'Busy disables the combined picker for both Auto and fixed host settings'); p.flash = 0; const scale = p.inner.getLocalScale().clone(), snapshot = JSON.stringify(facts); for (const input of ['click', 'ray', 'dwell']) captured(input); assert.equal(calls.length, count); assert.equal(p.flash, 0); assert.deepEqual(p.inner.getLocalScale(), scale); assert.equal(JSON.stringify(facts), snapshot); assert.equal(premiumNotices.length, premium); assert.ok(painted(p).text.some(t => t.value.endsWith(settings.charts === 'aerobeat' ? '● AeroBeat' : '● BeatSaver')), 'Presenter paints supplied effective provider, never fabricates fallback');
                   }
