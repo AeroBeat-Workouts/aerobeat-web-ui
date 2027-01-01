@@ -122,13 +122,8 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
     }
     try {
       if (options) {
-        const L = kit.layout;
         modal = modalPopup(ctx, { name: 'camera-menu-controls-popup', x: geo.c.x, y: geo.c.y,
           w: geo.w, contentHeight: geo.c.h - 2 * PAD, frontFacing: m.id === 'vr' });
-        kit.add({ kind: 'plate', name: 'camera-menu-controls-backdrop', noMat: true, panel: false,
-          x: 800, y: 500, w: L.width, h: L.height, depth: 1.4, order: 470, overlay: true, canvasScale: .25,
-          draw(g, W, H) { g.fillStyle = 'rgba(0,0,0,.58)'; g.fillRect(0, 0, W, H); },
-          onSelect: () => { if (!dead) dismiss(); } });
       }
       const panel = modal?.parts[0] ?? part(kit, 'camera-menu-controls-panel', geo.c.x, geo.c.y, geo.w, geo.c.h, undefined, undefined, { v2Centre: true });
       const viewport = { x: geo.c.x - geo.inner / 2, y: geo.c.top + geo.start, w: geo.inner, h: geo.viewH };
@@ -190,6 +185,14 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
         motion.arrows = ['up', 'down'].map((direction, i) => homeV2Chevron(ctx, `camera-menu-controls-${options ? '' : 'field-'}${direction}`, geo.c.x + (i ? 1 : -1) * pitch / 2, y, direction, false,
           () => { if (!dead && !removed && (options ? popup : current)?.parts.includes(panel)) motion.move(i ? 1 : -1); }, options ? { popupPanel: panel } : undefined));
         motion.arrows.forEach(it => { it.panel = panel; movers.add(it); });
+      }
+      // Game resolves overlapping targets in registration order, not paint order.
+      if (options) {
+        const L = kit.layout;
+        kit.add({ kind: 'plate', name: 'camera-menu-controls-backdrop', noMat: true, panel: false,
+          x: 800, y: 500, w: L.width, h: L.height, depth: 1.4, order: 470, overlay: true, canvasScale: .25,
+          draw(g, W, H) { g.fillStyle = 'rgba(0,0,0,.58)'; g.fillRect(0, 0, W, H); },
+          onSelect: () => { if (!dead) dismiss(); } });
       }
       motion.reset(offset);
       for (const it of kit.items) if (!before.has(it) && !it.keep) owned.push(it);
