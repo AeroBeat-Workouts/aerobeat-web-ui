@@ -118,7 +118,7 @@ export function createParentConsentStatusScreen({ kit, menu = kit.menu }, { mode
               n.copy.forEach((text, i) => T(g, text, W / 2, first + i * m.BODY * 1.3,
                 { size: m.BODY, weight: 700, align: 'center', color: blocked(n) ? palette.disabled : palette.text }));
             } else n.lines.forEach(line => T(g, line.text, n.kind === 'status' ? 24 : 0, line.y,
-              { size: line.size, weight: line.weight, role: line.role, color: line.tone === 'muted' ? palette.mutedText : line.tone === 'highlight' ? palette.highlight : palette.text }));
+              { size: line.size, weight: line.weight, role: line.role, color: line.tone === 'muted' ? palette.mutedText : line.tone === 'highlight' ? palette.highlightText : palette.text }));
           } });
         it.scrollViewports = [viewport];
         bindings.push({ it, read: signature, previous: signature(), index, button });

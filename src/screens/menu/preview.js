@@ -465,7 +465,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
       const tabFace = (g, W, H, label, active) => {
         if (active) rowBackground(g, W, H);
         text(g, label, W / 2, H / 2 + TEXT_MIN * .36, { size: TEXT_MIN, align: 'center',
-          color: active ? palette.highlight : palette.text, max: W - 4 });
+          color: active ? palette.highlightText : palette.text, max: W - 4 });
         if (active) { g.fillStyle = palette.highlight; g.fillRect(12, H - m.STROKE_MIN, W - 24, m.STROKE_MIN); }
       };
       const periods = [];
@@ -543,7 +543,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             const completed = hasScore || done;
             center('Personal Best', completed ? .49 : .45, BODY, palette.text);
             if (completed) {
-              text(g, progress.best?.value ?? 'Completed', W / 2, .685 * h, { size: m.H1, color: palette.highlight, align: 'center', max: W - 24, score: true });
+              text(g, progress.best?.value ?? 'Completed', W / 2, .685 * h, { size: m.H1, color: palette.highlightText, align: 'center', max: W - 24, score: true });
               const playlistDate = done && (!titled || progress.playlistBoard) ? view.playlist.completedOn : null;
               center(progress.best?.detail ?? playlistDate ?? '', .79, TEXT_MIN, palette.mutedText);
               center(progress.completions ?? '', .92, BODY, palette.text);
@@ -596,7 +596,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         for (const [label, value, x] of [['Accuracy', graded ? `${Math.round(stats.accuracy)}%` : '—', W * .27],
           ['Points', formatPoints(stats.points), W * .73]]) {
           at(label, x, .49 * h, BODY, palette.text, W * .46 - 8);
-          text(g, value, x, .685 * h, { size: m.H1, color: palette.highlight, align: 'center', max: W * .46 - 8, score: label === 'Points' });
+          text(g, value, x, .685 * h, { size: m.H1, color: palette.highlightText, align: 'center', max: W * .46 - 8, score: label === 'Points' });
         }
       }
       if (view.station) for (const [i, [key, label]] of PERIODS.entries()) {
@@ -681,7 +681,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               : c.kind === 'early-spawn' ? (SPAWNS.includes(c.spawn) ? spawnLabel(c.spawn) : '—')
               : c.kind === 'playback-speed' ? (RATES.includes(c.rate) ? `${c.rate}×` : '—') : null;
             text(g, modifierTitle(c), W / 2, H * .37, { size: TEXT_MIN, align: 'center', max: W - 18 });
-            if (value) text(g, value, W / 2, H * .81, { size: TEXT_MIN, color: palette.highlight, align: 'center', max: W - 16 });
+            if (value) text(g, value, W / 2, H * .81, { size: TEXT_MIN, color: palette.highlightText, align: 'center', max: W - 16 });
             else toggle(g, W / 2 - 27, H * .7 - 15, c.selected, { locked: c.locked });
             if (c.locked && c.kind === 'lane-changes') crownBadge(g, W - 23, H * .7, 16);
           }, split ? undefined : select, values, () => unavailable(true), state);

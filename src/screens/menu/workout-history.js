@@ -191,7 +191,7 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
             g.restore();
           } else {
             g.beginPath(); g.arc(lead + badge / 2, headH / 2, badge / 2 - 3, 0, Math.PI * 2); g.lineWidth = 3; g.strokeStyle = palette.progressTrack; g.stroke();
-            text(g, grade, lead + badge / 2, headH / 2 + TEXT_MIN * .4, { size: TEXT_MIN * 1.1, align: 'center', color: palette.highlight, max: badge - 8 });
+            text(g, grade, lead + badge / 2, headH / 2 + TEXT_MIN * .4, { size: TEXT_MIN * 1.1, align: 'center', color: palette.highlightText, max: badge - 8 });
           }
           const room = W - textX - right - pointsW - (strip ? 0 : P);
           let ty = (headH - blockH) / 2 + BODY * .95;
@@ -218,7 +218,7 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
             text(g, name, sx, ly, { size: TEXT_MIN, max });
             if (by && nameW < max - TEXT_MIN * 2) text(g, by, sx + nameW, ly, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: max - nameW });
             // jc61: grades share one fixed column, centred, so S and A+ line up down the list.
-            text(g, song.grade ?? '—', W - P - songPoints - gap - gradeW / 2, ly, { size: TEXT_MIN, align: 'center', color: palette.highlight, max: gradeW });
+            text(g, song.grade ?? '—', W - P - songPoints - gap - gradeW / 2, ly, { size: TEXT_MIN, align: 'center', color: palette.highlightText, max: gradeW });
             text(g, song.pointsLabel ?? '—', W - P, ly, { size: TEXT_MIN, align: 'right', weight: 400, max: songPoints, score: true });
           });
         } });

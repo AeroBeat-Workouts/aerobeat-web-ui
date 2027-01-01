@@ -71,7 +71,7 @@ export function createAchievementsScreen({ kit, menu = kit.menu }, { model, acti
             g.beginPath(); g.moveTo(PAD + 18, H / 2); g.lineTo(PAD + 30, H / 2 + 13); g.lineTo(PAD + 52, H / 2 - 14); g.stroke();
           }
           const x = PAD + 68 + PAD, max = W - x - PAD;
-          T(g, live.title, x, 64, { size: m.H3, color: selected ? palette.highlight : palette.text, max });
+          T(g, live.title, x, 64, { size: m.H3, color: selected ? palette.highlightText : palette.text, max });
           T(g, live.detail, x, 116, { size: m.id === 'mobile' ? Math.max(30, m.TEXT_MIN) : m.BODY, weight: 400, color: palette.text, max });
         }, undefined, { kind: 'plate', noMat: true, depth: 1.72 });
         card.achievementId = achievement.id; card.panel = panel;

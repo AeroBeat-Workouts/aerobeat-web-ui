@@ -56,7 +56,7 @@ export function createAvatarControls({ kit, menu = kit.menu }, { slot: { x, w, t
       rr(g, 1, 1, W - 2, H - 2, 16);
       g.fillStyle = selected ? palette.selectedFill : palette.rowFill; g.fill();
       text(g, label, equipment ? 18 : W / 2, H / 2 + BODY * .36, { size: BODY,
-        align: equipment ? 'left' : 'center', color: selected ? palette.highlight : palette.text, max: W - (equipment ? 106 : 36) });
+        align: equipment ? 'left' : 'center', color: selected ? palette.highlightText : palette.text, max: W - (equipment ? 106 : 36) });
       if (equipment) toggle(g, W - 72, H / 2 - 15, value[key]);
     }, () => change(key, equipment ? !value[key] : choice));
     p.optionKey = key;

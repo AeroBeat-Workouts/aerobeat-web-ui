@@ -513,7 +513,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             const join = bind(part(kit, `v2-join-${p.id}`, x + joinDX, y, joinW, TARGET_MIN, (g, JW, JH) => {
               rr(g, 1.5, (JH - 46) / 2, JW - 3, 46, 23); g.fillStyle = palette.rowFill; g.fill();
               g.strokeStyle = palette.highlight; g.lineWidth = stroke(3); g.stroke();
-              text(g, read().joinLabel, JW / 2, JH / 2 + 9, { size: TEXT_MIN, align: 'center', color: palette.highlight, max: JW - 14 });
+              text(g, read().joinLabel, JW / 2, JH / 2 + 9, { size: TEXT_MIN, align: 'center', color: palette.highlightText, max: JW - 14 });
             }, (part, input) => { if (read().joinEnabled) invoke(actions.joinFriend, read().id, part, input); },
             { ...plate, depth: 1.69 }), () => [read().joinLabel, read().joinEnabled]);
             moving.push({ place: peekMover(join, viewport, peek, feed, () => !actions.joinFriend || !read().joinEnabled), i, dx: joinDX });

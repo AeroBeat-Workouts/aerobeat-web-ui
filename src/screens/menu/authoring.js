@@ -29,7 +29,7 @@ export function createAuthoringScreen(context, { model, actions }) {
         const lines = label.split('\n');
         lines.forEach((value, i) => text(g, clipped(g, value, room, font), align === 'center' ? W / 2 : inset,
           H * (i + .5) / lines.length + font * .35,
-          { size: font, weight: heading || on ? 700 : 400, align, max: room, color: on ? palette.highlight : palette.text }));
+          { size: font, weight: heading || on ? 700 : 400, align, max: room, color: on ? palette.highlightText : palette.text }));
       }, fn, () => !fn && (!m.phonePortrait || key === 'save' || /^(up|down)-/.test(key)), () => [],
         m.phonePortrait ? { paintOnShow: true } : {});
     }

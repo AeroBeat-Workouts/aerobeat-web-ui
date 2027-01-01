@@ -82,7 +82,7 @@ function smallRing(g, cx, cy, size, song, m) {
   }
   g.restore();
   const letter = song.grade ?? workoutGrade(song.accuracy);
-  T(g, letter, cx, cy + size * .14, { size: Math.max(m.TEXT_MIN, size * (letter.length > 1 ? .3 : .38)), align: 'center', color: palette.highlight });
+  T(g, letter, cx, cy + size * .14, { size: Math.max(m.TEXT_MIN, size * (letter.length > 1 ? .3 : .38)), align: 'center', color: palette.highlightText });
 }
 
 function strip(g, x, y, W, H, cells, m) {
@@ -193,7 +193,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     const pointsH = m.H1 * 1.6;
     const ring = Math.max(120, Math.min(inner, left.h - headH - pointsH - factsH - 2 * gap - P));
     const leftPanel = part(kit, 'results-grade-panel', left.x, left.y, left.w, left.h, (g, W) => {
-      T(g, w.complete === true ? 'PLAYLIST COMPLETE' : 'PARTIAL PLAYLIST', W / 2, P + eyebrow, { size: eyebrow, align: 'center', color: palette.highlight, max: inner });
+      T(g, w.complete === true ? 'PLAYLIST COMPLETE' : 'PARTIAL PLAYLIST', W / 2, P + eyebrow, { size: eyebrow, align: 'center', color: palette.highlightText, max: inner });
       fitText(g, w.name, W / 2, P + eyebrow * 1.25 + m.H2 * 1.05, { size: m.H2, align: 'center', color: palette.text, max: inner });
       T(g, plural(w.songs.length, 'song'), W / 2, P + eyebrow * 1.25 + m.H2 * 1.35 + m.TEXT_MIN * 1.05,
         { size: m.TEXT_MIN, weight: 400, align: 'center', color: palette.mutedText, max: inner });
@@ -225,7 +225,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
     const letterH = ring * .5;
     const letterPart = plate('results-grade', ringMid, ring * .7, letterH, (g, W, H) => {
       const { grade } = progress(), size = ring * (grade.length > 1 ? .32 : .42);
-      T(g, grade, W / 2, H / 2 + size * .2, { size, align: 'center', color: palette.highlight });
+      T(g, grade, W / 2, H / 2 + size * .2, { size, align: 'center', color: palette.highlightText });
     });
     const pointsPart = plate('results-points', ringTop + ring + pointsH / 2, ring, pointsH,
       (g, W) => fitText(g, fmt(progress().score), W / 2, pointsH * .72, { size: m.H1 * 1.4, align: 'center', color: palette.text, max: W, score: true }));
@@ -344,7 +344,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
         const cy = rowH + tagH / 2, statsTop = rowH + tagH;
         smallRing(g, pad + badge / 2, cy, badge, song, m);
         fitText(g, fmt(song.score), W - pad, cy, { size: m.BODY, align: 'right', color: palette.text, max: scoreW });
-        T(g, percent(song.accuracy), W - pad, cy + m.TEXT_MIN * 1.25, { size: m.TEXT_MIN, align: 'right', color: palette.highlight });
+        T(g, percent(song.accuracy), W - pad, cy + m.TEXT_MIN * 1.25, { size: m.TEXT_MIN, align: 'right', color: palette.highlightText });
         const labels = [];
         if (song.partial) labels.push(`Partial · ${clock(song.playedSeconds ?? 0)} of ${clock(song.seconds ?? 0)}`);
         const hazards = [song.bombs > 0 && plural(song.bombs, 'bomb'), song.walls > 0 && plural(song.walls, 'wall')].filter(Boolean);
@@ -362,7 +362,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       if (hits) tag(g, `Hit ${hits}`, tx, ty, small, palette.error, 'rgba(255,155,145,0.16)', warnGlyph);
       smallRing(g, badgeX, rowH / 2, badge, song, m);
       fitText(g, fmt(song.score), W - pad, rowH / 2 - m.BODY * .05, { size: m.BODY, align: 'right', color: palette.text, max: scoreW, score: true });
-      T(g, percent(song.accuracy), W - pad, rowH / 2 + m.TEXT_MIN * 1.25, { size: m.TEXT_MIN, align: 'right', color: palette.highlight, max: scoreW });
+      T(g, percent(song.accuracy), W - pad, rowH / 2 + m.TEXT_MIN * 1.25, { size: m.TEXT_MIN, align: 'right', color: palette.highlightText, max: scoreW });
       strip(g, pad, rowH, W - 2 * pad, statsH, cells, m);
     }
     function modRow(g, W, H, name, note, x, totalRow) {
@@ -370,7 +370,7 @@ export function createPlaylistCompleteScreen({ kit, menu = kit.menu }, { model, 
       const pad = gap * .8, top = (H - m.BODY * 1.3 - m.TEXT_MIN * 1.4) / 2;
       fitText(g, name, pad, top + m.BODY, { size: m.BODY, color: palette.text, max: W * .7 });
       T(g, note, pad, top + m.BODY * 1.3 + m.TEXT_MIN * 1.05, { size: m.TEXT_MIN, weight: 400, color: palette.mutedText, max: W * .72 });
-      T(g, times(x), W - pad, H / 2 + m.H3 * .36, { size: m.H3, align: 'right', color: x < 1 ? palette.mutedText : palette.highlight });
+      T(g, times(x), W - pad, H / 2 + m.H3 * .36, { size: m.H3, align: 'right', color: x < 1 ? palette.mutedText : palette.highlightText });
     }
 
     // ---- Ring animation, Fever award, confetti ----

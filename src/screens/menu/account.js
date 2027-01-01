@@ -255,7 +255,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
         const items = categories.map(entry => ({ h: () => TARGET_MIN, make(x, y, w, h) {
           return card(`account-category-${entry.id}`, x, y, w, h, (g, W, H) => {
             if (entry.id === active.id && !mobile) { rr(g, 0, 0, W, H, 16); g.fillStyle = palette.selectedFill; g.fill(); }
-            tx(g, entry.label, PAD, H / 2 + BODY * 0.36, { size: BODY, max: W - PAD * 2, color: entry.id === active.id ? palette.highlight : palette.text });
+            tx(g, entry.label, PAD, H / 2 + BODY * 0.36, { size: BODY, max: W - PAD * 2, color: entry.id === active.id ? palette.highlightText : palette.text });
           }, (p, input) => invoke(chooseCategory, p, input, entry.id));
         } }));
         groupList(items, { get: () => categoryOffset, set: n => { categoryOffset = n; } }, owner);
@@ -267,7 +267,7 @@ export function createAccountScreen({ kit, menu = kit.menu }, { model, actions }
           // Category dropdown: the shared native popup lists categories; only the chosen one shows below.
           const y = top + TARGET_MIN / 2;
           const select = card('account-category-select', frame.x, y, inner, TARGET_MIN, (g, W, H) => {
-            tx(g, active.label, PAD, H / 2 + BODY * 0.36, { size: BODY, max: W - PAD * 3 - 24, color: palette.highlight });
+            tx(g, active.label, PAD, H / 2 + BODY * 0.36, { size: BODY, max: W - PAD * 3 - 24, color: palette.highlightText });
             const u = TEXT_MIN * 0.45; g.save(); g.translate(W - PAD - u, H / 2); g.rotate(Math.PI / 2);
             glyph(g, 'next', 0, 0, u, palette.text); g.restore();
           }, (p, input) => {

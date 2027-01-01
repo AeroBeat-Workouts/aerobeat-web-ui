@@ -129,7 +129,7 @@ function createSummaryScreen({ kit, menu = kit.menu }, { model, actions }) {
     function gate(it, key) { disableTarget(menu, it, Boolean(blocked(key))); }
     function paintLines(g, ink, x = 0) {
       for (const line of ink) T(g, line.text, x + line.x, line.y, { size: line.size, weight: line.weight,
-        color: line.tone === 'muted' ? palette.mutedText : line.tone === 'highlight' ? palette.highlight : palette.text });
+        color: line.tone === 'muted' ? palette.mutedText : line.tone === 'highlight' ? palette.highlightText : palette.text });
     }
     function make(read, x, y, width, height, key, filled = false) {
       const it = kit.add({ kind: 'plate', noMat: true, name: key, x, y, w: width, h: height, depth: 1.72,

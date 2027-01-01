@@ -49,7 +49,7 @@ export function createAvatarScreen({ kit, menu = kit.menu }, { model, actions })
     const width = Math.min((w - 48 - gap) / 2, 320);
     const buttons = ['flow', 'boxing'].map((key, i) => part(kit, `avatar-${key}`, x + (i ? 1 : -1)*(width + gap)/2, y, width, hit, (g,W,H) => {
       rr(g, 0, 0, W, H, 16); g.fillStyle = mode === key ? palette.selectedFill : palette.rowFill; g.fill();
-      text(g, i ? 'Boxing' : 'Flow', W/2, H/2 + m.BODY*.36, { size: m.BODY, align: 'center', color: mode === key ? palette.highlight : palette.text, max: W - 16 });
+      text(g, i ? 'Boxing' : 'Flow', W/2, H/2 + m.BODY*.36, { size: m.BODY, align: 'center', color: mode === key ? palette.highlightText : palette.text, max: W - 16 });
     }, () => {
       if (!editable || dead || mode === key) return;
       mode = key; change(value); buttons.forEach(b => b.redraw());

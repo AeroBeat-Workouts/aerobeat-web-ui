@@ -384,7 +384,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
       const half = (W - gap) / 2;
       return plate(`preview-song-${skip ? 'skip' : 'play'}`, x + (i ? 1 : -1) * (half + gap) / 2, y, half, H, (g, W, H) => {
         rowBackground(g, W, H); text(g, skip ? 'Skip Song' : 'Play Song', W / 2, H / 2 + size * .36,
-          { size, align: 'center', max: W - 24, color: song().skipped === skip ? palette.highlight : palette.text });
+          { size, align: 'center', max: W - 24, color: song().skipped === skip ? palette.highlightText : palette.text });
       }, (p, input) => { if (!p.disabled) invoke(actions.setSongSkipped, id, skip, p, input); },
       () => [song().skipped, song().playEnabled], () => busy() || !callable('setSongSkipped') || (!skip && !song().playEnabled));
     }), setting('preview-song-difficulty', () => song().settings,

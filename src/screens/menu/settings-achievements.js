@@ -83,7 +83,7 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
       const size = mobile ? m.TEXT_MIN : m.BODY;
       const lines = wrapLines(g, row.detail, max, { size, weight: 400 }).slice(0, 2);
       const y = H / 2 + m.H3 * .36 - lines.length * size * .62;
-      text(g, row.title, x, y, { size: m.H3, color: row.selected ? palette.highlight : palette.text, max });
+      text(g, row.title, x, y, { size: m.H3, color: row.selected ? palette.highlightText : palette.text, max });
       lines.forEach((line, i) => text(g, line, x, y + (i + 1) * size * 1.25, { size, weight: 400, color: palette.text, max }));
       g.save(); g.translate(W - INNER - 24, H / 2); g.scale(2, 2);
       check(g, 0, 0, row.earned === true, 11, m); g.restore();
@@ -99,7 +99,7 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
         tabs: [{ key: 'categories', label: 'Categories' }, { key: 'rows', label: 'Achievements' }],
         onSelect(key) { if (!dead && !removed && tab !== key) { tab = key; install(model); } } });
       if (!mobile || tab === 'categories') list(left, 'achievement-categories', 'Categories', categories, hit, (g, W, H, group) => {
-        text(g, group.label, INNER, H / 2 + m.BODY * .36, { size: m.BODY, max: W - 2 * INNER, color: group === active ? palette.highlight : palette.text });
+        text(g, group.label, INNER, H / 2 + m.BODY * .36, { size: m.BODY, max: W - 2 * INNER, color: group === active ? palette.highlightText : palette.text });
       }, select);
       if (!mobile || tab === 'rows') list(wide, 'settings-achievements', mobile ? active.label : 'Achievements', active.rows, 150, achievement);
       if (motions.size) stop = attachScrollTicker(menu, motions, moving);

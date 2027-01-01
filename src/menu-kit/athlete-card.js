@@ -64,7 +64,7 @@ export function athleteCard({ kit, menu }, { id, x, y, w, h, athlete, onSelect }
       g.fillStyle = accent ? palette.selectedFill : palette.rowFill; g.fill();
       if (label === 'Pro') crown(g, left + unit * 1.04, cursor + badgeH * .51, unit * .57);
       text(g, label, left + (widths[i] + crownSpace(label)) / 2, cursor + badgeH / 2 + unit * .35,
-        { size: unit, align: 'center', color: accent ? palette.highlight : palette.text });
+        { size: unit, align: 'center', color: accent ? palette.highlightText : palette.text });
       left += widths[i] + gap;
     });
     text(g, `Level ${athlete.level}`, cx, cursor + badgeH + gap + unit * .95,

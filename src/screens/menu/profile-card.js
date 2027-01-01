@@ -9,5 +9,5 @@ export function paintProfileCard(g, W, H, m, icon, name, tier) {
   g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(4, m); g.stroke();
   icon?.draw(g, W / 2, y, r);
   T(g, name, W / 2, y + r + 30 + m.H2 * 0.86, { size: m.H2, max: W - 24, align: 'center', color: palette.text });
-  T(g, tier, W / 2, y + r + 42 + m.H2 + m.BODY * 0.86, { size: m.BODY, max: W, align: 'center', color: palette.highlight });
+  T(g, tier, W / 2, y + r + 42 + m.H2 + m.BODY * 0.86, { size: m.BODY, max: W, align: 'center', color: palette.highlightText });
 }

@@ -92,7 +92,7 @@ export function headerToast(kit, W, H, m) {
   return {
     draw(g) {
       if (!toast) return false;
-      text(g, toast, W / 2, H / 2 + m.H2 * .36, { size: m.H2, align: 'center', max: W - 2 * INNER, color: palette.highlight });
+      text(g, toast, W / 2, H / 2 + m.H2 * .36, { size: m.H2, align: 'center', max: W - 2 * INNER, color: palette.highlightText });
       return true;
     },
     bind(out) {

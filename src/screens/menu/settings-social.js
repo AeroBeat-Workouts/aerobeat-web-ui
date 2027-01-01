@@ -34,7 +34,7 @@ export function createSocialSettingsScreen({ kit, menu = kit.menu }, { model, ac
       const center = pending || (!!onSelect && parent.key !== 'social-options');
       const compact = mobile && parent.key !== 'social-options';
       const size = compact ? m.TEXT_MIN : m.BODY, inset = compact ? 10 : INNER;
-      text(g, label, center ? W / 2 : inset, H / 2 + size * .36, { size, align: center ? 'center' : 'left', max: W - 2 * inset, color: pending ? palette.mutedText : selected ? palette.highlight : palette.text });
+      text(g, label, center ? W / 2 : inset, H / 2 + size * .36, { size, align: center ? 'center' : 'left', max: W - 2 * inset, color: pending ? palette.mutedText : selected ? palette.highlightText : palette.text });
     }, onSelect, { kind: 'plate', noMat: true, depth: 1.72 });
     row.panel = parent;
     return row;

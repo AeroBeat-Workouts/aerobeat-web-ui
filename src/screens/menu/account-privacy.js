@@ -99,7 +99,7 @@ export function createAccountPrivacyScreen({ kit, menu = kit.menu }, { model, ac
             if (live.lockLabel) {
               rr(g, right - r.lockWidth, H / 2 - 20, r.lockWidth, 40, 20);
               g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(2, m); g.stroke();
-              T(g, live.lockLabel, right - r.lockWidth / 2, H / 2 + 9, { size: m.TEXT_MIN, color: palette.highlight, align: 'center' });
+              T(g, live.lockLabel, right - r.lockWidth / 2, H / 2 + 9, { size: m.TEXT_MIN, color: palette.highlightText, align: 'center' });
               right -= r.lockWidth + 14;
             }
             toggle(g, right - 54 * SWITCH, H / 2 - 15 * SWITCH, live.value, { locked: Boolean(live.lockLabel), scale: SWITCH });

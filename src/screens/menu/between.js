@@ -166,7 +166,7 @@ export function createBetweenScreen({ kit, menu = kit.menu }, { model, actions }
     }
     function paintLines(g, copy) {
       for (const line of copy) T(g, line.text, line.x, line.y,
-        { size: line.size, weight: line.weight, align: line.align, color: line.tone === 'muted' ? palette.mutedText : line.tone === 'error' ? palette.error : line.tone === 'highlight' ? palette.highlight : palette.text });
+        { size: line.size, weight: line.weight, align: line.align, color: line.tone === 'muted' ? palette.mutedText : line.tone === 'error' ? palette.error : line.tone === 'highlight' ? palette.highlightText : palette.text });
     }
     try {
       const panel = part(bodyKit, 'between-panel', geo.x, geo.y, geo.w, geo.h, undefined, undefined, { v2Centre: true });

@@ -30,7 +30,7 @@ export function createComingSoonScreen({ kit }, { model = {} } = {}) {
     const { title = 'Lobby', message = 'Something new is on the way.' } = model;
     T(g, title, W / 2, H * 0.15, { size: H2, align: 'center', color: palette.text, max: W - 80 });
     constructionHat(g, W / 2, H * 0.41, Math.min(130, W * 0.22, H * 0.32));
-    T(g, 'COMING SOON', W / 2, H * 0.72, { size: BODY, align: 'center', color: palette.highlight, max: W - 80 });
+    T(g, 'COMING SOON', W / 2, H * 0.72, { size: BODY, align: 'center', color: palette.highlightText, max: W - 80 });
     T(g, message, W / 2, H * 0.85, { size: 30, weight: 400, color: palette.mutedText, align: 'center', max: W - 80 });
   });
   const parts = [panel];

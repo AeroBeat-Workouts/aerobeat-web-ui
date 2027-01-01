@@ -92,7 +92,7 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
             if (on) { rr(g, 1.5, 1.5, W - 3, H - 3, 15); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, m); g.stroke(); }
             let numberSize = m.H2;
             while (numberSize > m.TEXT_MIN && textWidth(String(days), numberSize) > W - 12) numberSize--;
-            T(g, String(days), W / 2, H / 2 + (on ? -2 : 6), { size: numberSize, align: 'center', color: on ? palette.highlight : palette.text, max: W - 12 });
+            T(g, String(days), W / 2, H / 2 + (on ? -2 : 6), { size: numberSize, align: 'center', color: on ? palette.highlightText : palette.text, max: W - 12 });
             if (on) glyph(g, 'check', W / 2, H - 18, 8, palette.highlight);
             else T(g, days === 1 ? 'day' : 'days', W / 2, H - 14, { size: labelSize, weight: 400, align: 'center', color: palette.mutedText, max: W - 8 });
           } });
