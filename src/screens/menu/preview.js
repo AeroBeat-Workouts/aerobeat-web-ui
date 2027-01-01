@@ -384,7 +384,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             text(g,chartLabel(provider),H2*1.5,H/2+H2*.35,{size:H2,max:W-H2*1.5});
           },undefined,()=>[logo()]);
           hoverTip(kit,label,()=>provider==='aerobeat'?"Generated charts for all difficulties. Choose 'Auto' to balance to your skill level"
-            : [2,3,4,5].every(masked) ? (track ? 'No BeatSaver chart for this song yet' : 'No song in this playlist has a BeatSaver chart yet')
+            : [2,3,4,5].every(masked) ? (track ? `No ${chartLabel(provider)} chart for this song yet` : 'No song in this playlist has a BeatSaver chart yet')
             : [2,3,4,5].some(masked) ? `Charts hand curated by the BeatSaver community. Levels with no BeatSaver chart ${track ? 'for this song' : 'in this playlist'} are disabled`
             : "Charts hand curated by the BeatSaver community",{width:440});
           return [label];
