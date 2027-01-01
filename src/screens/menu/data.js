@@ -1,5 +1,6 @@
 // @ts-check
 // More, account rights and policy BODY. Host facts/actions own every outcome.
+import { settingsCentre } from './settings-centre.js';
 import { part, T, FONT, rr, fitText, wrapLines, palette, disableTarget,
   movingPart, scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
@@ -16,10 +17,8 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
   const offsets = new Map(), measure = document.createElement('canvas').getContext('2d');
   const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, centre = L.homeCentre, mobile = m.id === 'mobile';
+    const m = kit.metrics, L = kit.layout, c = settingsCentre(kit), mobile = m.id === 'mobile';
     const phone = m.phonePortrait && s.view !== 'more' && s.view !== 'policy';
-    const bottomEdge = L.bottom - L.inset;
-    const c = phone ? { ...centre, bottom: bottomEdge, h: bottomEdge - centre.top, y: (centre.top + bottomEdge) / 2 } : centre;
     const w = c.w;
     const inner = w - PAD * 2, left = c.x - inner / 2;
     measure.font = `700 ${m.H2}px ${FONT}`;

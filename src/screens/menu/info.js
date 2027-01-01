@@ -1,5 +1,6 @@
 // @ts-check
 // Native read-only notice body; legal data and link actions remain consumer-owned.
+import { settingsCentre } from './settings-centre.js';
 import { part, T, textFont, rr, palette, disableTarget, movingPart,
   scrollMotion, attachScrollTicker, homeV2Chevron } from '../../menu-kit/index.js';
 
@@ -33,7 +34,7 @@ export function createInfoScreen({ kit, menu = kit.menu }, { model, actions = {}
     return result;
   }
   function geometry(next) {
-    const m = kit.metrics, c = kit.layout.homeCentre, width = c.w, inner = width - PAD * 2;
+    const m = kit.metrics, c = settingsCentre(kit), width = c.w, inner = width - PAD * 2;
     const lineH = m.BODY * 1.32, hit = m.TARGET_MIN, gap = m.TARGET_GAP;
     const top = c.top + PAD;
     const footerTop = c.bottom - PAD - (actions.back ? hit + gap : 0);

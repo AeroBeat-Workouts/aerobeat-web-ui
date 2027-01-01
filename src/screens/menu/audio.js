@@ -1,5 +1,6 @@
 // @ts-check
 // Native Audio body only. The host owns audio values, normalization and outcomes.
+import { settingsCentre } from './settings-centre.js';
 import { part, button, homeV2Chevron, disableTarget, T, FONT, rr, palette } from '../../menu-kit/index.js';
 
 /**
@@ -14,7 +15,7 @@ export function createAudioScreen({ kit, menu = kit.menu }, { model, actions }) 
   const measure = document.createElement('canvas').getContext('2d');
   function textWidth(value, size) { measure.font = `700 ${size}px ${FONT}`; return measure.measureText(value).width; }
   function geometry(s) {
-    const m = kit.metrics, L = kit.layout, c = L.homeCentre, w = c.w;
+    const m = kit.metrics, L = kit.layout, c = s.showBack ? L.homeCentre : settingsCentre(kit), w = c.w;
     const top = c.top + 96;
     return { m, L, c, w, top, shape: [m.id, ...Object.values(m), c.x, c.y, c.top, c.h, w, top, L.left, L.footerY, Boolean(s.showBack)] };
   }

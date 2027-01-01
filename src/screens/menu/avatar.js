@@ -3,7 +3,7 @@ import { createAvatarControls } from './avatar-controls.js';
 
 export function createAvatarScreen({ kit, menu = kit.menu }, { model, actions }) {
   const m = kit.metrics, L = kit.layout, c = L.centre, mobile = m.id === 'mobile';
-  const gap = m.TARGET_GAP, hit = m.TARGET_MIN, bottom = c.bottom;
+  const gap = m.TARGET_GAP, hit = m.TARGET_MIN, bottom = m.phonePortrait ? L.bottom - L.inset : c.bottom;
   const top = mobile ? c.top + NARROW.sectionH + c.top - L.headerY - L.headerH / 2 : c.top;
   const [left, right] = mobile ? [c, c] : L.columns([560, 960]);
   const ctx = { kit, menu }, canvas = menu.app.graphicsDevice.canvas;

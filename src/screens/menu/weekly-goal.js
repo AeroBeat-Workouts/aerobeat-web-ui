@@ -1,6 +1,7 @@
 // @ts-check
 // Canonical Weekly Goal body; the host owns unsaved draft, persistence and routing.
 import { part, T, FONT, rr, palette, glyph, strokeWidth, disableTarget } from '../../menu-kit/index.js';
+import { settingsCentre } from './settings-centre.js';
 import { drawGoalRing, goalMet } from './goal-ring.js';
 
 const validDays = value => Number.isInteger(value) && value >= 1 && value <= 7;
@@ -15,7 +16,7 @@ export function createWeeklyGoalScreen({ kit, menu = kit.menu }, { model, action
   const PAD = 24, measure = document.createElement('canvas').getContext('2d');
   function textWidth(value, size) { measure.font = `700 ${size}px ${FONT}`; return measure.measureText(value).width; }
   function geometry(s) {
-    const m = kit.metrics, c = kit.layout.homeCentre;
+    const m = kit.metrics, c = s.showBack ? kit.layout.homeCentre : settingsCentre(kit);
     const w = c.w, inner = w - PAD * 2;
     const top = c.top + 96;
     const target = Math.max(75, m.TARGET_MIN), perRow = m.id === 'mobile' ? 4 : 7;
