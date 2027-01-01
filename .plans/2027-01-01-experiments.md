@@ -2,7 +2,9 @@
 
 In progress — aerobeat-web-assembly-mpop7 (#2522), owner session-4e2252c4-e0db-4ca7-acbe-f683be732275. Derrick via bb75 Jan 1, 1:14 PM ET: stage and review only. Await install GO. No Live.
 
-1. Branch review/experiments-01 from Game a26acef3b and UI 8a7e4be. Next: exercise the real Settings → Experiments route.
+Jan 1, 3:19 PM ET: Game rebased on installed 2da200ec8. Joint staging with t40nt.2 and calibration approved by bb75. Game 908ceefff pins UI 8f50748 and Content b5c8532. Generalized one-swing rule verified at source on both reported songs and 5,920 sample charts (see Content plan). Calibration is row seven: left/right illustration must match the mirrored camera, Two Handed unchanged. Coder 720736da-0fdd-4a44-9cfd-f8ac7853f1c9 completed the pose change and native test (red then green). QA worker aa81ba07-79c3-4729-8905-a0a7cf2d373a verified running to prepare paired pose captures. New candidate 0/7 local-built, 0/7 installed. Next: stage after slot handoff; compare to lane01r1 and obtain fresh review.
+
+1. Original branch review/experiments-01 from Game a26acef3b and UI 8a7e4be.
 2. Update camera-menu-controls presenter and model: Experiments title, Webcam Menu Controls above smaller selection, Off instead of None. Preserve IDs, saved choices and option descriptions. Use More-style popup and backdrop without reflow or beakers. Check user-facing docs.
 3. mpop7.1: coder 7ed62fb6-95e9-4b5d-aa9a-2c2c49626ae4 verified running; sweep Athlete and regular Settings primary panels for portrait gaps, including Experiments. Only fix equivalent gaps; record all affected pages.
 4. Jan 1 1:25 PM ET addition: mpop7.2 phone portrait Theme should use one panel, apply available choices immediately and show a Pro crown at right on locked title bars. No preview or description. Research current achievement behavior only; do not add locks.
