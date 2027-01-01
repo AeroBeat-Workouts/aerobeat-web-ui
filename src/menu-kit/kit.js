@@ -1040,7 +1040,7 @@ void main() {
     }
     if (it.locked) {
       const { cx, cy, r } = lockBadgeLayout(w, h, metrics());
-      crownBadge(g, cx, cy, r);
+      crownBadge(g, cx, it.lockBadgeY ?? cy, r);
     }
   }
 
