@@ -7749,14 +7749,21 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
                   assert.match(part.hoverText, /^Calibrate with /);
                 }
                 const identity = hands.parts.slice();
-                for (const [activeHand, label, requested, clipX] of [[null, 'Two Handed', 'right', null], ['right', 'Right', 'left', 20], ['left', 'Left', null, 297]]) {
+                for (const [activeHand, label, requested, clipX, restingX] of [
+                  [null, 'Two Handed', 'right', null, null],
+                  ['right', 'Right', 'left', 297, 270],
+                  ['left', 'Left', null, 20, 550],
+                ]) {
                   hands.update({ ...model, activeHand }); handChrome.setActiveHand(activeHand);
                   assert.ok(identity.every((p, i) => hands.parts[i] === p));
                   assert.deepEqual(choices.filter(p => p.obSelected).map(p => p.obLabel), [label]);
                   const choice = choices.find(p => p.name === `ob-hand-${requested ?? 'two'}`);
-                  const rects = [], rect = draw.rect; draw.rect = (...args) => { rects.push(args); return rect.apply(draw, args); };
-                  try { handRing.redraw(); } finally { draw.rect = rect; }
-                  assert.equal(rects.some(r => r[0] === clipX && r[1] === 250 && r[2] === 503 && r[3] === 700), clipX !== null, 'Only opposite horizontal arm is clipped; anatomical left/right are distinct');
+                  const clips = [], wrists = [], { rect, lineTo } = draw;
+                  draw.rect = (x, y, w, h) => { if (y === 250 && w === 503 && h === 700) clips.push(x); return rect.call(draw, x, y, w, h); };
+                  draw.lineTo = (x, y) => { if (y === 520) wrists.push(x); return lineTo.call(draw, x, y); };
+                  try { handRing.redraw(); } finally { draw.rect = rect; draw.lineTo = lineTo; }
+                  assert.deepEqual(clips, activeHand ? [clipX] : [], `${label}: extend the selected arm on the mirrored webcam side`);
+                  assert.deepEqual(wrists, activeHand ? [restingX] : [], `${label}: lower only the opposite arm`);
                   assert.equal(handRing.progress, model.progress); assert.notEqual(handRing.done, true);
                   choice.show = choice.want = 1; const count = handCalls.length; choice.target.onSelect('hand-ray');
                   assert.deepEqual(handCalls[count], [requested, choice, 'hand-ray']);

@@ -74,7 +74,7 @@ let icon;
  * @param {CanvasRenderingContext2D} g
  * @param {number} x @param {number} y @param {number} size
  * @param {string} [color]
- * @param {'left'|'right'|null} [activeHand] Athlete's anatomical hand; front-facing art.
+ * @param {'left'|'right'|null} [activeHand] Athlete's anatomical hand, mirrored like the webcam.
  */
 export function drawCalibrationArt(g, x, y, size, color = 'currentColor', activeHand = null) {
   pose ??= new Path2D(CALIBRATION_PATHS[0]);
@@ -85,13 +85,12 @@ export function drawCalibrationArt(g, x, y, size, color = 'currentColor', active
   if (color !== 'currentColor') g.fillStyle = color;
   g.beginPath(); g.arc(410, 128, 113, 0, Math.PI * 2); g.fill();
   if (activeHand === 'left' || activeHand === 'right') {
-    // Keep the supplied torso/legs and selected extended arm. The other arm
-    // rests down. Front-facing athlete left is the viewer's right, not a mirror.
-    const left = activeHand === 'left';
-    g.save(); g.beginPath(); g.rect(left ? 297 : 20, 250, 503, 700); g.clip();
+    // Match the mirrored webcam: athlete left extends to screen left.
+    const right = activeHand === 'right';
+    g.save(); g.beginPath(); g.rect(right ? 297 : 20, 250, 503, 700); g.clip();
     g.fill(pose); g.restore();
     g.strokeStyle = g.fillStyle; g.lineWidth = 104; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(left ? 309 : 511, 313); g.lineTo(left ? 270 : 550, 520); g.stroke();
+    g.beginPath(); g.moveTo(right ? 309 : 511, 313); g.lineTo(right ? 270 : 550, 520); g.stroke();
   } else g.fill(pose);
   g.restore();
 }
