@@ -199,14 +199,14 @@ export function createWorkoutHistoryScreen({ kit, menu = kit.menu }, { model, ac
           ty += BODY * .25 + TEXT_MIN * 1.1;
           if (facts) { text(g, facts, textX, ty, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: room }); ty += TEXT_MIN * 1.35; }
           if (strip && how) { text(g, how, textX, ty, { size: TEXT_MIN, weight: 400, color: palette.mutedText, max: room }); ty += TEXT_MIN * 1.35; }
-          if (more && !strip) text(g, more, textX, ty, { size: TEXT_MIN, color: palette.highlightText ?? palette.highlight, max: room });
+          if (more && !strip) text(g, more, textX, ty, { size: TEXT_MIN, color: palette.highlightText, max: room });
           if (strip) text(g, `${row.pointsLabel ?? '—'} points`, textX, ty, { size: TEXT_MIN, max: room, score: true });
           else {
             const px = W - right - P;
             text(g, row.pointsLabel ?? '—', px, headH / 2, { size: BODY, align: 'right', max: pointsW, score: true });
             text(g, 'points', px, headH / 2 + TEXT_MIN * 1.2, { size: TEXT_MIN, weight: 400, align: 'right', color: palette.mutedText, max: pointsW });
           }
-          if (strip && more) text(g, more, P, headH + TARGET_MIN / 2 + TEXT_MIN * .36, { size: TEXT_MIN, color: palette.highlightText ?? palette.highlight, max: W - actionsW - P * 3 });
+          if (strip && more) text(g, more, P, headH + TARGET_MIN / 2 + TEXT_MIN * .36, { size: TEXT_MIN, color: palette.highlightText, max: W - actionsW - P * 3 });
           if (!songs.length) return;
           const sy = headH + stripH;
           g.fillStyle = palette.divider; g.fillRect(P, sy, W - P * 2, 1.5);

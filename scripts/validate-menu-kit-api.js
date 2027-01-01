@@ -4335,6 +4335,14 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         welcome.update({ ...webcam, camera: { state: 'framing', guidance: 'Step back', status: 'Ready', framing: { inFrame: true } } });
         assert.equal(welcome.parts.find(p => p.name === 'camera-preview').w, width);
         assert.equal(setupPart('camera-status').h, Math.round(phone.metrics.BODY * 1.8));
+        // 0dqrk: the framing pill label uses ctaText on its mint/gold fill (not panel text) in both boolean states.
+        for (const inFrame of [true, false]) {
+          welcome.update({ ...webcam, camera: { state: 'framing', guidance: 'Step back', status: 'Ready', framing: { inFrame } } });
+          const status = setupPart('camera-status'), start = textDraws.length;
+          status.draw({ ...g }, status.w, status.h, status);
+          const inks = textDraws.slice(start).map(([, color]) => color);
+          assert.ok(inks.length && inks.every(color => color === api.palette.ctaText), `Framing pill label (inFrame ${inFrame}) uses ctaText: ${inks}`);
+        }
         welcome.remove();
         const tracking = createCalibrationScreen({ kit: phone, menu }, { model: { ...webcam, view: 'tracking',
           tracking: { state: 'loading', label: 'Downloading', guidance: 'Step back', framing: { label: 'In frame', inFrame: true } } }, actions: {} });

@@ -32,7 +32,7 @@ const wrap = (value, max, size, weight) => wrapLines(mg(), String(value), max, {
 const value = v => typeof v === 'function' ? v() : v;
 
 /** Palette ink for a role: 'text' (default), 'muted', 'highlight' or 'error'. */
-const ink = (role = 'text') => role === 'muted' ? palette.mutedText : role === 'highlight' ? palette.highlight
+const ink = (role = 'text') => role === 'muted' ? palette.mutedText : role === 'highlight' ? palette.highlightText
   : role === 'error' ? palette.error : palette.text;
 
 /** An informational kit panel (fillPanel + draw). Extra kit.add fields pass through. */

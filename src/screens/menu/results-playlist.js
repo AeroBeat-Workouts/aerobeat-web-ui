@@ -52,7 +52,7 @@ export function drawPlaylistAward(g, W, ring, position, fever, seconds, grade) {
   if (position != null) drawRing(g, W / 2, ring / 2, ring, position, fever, seconds);
   const size = ring * (grade.length > 1 ? .32 : .42) * (fever ? 1 + .05 * pulse(seconds) : 1);
   T(g, grade, W / 2, ring / 2 + size * .36, { size, align: 'center',
-    color: fever ? rainbow(g, W / 2 - size * .4, ring / 2, size * .8) : palette.highlight });
+    color: fever ? rainbow(g, W / 2 - size * .4, ring / 2, size * .8) : palette.highlightText });
 }
 
 function drawRing(g, cx, cy, size, position, fever, seconds) {

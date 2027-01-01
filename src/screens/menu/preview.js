@@ -390,7 +390,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
               g.strokeStyle = palette.focus;
               g.lineWidth = line; g.stroke();
             }
-            text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider, level)?palette.disabled:selected()?palette.highlight:palette.text});
+            text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider, level)?palette.disabled:selected()?palette.highlightText:palette.text});
           },(p,input)=>{
             if (p.disabled || blocked(provider, level)) return;
             selectPresentation({ overlay: null }, p, input);
@@ -557,7 +557,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
         const { gap, h } = titled ? slots : rowLayout(rows.length);
         rows.forEach(([name, score, self, rank, , iconId], i) => {
           g.save(); g.translate(0, i * (h + gap)); rowBackground(g, W, h);
-          const color = self ? palette.highlight : palette.text, y = h / 2 + TEXT_MIN * .36;
+          const color = self ? palette.highlightText : palette.text, y = h / 2 + TEXT_MIN * .36;
           g.font = `700 ${TEXT_MIN}px ${FONT}`;
           const scoreWidth = Math.min(g.measureText(score).width, W / 2 - 16);
           const labelWidth = W - 32 - scoreWidth - 8, position = String(rank ?? i + 1);
@@ -592,7 +592,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
           g.save(); g.translate(0, h * .205 - ring / 2);
           drawPlaylistAward(g, W, ring, turn(stats.accuracy), stats.feverKept === true, 0, stats.grade ?? workoutGrade(stats.accuracy));
           g.restore();
-        } else at('—', W / 2, h * .205 + m.H1 * .36, m.H1, palette.highlight);
+        } else at('—', W / 2, h * .205 + m.H1 * .36, m.H1, palette.highlightText);
         for (const [label, value, x] of [['Accuracy', graded ? `${Math.round(stats.accuracy)}%` : '—', W * .27],
           ['Points', formatPoints(stats.points), W * .73]]) {
           at(label, x, .49 * h, BODY, palette.text, W * .46 - 8);

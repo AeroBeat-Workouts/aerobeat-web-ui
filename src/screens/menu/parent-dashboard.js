@@ -7,7 +7,7 @@ const PAD = 24;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const method = { portal: 'openParentPortal', download: 'downloadData', deleteAccount: 'deleteAccount', withdrawConsent: 'withdrawConsent' };
 const control = (s, key) => key === 'portal' ? s.features.portal : s.data[key];
-const ink = tone => tone === 'muted' ? palette.mutedText : tone === 'highlight' ? palette.highlight : palette.text;
+const ink = tone => tone === 'muted' ? palette.mutedText : tone === 'highlight' ? palette.highlightText : palette.text;
 
 /**
  * @param {{kit:object,menu?:object}} context Existing native host kit only.

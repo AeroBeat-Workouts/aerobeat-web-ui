@@ -152,7 +152,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
         const all = lines(read().description, W), shown = all.slice(0, 2);
         if (all.length > 2) shown[1] = `${lines(shown[1], W - size * 2)[0] ?? ''}...`;
         paintLines(g, shown, 0, 12, W);
-        if (all.length > 2) paintLines(g, ['Read More'], 0, 12 + 2 * pitch, W, 700, palette.highlight);
+        if (all.length > 2) paintLines(g, ['Read More'], 0, 12 + 2 * pitch, W, 700, palette.highlightText);
       }, copy.length > 2 ? p => { if (!p.disabled) selectPresentation({ overlay: { kind: `${kind}-description` } }); } : undefined,
       () => [read().description], busy);
       if (copy.length > 2) { it.label = 'Read More'; hoverTip(kit, it, it.label); }
@@ -201,7 +201,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     const t = swapPhase(swap);
     const paint = (value, squash = 1) => {
       if (!value || squash <= 0) return;
-      const copy = () => paintLines(g, lines(value, width, 700), x, top, width, 700, palette.highlight);
+      const copy = () => paintLines(g, lines(value, width, 700), x, top, width, 700, palette.highlightText);
       if (squash >= 1) { copy(); return; }
       const cy = top + size * .6;
       g.save(); g.translate(0, cy); g.scale(1, squash); g.translate(0, -cy); copy(); g.restore();

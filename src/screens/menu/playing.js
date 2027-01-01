@@ -89,7 +89,7 @@ function buildPlaying(kit, menu, model, actions) {
     feverText(g, state.score, W / 2, 157, 96 + pulse(state), W - 48, palette.text, fever(state), (state.score?.length ?? 1) * 54, 700, true);
     const stat = (x, label, value) => {
       text(g, label, x, 212, meta, W / 2 - 26);
-      text(g, value, x, 282, 60, W / 2 - 26, palette.highlight);
+      text(g, value, x, 282, 60, W / 2 - 26, palette.highlightText);
     };
     stat(W / 4, state.comboLabel, state.combo);
     if (state.multiplier != null) stat(3 * W / 4, state.multiplierLabel ?? 'Multiplier', state.multiplier);

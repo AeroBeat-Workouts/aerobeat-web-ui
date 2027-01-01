@@ -36,7 +36,7 @@ export function createIconSelectorScreen({ kit, menu = kit.menu }, { model, acti
         const button = part(kit, `icon-tab-${key}`, slot.x + (i - 1) * step, top + pad + min / 2,
           step - gap, min, (g, W, H) => {
             background(g, W, H, tab === key);
-            label(g, caption, W / 2, H / 2, m.TEXT_MIN, W - 20, 'center', tab === key ? palette.highlight : palette.text);
+            label(g, caption, W / 2, H / 2, m.TEXT_MIN, W - 20, 'center', tab === key ? palette.highlightText : palette.text);
           }, () => changeTab(key), { ...plate, switcherTab: key });
         button.panel = owner;
       });

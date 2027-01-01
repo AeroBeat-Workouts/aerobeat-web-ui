@@ -33,7 +33,7 @@ export function drawGoalRing(g, m, x, y, done, target) {
       if (value == null) text(g, '—', cx, y + 6, { size: 30, color, align: 'center' });
       else text(g, String(value), cx, y + 23, { size: 72, color, align: 'center' });
     };
-    digit(done, x - 46, palette.highlight);
+    digit(done, x - 46, palette.highlightText);
     text(g, 'of', x, y + 13, { size: m.TEXT_MIN, color: palette.mutedText, weight: 400, align: 'center' });
     digit(target, x + 46, palette.text);
     text(g, 'DAYS', x, y + 63, { size: m.TEXT_MIN, color: palette.mutedText, align: 'center' });

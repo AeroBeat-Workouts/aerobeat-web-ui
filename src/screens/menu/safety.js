@@ -91,7 +91,7 @@ export function createSafetyScreen({ kit, menu = kit.menu }, { model, actions })
     const viewport = { x: c.x - inner / 2, y: contentTop, w: inner, h };
     const globalBlocked = () => Boolean(snapshot.disabled || snapshot.busy);
     const bind = (it, read) => { bindings.push({ it, read, previous: signature(read(snapshot)) }); return it; };
-    const tone = value => value === 'error' ? palette.error : value === 'muted' ? palette.mutedText : value === 'highlight' ? palette.highlight : palette.text;
+    const tone = value => value === 'error' ? palette.error : value === 'muted' ? palette.mutedText : value === 'highlight' ? palette.highlightText : palette.text;
     function button(entry, x, y, width) {
       const it = bind(kit.add({ kind: 'plate', noMat: true, name: entry.key, label: entry.read(snapshot).label ?? '', x, y, w: width, h: m.TARGET_MIN, depth: 1.69,
         draw: (g, W, H, item) => {

@@ -565,7 +565,7 @@ export function createHomeScreen({ kit, menu = kit.menu }, { model, actions }) {
             const reaction = bind(part(kit, `v2-react-${i}-${type}`, x + reactX(k), y + reactY, TARGET_MIN, TARGET_MIN, (g, W, H) => {
               const r = read().reactions[type], ink = r.selected ? palette.highlight : palette.text;
               reactionIcon(g, glyph, W / 2 - 16, H / 2, type === 'heart' ? palette.heart : ink);
-              text(g, unknown(r.count), W / 2 + 2, H / 2 + 9, { size: TEXT_MIN, color: ink });
+              text(g, unknown(r.count), W / 2 + 2, H / 2 + 9, { size: TEXT_MIN, color: r.selected ? palette.highlightText : palette.text });
             }, (part, input) => { if (read().reactions[type].enabled) invoke(actions.react, read().id, type, part, input); },
             { ...plate, depth: 1.69 }), () => { const r = read().reactions[type]; return [r.count, r.selected, r.enabled]; });
             hoverTip(kit, reaction, tip);
