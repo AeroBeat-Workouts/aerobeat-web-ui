@@ -225,7 +225,7 @@ export function glyph(g, kind, cx, cy, u, ink = C.ink) {
     g.lineTo(cx - u * 0.1, cy + u * 0.86); g.lineTo(cx - u * 0.6, cy + u * 0.36); g.lineTo(cx - u * 1.05, cy + u * 0.36); g.closePath(); g.fill();
     g.beginPath(); g.arc(cx + u * 0.05, cy, u * 0.5, -0.85, 0.85); g.stroke(); g.beginPath(); g.arc(cx + u * 0.05, cy, u * 0.95, -0.85, 0.85); g.stroke();
   } else if (kind === 'fullscreen') {
-    drawFullscreenIcon(g, cx - u, cy - u, u * 2);
+    drawFullscreenIcon(g, cx - u, cy - u, u * 2, ink);
   } else if (kind === 'show-surroundings') {
     drawShowSurroundingsIcon(g, cx - u, cy - u, u * 2);
   } else if (kind === 'recenter') {

@@ -157,7 +157,7 @@ export function createDataScreen({ kit, menu = kit.menu }, { model, actions }) {
           } else {
             if (live.fill) { rr(g, 0, 0, W, H, 16); g.fillStyle = palette.rowFill; g.fill(); }
             for (const line of live.lines) {
-              const color = line.tone === 'error' ? (palette.name === 'light' ? '#B3261E' : '#FF8A80') : line.tone === 'muted' ? palette.mutedText : palette.text;
+              const color = line.tone === 'error' ? palette.error : line.tone === 'muted' ? palette.mutedText : palette.text;
               T(g, line.text, live.align === 'center' ? W / 2 : live.inset, line.y,
                 { size: line.size, weight: line.weight, align: live.align, color, max: W - live.inset * 2 });
             }

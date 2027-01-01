@@ -85,7 +85,7 @@ export function createMultiplayerScreen({ kit, menu = kit.menu }, { model, actio
       const lines = wrap('Could not save. Tap the option again to retry.', inner, m.TEXT_MIN, 700);
       const step = m.TEXT_MIN * 1.32, h = lines.length * step;
       const error = kit.add({ kind: 'plate', noMat: true, name: 'multiplayer-save-error', x: c.x, y: bottom - h / 2, w: inner, h, depth: 1.72,
-        draw: g => lines.forEach((line, i) => T(g, line, 0, m.TEXT_MIN + i * step, { size: m.TEXT_MIN, color: palette.name === 'light' ? '#B3261E' : '#FF8A80', max: inner })) });
+        draw: g => lines.forEach((line, i) => T(g, line, 0, m.TEXT_MIN + i * step, { size: m.TEXT_MIN, color: palette.error, max: inner })) });
       error.panel = panel; parts.push(error); bottom -= h + gap;
     }
     if (total <= bottom - top) { offset = 0; return; }

@@ -319,7 +319,7 @@ export function createSetupScreen({ kit, menu = kit.menu }, { model, actions }) 
         rr(g, (W - n.pillW) / 2, 0, n.pillW, H, n.pillH / 2);
         g.fillStyle = inFrame === true ? '#BFF3E3' : inFrame === false ? palette.highlight : palette.rowFill; g.fill();
         lines(g, n.lines, W / 2, n.pillH / 2 + n.size * .36, n.size, 700, 'center',
-          m.phonePortrait && typeof inFrame === 'boolean' ? palette.ctaText : palette.text);
+          typeof inFrame === 'boolean' ? palette.ctaText : palette.text);
       }
     }
     function values(n, hit = false) {

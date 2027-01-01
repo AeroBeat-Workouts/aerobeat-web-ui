@@ -387,7 +387,7 @@ export function createPreviewScreen({ kit, menu = kit.menu }, { model, actions }
             if (it.tipFocused) {
               const line = strokeWidth(3, m);
               rr(g, line/2, line/2, W-line, H-line, 13);
-              g.strokeStyle = palette.name === 'light' ? palette.highlight : '#7EF4F4';
+              g.strokeStyle = palette.focus;
               g.lineWidth = line; g.stroke();
             }
             text(g,DIFFICULTIES[level],W/2,H/2+BODY*.36,{size:BODY,align:'center',max:W-16,color:blocked(provider, level)?palette.disabled:selected()?palette.highlight:palette.text});

@@ -52,7 +52,7 @@ export function createPreviewContent({ kit, menu, frame: nativeFrame, plate, lis
     } else if (kind === 'report') text(g, '!', cx, cy + 14, { size: 39, align: 'center' });
     else if (kind === 'stop') { rr(g, cx - r * .65, cy - r * .65, r * 1.3, r * 1.3, 3); g.fill(); }
     else if (kind === 'play') { g.beginPath(); g.moveTo(cx - r * .6, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx - r * .6, cy + r); g.closePath(); g.fill(); }
-    else glyph(g, kind, cx, cy, r, '#fff');
+    else glyph(g, kind, cx, cy, r, palette.text);
   }
   function icon(name, kind, label, x, y, read, action, blocked, selected = () => false, values = () => []) {
     const it = plate(name, x, y, target, target, (g, W, H) => iconPaint(g, kind, W, H, selected()),

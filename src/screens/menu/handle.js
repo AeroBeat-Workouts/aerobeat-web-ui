@@ -111,7 +111,7 @@ export function createHandleScreen({ kit, menu = kit.menu }, { model, actions })
       if (field) { field.panel = panel; gate(field, blocked('text')); }
       if (!signup) {
         status = plate('handle-status', c.x, choicesOnly ? c.bottom - 30 : statusY, inner, 40, (g, W, H) => T(g, snapshot.status?.label || '', W / 2, H / 2 + 9,
-          { size: m.TEXT_MIN, weight: snapshot.status?.tone === 'error' ? 700 : 400, align: 'center', color: snapshot.status?.tone === 'error' ? '#B3261E' : palette.text, max: W - 24 }));
+          { size: m.TEXT_MIN, weight: snapshot.status?.tone === 'error' ? 700 : 400, align: 'center', color: snapshot.status?.tone === 'error' ? palette.error : palette.text, max: W - 24 }));
         status.panel = panel; status.hidden = !snapshot.status?.label;
       }
       for (let i = 0; i < 4; i++) {

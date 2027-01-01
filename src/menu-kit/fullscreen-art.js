@@ -12,16 +12,18 @@ export const FULLSCREEN_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" widt
 export const FULLSCREEN_ICON_PATHS = Object.freeze([...FULLSCREEN_ICON_SVG.matchAll(/\bd="([^"]+)"/g)].map(match => match[1]));
 /** @type {Path2D[]|undefined} */
 let icon;
-/** Paint the supplied white fullscreen icon synchronously, preserving its geometry.
+/** Paint the supplied fullscreen icon synchronously in the caller's ink, preserving its geometry.
+ * The supplied SVG is white; white remains the default only when no ink is passed.
  * @param {CanvasRenderingContext2D} g
  * @param {number} x @param {number} y @param {number} size
+ * @param {string} [ink]
  */
-export function drawFullscreenIcon(g, x, y, size) {
+export function drawFullscreenIcon(g, x, y, size, ink = '#FFFFFF') {
   icon ??= FULLSCREEN_ICON_PATHS.map(d => new Path2D(d));
   const scale = size / 64;
   g.save();
   g.translate(x, y); g.scale(scale, scale);
-  g.strokeStyle = '#FFFFFF'; g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.strokeStyle = ink; g.lineCap = 'butt'; g.lineJoin = 'miter';
   // Apply the existing profile floor in panel pixels without altering source bytes.
   g.lineWidth = strokeWidth(2.5 * scale) / scale;
   g.beginPath(); g.roundRect(3, 3, 58, 58, 4); g.stroke();

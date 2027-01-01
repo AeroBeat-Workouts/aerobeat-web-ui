@@ -763,6 +763,9 @@ for (const [id, mode, values] of tokenCases) {
   const controlSet = api.TOKEN_SETS[id === 'new-years' || (id === 'frutiger-aero' && mode === 'light') ? 'light' : 'dark'];
   assert.deepEqual([api.palette.cta, api.palette.ctaText], [controlSet.cta, controlSet.ctaText], 'Preserve the native paired CTA colours; Aero light accent is not a CTA background');
   assert.equal(api.SOFT, muted); assert.deepEqual(api.palette.cover, cover);
+  // 0dqrk: error and focus inks follow the actual base set, not palette.name (New Year's is cream under 'dark').
+  assert.equal(api.palette.error, controlSet.error, `${id}/${mode}: error ink follows the panel base set`);
+  assert.equal(api.palette.focus, controlSet === api.TOKEN_SETS.light ? api.palette.highlightText : '#7EF4F4', `${id}/${mode}: focus outline follows the panel base set`);
 }
 for (const id of ['winter-holidays', 'new-years']) {
   api.setTheme(id); api.setPalette('dark');
@@ -908,10 +911,23 @@ Object.defineProperty(g, 'font', { get() { return recordedFont; }, set(value) { 
       const scale = metrics.ICON / 64;
       assert.deepEqual(moves, [[100 - metrics.ICON / 2, 200 - metrics.ICON / 2]]);
       assert.deepEqual(scales, [[scale, scale]]); assert.deepEqual(rects, [[3, 3, 58, 58, 4]]);
-      assert.deepEqual(strokes, [[undefined, '#FFFFFF', api.strokeWidth(2.5 * scale, metrics) / scale, 'butt', 'miter'],
-        ...api.FULLSCREEN_ICON_PATHS.map(path => [path, '#FFFFFF', api.strokeWidth(4 * scale, metrics) / scale, 'round', 'round'])]);
+      const expectStrokes = ink => [[undefined, ink, api.strokeWidth(2.5 * scale, metrics) / scale, 'butt', 'miter'],
+        ...api.FULLSCREEN_ICON_PATHS.map(path => [path, ink, api.strokeWidth(4 * scale, metrics) / scale, 'round', 'round'])];
+      // 0dqrk: the glyph strokes in the caller's theme ink, like calibrate, not hard-coded white.
+      assert.deepEqual(strokes, expectStrokes('#FF0000'), 'Fullscreen glyph stroke equals the given ink');
       assert.deepEqual([paint.strokeStyle, paint.lineWidth, paint.lineCap, paint.lineJoin], ['caller', 9, 'square', 'bevel']);
       assert.equal(stack.length, 0);
+      strokes.length = 0;
+      api.glyph(paint, 'fullscreen', 100, 200, metrics.ICON / 2);
+      assert.deepEqual(strokes, expectStrokes(api.C.ink), 'Default glyph ink follows the live palette ink');
+      strokes.length = 0;
+      api.drawFullscreenIcon(paint, 100 - metrics.ICON / 2, 200 - metrics.ICON / 2, metrics.ICON);
+      assert.deepEqual(strokes, expectStrokes('#FFFFFF'), 'Painter defaults to the supplied white only when no ink is passed');
+      strokes.length = 0;
+      api.drawFullscreenIcon(paint, 100 - metrics.ICON / 2, 200 - metrics.ICON / 2, metrics.ICON, '#123456');
+      assert.deepEqual(strokes, expectStrokes('#123456'), 'Painter stroke equals the passed ink');
+      assert.equal(stack.length, 0);
+      moves.length = 0; scales.length = 0; rects.length = 0;
     }
   } finally { api.TEXT_BOX.current = previous; }
 }
@@ -6984,8 +7000,8 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
               assert.deepEqual(fixed.map(([name]) => { const p = lookup(name); return [name, p.x, p.y, p.w, p.h]; }), fixed, 'New band does not move existing cover/CTA/bookmark');
               const cta35 = lookup('preview-workout-cta'), fits35 = panel.y - panel.h / 2 + 24 + head.h + m.TARGET_GAP + cta35.h + m.TARGET_GAP + button.h + m.TARGET_GAP + firstSong.h <= panel.y + panel.h / 2 - 24 - m.TARGET_MIN - m.TARGET_GAP;
               for (const p of [head, cta35, lookup('preview-bookmark'), button]) { assert.equal(!!p.scrollViewports, !fits35, `35 actual enlarged header plus own-row Workout/Shuffle/first-song fit: ${profile}`); if (!fits35) assert.equal(p.scrollViewports[0], firstSong.scrollViewports[0]); }
-              const startPaint = uploads.length, nativeIcon = painted(button), white = nativeIcon.shapes.filter(s => s.op === 'stroke' && s.color === '#fff'), paths = [[[-1, -.65], [-.5, -.65], [.5, .65], [1, .65]], [[-1, .65], [-.5, .65], [.5, -.65], [1, -.65]], [[.6, -1], [1, -.65], [.6, -.3]], [[.6, .3], [1, .65], [.6, 1]]];
-              assert.equal(nativeIcon.text.length, 0, 'Actual icon-only paint has no embedded label'); assert.equal(white.length, 4, 'Actual uploaded glyph has four authored WHITE paths, not a fallback'); assert.ok(!nativeIcon.shapes.some(s => s.op === 'stroke' && s.color === api.palette.highlight), 'Callback plus unknown fact is unpressed');
+              const startPaint = uploads.length, nativeIcon = painted(button), white = nativeIcon.shapes.filter(s => s.op === 'stroke' && s.color === api.palette.text), paths = [[[-1, -.65], [-.5, -.65], [.5, .65], [1, .65]], [[-1, .65], [-.5, .65], [.5, -.65], [1, -.65]], [[.6, -1], [1, -.65], [.6, -.3]], [[.6, .3], [1, .65], [.6, 1]]];
+              assert.equal(nativeIcon.text.length, 0, 'Actual icon-only paint has no embedded label'); assert.equal(white.length, 4, 'Actual uploaded glyph has four authored paths in the themed palette.text ink (0dqrk), not a fallback'); assert.ok(!nativeIcon.shapes.some(s => s.op === 'stroke' && s.color === '#fff' && api.palette.text !== '#fff'), '0dqrk: no hard-coded white shuffle ink'); assert.ok(!nativeIcon.shapes.some(s => s.op === 'stroke' && s.color === api.palette.highlight), 'Callback plus unknown fact is unpressed');
               white.forEach((s, i) => { assert.equal(s.stroke, api.strokeWidth(m.ICON / 2 * .22, m)); assert.deepEqual(s.path.map(p => p.kind), paths[i].map((_, j) => j ? 'line' : 'move')); s.path.forEach((p, j) => p.p.forEach((value, axis) => assert.ok(Math.abs(value - button[axis ? 'h' : 'w'] / 2 - paths[i][j][axis] * m.ICON / 2) < .001))); });
               assert.ok(uploads.slice(startPaint).includes(button.tex) && button.nativePlateMat.params.get('uTex') === button.tex, 'The WHITE native icon paint is uploaded and bound, not glyph metadata');
               for (const target of menu.hands.targets) target.hover = false; button.target.hover = button.target.live = true; api.updateV2Common(scoped, .1); const tip = [...scoped.items].find(p => p.name === 'v2-tooltip'); assert.ok(!tip.hidden); assert.deepEqual(painted(tip).text.map(t => t.value), ['Shuffle Playlist']); button.target.hover = false; api.updateV2Common(scoped, .1); assert.ok(tip.hidden);

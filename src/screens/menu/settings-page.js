@@ -33,7 +33,7 @@ const value = v => typeof v === 'function' ? v() : v;
 
 /** Palette ink for a role: 'text' (default), 'muted', 'highlight' or 'error'. */
 const ink = (role = 'text') => role === 'muted' ? palette.mutedText : role === 'highlight' ? palette.highlight
-  : role === 'error' ? (palette.name === 'light' ? '#B3261E' : '#FF8A80') : palette.text;
+  : role === 'error' ? palette.error : palette.text;
 
 /** An informational kit panel (fillPanel + draw). Extra kit.add fields pass through. */
 function nkPanel(kit, name, x, y, w, h, draw, extra = {}) {

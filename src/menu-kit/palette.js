@@ -82,6 +82,8 @@ export function setPalette(name) {
   });
   // Keep champagne gold for artwork; it is too faint for text on cream.
   palette.highlightText = tokens && theme.baseId === 'new-years' ? '#896100' : palette.highlight;
+  // Keyboard/tooltip focus outline: cyan on dark panels, readable highlight ink on light ones (New Year's cream).
+  palette.focus = base === TOKEN_SETS.light ? palette.highlightText : '#7EF4F4';
   SOFT = palette.kitSubText;
   return true;
 }
