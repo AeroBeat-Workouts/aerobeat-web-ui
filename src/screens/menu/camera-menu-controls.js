@@ -190,7 +190,9 @@ export function createCameraMenuControlsScreen({ kit, menu = kit.menu }, { model
       if (options) {
         const L = kit.layout;
         kit.add({ kind: 'plate', name: 'camera-menu-controls-backdrop', noMat: true, panel: false,
-          x: 800, y: 500, w: L.width, h: L.height, depth: 1.4, order: 470, overlay: true, canvasScale: .25,
+          // In VR the flat layout spans only the central band of each eye.
+          x: 800, y: 500, w: L.width, h: m.id === 'vr' ? L.height * 2.5 : L.height,
+          depth: 1.4, order: 470, overlay: true, canvasScale: .25,
           draw(g, W, H) { g.fillStyle = 'rgba(0,0,0,.58)'; g.fillRect(0, 0, W, H); },
           onSelect: () => { if (!dead) dismiss(); } });
       }
