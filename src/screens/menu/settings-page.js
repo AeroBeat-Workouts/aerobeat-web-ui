@@ -13,7 +13,9 @@ import { paintTextField } from '../../menu-kit/text-field.js';
 
 export function buildSettingsPage(ctx, spec) {
 const { TEXT_MIN, BODY, H3, H2, TARGET_MIN, TARGET_GAP, id } = ctx.kit.metrics;
-const { top, bottom, w } = ctx.kit.layout.centre;
+const { centre, bottom: frameBottom, inset } = ctx.kit.layout;
+const fillPhone = ctx.kit.metrics.phonePortrait && !spec.back;
+const { top, w } = centre, bottom = fillPhone ? frameBottom - inset : centre.bottom;
 const NK = { top, bottom, wide: id === 'vr' ? Math.min(w, 40 * BODY + 48) : 1300, pad: 24 };
 const SUB_LABEL = BODY;
 const ARROW_ROW = () => TARGET_GAP + TARGET_MIN;
@@ -219,7 +221,7 @@ function nkPage(ctx, { prefix, title, shortTitle, tabs = [], tab, onTab, rows = 
   // leaving a large empty band; a paged page keeps the full band so its Up/Down pair stays put between pages.
   // The tabs sit at the top, so only the bottom edge moves between tabs.
   const rowsBottom = P.pages[page].reduce((y, i) => y + P.measured[i].h + TARGET_GAP, L.top) - TARGET_GAP;
-  const panelBottom = paged ? NK.bottom : Math.min(NK.bottom, Math.max(rowsBottom + PAD, headY + TARGET_MIN / 2 + PAD));
+  const panelBottom = paged || fillPhone ? NK.bottom : Math.min(NK.bottom, Math.max(rowsBottom + PAD, headY + TARGET_MIN / 2 + PAD));
   const parts = [part(kit, `${prefix}-page`, 800, (NK.top + panelBottom) / 2, w, panelBottom - NK.top, (g) => {
     T(g, title, PAD, headY - NK.top + L.size * 0.36, { size: L.size, color: palette.text, max: inner });
   }, undefined, { v2Centre: true })];
