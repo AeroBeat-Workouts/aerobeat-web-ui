@@ -28,9 +28,15 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     const preview = { x: narrow ? c.x : c.x + 380 + gap / 2, w: narrow ? c.w : 560 };
     const status = hasHostStatus(s);
     const catalogBottom = bottom - PAD - (status ? m.TARGET_MIN + m.TARGET_GAP : 0);
-    const rowH = Math.max(142, m.TARGET_MIN), pitch = rowH + m.TARGET_GAP;
     const rowTop = top + PAD + m.TARGET_MIN + m.TARGET_GAP, room = catalogBottom - rowTop;
     const count = s.themes.length;
+    // A nearly complete card paints a lock but movingPart rejects clipped hits. Fit whole cards
+    // above the arrows, allowing a small reduction in artwork height rather than clipping the title.
+    const preferred = Math.max(142, m.TARGET_MIN), available = room - m.TARGET_MIN;
+    const slots = Math.max(1, Math.floor(available / (Math.max(132, m.TARGET_MIN) + m.TARGET_GAP)));
+    const paged = !m.phonePortrait && count * (preferred + m.TARGET_GAP) - m.TARGET_GAP > room + 0.5;
+    const rowH = paged ? Math.min(preferred, Math.max(m.TARGET_MIN, Math.floor(available / slots) - m.TARGET_GAP)) : preferred;
+    const pitch = rowH + m.TARGET_GAP;
     const visible = count * pitch - m.TARGET_GAP <= room + 0.5 ? count
       : m.phonePortrait ? (room + m.TARGET_GAP) / pitch
       : Math.max(1, Math.floor((room - m.TARGET_MIN + 0.5) / pitch));
