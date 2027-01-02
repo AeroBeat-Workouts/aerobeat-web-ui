@@ -2,7 +2,7 @@
 // Canonical Theme list/preview body. Catalog, policy and actual theme changes are host-owned.
 import { part, button, disableTarget, movingPart, scrollMotion, attachScrollTicker,
   panelSwitcher, NARROW, homeV2Chevron, T, FONT, palette, rr, clipped,
-  coverRect, wrapLines, strokeWidth } from '../../menu-kit/index.js';
+  coverRect, wrapLines, strokeWidth, crownBadge, lockBadge, lockBadgeLayout, hoverTip, modalPopup } from '../../menu-kit/index.js';
 import { hasHostStatus, hostStatus } from './host-status.js';
 
 /**
@@ -13,6 +13,9 @@ import { hasHostStatus, hostStatus } from './host-status.js';
 export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) {
   let current, latest = model, removed = false, revealed = false, revealOptions, tab = 'list', offset = 0;
   const PAD = 24, ctx = { kit, menu };
+  /** Unlock notice copy: achievement name, how to earn it, optional progress and sign-in hint. */
+  const noticeCopy = lock => [lock.howTo, lock.progress, lock.signIn === true ? 'Sign in to earn' : null]
+    .filter(line => typeof line === 'string' && line.trim());
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre, narrow = m.id === 'mobile';
     const barGap = c.top - (L.headerY + L.headerH / 2);
@@ -30,7 +33,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
       : m.phonePortrait ? (room + m.TARGET_GAP) / pitch
       : Math.max(1, Math.floor((room - m.TARGET_MIN + 0.5) / pitch));
     return { m, L, c, narrow, top, bottom, list, preview, status, catalogBottom, rowH, pitch, rowTop, visible, limit: Math.max(0, count - visible),
-      shape: [m.id, ...Object.values(m), L.left, L.footerY, c.x, c.w, top, bottom, narrow ? tab : '', Boolean(s.showBack), s.message || '', s.error || '', ...s.themes.map(t => t.id)] };
+      shape: [m.id, ...Object.values(m), L.left, L.footerY, c.x, c.w, top, bottom, narrow ? tab : '', Boolean(s.showBack), s.message || '', s.error || '', ...s.themes.map(t => `${t.id}${unlockable(t) ? ':lock' : ''}`)] };
   }
   function install(next) {
     const saved = offset; let candidate;
@@ -38,22 +41,33 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
     catch (error) { candidate?.remove(); offset = saved; throw error; }
     const prior = current; current = candidate; latest = next; prior?.remove();
   }
+  // An achievement lock names what unlocks the row; the current theme is never shown locked.
+  function unlockable(entry) { return Boolean(entry.lock && !entry.current); }
   function changeTab(next) {
     if (removed || next === tab) return;
     const prior = tab; tab = next;
     try { install(latest); } catch (error) { tab = prior; throw error; }
   }
   function buildBody(initial) {
-    let snapshot = initial, dead = false, stopTick, motion, previewPanel, switchPart, back;
+    let snapshot = initial, dead = false, stopTick, motion, previewPanel, switchPart, back, notice;
     const geo = geometry(snapshot), { m, L, c, narrow, top, bottom, list, preview, status, catalogBottom, rowH, pitch, rowTop, visible, limit } = geo;
     const before = new Set(kit.items), owned = [], bindings = [], motions = new Set(), moving = new Set();
     const chosen = () => snapshot.themes.find(t => t.selected);
-    const rowLocked = entry => Boolean(m.phonePortrait && !entry.current && !snapshot.switchRestriction && snapshot.switchLocked === true);
-    const browseBlocked = entry => Boolean(snapshot.disabled || entry.disabled || !actions.selectTheme
+    // Portrait Pro rows use the kit's Premium guard; achievement locks open the unlock notice instead.
+    const rowLocked = entry => Boolean(m.phonePortrait && !entry.current && !unlockable(entry) && !snapshot.switchRestriction
+      && (snapshot.switchLocked === true || entry.proLocked === true));
+    const crowned = entry => Boolean(!entry.current && (entry.proLocked === true
+      || (m.phonePortrait && !snapshot.switchRestriction && snapshot.switchLocked === true)));
+    const shaded = entry => Boolean(!rowLocked(entry) && (unlockable(entry) || crowned(entry)));
+    const browseBlocked = entry => unlockable(entry) ? Boolean(snapshot.disabled || entry.disabled)
+      : Boolean(snapshot.disabled || entry.disabled || !actions.selectTheme
       || (m.phonePortrait && (snapshot.switchRestriction || !actions.switchTheme)));
+    // A per-row Pro lock guards Switch exactly like the host-wide switchLocked flag.
+    const switchPro = entry => Boolean(entry && !entry.current && !unlockable(entry) && !snapshot.switchRestriction
+      && (snapshot.switchLocked === true || entry.proLocked === true));
     const switchBlocked = () => {
       const entry = chosen();
-      return !entry || entry.current || entry.disabled || snapshot.disabled || snapshot.switchDisabled !== false
+      return !entry || entry.current || entry.disabled || unlockable(entry) || snapshot.disabled || snapshot.switchDisabled !== false
         || typeof snapshot.switchLocked !== 'boolean' || Boolean(snapshot.switchRestriction) || !actions.switchTheme;
     };
     function art(g, entry, x, y, w, h, focusY = 0.5) {
@@ -88,14 +102,26 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
       motion?.paint();
       if (switchPart) {
         const entry = chosen(), currentTheme = Boolean(entry?.current);
-        switchPart.locked = Boolean(entry && !currentTheme && !snapshot.switchRestriction && snapshot.switchLocked === true);
+        switchPart.locked = switchPro(entry);
         disableTarget(menu, switchPart, Boolean(switchBlocked()));
         switchPart.fade = currentTheme ? 1 / 0.45 : 1;
       }
       if (back && disableTarget(menu, back, Boolean(!actions.back || snapshot.backDisabled))) back.redraw();
     }
+    // Phone: a sheet at the bottom of the central panel. Desktop: a popover over the list. VR: the front panel.
+    function openNotice(id) {
+      const entry = snapshot.themes.find(t => t.id === id);
+      if (dead || removed || !entry || !unlockable(entry) || notice?.isOpen()) return;
+      const lock = entry.lock, vr = m.id === 'vr', inner = list.w - PAD * 2;
+      const rows = [...(actions.viewAchievement ? [{ key: 'view', label: 'View achievement', primary: true }] : []), { key: 'close', label: 'Close' }];
+      notice = modalPopup(ctx, { name: `theme-notice-${entry.id}`, x: vr ? c.x : list.x, w: m.phonePortrait ? inner : Math.min(inner, 600),
+        ...(m.phonePortrait ? { bottom: bottom - PAD } : { y: (top + bottom) / 2 }), frontFacing: vr,
+        title: lock.name, message: noticeCopy(lock), labelSize: m.BODY, rows,
+        onSelect: key => { if (key === 'view' && !dead && !removed) actions.viewAchievement?.(lock.achievementId); },
+        onClose: () => { notice = null; } });
+    }
     function remove() {
-      if (dead) return; dead = true; stopTick?.();
+      if (dead) return; dead = true; stopTick?.(); notice?.close();
       for (const it of owned) { disableTarget(menu, it, true); kit.remove(it); }
       motions.clear(); moving.clear(); bindings.length = 0;
     }
@@ -112,30 +138,50 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
           h: Math.max(0, listHeight) };
         offset = Math.max(0, Math.min(limit, offset));
         snapshot.themes.forEach((entry, index) => {
+          // The badge's own target registers before its row, so pointer, ray and wrist hits on the badge reach it first.
+          let badgeHit = null, badgePlace = null;
+          if (unlockable(entry)) {
+            const b = lockBadgeLayout(inner, rowH, m), dx = b.cx - 2 * b.r - 12 - inner / 2, dy = rowH / 2 - m.TARGET_MIN / 2;
+            badgeHit = part(kit, `theme-lock-${entry.id}`, list.x + dx, rowY(index, offset) + dy, m.TARGET_MIN, m.TARGET_MIN, undefined, (nativePart) => {
+              const live = snapshot.themes[index];
+              if (!dead && !removed && !nativePart.disabled && !browseBlocked(live)) openNotice(live.id);
+            }, { kind: 'plate', noMat: true, depth: 1.69 });
+            badgeHit.panel = owner; badgeHit.scrollViewports = [viewport];
+            hoverTip(kit, badgeHit, () => { const lock = snapshot.themes[index]?.lock; return lock ? [lock.name, ...noticeCopy(lock)].join('\n') : ''; }, { width: 440 });
+            const move = movingPart(ctx, badgeHit, viewport, moving);
+            badgePlace = (x, y, busy) => move(x + dx, y + dy, busy);
+          }
           const it = part(kit, `theme-row-${entry.id}`, list.x, rowY(index, offset), inner, rowH, (g, W, H, item) => {
             const live = snapshot.themes[index];
             const focus = Number.isFinite(live.focusY) ? Math.max(0, Math.min(1, live.focusY)) : 0.5;
             art(g, live, 0, 0, W, H, focus);
-            const sc = palette.cover, locked = rowLocked(live), tagW = live.current ? 190 : locked ? 60 : 0, max = W - PAD * 2 - tagW;
+            const sc = palette.cover, badge = lockBadgeLayout(W, H, m), pitchX = 2 * badge.r + 12;
+            const crown = crowned(live), padlock = unlockable(live);
+            const badges = padlock ? 2 : crown ? 1 : 0, tagW = live.current ? 190 : badges ? W - badge.left + (badges - 1) * pitchX - PAD + 12 : 0, max = W - PAD * 2 - tagW;
             let size = m.BODY;
             g.save(); while (size > m.TEXT_MIN) { g.font = `700 ${size}px ${FONT}`; if (g.measureText(live.label).width <= max) break; size--; } g.restore();
             const lines = wrapLines(g, live.label, max, { size, weight: 700 }).slice(0, 2), lineH = size * 1.2, strip = Math.max(60, lines.length * lineH + 18);
             g.save(); rr(g, 0, 0, W, H, 16); g.clip(); g.globalAlpha = sc.alpha; g.fillStyle = sc.strip; g.fillRect(0, H - strip, W, strip); g.restore();
             lines.forEach((line, i) => T(g, clipped(g, line, max, size), PAD, H - strip / 2 + size * 0.36 + (i - (lines.length - 1) / 2) * lineH, { size, color: sc.text, max }));
             if (live.current) T(g, 'Current theme', W - PAD, H - strip / 2 + m.TEXT_MIN * 0.36, { size: m.TEXT_MIN, weight: 400, color: sc.mutedText, align: 'right', max: tagW - 8 });
-            if (locked) item.lockBadgeY = H - strip / 2;
+            // Crown keeps the right slot; the padlock always sits to its left, centred on the title.
+            if (crown || padlock) item.lockBadgeY = H - strip / 2;
+            if (crown) crownBadge(g, badge.cx, item.lockBadgeY, badge.r);
+            if (padlock) lockBadge(g, badge.cx - pitchX, item.lockBadgeY, badge.r);
             if (m.phonePortrait ? live.current : live.selected) { rr(g, 1.5, 1.5, W - 3, H - 3, 15); g.strokeStyle = palette.highlight; g.lineWidth = strokeWidth(3, m); g.stroke(); }
           }, (nativePart, input) => {
             const live = snapshot.themes[index];
             if (dead || removed || nativePart.disabled || browseBlocked(live) || rowLocked(live)) return;
+            if (unlockable(live)) { openNotice(live.id); return; }
             actions.selectTheme?.(live.id, nativePart, input);
             if (m.phonePortrait) {
               // Selection synchronously refreshes the host's switch policy for this row.
-              if (!dead && !removed && chosen()?.id === live.id && !switchBlocked() && snapshot.switchLocked === false)
+              if (!dead && !removed && chosen()?.id === live.id && !switchBlocked() && !switchPro(chosen()) && snapshot.switchLocked === false)
                 actions.switchTheme?.(live.id, nativePart, input);
             } else if (narrow && !removed) changeTab('preview');
-          }, { kind: 'plate', noMat: true, depth: 1.7, locked: rowLocked(entry) });
+          }, { kind: 'plate', noMat: true, depth: 1.7, locked: rowLocked(entry), shaded: shaded(entry), lockPaint: false });
           it.themeId = entry.id; it.panel = owner; it.scrollViewports = [viewport];
+          if (badgeHit) { badgeHit.themeId = entry.id; bindings.push({ it: badgeHit, index, badge: true, place: badgePlace }); }
           bindings.push({ it, index, place: movingPart(ctx, it, viewport, moving) });
         });
         motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paintRows, motions, owner, { axis: 'y', viewports: [viewport], pixelsPerUnit: pitch, owner, depth: 1.7 });
@@ -175,8 +221,8 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
             { size: m.BODY, color: isCurrent ? palette.mutedText : palette.ctaText, align: 'center', max: room });
         }, (nativePart, input) => {
           const entry = chosen();
-          if (!dead && !removed && !nativePart.disabled && !switchBlocked() && snapshot.switchLocked === false && entry) actions.switchTheme?.(entry.id, nativePart, input);
-        }, { kind: 'plate', noMat: true, depth: 1.69, locked: Boolean(chosen() && !chosen().current && !snapshot.switchRestriction && snapshot.switchLocked) });
+          if (!dead && !removed && !nativePart.disabled && !switchBlocked() && !switchPro(entry) && snapshot.switchLocked === false && entry) actions.switchTheme?.(entry.id, nativePart, input);
+        }, { kind: 'plate', noMat: true, depth: 1.69, locked: switchPro(chosen()) });
         switchPart.panel = previewPanel;
         if (status) hostStatus(ctx, { id: 'theme-preview-status', model: snapshot, x: preview.x, top: statusTop,
           w: inner, h: m.TARGET_MIN, panel: previewPanel, motions, moving, alive: () => !dead && !removed });
@@ -195,15 +241,16 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
       matches(next) { const shape = geometry(next).shape; return shape.length === geo.shape.length && shape.every((v, i) => v === geo.shape[i]); },
       update(next) {
         const prior = snapshot; snapshot = next; latest = next;
-        bindings.forEach(({ it, index }) => {
+        bindings.forEach(({ it, index, badge }) => {
+          if (badge) return;
           const a = prior.themes[index], b = next.themes[index];
-          const lockChanged = it.locked !== rowLocked(b);
-          it.locked = rowLocked(b);
-          if (lockChanged || a.label !== b.label || a.decodedCover !== b.decodedCover || a.focusY !== b.focusY || a.fallbackColors !== b.fallbackColors || a.selected !== b.selected || a.current !== b.current || a.disabled !== b.disabled || prior.disabled !== next.disabled) it.redraw();
+          const lockChanged = it.locked !== rowLocked(b) || it.shaded !== shaded(b);
+          it.locked = rowLocked(b); it.shaded = shaded(b);
+          if (lockChanged || a.proLocked !== b.proLocked || prior.switchLocked !== next.switchLocked || a.label !== b.label || a.decodedCover !== b.decodedCover || a.focusY !== b.focusY || a.fallbackColors !== b.fallbackColors || a.selected !== b.selected || a.current !== b.current || a.disabled !== b.disabled || prior.disabled !== next.disabled) it.redraw();
         });
         const old = prior.themes.find(t => t.selected), nextSelected = chosen();
         const previewChanged = old?.id !== nextSelected?.id || old?.label !== nextSelected?.label || old?.decodedCover !== nextSelected?.decodedCover || old?.fallbackColors !== nextSelected?.fallbackColors || old?.description !== nextSelected?.description || prior.switchRestriction !== next.switchRestriction;
-        const switchChanged = old?.id !== nextSelected?.id || old?.current !== nextSelected?.current || old?.disabled !== nextSelected?.disabled || prior.disabled !== next.disabled || prior.switchDisabled !== next.switchDisabled || prior.switchLocked !== next.switchLocked || prior.switchRestriction !== next.switchRestriction;
+        const switchChanged = old?.id !== nextSelected?.id || old?.current !== nextSelected?.current || old?.proLocked !== nextSelected?.proLocked || old?.disabled !== nextSelected?.disabled || prior.disabled !== next.disabled || prior.switchDisabled !== next.switchDisabled || prior.switchLocked !== next.switchLocked || prior.switchRestriction !== next.switchRestriction;
         refresh(); if (previewChanged) previewPanel?.redraw(); if (switchChanged) switchPart?.redraw();
       },
       reveal(options) { if (!dead) kit.reveal(owned, options); }, remove };
