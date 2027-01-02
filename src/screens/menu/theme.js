@@ -108,14 +108,14 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
       }
       if (back && disableTarget(menu, back, Boolean(!actions.back || snapshot.backDisabled))) back.redraw();
     }
-    // Phone: a sheet at the bottom of the central panel. Desktop: a popover over the list. VR: the front panel.
+    // Phone: a sheet at the bottom of the central panel. Desktop and VR: a popover on the list panel itself.
     function openNotice(id) {
       const entry = snapshot.themes.find(t => t.id === id);
       if (dead || removed || !entry || !unlockable(entry) || notice?.isOpen()) return;
-      const lock = entry.lock, vr = m.id === 'vr', inner = list.w - PAD * 2;
+      const lock = entry.lock, inner = list.w - PAD * 2;
       const rows = [...(actions.viewAchievement ? [{ key: 'view', label: 'View achievement', primary: true }] : []), { key: 'close', label: 'Close' }];
-      notice = modalPopup(ctx, { name: `theme-notice-${entry.id}`, x: vr ? c.x : list.x, w: m.phonePortrait ? inner : Math.min(inner, 600),
-        ...(m.phonePortrait ? { bottom: bottom - PAD } : { y: (top + bottom) / 2 }), frontFacing: vr,
+      notice = modalPopup(ctx, { name: `theme-notice-${entry.id}`, x: list.x, w: m.phonePortrait ? inner : Math.min(inner, 600),
+        ...(m.phonePortrait ? { bottom: bottom - PAD } : { y: (top + bottom) / 2 }),
         title: lock.name, message: noticeCopy(lock), labelSize: m.BODY, rows,
         onSelect: key => { if (key === 'view' && !dead && !removed) actions.viewAchievement?.(lock.achievementId); },
         onClose: () => { notice = null; } });
@@ -147,7 +147,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
               if (!dead && !removed && !nativePart.disabled && !browseBlocked(live)) openNotice(live.id);
             }, { kind: 'plate', noMat: true, depth: 1.69 });
             badgeHit.panel = owner; badgeHit.scrollViewports = [viewport];
-            hoverTip(kit, badgeHit, () => { const lock = snapshot.themes[index]?.lock; return lock ? [lock.name, ...noticeCopy(lock)].join('\n') : ''; }, { width: 440 });
+            hoverTip(kit, badgeHit, () => { const lock = snapshot.themes[index]?.lock; return lock ? [lock.name, ...noticeCopy(lock)].join('\n') : ''; });
             const move = movingPart(ctx, badgeHit, viewport, moving);
             badgePlace = (x, y, busy) => move(x + dx, y + dy, busy);
           }
