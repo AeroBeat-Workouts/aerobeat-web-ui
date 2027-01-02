@@ -5227,6 +5227,142 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
         phone.dispose(); globalThis.innerWidth = innerWidth; globalThis.innerHeight = innerHeight; menu.xr.active = xr;
       }
     }
+    // 7kfzg: achievement lock badge left of the Pro crown, unlock notice, no apply on locked rows.
+    {
+      const lock = { achievementId: 'host-aero', name: 'Host Aero', howTo: 'Complete 5 workouts', progress: '3 of 5' };
+      const guest = { achievementId: 'host-winter', name: 'Host Winter', howTo: 'Do any workout Dec 28 – Jan 2', signIn: true };
+      const rows = [
+        { id: 'earned', label: 'Earned', current: true, selected: true },
+        { id: 'lock-only', label: 'Lock only', lock },
+        { id: 'lock-crown', label: 'Lock and crown', lock: guest, proLocked: true },
+        { id: 'crown-only', label: 'Crown only', proLocked: true },
+        { id: 'no-badge', label: 'No badge' },
+      ].map(r => ({ decodedCover: null, fallbackColors: ['#123456', '#789abc'], selected: false, current: false, ...r }));
+      const lockModel = freezeHome({ themes: rows, switchDisabled: false, switchLocked: false, showBack: false });
+      const discs = paint => paint.shapes.filter(s => s.op === 'fill' && s.color === '#fff' && s.path.length === 1 && s.path[0].kind === 'arc').map(s => s.path[0]);
+      const lagoon = paint => paint.shapes.some(s => s.color === C.lagoon);
+      const gold = paint => paint.shapes.some(s => s.op === 'fill' && s.color === '#FFC93C');
+      const cases = [['desktop', 1600, 1000], ['mobile', 900, 700], ['vr', 1600, 1000], ['portrait', 390, 844]];
+      for (const [profile, width, height] of cases) {
+        const saved = { w: globalThis.innerWidth, h: globalThis.innerHeight, performance: globalThis.performance }, clock = { now: 1000 };
+        globalThis.innerWidth = width; globalThis.innerHeight = height; globalThis.performance = { now: () => clock.now };
+        const lockKit = api.createKit(menu, pc, profile === 'portrait' ? {} : { profile }), calls = [], premium = [];
+        lockKit.onPremiumNotice = copy => premium.push(copy);
+        try {
+          const m = lockKit.metrics; if (profile === 'portrait') assert.equal(m.phonePortrait, true);
+          const screen = createThemeScreen({ kit: lockKit, menu }, { model: lockModel, actions: {
+            selectTheme: id => calls.push(['select', id]), switchTheme: id => calls.push(['switch', id]), viewAchievement: id => calls.push(['view', id]) } });
+          screen.reveal({ delay: 0 });
+          for (const p of screen.parts) p.show = p.want = 1;
+          const find = name => { const p = [...lockKit.items].find(it => it.name === name && it.alive && !it.removing); assert.ok(p, `${profile}: ${name}`); return p; };
+          const row = id => find(`theme-row-${id}`);
+          // Rows that page off-viewport cannot take input: scroll the list to the wanted row first.
+          const region = () => api.getScrollRegions(menu).find(r => r.owner === find('theme-list'));
+          const settle = () => { for (let i = 0; i < 60; i++) { clock.now += 16; for (const fn of [...updates]) fn(.016); } for (const p of lockKit.items) if (p.alive && !p.removing) p.show = p.want = 1; };
+          const reach = id => {
+            for (let guard = 0; guard < rows.length; guard++) {
+              const r = find(`theme-row-${id}`); if (!(r.disabled || r.target?.disabled)) return r;
+              const down = [...lockKit.items].find(it => it.name === 'theme-down' && it.alive && !it.removing), reg = region();
+              if (down) { down.show = down.want = 1; down.target.onSelect('click'); } else if (reg) { reg.beginDrag(0); reg.dragBy(5000, 200); reg.endDrag(320); }
+              settle();
+            }
+            return find(`theme-row-${id}`);
+          };
+          // Badge placement in the title strip: crown right slot, padlock left of it, same centre line.
+          const b = api.lockBadgeLayout(row('lock-crown').w, row('lock-crown').h, m), pitchX = 2 * b.r + 12;
+          const both = painted(row('lock-crown')), [c1, c2] = discs(both).sort((p, q) => p.p[0] - q.p[0]);
+          assert.ok(c1 && c2 && lagoon(both) && gold(both), `${profile}: lock+crown paints both badges`);
+          assert.ok(Math.abs(c2.p[0] - b.cx) < .01 && Math.abs(c1.p[0] - (b.cx - pitchX)) < .01 && Math.abs(c1.p[1] - c2.p[1]) < .01, `${profile}: padlock left of crown`);
+          const onlyLock = painted(row('lock-only')), [l1] = discs(onlyLock);
+          assert.equal(discs(onlyLock).length, 1); assert.ok(lagoon(onlyLock) && !gold(onlyLock), `${profile}: lock only is lagoon, no crown`);
+          assert.ok(Math.abs(l1.p[0] - (b.cx - pitchX)) < .01, `${profile}: lone padlock keeps the left slot`);
+          const onlyCrown = painted(row('crown-only'));
+          assert.equal(discs(onlyCrown).length, 1); assert.ok(gold(onlyCrown) && !lagoon(onlyCrown), `${profile}: crown only`);
+          assert.ok(Math.abs(discs(onlyCrown)[0].p[0] - b.cx) < .01);
+          const plain = painted(row('no-badge')); assert.equal(discs(plain).length, 0, `${profile}: no badge`);
+          // Title text stays clear of the badges.
+          for (const id of ['lock-only', 'lock-crown']) {
+            const label = painted(row(id)).text.find(t => t.value.startsWith(rows.find(r => r.id === id).label.slice(0, 3)));
+            assert.ok(label && label.x + label.width <= b.cx - pitchX - b.r + .5, `${profile}: ${id} title clear of padlock`);
+          }
+          // Darkened strip: locked rows shade, plain and current rows do not.
+          for (const id of ['lock-only', 'lock-crown', 'crown-only']) assert.ok(row(id).shaded || row(id).locked, `${profile}: ${id} darkened`);
+          assert.ok(!row('no-badge').shaded && !row('no-badge').locked && !row('earned').shaded);
+          assert.ok(!row('lock-only').locked && !row('lock-crown').locked, 'Achievement locks never use the Premium guard');
+          // Badge hover names the achievement, how-to and progress.
+          const badge = find('theme-lock-lock-only'); assert.ok(badge.target, `${profile}: badge is a target`);
+          assert.ok(badge.w >= m.TARGET_MIN && badge.h >= m.TARGET_MIN);
+          assert.ok(Math.abs(badge.x - (row('lock-only').x - row('lock-only').w / 2 + b.cx - pitchX)) < .01, `${profile}: hit target over padlock`);
+          assert.ok(menu.hands.targets.indexOf(badge.target) < menu.hands.targets.indexOf(row('lock-only').target), 'Badge target registers before its row');
+          // Mouse and VR ray hover; touch has no hover, so phones use the tap notice below.
+          if (profile === 'desktop' || profile === 'vr') {
+            for (const t of menu.hands.targets) t.hover = false;
+            badge.target.hover = badge.target.live = true; api.updateV2Common(lockKit, .1);
+            const tip = [...lockKit.items].find(p => p.name === 'v2-tooltip' && p.alive);
+            assert.deepEqual(painted(tip).text.map(t => t.value).join(' '), 'Host Aero Complete 5 workouts 3 of 5', `${profile}: hover copy`);
+            badge.target.hover = false; api.updateV2Common(lockKit, .1);
+          }
+          // Click on the badge opens the notice; View achievement fires.
+          reach('lock-only'); assert.ok(!badge.disabled && !badge.target.disabled, `${profile}: visible badge takes input`);
+          badge.target.onSelect('click');
+          const noticeName = 'theme-notice-lock-only';
+          const sheet = find(noticeName), view = find(`${noticeName}-view`), close = find(`${noticeName}-close`);
+          const copy = painted(sheet).text.map(t => t.value).join(' ');
+          assert.ok(copy.startsWith('Host Aero') && copy.includes('Complete 5 workouts') && copy.includes('3 of 5') && !copy.includes('Sign in'), `${profile}: notice copy ${copy}`);
+          if (profile === 'portrait') {
+            const list = find('theme-list');
+            assert.ok(sheet.x - sheet.w / 2 >= list.x - list.w / 2 && sheet.x + sheet.w / 2 <= list.x + list.w / 2 && sheet.y + sheet.h / 2 <= list.y + list.h / 2, 'Phone sheet inside the central panel');
+          }
+          if (profile === 'vr') assert.equal(sheet.frontFacing, true, 'VR notice faces the athlete');
+          assert.ok(painted(view).text.some(t => t.value === 'View achievement'));
+          view.show = view.want = 1; view.target.onSelect('ray');
+          assert.deepEqual(calls, [['view', 'host-aero']], `${profile}: viewAchievement fires, no apply`);
+          assert.ok(!sheet.alive || sheet.removing);
+          // Tapping a locked row opens the notice and never selects or switches.
+          for (const id of ['lock-only', 'lock-crown']) {
+            const r = reach(id); r.show = r.want = 1; r.target.onSelect('click');
+            const opened = find(`theme-notice-${id}`);
+            if (id === 'lock-crown') assert.ok(painted(opened).text.map(t => t.value).includes('Sign in to earn'), `${profile}: guest sign-in line`);
+            const shut = find(`theme-notice-${id}-close`); shut.show = shut.want = 1; shut.target.onSelect('click');
+          }
+          assert.deepEqual(calls, [['view', 'host-aero']], `${profile}: locked row tap never applies`); assert.deepEqual(premium, []);
+          // Crown only keeps the existing Pro behaviour; a plain row still browses/applies.
+          const crownRow = reach('crown-only'); crownRow.show = crownRow.want = 1; crownRow.target.onSelect('click');
+          if (profile === 'portrait') { assert.deepEqual(premium, ['Part of AeroBeat Premium']); assert.equal(calls.length, 1); }
+          else assert.deepEqual(calls.at(-1), ['select', 'crown-only']);
+          if (profile === 'mobile') { const tab = find('theme-tab-list'); tab.show = tab.want = 1; tab.target.onSelect('ray'); settle(); }
+          const free = reach('no-badge'); free.show = free.want = 1; free.target.onSelect('click');
+          assert.ok(calls.some(c => c[0] === 'select' && c[1] === 'no-badge'));
+          if (profile !== 'portrait' && profile !== 'mobile') {
+            // Switch refuses a browsed lock row and Pro-guards a proLocked row.
+            screen.update({ ...lockModel, themes: rows.map(r => ({ ...r, selected: r.id === 'crown-only' })) });
+            const sw = find('theme-switch'); assert.equal(sw.locked, true, 'Per-row Pro lock guards Switch');
+            screen.update({ ...lockModel, themes: rows.map(r => ({ ...r, selected: r.id === 'lock-only' })) });
+            assert.ok(sw.disabled || sw.target.disabled, 'Switch is disabled on an achievement-locked row');
+          }
+          screen.remove();
+          assert.ok(![...lockKit.items].some(p => p.alive && !p.removing && p.name?.startsWith('theme-')), `${profile}: removal retires badges and notice`);
+        } finally { lockKit.dispose(); globalThis.innerWidth = saved.w; globalThis.innerHeight = saved.h; globalThis.performance = saved.performance; }
+      }
+      // focusId: scrolls Settings > Achievements to that card and pulses it.
+      for (const profile of ['desktop', 'mobile', 'vr']) {
+        const focusKit = api.createKit(menu, pc, { profile });
+        try {
+          const cards = Array.from({ length: 12 }, (_, i) => ({ id: `host-card-${i}`, title: `Card ${i}`, detail: 'Host detail', selected: false, animate: false, earned: false }));
+          const page = createSettingsAchievementsScreen({ kit: focusKit, menu }, { model: { achievements: cards, focusId: 'host-card-9' } });
+          page.reveal({ delay: 0 });
+          const card = page.parts.find(p => p.name === 'settings-achievements-host-card-9');
+          assert.ok(card && card.flash === 1, `${profile}: focused card pulses`);
+          const viewport = card.scrollViewports?.[0]; assert.ok(viewport, `${profile}: overflowing list scrolls`);
+          assert.ok(card.y - card.h / 2 >= viewport.y - .01 && card.y + card.h / 2 <= viewport.y + viewport.h + .01 && !card.hidden, `${profile}: focused card scrolled into view`);
+          const other = page.parts.find(p => p.name === 'settings-achievements-host-card-0'); assert.ok(!other.flash);
+          page.update({ achievements: cards }); page.remove();
+          const none = createSettingsAchievementsScreen({ kit: focusKit, menu }, { model: { achievements: cards, focusId: 'unknown' } });
+          assert.ok(none.parts.every(p => !p.flash), 'Unknown focusId changes nothing'); none.remove();
+        } finally { focusKit.dispose(); }
+      }
+      console.log('Theme lock badge/crown placement, unlock notice, no-apply and Achievements focusId checks passed (source-only).');
+    }
     for (const profile of ['desktop', 'mobile', 'vr']) {
       const themeKit = api.createKit(menu, pc, { profile });
       try {

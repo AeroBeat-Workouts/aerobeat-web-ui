@@ -7,7 +7,10 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
   const ctx = { kit, menu }, phoneWindow = menu.xr?.active ? null : globalThis.window;
   let selected = 'all', tab = 'rows', current, shown = false, removed = false, options;
 
-  function build({ achievements }) {
+  // focusId marks that card with the existing selected/animate pulse and scrolls the All list to it.
+  const focus = next => !next?.focusId ? next : { ...next, achievements: next.achievements.map(a => a.id === next.focusId ? { ...a, selected: true, animate: true } : a) };
+  model = focus(model);
+  function build({ achievements, focusId }) {
     const m = kit.metrics, L = kit.layout, mobile = m.id === 'mobile', gap = m.TARGET_GAP, hit = m.TARGET_MIN;
     const c = m.phonePortrait ? { ...L.centre, bottom: L.bottom - L.inset } : L.centre;
     const [left, wide] = mobile ? [c, c] : L.columns([400, 1120]);
@@ -75,7 +78,8 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
         });
         arrow.panel = panel; moving.add(arrow); return arrow;
       });
-      motion.reset(0);
+      const target = focusId ? entries.findIndex(entry => entry.id === focusId) : -1;
+      motion.reset(Math.max(0, Math.min(entries.length - count, target)));
     }
     function achievement(g, W, H, row) {
       const r = mobile ? 36 : 44, x = 2 * INNER + 2 * r, max = W - x - 2 * INNER - 48;
@@ -111,6 +115,7 @@ export function createSettingsAchievementsScreen({ kit, menu = kit.menu }, { mod
   }
   function install(next) {
     if (removed) return;
+    next = focus(next);
     const previous = current;
     current = build(next); model = next; previous?.remove();
   }

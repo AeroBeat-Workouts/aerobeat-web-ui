@@ -38,8 +38,10 @@ function rowPaint(g, W, H, { label, icon, selected, primary, danger, labelSize =
  * Selection closes/restores input before calling onSelect(key). No backdrop or input loop.
  * message (optional) is wrapped body copy above the rows, as in a confirmation; a row with
  * danger: true paints in the error colour (a destructive choice such as Remove).
+ * An array message wraps each entry as its own paragraph; title (optional) is one H3 line above it.
+ * top or bottom (optional) anchor that panel edge instead of centring on y.
  */
-export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
+export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380, top, bottom, title = null,
   rows = [], selected, labelSize, frontFacing = false, keepTargets = [], columns = 1, message = null, contentHeight = 0, onSelect, onClose } = {}) {
   const { kit, menu = kit.menu } = ctx;
   const metrics = metricsFor(kit), { TARGET_MIN, TARGET_GAP } = metrics;
@@ -55,14 +57,19 @@ export function modalPopup(ctx, { name = 'modal', x = 800, y = 523, w = 380,
   }
   const width = Math.max(TARGET_MIN + PAD * 2, w);
   const lines = Math.ceil(rows.length / columns), cell = (width - PAD * 2 - (columns - 1) * TARGET_GAP) / columns;
-  const copy = message ? wrapLines(document.createElement('canvas').getContext('2d'), message, width - PAD * 2, { size: metrics.BODY, weight: 400 }) : [];
-  const copyH = copy.length ? copy.length * metrics.BODY * 1.32 + PAD : 0;
+  const measure = (message || title) ? document.createElement('canvas').getContext('2d') : null;
+  const copy = (Array.isArray(message) ? message : message ? [message] : []).filter(Boolean)
+    .flatMap(paragraph => wrapLines(measure, paragraph, width - PAD * 2, { size: metrics.BODY, weight: 400 }));
+  const titleH = title ? metrics.H3 * 1.32 : 0;
+  const copyH = copy.length || title ? titleH + copy.length * metrics.BODY * 1.32 + PAD : 0;
   const h = PAD * 2 + contentHeight + copyH + lines * TARGET_MIN + Math.max(0, lines - 1) * TARGET_GAP;
+  y = Number.isFinite(top) ? top + h / 2 : Number.isFinite(bottom) ? bottom - h / 2 : y;
   let open = true;
   const panel = kit.add({ kind: 'panel', name, x, y, w: width, h, depth: 1.3, order: 480, overlay: true, frontFacing,
     draw: (g, W, H) => {
       fillPanel(g, W, H);
-      copy.forEach((line, i) => T(g, line, PAD, PAD + metrics.BODY * .95 + i * metrics.BODY * 1.32, { size: metrics.BODY, weight: 400, color: palette.text, max: W - PAD * 2 }));
+      if (title) T(g, title, PAD, PAD + metrics.H3 * .95, { size: metrics.H3, color: palette.text, max: W - PAD * 2 });
+      copy.forEach((line, i) => T(g, line, PAD, PAD + titleH + metrics.BODY * .95 + i * metrics.BODY * 1.32, { size: metrics.BODY, weight: 400, color: palette.text, max: W - PAD * 2 }));
     } });
   const parts = [panel, ...rows.map((row, i) => plate(kit, {
     name: row.name ?? `${name}-${row.key}`, x: x + (i % columns - (columns - 1) / 2) * (cell + TARGET_GAP),

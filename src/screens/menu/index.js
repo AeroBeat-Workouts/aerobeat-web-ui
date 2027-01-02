@@ -46,7 +46,6 @@ export { createSocialSettingsScreen } from './settings-social.js';
 export { createMultiplayerScreen, multiplayerOptionItems } from './multiplayer.js';
 export { createSettingsMultiplayerScreen } from './settings-multiplayer.js';
 export { buildSettingsPage } from './settings-page.js';
-export { buildThemeCollection, themeRewardCatalog } from './theme-collection.js';
 /** @typedef {import('./audio-contracts.js').AudioModel} AudioModel */
 /** @typedef {import('./audio-contracts.js').AudioActions} AudioActions */
 export { createAudioScreen } from './audio.js';

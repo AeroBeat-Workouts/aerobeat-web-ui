@@ -337,6 +337,22 @@ export function crownBadge(g, cx, cy, r) {
   crown(g, cx, cy + r * 0.05, r * 0.58);
 }
 
+/** An achievement lock badge: the crown badge's white disc with a lagoon padlock, so it never reads as Pro. */
+export function lockBadge(g, cx, cy, r) {
+  const line = strokeWidth(1.6, TEXT_BOX.current?.metrics), u = r * 0.56;
+  g.save();
+  g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = line; g.strokeStyle = 'rgba(11,69,102,0.55)'; g.stroke();
+  // Ink-edged lagoon shackle and body stay legible on the white disc.
+  const shackle = () => { g.beginPath(); g.moveTo(cx - u * 0.5, cy - u * 0.05); g.lineTo(cx - u * 0.5, cy - u * 0.42); g.arc(cx, cy - u * 0.42, u * 0.5, Math.PI, 0); g.lineTo(cx + u * 0.5, cy - u * 0.05); };
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  shackle(); g.lineWidth = u * 0.42; g.strokeStyle = C.ink; g.stroke();
+  shackle(); g.lineWidth = u * 0.24; g.strokeStyle = C.lagoon; g.stroke();
+  rr(g, cx - u * 0.82, cy - u * 0.12, u * 1.64, u * 1.12, u * 0.22); g.fillStyle = C.lagoon; g.fill();
+  g.lineWidth = Math.max(line, u * 0.12); g.strokeStyle = C.ink; g.stroke();
+  g.beginPath(); g.arc(cx, cy + u * 0.38, u * 0.17, 0, 7); g.fillStyle = C.ink; g.fill();
+  g.restore();
+}
+
 /** Create native menu parts. Optional callbacks read the host's actual motion and
  * environment state; the kit never owns Pause, a theme loader or a render loop.
  */
@@ -685,6 +701,8 @@ void main() {
    * @param {string} [o.icon]
    * @param {(it: object) => void} [o.onSelect] Makes the part a target.
    * @param {boolean} [o.locked] Explicit activation sends a Premium notice instead of selecting.
+   * @param {boolean} [o.lockPaint] false: the part's own draw paints its badges instead of the default crown.
+   * @param {boolean} [o.shaded] Darken the face as a locked part does, without the Premium guard.
    * @param {boolean} [o.corner] Prominent white pill action.
    * @param {boolean} [o.overlay] Foreground UI ignores world depth, including future reskins.
    * @param {number} [o.pitchDegrees] VR panel pitch at the inward edge; positive for headers, negative for footers.
@@ -818,7 +836,8 @@ void main() {
           }
           try {
             drawContent(g, pw, ph, it);
-            if (it.locked) {
+            // shaded darkens like a lock without the Premium activation guard.
+            if (it.locked || it.shaded) {
               g.save(); g.globalCompositeOperation = 'source-atop';
               g.fillStyle = 'rgba(0,20,35,0.28)'; g.fillRect(0, 0, pw, ph); g.restore();
             }
@@ -847,7 +866,7 @@ void main() {
         it.toggleSlots.length = drawBox.toggleIndex;
         TEXT_BOX.current = previousBox;
       }
-      if (drawBox.inkBands && !it.framed && !it.locked && !(it.holdProgress > 0)) {
+      if (drawBox.inkBands && !it.framed && !it.locked && !it.shaded && !(it.holdProgress > 0)) {
         c = packCoverInk(c, drawBox.cover, drawBox.inkBands);
       }
       const old = it.tex;
@@ -1038,7 +1057,7 @@ void main() {
       if (it.label) T(g, it.label, x0 + iw + gap, cy + size * 0.36, { size });
       if (it.sub) T(g, it.sub, w / 2, cy + size * 0.36 + pitch, { size: subSize, weight: 400, align: 'center', color: SOFT, max: w - 24 });
     }
-    if (it.locked) {
+    if (it.locked && it.lockPaint !== false) {
       const { cx, cy, r } = lockBadgeLayout(w, h, metrics());
       crownBadge(g, cx, it.lockBadgeY ?? cy, r);
     }

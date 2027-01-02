@@ -9,7 +9,10 @@
  * Cards are informational and have no selection action. Only earned === true
  * paints a check; absent/null is unknown, never inferred from highlight.
  * @typedef {Readonly<{id:string,title:string,detail:string,selected:boolean,animate:boolean,earned?:boolean|null}>} AchievementDisplay
- * @typedef {Readonly<{achievements:ReadonlyArray<AchievementDisplay>,showBack?:boolean,backDisabled?:boolean}>} AchievementsModel
+ * @typedef {Readonly<{achievements:ReadonlyArray<AchievementDisplay>,focusId?:string|null,showBack?:boolean,backDisabled?:boolean}>} AchievementsModel
+ * focusId (Settings > Achievements only) names the card a theme's View achievement
+ * link opened: that card gets the selected/animate pulse and the list scrolls to it.
+ * An unknown ID changes nothing.
  * @typedef {Readonly<{back?:(part:object,input:unknown)=>void}>} AchievementsActions
  * Stable IDs preserve native card identity for display-only updates. Arbitrary
  * rows retain the native clipped scrolling path when they overflow the band.
