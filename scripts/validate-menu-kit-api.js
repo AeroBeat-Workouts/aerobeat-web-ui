@@ -5313,7 +5313,7 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             const list = find('theme-list');
             assert.ok(sheet.x - sheet.w / 2 >= list.x - list.w / 2 && sheet.x + sheet.w / 2 <= list.x + list.w / 2 && sheet.y + sheet.h / 2 <= list.y + list.h / 2, 'Phone sheet inside the central panel');
           }
-          if (profile === 'vr') assert.equal(sheet.frontFacing, true, 'VR notice faces the athlete');
+          { const list = find('theme-list'); assert.equal(sheet.x, list.x, `${profile}: notice sits on the list panel`); assert.ok(!sheet.frontFacing, 'VR notice follows the list panel, not the centre'); }
           assert.ok(painted(view).text.some(t => t.value === 'View achievement'));
           view.show = view.want = 1; view.target.onSelect('ray');
           assert.deepEqual(calls, [['view', 'host-aero']], `${profile}: viewAchievement fires, no apply`);
