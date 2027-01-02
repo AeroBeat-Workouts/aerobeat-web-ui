@@ -1,0 +1,78 @@
+{
+  "root": "/home/derrick/.dsh/projects/aerobeat/.review/7kfzg/dist-3abdfac",
+  "profile": "phone",
+  "states": [
+    "earned",
+    "achievement-locked",
+    "achievement-locked-tap",
+    "achievement-pro",
+    "pro-only",
+    "date-notice",
+    "guest-notice"
+  ],
+  "summary": [
+    {
+      "state": "earned",
+      "file": "/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui-themelocks/.plans/evidence/7kfzg/phone-earned.png",
+      "route": "themes",
+      "errors": 0,
+      "notes": []
+    },
+    {
+      "state": "achievement-locked",
+      "file": "/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui-themelocks/.plans/evidence/7kfzg/phone-achievement-locked.png",
+      "route": "themes",
+      "errors": 0,
+      "notes": []
+    },
+    {
+      "state": "achievement-locked-tap",
+      "file": "/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui-themelocks/.plans/evidence/7kfzg/phone-achievement-locked-tap.png",
+      "route": "themes",
+      "errors": 0,
+      "notes": []
+    },
+    {
+      "state": "achievement-pro",
+      "file": "/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui-themelocks/.plans/evidence/7kfzg/phone-achievement-pro.png",
+      "route": "themes",
+      "errors": 0,
+      "notes": []
+    },
+    {
+      "state": "pro-only",
+      "file": "/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui-themelocks/.plans/evidence/7kfzg/phone-pro-only.png",
+      "route": "themes",
+      "errors": 0,
+      "notes": []
+    },
+    {
+      "state": "date-notice",
+      "file": "/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui-themelocks/.plans/evidence/7kfzg/phone-date-notice.png",
+      "route": "themes",
+      "errors": 0,
+      "notes": []
+    },
+    {
+      "state": "date-notice-viewed",
+      "file": "/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui-themelocks/.plans/evidence/7kfzg/phone-date-notice-viewed.png",
+      "route": "themes",
+      "errors": 0,
+      "notes": []
+    },
+    {
+      "state": "guest-notice",
+      "file": "/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui-themelocks/.plans/evidence/7kfzg/phone-guest-notice.png",
+      "route": "themes",
+      "errors": 0,
+      "notes": []
+    },
+    {
+      "state": "guest-notice-viewed",
+      "file": "/home/derrick/.dsh/projects/aerobeat/aerobeat-web-ui-themelocks/.plans/evidence/7kfzg/phone-guest-notice-viewed.png",
+      "route": "themes",
+      "errors": 0,
+      "notes": []
+    }
+  ]
+}
