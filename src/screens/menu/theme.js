@@ -15,7 +15,9 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
   const PAD = 24, ctx = { kit, menu };
   /** Unlock notice copy: achievement name, how to earn it, optional progress and sign-in hint. */
   const noticeCopy = lock => [lock.howTo, lock.progress, lock.signIn === true ? 'Sign in to earn' : null]
-    .filter(line => typeof line === 'string' && line.trim());
+    .filter(line => typeof line === 'string' && line.trim())
+    // Keep the seasonal range together instead of orphaning its last day in VR.
+    .flatMap(line => kit.metrics.id === 'vr' ? line.split(/\s+(?=[A-Za-z]+ \d{1,2} [–-] [A-Za-z]+ \d{1,2}$)/) : [line]);
   function geometry(s) {
     const m = kit.metrics, L = kit.layout, c = L.centre, narrow = m.id === 'mobile';
     const barGap = c.top - (L.headerY + L.headerH / 2);
@@ -136,18 +138,21 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
         // Page by whole rows, but let the next row fade right up to the chevron gap.
         const viewport = { x: list.x - inner / 2, y: rowTop, w: inner,
           h: Math.max(0, listHeight) };
+        // Enlarge both discs in VR, preserving the right inset and the gap between them.
+        const base = lockBadgeLayout(inner, rowH, m), grow = m.id === 'vr' ? 8 : 0;
+        const badge = { cx: base.cx - grow, left: base.left - 2 * grow, r: base.r + grow };
+        const pitchX = 2 * badge.r + 12;
         offset = Math.max(0, Math.min(limit, offset));
         snapshot.themes.forEach((entry, index) => {
           // The badge's own target registers before its row, so pointer, ray and wrist hits on the badge reach it first.
           let badgeHit = null, badgePlace = null;
           if (unlockable(entry)) {
-            const b = lockBadgeLayout(inner, rowH, m), dx = b.cx - 2 * b.r - 12 - inner / 2, dy = rowH / 2 - m.TARGET_MIN / 2;
+            const dx = badge.cx - pitchX - inner / 2, dy = rowH / 2 - m.TARGET_MIN / 2;
             badgeHit = part(kit, `theme-lock-${entry.id}`, list.x + dx, rowY(index, offset) + dy, m.TARGET_MIN, m.TARGET_MIN, undefined, (nativePart) => {
               const live = snapshot.themes[index];
               if (!dead && !removed && !nativePart.disabled && !browseBlocked(live)) openNotice(live.id);
             }, { kind: 'plate', noMat: true, depth: 1.69 });
             badgeHit.panel = owner; badgeHit.scrollViewports = [viewport];
-            hoverTip(kit, badgeHit, () => { const lock = snapshot.themes[index]?.lock; return lock ? [lock.name, ...noticeCopy(lock)].join('\n') : ''; });
             const move = movingPart(ctx, badgeHit, viewport, moving);
             badgePlace = (x, y, busy) => move(x + dx, y + dy, busy);
           }
@@ -155,7 +160,7 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
             const live = snapshot.themes[index];
             const focus = Number.isFinite(live.focusY) ? Math.max(0, Math.min(1, live.focusY)) : 0.5;
             art(g, live, 0, 0, W, H, focus);
-            const sc = palette.cover, badge = lockBadgeLayout(W, H, m), pitchX = 2 * badge.r + 12;
+            const sc = palette.cover;
             const crown = crowned(live), padlock = unlockable(live);
             const badges = padlock ? 2 : crown ? 1 : 0, tagW = live.current ? 190 : badges ? W - badge.left + (badges - 1) * pitchX - PAD + 12 : 0, max = W - PAD * 2 - tagW;
             let size = m.BODY;
@@ -181,7 +186,14 @@ export function createThemeScreen({ kit, menu = kit.menu }, { model, actions }) 
             } else if (narrow && !removed) changeTab('preview');
           }, { kind: 'plate', noMat: true, depth: 1.7, locked: rowLocked(entry), shaded: shaded(entry), lockPaint: false });
           it.themeId = entry.id; it.panel = owner; it.scrollViewports = [viewport];
-          if (badgeHit) { badgeHit.themeId = entry.id; bindings.push({ it: badgeHit, index, badge: true, place: badgePlace }); }
+          if (badgeHit) {
+            // Hover stays on the lock; centre the hint over the list on the roomier side of the row.
+            hoverTip(kit, badgeHit, () => {
+              const lock = snapshot.themes[index]?.lock;
+              return lock ? [lock.name, ...noticeCopy(lock)].join('\n') : '';
+            }, { anchor: it, get side() { return it.y < viewport.y + viewport.h / 2 ? 'below' : 'above'; } });
+            badgeHit.themeId = entry.id; bindings.push({ it: badgeHit, index, badge: true, place: badgePlace });
+          }
           bindings.push({ it, index, place: movingPart(ctx, it, viewport, moving) });
         });
         motion = scrollMotion(menu, offset, limit, value => { offset = value; }, paintRows, motions, owner, { axis: 'y', viewports: [viewport], pixelsPerUnit: pitch, owner, depth: 1.7 });

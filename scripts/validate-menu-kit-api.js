@@ -5269,10 +5269,12 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             return find(`theme-row-${id}`);
           };
           // Badge placement in the title strip: crown right slot, padlock left of it, same centre line.
-          const b = api.lockBadgeLayout(row('lock-crown').w, row('lock-crown').h, m), pitchX = 2 * b.r + 12;
+          const base = api.lockBadgeLayout(row('lock-crown').w, row('lock-crown').h, m);
+          const b = profile === 'vr' ? { cx: base.cx - 8, r: 26 } : base, pitchX = 2 * b.r + 12;
           const both = painted(row('lock-crown')), [c1, c2] = discs(both).sort((p, q) => p.p[0] - q.p[0]);
           assert.ok(c1 && c2 && lagoon(both) && gold(both), `${profile}: lock+crown paints both badges`);
           assert.ok(Math.abs(c2.p[0] - b.cx) < .01 && Math.abs(c1.p[0] - (b.cx - pitchX)) < .01 && Math.abs(c1.p[1] - c2.p[1]) < .01, `${profile}: padlock left of crown`);
+          assert.equal(c1.r, b.r); assert.equal(c2.r, b.r);
           const onlyLock = painted(row('lock-only')), [l1] = discs(onlyLock);
           assert.equal(discs(onlyLock).length, 1); assert.ok(lagoon(onlyLock) && !gold(onlyLock), `${profile}: lock only is lagoon, no crown`);
           assert.ok(Math.abs(l1.p[0] - (b.cx - pitchX)) < .01, `${profile}: lone padlock keeps the left slot`);
@@ -5300,6 +5302,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
             badge.target.hover = badge.target.live = true; api.updateV2Common(lockKit, .1);
             const tip = [...lockKit.items].find(p => p.name === 'v2-tooltip' && p.alive);
             assert.deepEqual(painted(tip).text.map(t => t.value).join(' '), 'Host Aero Complete 5 workouts 3 of 5', `${profile}: hover copy`);
+            if (profile === 'desktop') {
+              const x = 800 + tip.base.x / tip.px, y = 500 - tip.base.y / tip.px, list = find('theme-list');
+              assert.ok(!tip.hidden && Math.abs(x - list.x) + tip.w / 2 <= list.w / 2, 'Hint stays inside the theme list horizontally');
+              assert.ok(Math.abs(y - badge.y) >= (tip.h + badge.h) / 2, 'Hint clears the hovered badge');
+            }
             badge.target.hover = false; api.updateV2Common(lockKit, .1);
           }
           // Click on the badge opens the notice; View achievement fires.
@@ -5322,7 +5329,11 @@ console.log('Measured Nav A/B fonts/geometry and native More mute/restore/select
           for (const id of ['lock-only', 'lock-crown']) {
             const r = reach(id); r.show = r.want = 1; r.target.onSelect('click');
             const opened = find(`theme-notice-${id}`);
-            if (id === 'lock-crown') assert.ok(painted(opened).text.map(t => t.value).includes('Sign in to earn'), `${profile}: guest sign-in line`);
+            if (id === 'lock-crown') {
+              const lines = painted(opened).text.map(t => t.value);
+              assert.ok(lines.includes('Sign in to earn'), `${profile}: guest sign-in line`);
+              if (profile === 'vr') assert.deepEqual(lines.slice(1, 3), ['Do any workout', 'Dec 28 – Jan 2']);
+            }
             const shut = find(`theme-notice-${id}-close`); shut.show = shut.want = 1; shut.target.onSelect('click');
           }
           assert.deepEqual(calls, [['view', 'host-aero']], `${profile}: locked row tap never applies`); assert.deepEqual(premium, []);
